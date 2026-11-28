@@ -5,6 +5,8 @@ subtopic: Curated Model List
 order: 1
 confidence: high
 created: 2026-08-03
+updated: 2026-11-28
+verified: 2026-11-28
 tags: [domain/help]
 ---
 
@@ -26,16 +28,19 @@ model discovery:
 
 - **Recommend** — click "+ Recommend a Model", pick provider (+ a category if you want
   one), enter the model ID exactly as the provider knows it (e.g.
-  `nvidia/nemotron-3-super-120b-a12b:free`), a display name, and an
-  optional description / context length. This adds a suggestion; it does
+  `nvidia/nemotron-3-super-120b-a12b:free`), a display name, and optionally a
+  description, context length, thinking level and location. This adds a suggestion; it does
   not set the chat model. The **cost is not asked for**: it
   is read from the provider's own catalog as the row is created (see Cost).
 - **Copy** — the clipboard icon copies the model ID exactly as the provider
   spells it. The ID column clips long ids; this takes the whole one, which is
   what an agent must be saved with.
 - **Edit** — pencil icon; the model ID and provider are locked (they are
-  the entry's identity), but name, category, description, context, and
-  flags can change.
+  the entry's identity), but name, category, description, context, thinking
+  level and location can change.
+- **Verify** — the row's Verify button checks its context window against the
+  provider's own catalog claim, and says whether the two agreed. That is what
+  the verified state records; see the note on the next section.
 - **Read a note** — each row's description shows on the **name's tooltip**
   in the table: hover the model's name. That is where the note reads, so a
   row you have described can be reviewed without opening the edit form.
@@ -43,6 +48,12 @@ model discovery:
   does NOT affect the provider's actual model list (discovery).
 - **Filter** — the dropdown above the table narrows it to one provider (`All`
   is the default, and each option says how many models it holds).
+
+## The table
+
+One row per curated model, in the order **Provider · Name · Model · Cost ·
+Thinking · Actions**. Press a column header to sort by it; press again to
+reverse.
 
 ## Categories
 
@@ -71,14 +82,12 @@ pricing when the row is created, and it is not accepted from the API.
 
 - Model IDs must match what the provider actually serves — a stale ID
   will fail at chat time (visible via the agent health scan).
-- **Verified ✓** is factual and **earned automatically** — a model is
-  verified when a model sync (discovery/browse) confirms it exists in
-  the provider's catalog. It is NOT user-settable: new entries start
-  unverified and become verified on the next sync. It ages like any
-  dependency pin — a model can churn or be unpulled later, which the
-  agent health scan catches. Local-Ollama models that aren't currently
-  installed stay unverified until pulled.
-- `is_free` and `verified` drive the badges in agent setup. Display order
-  is yours: press a column header to sort the table.
+- **Verified** is a record of a check, not a setting you flip: a row's **Verify**
+  button compares its context window against the provider's own catalog claim,
+  and a model sync marks a row verified when its ID comes back in a fresh fetch.
+  New entries start unverified. It ages like any dependency pin — a model can
+  churn or be unpulled later, which the agent health scan catches. Local-Ollama
+  models that aren't currently installed stay unverified until pulled.
+- `is_free` and `verified` drive the badges in agent setup.
 - Models with no matching provider (e.g. `groq (0)`) simply have no
   curated entries yet — add some or ignore.

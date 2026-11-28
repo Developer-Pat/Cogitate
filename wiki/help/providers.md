@@ -5,34 +5,50 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-07-27
+updated: 2026-11-28
+verified: 2026-11-28
 tags: [domain/help]
 ---
 
 # Provider Management
 
-Configure the AI providers that power your agents.
+Configure the AI providers that power your agents. The providers are split by
+class, and each class has its own page:
 
-## Supported Providers
-- **deepseek** — DeepSeek models (v4-flash, v4-pro, etc.)
-- **openrouter** — Multi-model gateway (300+ models)
-- **ollama** — Local LLM hosting (no API key)
-- **ollama_cloud** — Hosted Ollama (OpenAI-compatible API, Bearer key)
-- **groq** — Fast inference (LPU); see quirks — VPN/geo-blocked
-- **See also**: [Provider Reference & Quirks](providers-reference.md) — per-provider setup gotchas
-- **openai / anthropic** — Native cloud APIs
+- **Cloud Providers** (`/providers/cloud`) — the hosted vendors: `deepseek`,
+  `openrouter`, `ollama_cloud`, `groq`, `openai`, `anthropic`. Tabs: **Curated**
+  (the tab the page opens on), **Overview**, **Usage**.
+- **Local Providers** (`/providers/local`) — the daemons on this machine:
+  **Ollama** and **llama.cpp** (a server you run yourself), with the models each
+  one has installed.
+- **Capabilities** (`/providers/capabilities`) — which service each part of the
+  app resolves to, and its fallbacks.
 
-## Provider Dashboard
-- **Curated** — manage the human-owned curated model list (verified flags).
-  This is the tab the page OPENS on.
-- **Overview** — providers, default model, per-provider actions
-- **Usage** — tokens, cost, requests, response times
-- **Health** — per-provider connectivity checks
-- **Keys** — provider API keys (set, rotate, clear)
+Two settings are not on these pages: the provider **keys** live on
+**Setup → API Keys**, and the **default chat model** on **Setup → Default
+Model**. The tiles at the top of Cloud Providers show how far your install has
+got and link to the page that fixes what is missing.
+
+## On a provider card
+
+- **Edit** — display name, base URL, API key, priority, active.
+- **Health** — the live check: the provider's own `/models` endpoint, with its
+  latency and model count. Health is not a tab; it is this dialog.
+- **Models** — the model browser: live discovery with search and filter.
+- **Sync Settings** — automatic model-list synchronisation.
+
+## Supported provider types
+
+Each class page offers its own types: the cloud page the hosted vendors, the
+local page the two daemons. Per-provider setup quirks are in
+[Provider Reference & Quirks](providers-reference.md).
 
 ## Tips
-- Each agent selects its own provider and model — the default is just
-  the starting point.
-- Model IDs must match what the provider actually serves; the curated
-  list is verified against live catalogs (see Curated tab help).
-- Cloud providers need an API key (DB or .env); Ollama (local) does not.
-- Use the ? help buttons on each tab for task-specific guidance.
+
+- Each agent selects its own provider and model — the default is just the
+  starting point.
+- Model IDs must match what the provider actually serves; the curated list is
+  checked against live catalogs (see the Curated tab help).
+- Cloud providers need an API key (stored in the database, or read from
+  `.env`); Ollama and llama.cpp run locally and need none.
+- Use the ? help button in the page header for the active tab's own help page.

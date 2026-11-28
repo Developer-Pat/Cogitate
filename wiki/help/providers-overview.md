@@ -5,6 +5,8 @@ subtopic: Provider Management
 order: 1
 confidence: high
 created: 2026-08-03
+updated: 2026-11-28
+verified: 2026-11-28
 tags: [domain/help]
 ---
 
@@ -15,10 +17,11 @@ each one.
 
 ## Provider Cards
 
-Each configured provider shows: name, type, base URL, and status (Active).
+Each configured provider shows: name, type, base URL, and badges for
+**Active**/**Inactive** and whether an **API Key** is stored.
 
-- **Edit** — change display name, base URL, or API key. If a key is
-  already stored, the field shows a hint; leave blank to keep it.
+- **Edit** — change display name, base URL, API key, priority and active. If a
+  key is already stored, the field shows a hint; leave blank to keep it.
 - **Health** — run the live check and read its report in a dialog (below).
 - **Models** — open the model browser for that provider (live discovery
   with search/filter).

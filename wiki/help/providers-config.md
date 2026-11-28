@@ -5,6 +5,8 @@ subtopic: Provider Setup
 order: 1
 confidence: high
 created: 2026-08-03
+updated: 2026-11-28
+verified: 2026-11-28
 tags: [domain/help]
 ---
 
@@ -17,8 +19,10 @@ Use this form to add a new provider or edit an existing one.
 - **Provider Name** * — unique identifier (locked when editing; it is
   the provider's identity).
 - **Display Name** — human-friendly label shown in the UI.
-- **Provider Type** — the integration type (openrouter, ollama, deepseek,
-  groq, ollama_cloud, openai, anthropic...). Locked when editing.
+- **Provider Type** — the integration type: `ollama`, `llama` (llama.cpp), `ollama_cloud`,
+  `openai`, `anthropic`, `openrouter`, `deepseek`, `groq`. The list is narrowed to
+  the page's class — the cloud page offers the hosted vendors, the local page the
+  two daemons. Locked when editing.
 - **Base URL** — API endpoint. Pre-filled per type from the provider registry;
   change only if the provider requires a custom endpoint. A type with **no
   address on file** (llama.cpp — a server you run yourself) gets no prefill:
@@ -36,4 +40,5 @@ Use this form to add a new provider or edit an existing one.
 - Ollama (local) needs no API key and uses http://localhost:11434.
 - Ollama Cloud uses https://ollama.com with a Bearer key from
   https://ollama.com/settings/keys.
-- After saving, use **Test** on the dashboard to verify connectivity.
+- After saving, open the provider's **Health** check on the Cloud or Local
+  Providers page to verify connectivity.

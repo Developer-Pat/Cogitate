@@ -5,6 +5,8 @@ subtopic: Provider Usage
 order: 1
 confidence: high
 created: 2026-08-03
+updated: 2026-11-28
+verified: 2026-11-28
 tags: [domain/help]
 ---
 
@@ -34,6 +36,5 @@ response times from `usage_logs`.
 
 ## Tips
 
-- Use the period selector to see recent vs historical trends.
 - A model showing repeated failures should be removed from the curated
   list or the agent reconfigured (see the Curated tab).
