@@ -85,6 +85,16 @@ def page_date(value: str):
         return None
 
 
+def area_of(relpath: str) -> str:
+    """The reporting unit: atlas/* by subtree, everything else by top directory."""
+    parts = relpath.split("/")
+    if len(parts) == 1:
+        return "(root)"
+    if parts[0] == "atlas":
+        return "/".join(parts[:2]) + "/" if len(parts) > 2 else "atlas/"
+    return parts[0] + "/"
+
+
 # ------------------------------------------------------------- link resolution
 _DIR_INDEX_CACHE: dict[str, str | None] = {}
 
@@ -251,6 +261,27 @@ def main() -> int:
     # scaffolder output: atlas/ui pages written by scripts/core/scaffold_atlas.py
     scaffolder = [p for p in stub_pages if p.startswith("atlas/ui/")]
     hand_stub = [p for p in stub_pages if not p.startswith("atlas/ui/")]
+
+    # ---- A2. verification (`verified:` — the date a page was CHECKED) ---------
+    verified_pages = []
+    unverified_high = []
+    verified_by_area = {}
+    for relpath, page in pages.items():
+        fm = page["frontmatter"]
+        claims_high = (fm.get("confidence") or "").strip().lower() == "high"
+        checked = page_date(fm.get("verified", ""))
+        row = verified_by_area.setdefault(
+            area_of(relpath), {"pages": 0, "high": 0, "verified": 0, "unverified_high": 0}
+        )
+        row["pages"] += 1
+        if claims_high:
+            row["high"] += 1
+        if checked:
+            verified_pages.append(relpath)
+            row["verified"] += 1
+        elif claims_high:
+            unverified_high.append(relpath)
+            row["unverified_high"] += 1
 
     # ---- B. wikilinks ---------------------------------------------------------
     links = []  # dicts: source, target_raw, target, alias, outcome, resolved, candidates
@@ -469,12 +500,17 @@ def main() -> int:
         "hot_stale": len(hot),
         "confidence": {k: len(v) for k, v in sorted(conf_rows.items())},
         "no_confidence": len(no_conf),
+        "verified_pages": len(verified_pages),
+        "unverified_high": len(unverified_high),
+        "verified_areas": {k: v for k, v in sorted(verified_by_area.items())},
     }
 
     data = {
         "counts": counts,
         "confidence_pages": {k: sorted(v) for k, v in sorted(conf_rows.items())},
         "no_confidence_pages": sorted(no_conf),
+        "verified_pages": sorted(verified_pages),
+        "unverified_high_pages": sorted(unverified_high),
         "broken_links": sorted(unresolved, key=lambda l: (l["source"], l["target"])),
         "relative_links": sorted(relative, key=lambda l: (l["source"], l["target"])),
         "unrenderable_links": sorted(unrenderable, key=lambda l: (l["source"], l["target"])),
@@ -506,6 +542,25 @@ def main() -> int:
              f"(list: `census.json` → `confidence_pages.stub`).")
     L.append(f"- **{len(stub_inbound)} of {len(stub_pages)} stub pages are linked from somewhere**; "
              f"**{len(unlinked_stubs)} have no link that resolves to them**, so their only reader is the sidebar.\n")
+
+    L.append("## A2. Verification — the date that means \"checked\"\n")
+    high_total = counts["confidence"].get("high", 0)
+    L.append(
+        f"`verified:` — the date a page was checked against its code or its surface — is present on "
+        f"**{len(verified_pages)}** of {counts['pages']} pages. Of the **{high_total}** claiming "
+        f"`confidence: high`, **{len(unverified_high)} carry none**, so their `high` is the author's "
+        f"opinion and nothing else.\n"
+    )
+    L.append("| area | pages | claim `high` | verified | unverified `high` |")
+    L.append("|---|---|---|---|---|")
+    for area, row in sorted(verified_by_area.items(), key=lambda kv: -kv[1]["unverified_high"]):
+        L.append(
+            f"| `{area}` | {row['pages']} | {row['high']} | {row['verified']} | {row['unverified_high']} |"
+        )
+    L.append(
+        "\nThe atlas gate reports the gap as a warning until a page's area is enforced "
+        "(`VERIFIED_ENFORCED_AREAS` in `scripts/core/check_atlas_validation.py`), then as a failure.\n"
+    )
 
     L.append("## B. Wikilinks\n")
     L.append("| class | links | source pages |")
