@@ -564,6 +564,9 @@ describe('CuratedModelsManager', () => {
     await waitFor(() => {
       expect(screen.getByText(/No provider on this install yet/)).toBeInTheDocument()
     })
+    // The door it names has to exist: keys live on the Setup page, and the "API Keys tab" this
+    // copy used to name was gone (measured on the running app, 2026-11-28).
+    expect(screen.getByText(/Setup → API Keys/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Recommend a Model/ })).toBeDisabled()
   })
 })

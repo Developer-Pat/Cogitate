@@ -412,7 +412,7 @@ export default function CuratedModelsManager({ providers }: CuratedModelsManager
       ) : filtered.length === 0 ? (
         <div className="text-center py-10 text-readout text-sm bg-base-200 rounded-lg">
           {providersList.length === 0
-            ? 'No provider on this install yet. A curated model is a recommendation about a provider — add one on the API Keys tab first.'
+            ? 'No provider on this install yet. A curated model is a recommendation about a provider — add one on Setup → API Keys.'
             : `No curated models${filter !== 'all' ? ` for ${filter}` : ''}. Add one to get started.`}
         </div>
       ) : (
