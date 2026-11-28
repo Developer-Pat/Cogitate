@@ -14,6 +14,8 @@ Checks:
      recursive name search -> .html, mirroring the wiki API)
   4. Codebase sync — every doc `path:` frontmatter exists in the repo
   5. Mermaid fence balance — every ```mermaid has a closing fence
+  6. Verification — a page claiming `confidence: high` carries `verified: YYYY-MM-DD`
+     (a warning until its area is enforced, a failure after)
 
 Usage:
     python3 scripts/core/check_atlas_validation.py
@@ -24,11 +26,20 @@ import argparse
 import os
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WIKI_ROOT = REPO_ROOT / "wiki"
 ATLAS_ROOT = WIKI_ROOT / "atlas"
+
+# `verified:` is the date a page was CHECKED against the code or the running
+# surface — distinct from `updated:`, which means "last edited". A page claiming
+# `confidence: high` without one is unverified. Areas are added to the enforced
+# tuple below once a batch has visited every page in them; until then the gap is
+# reported as a warning, because absence is the honest "never checked".
+VERIFIED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+VERIFIED_ENFORCED_AREAS: tuple[str, ...] = ()
 
 # Removed features/pages that docs must not reference (unless a removal record)
 STALE_PATTERNS = [
@@ -224,18 +235,64 @@ def check_mermaid(issues, quiet):
     return count
 
 
+def check_verified(issues, quiet, docs=None):
+    """A page claiming `confidence: high` must carry `verified: YYYY-MM-DD`.
+
+    Returns (failures, warnings). A missing value is a failure in an ENFORCED
+    area and a warning anywhere else — absence is the honest "nobody checked
+    this yet", and the count is always printed. A malformed value is always a
+    failure, because a claim that cannot be read is not a date at all.
+    """
+    failures = 0
+    warnings = 0
+    for rel, content in (iter_docs() if docs is None else docs):
+        fm = _parse_frontmatter(content)
+        if (fm.get("confidence") or "").strip().lower() != "high":
+            continue
+        raw = (fm.get("verified") or "").strip()
+        if not raw:
+            if any(rel.startswith(area) for area in VERIFIED_ENFORCED_AREAS):
+                failures += 1
+                issues.append(f"  [{rel}] claims confidence: high with no verified: (area enforced)")
+            else:
+                warnings += 1
+                if not quiet:
+                    issues.append(f"  [{rel}] unverified: claims confidence: high with no verified:")
+            continue
+        if not VERIFIED_DATE_RE.match(raw) or not _is_iso_date(raw):
+            failures += 1
+            issues.append(f"  [{rel}] verified: {raw!r} is not a YYYY-MM-DD date")
+    return failures, warnings
+
+
+def _is_iso_date(raw: str) -> bool:
+    try:
+        date.fromisoformat(raw)
+    except ValueError:
+        return False
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description="UI Atlas validation gate")
     parser.add_argument("--quiet", action="store_true", help="only print failures")
+    parser.add_argument(
+        "--list-unverified",
+        action="store_true",
+        help="print one line per page claiming high with no verified: (the census is the full list)",
+    )
     args = parser.parse_args()
 
     issues = []
+    detail = args.list_unverified and not args.quiet
+    verified_failures, verified_warnings = check_verified(issues, quiet=not detail)
     results = [
         ("Frontmatter", check_frontmatter(issues, args.quiet)),
         ("Stale names", check_stale_names(issues, args.quiet)),
         ("Wikilinks", check_wikilinks(issues, args.quiet)),
         ("Codebase sync", check_sync(issues, args.quiet)),
         ("Mermaid fences", check_mermaid(issues, args.quiet)),
+        ("Verified", verified_failures),
     ]
 
     print("ATLAS VALIDATION")
@@ -243,6 +300,11 @@ def main():
     for label, count in results:
         status = "OK" if count == 0 else f"FAIL ({count})"
         print(f"  {label:16s} {status}")
+    if verified_warnings:
+        print(
+            f"  {'unverified':16s} {verified_warnings} page(s) claim confidence: high "
+            f"with no verified: — not enforced yet"
+        )
 
     if issues:
         print("\nISSUES:")
@@ -250,7 +312,10 @@ def main():
             print(issue)
 
     total = sum(c for _, c in results)
-    print(f"\n  RESULT: {'ALL PASS' if total == 0 else f'{total} issue(s)'}")
+    verdict = "ALL PASS" if total == 0 else f"{total} issue(s)"
+    if verified_warnings:
+        verdict += f" — {verified_warnings} unverified page(s), warn only"
+    print(f"\n  RESULT: {verdict}")
     return 0 if total == 0 else 1
 
 

@@ -2,6 +2,7 @@
 title: Wiki Schema
 confidence: high
 created: 2026-07-27
+updated: 2026-11-28
 tags: [domain/root]
 ---
 
@@ -38,6 +39,7 @@ Every page starts with YAML frontmatter:
 ---
 title: Page Title
 confidence: high|medium|low
+verified: YYYY-MM-DD
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
 tags: [type/howto, domain/workflows]
@@ -50,6 +52,7 @@ tags: [type/howto, domain/workflows]
 |-------|----------|-------------|
 | `title` | Yes | Human-readable page title |
 | `confidence` | Yes | `high` = well-established, `medium` = partially verified, `low` = speculative |
+| `verified` | When `confidence: high` | Date the page was checked against the code or the running surface. `updated:` means "last edited"; `verified:` means "checked" |
 | `created` | Yes | Date first written |
 | `updated` | Yes | Date last modified |
 | `tags` | No | Space-separated keywords; the wiki PRACTICES a two-axis taxonomy: `type/*` (page kind — type/index, type/howto, type/study, type/feasibility...) and `domain/*` (subject area — domain/dev-notes, domain/workflows, domain/deep-agents...). Most pages carry BOTH (a kind + a subject). See the tag-layer refinement work for the consolidation plan. |
@@ -69,7 +72,14 @@ The file path is derived from the title (lowercase, hyphens). The index.md maps 
 - **medium**: Partially verified or subject to change
 - **low**: Speculative, needs review, or based on stale information
 
-Pages with `confidence: low` should be treated as unreliable. Pages with `confidence: high` can be cited as fact.
+Pages with `confidence: low` should be treated as unreliable. Pages with `confidence: high` can be cited as fact once they carry a `verified:` date.
+
+## Verification Policy
+
+- **`verified:` records a check, not an edit.** It moves only after the page's claims were read against the code or the surface they describe; editing prose does not set it. What was checked is named in the commit body.
+- **A `high` claim without `verified:` is unverified.** Its confidence is the author's opinion at write time, so it is read as `medium` and is not cited as fact until the date lands.
+- **The gate counts the gap.** `scripts/core/check_atlas_validation.py` reports every page claiming `high` with no `verified:` — as a warning, and as a failure once the page's area is named in that script's `VERIFIED_ENFORCED_AREAS` (an area is added when every page in it has been visited).
+- **The census lists them.** `scripts/analysis/wiki_corpus_census.py` reports the count by area, which is the standing list of what has been checked.
 
 ## Page Thresholds
 

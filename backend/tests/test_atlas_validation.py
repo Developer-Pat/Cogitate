@@ -6,12 +6,12 @@ The atlas validation (scripts/core/check_atlas_validation.py) verifies:
   - wikilink resolution (exact -> dir index -> recursive -> html)
   - codebase sync (every doc path: exists)
   - mermaid fence balance
+  - verification: a page claiming `confidence: high` carries `verified: YYYY-MM-DD`
 
 Runs independently (pytest backend/tests/test_atlas_validation.py) and as
 part of the full sweep (sweep backend/full includes the same check).
 """
-import pytest
-
+import importlib.util
 import subprocess
 from pathlib import Path
 
@@ -33,3 +33,83 @@ def test_atlas_validation_passes():
         f"Atlas validation failed (rc={result.returncode})\n"
         f"{result.stdout[-2000:]}\n{result.stderr[-1000:]}"
     )
+
+
+# ---------------------------------------------------------------------------
+# Verification: `verified:` is the date a page was CHECKED, separate from
+# `updated:` (when it was last edited). A `high` claim without one is unverified
+# — a warning until the page's area is enforced, then a failure.
+# ---------------------------------------------------------------------------
+def _load_validator():
+    spec = importlib.util.spec_from_file_location("cogitate_atlas_validator_under_test", VALIDATOR)
+    assert spec and spec.loader, f"cannot load {VALIDATOR}"
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _page(rel: str, *, confidence: str = "high", verified: str | None = None):
+    lines = ["title: A page", f"confidence: {confidence}"]
+    if verified is not None:
+        lines.append(f"verified: {verified}")
+    return (rel, "---\n" + "\n".join(lines) + "\n---\n\nbody\n")
+
+
+def test_a_high_claim_with_no_verification_warns():
+    validator = _load_validator()
+    issues: list[str] = []
+    failures, warnings = validator.check_verified(issues, quiet=False, docs=[_page("help/providers.md")])
+    assert (failures, warnings) == (0, 1)
+    assert "help/providers.md" in issues[0]
+    assert "verified" in issues[0]
+
+
+def test_medium_and_stub_claims_need_no_verification():
+    validator = _load_validator()
+    issues: list[str] = []
+    docs = [_page("help/a.md", confidence="medium"), _page("atlas/ui/b.md", confidence="stub")]
+    assert validator.check_verified(issues, quiet=False, docs=docs) == (0, 0)
+    assert issues == []
+
+
+def test_a_verified_high_claim_is_clean():
+    validator = _load_validator()
+    issues: list[str] = []
+    docs = [_page("help/a.md", verified="2026-11-27"), _page("atlas/ui/b.md", verified="2026-01-05")]
+    assert validator.check_verified(issues, quiet=False, docs=docs) == (0, 0)
+    assert issues == []
+
+
+def test_an_enforced_area_turns_the_gap_into_a_failure(monkeypatch):
+    validator = _load_validator()
+    monkeypatch.setattr(validator, "VERIFIED_ENFORCED_AREAS", ("help/",))
+    issues: list[str] = []
+    docs = [_page("help/a.md"), _page("atlas/ui/b.md")]
+    failures, warnings = validator.check_verified(issues, quiet=False, docs=docs)
+    assert (failures, warnings) == (1, 1)
+
+
+def test_a_malformed_verification_is_a_failure_anywhere():
+    validator = _load_validator()
+    issues: list[str] = []
+    docs = [_page("atlas/ui/b.md", verified="yesterday"), _page("help/a.md", verified="2026-01-05")]
+    failures, warnings = validator.check_verified(issues, quiet=False, docs=docs)
+    assert (failures, warnings) == (1, 0)
+    assert "atlas/ui/b.md" in issues[0]
+
+
+def test_quiet_keeps_the_count_and_drops_the_per_page_lines():
+    validator = _load_validator()
+    issues: list[str] = []
+    docs = [_page("help/a.md"), _page("help/b.md")]
+    failures, warnings = validator.check_verified(issues, quiet=True, docs=docs)
+    assert (failures, warnings) == (0, 2)
+    assert issues == []
+
+
+def test_the_gate_goes_red_once_an_area_is_enforced(monkeypatch):
+    """The WIRING, not just the check: a failure must reach main()'s exit code."""
+    validator = _load_validator()
+    monkeypatch.setattr(validator, "VERIFIED_ENFORCED_AREAS", ("help/",))
+    monkeypatch.setattr("sys.argv", ["check_atlas_validation.py", "--quiet"])
+    assert validator.main() != 0
