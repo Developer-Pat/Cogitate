@@ -93,6 +93,11 @@ const ProviderDashboard: React.FC = () => {
 
 
   // Usage hook
+  // THE PERIOD IS THE PAGE'S (2026-11-28). The hook takes `period` once and reloads when the value
+  // it was given changes; the page used to hand it a constant and keep the selection in
+  // UsageDashboard's own state, so Daily/All Time repainted the button and refetched the SAME
+  // monthly figures. The page owns the value now, and the hook's own dependency does the reload.
+  const [usagePeriod, setUsagePeriod] = useState<UsagePeriod>('monthly')
   const {
     usage,
     usageByProvider: _usageByProvider,
@@ -101,8 +106,7 @@ const ProviderDashboard: React.FC = () => {
     costBreakdown,
     loading: usageLoading,
     error: usageError,
-    refreshUsage,
-  } = useUsage({ period: 'monthly', trendDays: 30 });
+  } = useUsage({ period: usagePeriod, trendDays: 30 });
 
   // Sync schedule state
   const [selectedProviderId, setSelectedProviderId] = useState<number | null>(null);
@@ -209,9 +213,10 @@ const ProviderDashboard: React.FC = () => {
   /**
    * Handle period change
    */
-  const handlePeriodChange = (_period: UsagePeriod) => {
-    // Usage hook will automatically refresh when period changes
-    refreshUsage();
+  const handlePeriodChange = (period: UsagePeriod) => {
+    // Setting the period is the whole change: the hook reloads when it sees a new one. Calling
+    // refresh here as well would issue the same request twice.
+    setUsagePeriod(period);
   };
 
   // ─── Model Browser Handlers ──────────────────────────────────────────

@@ -17,7 +17,8 @@ response times from `usage_logs`.
 
 ## What you see
 
-- **Period selector** — Daily / Weekly / Monthly / All Time.
+- **Period selector** — Daily / Weekly / Monthly / All Time: the window the
+  figures cover (daily = the last 24 hours, all time = everything recorded).
 - **Totals** — tokens (prompt + completion), cost, request count
   (successful vs failed), average response time.
 - **Usage Trend** — tokens over time.
@@ -36,5 +37,6 @@ response times from `usage_logs`.
 
 ## Tips
 
+- Use the period selector to compare the last day with everything recorded.
 - A model showing repeated failures should be removed from the curated
   list or the agent reconfigured (see the Curated tab).
