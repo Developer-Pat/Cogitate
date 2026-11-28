@@ -5,7 +5,8 @@ subtopic: Automation
 order: 1
 confidence: high
 created: 2026-08-18
-updated: 2026-08-18
+updated: 2026-11-28
+verified: 2026-11-28
 tags: [domain/help]
 ---
 
@@ -18,7 +19,8 @@ doing this thing" — and monitors their history. Two tabs:
   on its own schedule (or fires on a webhook). The play ▶ / stop
   ■ buttons start and stop a trigger; the calendar icon opens the
   schedule editor. The Status column shows whether a trigger is
-  currently active.
+  currently active. Below the table, an **Exa** panel takes a schedule in plain
+  language — a bad cron is rejected, and Exa's tool calls are shown.
 - **History** — per-trigger run history: search + filter + page
   through past executions, with status, start time, and duration.
 

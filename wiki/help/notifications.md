@@ -5,7 +5,8 @@ subtopic: Config
 order: 1
 confidence: high
 created: 2026-08-31
-updated: 2026-08-31
+updated: 2026-11-28
+verified: 2026-11-28
 tags: [domain/help]
 ---
 
@@ -15,8 +16,8 @@ The notification-sound preferences + the temporary mute.
 
 ## The Config tab
 
-The card's TOP-RIGHT holds the **Temporary Mute** widget (the blue
-pill + the duration selector to its right: 30s / 1h / forever).
+The card's TOP-RIGHT holds the **Temporary Mute** widget (the amber
+pill + the duration selector to its right: 30s / 1h / ∞).
 While muted: the badge + the countdown + the Restore. The muted
 toasts are hidden but every message still lands in the message
 center; the backend's timer restores at the end.

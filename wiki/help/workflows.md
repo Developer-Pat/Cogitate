@@ -5,7 +5,8 @@ subtopic: Overview
 order: 2
 confidence: high
 created: 2026-07-27
-updated: 2026-08-14
+updated: 2026-11-28
+verified: 2026-11-28
 tags: [domain/help]
 ---
 
@@ -14,15 +15,15 @@ tags: [domain/help]
 Workflows automate multi-step processes built on the agent pipeline.
 Two concepts work together:
 
-- **Templates** (Workflows → Templates) — the canonical process
-  shapes the system can run: Monitor, File Processing, Chain,
-  Multi-Agent, and more. A template defines WHAT the process does
-  and what inputs it takes.
-- **Workflows** (Workflows → Workflows) — your configured
-  instances: a template with concrete parameters and a name.
-  Example: the **Monitor** template instantiated as "RSS News
-  Monitor" (feeds + item count) or "Market Watch" (symbol +
-  threshold).
+- **Templates** (Workflows → Templates) — the canonical process shapes the system
+  can run: `monitor`, `file-processing`, `batch-orchestration`, `multi-agent`,
+  `agent-task`, `chain`, `tag-survey`, `context-indexing`, `simple` and
+  `system-audit`. A template defines WHAT the process does and what inputs it
+  takes. The page is a read-only list.
+- **Workflows** (Workflows → Workflows) — your configured instances: a template
+  with concrete parameters and a name. Example: the **Monitor** template
+  instantiated as "RSS News Monitor" (feeds + item count) or "Market Watch"
+  (symbol + threshold). This is where a workflow is created, edited or deleted.
 
 A **template is the recipe; a workflow is the meal made from it.**
 Each run of a workflow is an **execution**; each execution delivers
@@ -31,10 +32,12 @@ page.
 
 ## Workflows (the configured instances)
 
-The Workflows page shows your workflows — each is a template with
-its parameters filled in. Browse, edit, or create new ones from
-the Templates page. Lists group workflows for quick access
-(e.g. "Onboarding", "Research").
+The Workflows page is the configured set. Its header carries **Ask Exa** (describe a
+workflow and let Exa build it), **Import Template** and **Create Template**; two
+views sit under it — **Templates** (your workflows) and **Workflow Lists** (named
+groups, e.g. "Onboarding", "Research"). The table shows name, category, type,
+version, tags and when each changed, and a grid view is one press away. Filters
+narrow by category, type and tag.
 
 **The monitor family** (rss-monitor, market-watch,
 readiness-check) are workflows of the **Monitor** template: the
@@ -45,12 +48,10 @@ suite, providers, agents). Output lands in `data/monitor/`
 
 ## Testing fixtures
 
-The Workflows page shows **your workflows by default** — the
-system workflows and (soon) the ones you create. The **test
+The page shows **your workflows by default**. The **test
 fixtures** (LLM/tool connectivity tests, agent demos, stress
-tests) live in a separate **testing** area so they don't clutter
-the user surface. Tick **"Show testing fixtures"** to see them —
-they're how the system validates itself end-to-end, and they're
+tests) live behind the **"Show testing fixtures"** switch so they don't clutter
+the user surface. They're how the system validates itself end-to-end, and they're
 handy for checking that a provider or tool works.
 
 ## Workflow Execution
