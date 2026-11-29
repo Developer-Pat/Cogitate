@@ -4,7 +4,8 @@ category: providers-reference
 subtopic: Provider Management
 order: 2
 confidence: high
-updated: 2026-11-18
+updated: 2026-11-29
+verified: 2026-11-29
 created: 2026-08-03
 tags: [domain/help]
 ---
@@ -32,15 +33,14 @@ so you don't have to rediscover it.
   `HTTP 403: Access denied. Please check your network settings.`
 - The key itself is fine — the request never reaches the account layer.
 - **If you see the 403**: disable your VPN / use a residential network
-  and retry. Measured on one machine: same key, same network — 403 with
-  the VPN on, 200 with it off (15 models, 180ms).
+  and retry. Same key, same network: 403 with the VPN on, 200 with it off.
 - Other providers (OpenRouter, DeepSeek, Ollama Cloud) are NOT blocked
   the same way — a Groq-only 403 is the signature of this quirk.
 - Groq models: many are free; `llama-3.3-70b-versatile` is a solid
   general pick.
 
 ### ollama (local)
-- No API key — the provider is the local daemon. If the Test button
+- No API key — the provider is the local daemon. If the card's Health check
   fails, check `ollama serve` is running.
 - Curated models may exist that are **not yet pulled locally** — they
   show as curated but `verified=false` until you `ollama pull` them.
@@ -50,7 +50,6 @@ so you don't have to rediscover it.
 - OpenAI-compatible at `/v1`, but model *discovery* only works via the
   native `/api/tags` endpoint (the browse path handles this).
 - Free tier works without topping up (e.g. `gpt-oss:20b`).
-- The base URL redirects (`/v1/models` → 307); the app follows it.
 
 ### openrouter
 - Broadest catalog; curated picks often use the `:free` suffix for
@@ -58,7 +57,7 @@ so you don't have to rediscover it.
 - Model IDs are namespaced (`nvidia/nemotron-3-super-120b-a12b:free`).
 
 ## Key storage note
-Provider API keys live either in the **DB (encrypted at rest, via the
-API Keys tab on Setup)** or in the **.env file (gitignored)**. That tab shows
-which source each provider uses. A DB-stored key takes precedence over
-the .env key.
+Provider API keys live in the **`.env` file (gitignored)**, the app's single
+secrets store. **Setup → API Keys** and a provider row's **Edit** form both
+write it, and the API Keys table shows which providers have one. The database
+holds no provider secrets.

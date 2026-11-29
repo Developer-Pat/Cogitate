@@ -5,7 +5,8 @@ subtopic: Provider Keys
 order: 1
 confidence: high
 created: 2026-08-03
-updated: 2026-11-22
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -19,16 +20,14 @@ for any provider afterwards — and both write the project's `.env`, the app's s
 
 | Badge | Meaning |
 |---|---|
-| **Env (.env)** | The key is in `.env` — what both doors write |
-| **Stored (DB)** | Legacy: an older DB-encrypted value still exists and still answers; clear it to go fully `.env` |
+| **Env (.env)** | The key is in `.env` — the app's only key store |
 | **None** | No key. A local model server needs none. |
 
 ## Actions
 
-- **Set Key** — store a key for a provider. It writes `.env` and applies immediately: no restart.
-- **Rotate** — replace an existing key.
-- **Clear** — remove the key from `.env` (a legacy DB value is what Clear removes first); the provider
-  then falls back to none. Local providers have no clear button — they need no key.
+- **Set Key** — store a key for a provider, or replace the one it has. It writes `.env` and applies
+  immediately: no restart.
+- A local provider shows **No key needed (local)** instead of an action.
 
 ## Tips
 

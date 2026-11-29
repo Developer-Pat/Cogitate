@@ -5,7 +5,8 @@ subtopic: Provider Management
 order: 1
 confidence: high
 created: 2026-09-29
-updated: 2026-11-22
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -17,8 +18,9 @@ provider rows mark as default and that `PUT /providers/default` writes.
 
 ## What it is used by
 
-- The **title service** (session and chat titles).
-- **Post and workflow steps** that need a model but were not given one.
+- **Every LLM capability whose own chain is empty** — the default provider row is the ladder's last
+  rung, so the chat, title, summary, memory and workflow chains take it only when they name nothing
+  (see **Capabilities**). Speech, embedding and Exa capabilities never read it.
 - The **model factory**, as the base configuration for a request that names no provider.
 
 Agents that were given their own provider or model ignore it — those are set in agent setup. **Exa keeps
@@ -37,8 +39,8 @@ its own provider** (Exa Config), and the vision model has its own setting, so ne
 ## Tips
 
 - The default shows in agent setup as the starting point; each agent can override it.
-- A provider needs a working API key (stored key or `.env`) before it can serve models — the
-  **Overview** tab on Cloud Providers can test a provider's connection.
+- A provider needs a working API key (stored key or `.env`) before it can serve models — the **Health**
+  action on its card (Cloud Providers → Overview) checks connectivity, latency and the models it serves.
 - Providers carry a **Priority** for fallback ordering (lower = first). See
   [Provider Reference & Quirks](/wiki/help/providers-reference) for per-provider setup gotchas.
 

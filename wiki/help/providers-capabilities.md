@@ -5,7 +5,8 @@ subtopic: Provider Management
 order: 3
 confidence: high
 created: 2026-10-05
-updated: 2026-10-09
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -16,11 +17,12 @@ it use, and what would it try if that fails?* — and it is where you change the
 
 ## What a capability is
 
-A capability is a **job**, not a provider. The app has eight:
+A capability is a **job**, not a provider. The app has nine:
 
 | Capability | What it powers |
 |---|---|
 | **Chat** | the models that answer your turns |
+| **Embeddings** | the model that indexes and searches documents; with none configured, indexing and search are off |
 | **Title service** | the automatic name a new session gets |
 | **Conversation summary** | the rolling summary a long conversation is compacted into |
 | **Memory manager** | the model that stores and recalls memory |
@@ -99,5 +101,5 @@ needs it **refuses** rather than falling back to a service nobody chose.
 - Two attempts and the availability badges are how you tell *"is it broken?"* from *"is it simply not
   my turn?"* — a working service with no key reads **no key**, not down.
 - The **key** on the right of a card (`tts`, `workflow-llm`) is the name the logs and the API use.
-- See [Provider Dashboard — Overview](providers-overview.md) for the providers themselves, and
-  [Provider Reference & Quirks](providers-reference.md) for per-provider setup gotchas.
+- See [Provider Dashboard — Overview](/wiki/help/providers-overview) for the providers themselves, and
+  [Provider Reference & Quirks](/wiki/help/providers-reference) for per-provider setup gotchas.
