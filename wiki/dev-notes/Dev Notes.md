@@ -2,7 +2,7 @@
 title: Dev Notes
 type: atlas-index
 confidence: stub
-updated: 2026-10-12
+updated: 2026-11-29
 tags: [type/index, domain/dev-notes]
 ---
 
@@ -53,6 +53,8 @@ is decided over time.
 - [[dev-notes/system-expertise/System Expertise Index|System Expertise]] — the three-legged knowledge
   pattern the system agents read: the wiki corpus, RAG, the knowledge graph
 - [[dev-notes/system-expertise/rag/RAG Index|RAG]] — ingest service, the wiki index, doc index
+- [[dev-notes/wiki-corpus|The Wiki Corpus]] — the corpus's own contract: the frontmatter
+  fields, `path:` and `verified:`, the gate and the census, and the batch flow
 - [[dev-notes/sessions|Sessions]] — session CRUD
 - [[dev-notes/architecture|Architecture]] — zustand FE↔BE patterns
 - [[dev-notes/onboarding|Onboarding]] — new-dev pattern guides (stub)
