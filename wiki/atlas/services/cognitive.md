@@ -1,7 +1,7 @@
 ---
 title: Services — Cognitive
 type: atlas-api
-path: wiki/atlas/services/cognitive.md
+path: backend/app/services/cognitive_pipeline/
 category: api-atlas
 order: 6
 confidence: medium

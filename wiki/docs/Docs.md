@@ -1,7 +1,6 @@
 ---
 title: Docs
 type: atlas-index
-path: wiki/docs
 confidence: high
 updated: 2026-11-18
 tags: [type/index, domain/docs]

@@ -1,7 +1,7 @@
 ---
 title: Services Map
 type: atlas-api
-path: wiki/atlas/services
+path: backend/app/domain/
 category: api-atlas
 order: 1
 confidence: medium

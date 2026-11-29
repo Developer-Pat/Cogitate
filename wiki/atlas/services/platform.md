@@ -1,7 +1,7 @@
 ---
 title: Services — Platform
 type: atlas-api
-path: wiki/atlas/services/platform.md
+path: backend/app/domain/sessions/ + backend/app/domain/chat/ + backend/app/domain/title/ + backend/app/domain/logs/ + backend/app/domain/macros/ + backend/app/domain/collections/ + backend/app/domain/analytics/ + backend/app/domain/rag/ + backend/app/domain/settings/ + backend/app/domain/runtime_config/
 category: api-atlas
 order: 7
 confidence: medium

@@ -1,7 +1,7 @@
 ---
 title: Testing Guide
 type: atlas-docs
-path: wiki/docs/testing.md
+path: scripts/testing/run_tests.py
 confidence: medium
 updated: 2026-08-05
 tags: [type/docs, domain/docs]

@@ -207,7 +207,7 @@ def build() -> str:
         "---",
         "title: Script Catalog",
         "type: atlas-docs",
-        "path: wiki/docs/script-catalog.md",
+        "path: scripts/ + backend/scripts/",
         "confidence: medium",
         f"updated: {today}",
         "tags: [type/docs, domain/docs]",

@@ -1,7 +1,7 @@
 ---
 title: Factsheet Metrics
 type: atlas-docs
-path: wiki/docs/factsheet-metrics.md
+path: scripts/dev/generate_factsheet_metrics.py
 confidence: medium
 updated: 2026-11-17
 tags: [type/docs, domain/docs]

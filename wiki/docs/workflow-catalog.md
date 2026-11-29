@@ -1,7 +1,7 @@
 ---
 title: Workflow Catalog
 type: atlas-docs
-path: wiki/docs/workflow-catalog.md
+path: backend/app/workflows/
 confidence: medium
 updated: 2026-11-18
 tags: [type/docs, domain/docs]

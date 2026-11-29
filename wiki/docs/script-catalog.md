@@ -1,7 +1,7 @@
 ---
 title: Script Catalog
 type: atlas-docs
-path: wiki/docs/script-catalog.md
+path: scripts/ + backend/scripts/
 confidence: medium
 updated: 2026-11-28
 tags: [type/docs, domain/docs]

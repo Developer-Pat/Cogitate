@@ -1,7 +1,7 @@
 ---
 title: Message Map
 type: atlas-messaging
-path: wiki/atlas/messaging/Message map.md
+path: backend/app/domain/messaging/
 updated: 2026-08-25
 confidence: high
 tags: [type/atlas, domain/messaging]

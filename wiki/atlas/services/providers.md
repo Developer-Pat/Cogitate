@@ -1,7 +1,7 @@
 ---
 title: Services — Providers
 type: atlas-api
-path: wiki/atlas/services/providers.md
+path: backend/app/domain/providers/
 category: api-atlas
 order: 2
 confidence: medium

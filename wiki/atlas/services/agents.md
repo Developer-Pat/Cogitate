@@ -1,7 +1,7 @@
 ---
 title: Services — Agents
 type: atlas-api
-path: wiki/atlas/services/agents.md
+path: backend/app/domain/agents/
 category: api-atlas
 order: 3
 confidence: medium

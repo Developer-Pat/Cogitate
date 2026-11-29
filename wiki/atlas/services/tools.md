@@ -1,7 +1,7 @@
 ---
 title: Services — Tools
 type: atlas-api
-path: wiki/atlas/services/tools.md
+path: backend/app/domain/tools/
 category: api-atlas
 order: 4
 confidence: medium

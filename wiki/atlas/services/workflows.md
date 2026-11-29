@@ -1,7 +1,7 @@
 ---
 title: Services — Workflows
 type: atlas-api
-path: wiki/atlas/services/workflows.md
+path: backend/app/domain/workflows/
 category: api-atlas
 order: 5
 confidence: medium

@@ -680,7 +680,7 @@ def main():
         "---\n"
         "title: Factsheet Metrics\n"
         "type: atlas-docs\n"
-        "path: wiki/docs/factsheet-metrics.md\n"
+        "path: scripts/dev/generate_factsheet_metrics.py\n"
         "confidence: medium\n"
         f"updated: {datetime.date.today().isoformat()}\n"
         "tags: [type/docs, domain/docs]\n"
