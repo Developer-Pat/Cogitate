@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Tracing
 type: atlas-index
-path: wiki/dev-notes/tracing
 confidence: stub
 updated: 2026-08-05
 tags: [type/index, domain/tracing]

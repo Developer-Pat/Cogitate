@@ -1,7 +1,6 @@
 ---
 title: Lessons Learned
 type: atlas-index
-path: wiki/dev-notes/lessons-learned
 confidence: medium
 updated: 2026-09-17
 tags: [type/index, domain/lessons-learned]

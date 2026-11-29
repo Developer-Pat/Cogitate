@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Workflows
 type: atlas-index
-path: wiki/dev-notes/workflows
 confidence: stub
 updated: 2026-08-10
 tags: [type/index, domain/workflows]

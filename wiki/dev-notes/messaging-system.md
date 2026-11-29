@@ -1,7 +1,6 @@
 ---
 title: The Messaging System
 type: atlas-devnote
-path: wiki/dev-notes/messaging-system.md
 category: dev-notes
 order: 1
 confidence: high

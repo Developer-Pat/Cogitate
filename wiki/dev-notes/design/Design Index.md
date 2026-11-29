@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Design
 type: atlas-index
-path: wiki/dev-notes/design
 confidence: stub
 updated: 2026-09-06
 tags: [type/index, domain/design]

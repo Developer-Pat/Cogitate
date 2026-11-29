@@ -1,7 +1,6 @@
 ---
 title: The Workflow Subsystem
 type: dev-note
-path: wiki/dev-notes/deep-dives/the-workflow-subsystem.md
 confidence: verified
 created: 2026-10-07
 updated: 2026-10-07

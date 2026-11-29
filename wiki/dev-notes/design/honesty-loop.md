@@ -1,7 +1,6 @@
 ---
 title: The Honesty Loop
 type: devnote
-path: wiki/dev-notes/design/honesty-loop.md
 confidence: high
 updated: 2026-08-19
 tags: [type/dev-notes, domain/design]

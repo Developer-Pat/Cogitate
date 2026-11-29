@@ -1,7 +1,6 @@
 ---
 title: The System Audit & Verification
 type: atlas-devnote
-path: wiki/dev-notes/agents/system-audit-arc.md
 category: dev-notes
 order: 2
 confidence: high

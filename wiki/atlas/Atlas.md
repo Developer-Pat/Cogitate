@@ -1,7 +1,6 @@
 ---
 title: Atlas
 type: atlas-index
-path: wiki/atlas
 confidence: medium
 updated: 2026-08-07
 tags: [type/index]

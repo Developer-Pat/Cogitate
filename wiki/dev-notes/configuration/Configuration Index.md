@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Configuration
 type: atlas-index
-path: wiki/dev-notes/configuration
 confidence: stub
 updated: 2026-08-09
 tags: [type/index, domain/configuration]

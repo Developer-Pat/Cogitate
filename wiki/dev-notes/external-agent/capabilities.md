@@ -1,7 +1,6 @@
 ---
 title: Exa Capabilities
 type: devnote
-path: wiki/dev-notes/external-agent/capabilities.md
 confidence: high
 updated: 2026-08-19
 tags: [type/dev-notes, domain/external-agent]

@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Onboarding
 type: atlas-index
-path: wiki/dev-notes/onboarding
 confidence: stub
 updated: 2026-08-05
 tags: [type/index, domain/onboarding]

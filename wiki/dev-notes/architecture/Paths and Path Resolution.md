@@ -1,7 +1,6 @@
 ---
 title: Paths and Path Resolution
 type: devnote
-path: wiki/dev-notes/architecture/Paths and Path Resolution.md
 confidence: high
 updated: 2026-08-17
 tags: [type/dev-notes, domain/architecture]

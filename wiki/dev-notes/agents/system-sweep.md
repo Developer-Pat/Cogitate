@@ -1,7 +1,6 @@
 ---
 title: The System Sweep
 type: atlas-devnote
-path: wiki/dev-notes/agents/system-sweep.md
 category: dev-notes
 order: 3
 confidence: high

@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Tools
 type: atlas-index
-path: wiki/dev-notes/tools
 confidence: stub
 updated: 2026-08-05
 tags: [type/index, domain/tools]

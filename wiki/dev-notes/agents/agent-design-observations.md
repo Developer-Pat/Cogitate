@@ -1,7 +1,6 @@
 ---
 title: Agent Design Observations
 type: dev-note
-path: wiki/dev-notes/agents/agent-design-observations.md
 created: 2026-09-22
 updated: 2026-09-25
 status: draft

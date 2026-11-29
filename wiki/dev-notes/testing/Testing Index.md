@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Testing
 type: atlas-index
-path: wiki/dev-notes/testing
 confidence: stub
 updated: 2026-08-05
 tags: [type/index, domain/testing]

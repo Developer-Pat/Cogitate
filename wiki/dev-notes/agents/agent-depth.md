@@ -1,7 +1,6 @@
 ---
 title: Agent Depth — the Nomenclature
 type: dev-note
-path: wiki/dev-notes/agents/agent-depth.md
 created: 2026-09-02
 updated: 2026-09-10
 status: current

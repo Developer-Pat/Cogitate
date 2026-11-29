@@ -1,7 +1,6 @@
 ---
 title: The Cross-Window Sync
 type: dev-note
-path: wiki/dev-notes/agents/cross-window-sync.md
 created: 2026-08-25
 tags: [type/dev-note, domain/messaging]
 ---

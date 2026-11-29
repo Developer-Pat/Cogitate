@@ -1,7 +1,6 @@
 ---
 title: The Token-Limit Policy
 type: dev-note
-path: wiki/dev-notes/deep-dives/token-limit-policy.md
 confidence: verified
 created: 2026-09-21
 updated: 2026-09-25

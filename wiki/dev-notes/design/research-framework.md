@@ -1,7 +1,6 @@
 ---
 title: The Research-Framework Identity
 type: devnote
-path: wiki/dev-notes/design/research-framework.md
 confidence: high
 updated: 2026-08-17
 tags: [type/dev-notes, domain/design]

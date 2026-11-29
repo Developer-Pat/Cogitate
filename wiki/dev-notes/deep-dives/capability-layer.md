@@ -1,7 +1,6 @@
 ---
 title: The Capability Layer
 type: dev-note
-path: wiki/dev-notes/deep-dives/capability-layer.md
 confidence: verified
 created: 2026-10-05
 updated: 2026-10-05

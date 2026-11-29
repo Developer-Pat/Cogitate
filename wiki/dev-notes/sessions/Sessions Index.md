@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Sessions
 type: atlas-index
-path: wiki/dev-notes/sessions
 confidence: stub
 updated: 2026-08-05
 tags: [type/index, domain/sessions]

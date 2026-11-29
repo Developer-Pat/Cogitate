@@ -1,7 +1,6 @@
 ---
 title: RAG (System Expertise)
 type: atlas-index
-path: wiki/dev-notes/system-expertise/rag
 category: system-expertise
 order: 1
 confidence: medium

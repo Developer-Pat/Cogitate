@@ -1,7 +1,6 @@
 ---
 title: Issues
 type: atlas-index
-path: wiki/issues
 category: issues
 order: 1
 confidence: high

@@ -1,7 +1,6 @@
 ---
 title: Shallow-Agent Provisioning — the Workspace-First Partition
 type: dev-note
-path: wiki/dev-notes/agents/shallow-agent-provisioning.md
 created: 2026-09-02
 updated: 2026-09-10
 status: current

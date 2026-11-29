@@ -1,7 +1,6 @@
 ---
 title: The Agent Package
 type: atlas-devnote
-path: wiki/dev-notes/agent-package.md
 category: dev-notes
 order: 2
 confidence: high

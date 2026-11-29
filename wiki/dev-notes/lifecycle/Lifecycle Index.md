@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Application Lifecycle
 type: atlas-index
-path: wiki/dev-notes/lifecycle
 confidence: medium
 updated: 2026-09-17
 tags: [type/index, domain/lifecycle]

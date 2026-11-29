@@ -1,7 +1,6 @@
 ---
 title: The Trash
 type: devnote
-path: wiki/dev-notes/architecture/trash.md
 confidence: high
 updated: 2026-10-06
 tags: [type/dev-notes, domain/architecture]

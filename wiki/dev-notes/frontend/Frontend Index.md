@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Frontend
 type: atlas-index
-path: wiki/dev-notes/frontend
 confidence: stub
 updated: 2026-09-17
 tags: [type/index, domain/frontend]

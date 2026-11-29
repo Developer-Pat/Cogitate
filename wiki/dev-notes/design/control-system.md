@@ -1,7 +1,6 @@
 ---
 title: The Control System
 type: devnote
-path: wiki/dev-notes/design/control-system.md
 confidence: high
 updated: 2026-09-06
 tags: [type/dev-notes, domain/design]

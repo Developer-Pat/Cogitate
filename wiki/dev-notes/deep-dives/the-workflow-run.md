@@ -1,7 +1,6 @@
 ---
 title: The Workflow Run
 type: dev-note
-path: wiki/dev-notes/deep-dives/the-workflow-run.md
 confidence: verified
 created: 2026-10-07
 updated: 2026-10-07

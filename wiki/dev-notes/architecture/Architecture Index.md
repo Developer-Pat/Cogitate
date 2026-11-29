@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Architecture
 type: atlas-index
-path: wiki/dev-notes/architecture
 confidence: stub
 updated: 2026-08-05
 tags: [type/index, domain/architecture]

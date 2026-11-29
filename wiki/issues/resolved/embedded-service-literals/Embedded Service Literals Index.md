@@ -1,7 +1,6 @@
 ---
 title: Embedded Service Literals Index
 type: atlas-index
-path: wiki/issues/resolved/embedded-service-literals
 category: issues
 order: 1
 confidence: high

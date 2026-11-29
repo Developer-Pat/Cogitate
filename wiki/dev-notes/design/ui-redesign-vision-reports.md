@@ -1,7 +1,6 @@
 ---
 title: UI Redesign Reports via Exa's Vision
 type: howto
-path: wiki/dev-notes/design/ui-redesign-vision-reports.md
 confidence: proven
 updated: 2026-08-22
 tags: [type/howto, domain/dev-notes, domain/design]

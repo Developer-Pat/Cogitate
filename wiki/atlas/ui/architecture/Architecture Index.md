@@ -1,7 +1,6 @@
 ---
 title: Architecture
 type: atlas-index
-path: wiki/atlas/ui/architecture
 confidence: high
 updated: 2026-08-01
 tags: [type/index, domain/atlas-ui]

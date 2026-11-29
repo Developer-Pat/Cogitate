@@ -1,7 +1,6 @@
 ---
 title: Consulting Agent
 type: atlas-note
-path: wiki/dev-notes/agents/consulting-agent.md
 confidence: medium
 created: 2026-08-12
 updated: 2026-09-10

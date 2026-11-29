@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Deep Dives
 type: atlas-index
-path: wiki/dev-notes/deep-dives
 confidence: stub
 updated: 2026-09-24
 tags: [type/index, domain/deep-dives]

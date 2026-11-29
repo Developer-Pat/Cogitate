@@ -1,7 +1,6 @@
 ---
 title: Agent Design Guidelines
 type: dev-note
-path: wiki/dev-notes/agents/agent-design-guidelines.md
 created: 2026-09-22
 updated: 2026-09-24
 status: draft

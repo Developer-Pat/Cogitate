@@ -1,7 +1,6 @@
 ---
 title: Dev Notes
 type: atlas-index
-path: wiki/dev-notes
 confidence: stub
 updated: 2026-10-12
 tags: [type/index, domain/dev-notes]

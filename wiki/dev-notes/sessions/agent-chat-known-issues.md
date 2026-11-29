@@ -1,7 +1,6 @@
 ---
 title: Agent-Chat Session Known Issues
 type: devnote
-path: wiki/dev-notes/sessions/agent-chat-known-issues.md
 confidence: high
 updated: 2026-09-09
 tags: [type/dev-notes, domain/sessions, domain/agent-chat]

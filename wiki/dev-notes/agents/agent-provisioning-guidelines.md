@@ -1,7 +1,6 @@
 ---
 title: Agent Provisioning Guidelines
 type: dev-note
-path: wiki/dev-notes/agents/agent-provisioning-guidelines.md
 created: 2026-08-25
 status: draft
 tags: [type/dev-note, domain/agent-provisioning]

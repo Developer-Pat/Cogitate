@@ -1,7 +1,6 @@
 ---
 title: Turn Limits and Budgets
 type: dev-note
-path: wiki/dev-notes/agents/turn-limits-and-budgets.md
 created: 2026-09-23
 updated: 2026-09-24
 status: draft

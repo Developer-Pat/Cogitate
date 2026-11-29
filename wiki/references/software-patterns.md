@@ -1,7 +1,6 @@
 ---
 title: Software Patterns
 type: atlas-reference
-path: wiki/references/software-patterns.md
 confidence: high
 updated: 2026-08-16
 tags: [type/reference, domain/architecture]

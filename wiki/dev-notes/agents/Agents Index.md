@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — Agents
 type: atlas-index
-path: wiki/dev-notes/agents
 confidence: stub
 updated: 2026-09-22
 tags: [type/index, domain/agents]

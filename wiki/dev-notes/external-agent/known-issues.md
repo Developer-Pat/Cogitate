@@ -1,7 +1,6 @@
 ---
 title: Exa Known Issues
 type: devnote
-path: wiki/dev-notes/external-agent/known-issues.md
 confidence: high
 updated: 2026-09-08
 tags: [type/dev-notes, domain/external-agent]

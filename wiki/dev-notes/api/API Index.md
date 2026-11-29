@@ -1,7 +1,6 @@
 ---
 title: Dev Notes — API
 type: atlas-index
-path: wiki/dev-notes/api
 confidence: stub
 updated: 2026-09-03
 tags: [type/index, domain/api]
