@@ -111,5 +111,9 @@ def test_the_gate_goes_red_once_an_area_is_enforced(monkeypatch):
     """The WIRING, not just the check: a failure must reach main()'s exit code."""
     validator = _load_validator()
     monkeypatch.setattr(validator, "VERIFIED_ENFORCED_AREAS", ("help/",))
+    # The real wiki is clean in help/ (every page verified), so the wiring is
+    # proved on a supplied page through the SAME path main() takes — not on a
+    # page the corpus happens to be missing a date for.
+    monkeypatch.setattr(validator, "iter_docs", lambda: iter([_page("help/never-checked.md")]))
     monkeypatch.setattr("sys.argv", ["check_atlas_validation.py", "--quiet"])
     assert validator.main() != 0
