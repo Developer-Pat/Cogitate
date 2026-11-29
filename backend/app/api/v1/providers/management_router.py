@@ -175,10 +175,10 @@ async def list_provider_key_status(
     db: AsyncSession = Depends(get_db_session),
 ):
     """
-    List API-key status for all providers: source = env | db | none.
+    List API-key status for all providers: source = env | none.
 
-    env = a key is available from settings (.env) for this provider type;
-    db = an encrypted key is stored on the provider row.
+    env = a key is available for this provider type (project .env, or the
+    cached settings that mirror it); none = no key (local servers need none).
     """
     from app.core.config import get_settings
     from app.domain.providers.env_key_store import env_key_store
@@ -255,9 +255,6 @@ async def set_provider_api_key(
             detail=f"No env var mapped for provider type {provider_type}",
         )
 
-    # Retire any legacy DB-encrypted value (main DB holds no secrets)
-        await db.commit()
-
     return {
         "provider_id": provider_id,
         "provider_name": provider.name,
@@ -271,7 +268,7 @@ async def clear_provider_api_key(
     provider_id: int,
     db: AsyncSession = Depends(get_db_session),
 ):
-    """Clear a provider's API key from .env (and any legacy DB value)."""
+    """Clear a provider's API key from .env."""
     from app.domain.providers.env_key_store import env_key_store
 
     result = await db.execute(select(Provider).where(Provider.id == provider_id))

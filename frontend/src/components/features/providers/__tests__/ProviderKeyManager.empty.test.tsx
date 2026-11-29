@@ -37,7 +37,7 @@ describe('ProviderKeyManager — no providers yet', () => {
       .mockResolvedValueOnce({
         data: {
           providers: [
-            { provider_id: 9, provider_name: 'deepseek', provider_type: 'deepseek', key_source: 'db', has_key: true },
+            { provider_id: 9, provider_name: 'deepseek', provider_type: 'deepseek', key_source: 'env', has_key: true },
           ],
         },
       } as never) // the reload
@@ -64,7 +64,7 @@ describe('ProviderKeyManager — no providers yet', () => {
         expect.objectContaining({ name: 'deepseek', api_key: 'sk-live-key' })
       )
     })
-    await waitFor(() => expect(screen.getByText('Stored (DB)')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Env (.env)')).toBeInTheDocument())
   })
 
   it('does not invite the first provider on a page whose filter simply matched nothing', async () => {

@@ -1,15 +1,13 @@
 /**
  * ProviderKeyManager — the API Keys tab of the Setup page.
  *
- * Phase 4 (mini-map item 8): single place to see/set/rotate/clear
- * provider API keys. Key source is surfaced per provider:
- *   env  — key comes from settings (.env); not editable here
- *   db   — key stored encrypted on the provider row; clearable
+ * Single place to see/set/rotate/clear provider API keys. The app has ONE
+ * key store: the project's gitignored .env, written by EnvKeyStore through
+ * PUT /managed/{id}/key. Key source is surfaced per provider:
+ *   env  — the key is in .env; rotate or clear it from this row
  *   none — no key; local providers (ollama) need none
  *
- * Backed by /api/v1/providers/managed/keys + PUT/DELETE
- * /managed/{id}/key (EncryptionService fix 2026-08-03 makes DB
- * storage first-class).
+ * Backed by /api/v1/providers/managed/keys + PUT/DELETE /managed/{id}/key.
  */
 
 import { useState, useEffect, useCallback } from 'react'
@@ -25,7 +23,7 @@ interface KeyStatus {
   provider_id: number
   provider_name: string
   provider_type: string
-  key_source: 'env' | 'db' | 'none'
+  key_source: 'env' | 'none'
   has_key: boolean
 }
 
@@ -37,8 +35,7 @@ interface ProviderKeyManagerProps {
 }
 
 const SOURCE_LABEL: Record<string, { text: string; cls: string; hint: string }> = {
-  env: { text: 'Env (.env)', cls: 'badge-info badge-outline', hint: 'Key comes from the .env file (gitignored)' },
-  db: { text: 'Stored (DB)', cls: 'badge-success badge-outline', hint: 'Key stored encrypted on this provider' },
+  env: { text: 'Env (.env)', cls: 'badge-info badge-outline', hint: 'The key is in the project .env (gitignored)' },
   none: { text: 'None', cls: 'badge-ghost', hint: 'No key — local providers need none' },
 }
 
@@ -91,8 +88,8 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
         api_key: keyInput.trim(),
       })
       useNotificationStore.getState().addSuccess(
-        'Key Stored',
-        `${editing.provider_name}: API key saved (encrypted at rest)`
+        'Key Saved',
+        `${editing.provider_name}: API key written to .env`
       )
       setEditing(null)
       setKeyInput('')
@@ -110,10 +107,10 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
   }
 
   const handleClear = async (row: KeyStatus) => {
-    if (!window.confirm(`Clear the stored API key for "${row.provider_name}"? It will fall back to .env if configured.`)) return
+    if (!window.confirm(`Clear the API key for "${row.provider_name}"? Its .env entry is removed — the provider then has no key.`)) return
     try {
       await apiClient.delete(`/api/v1/providers/managed/${row.provider_id}/key`)
-      useNotificationStore.getState().addSuccess('Key Cleared', `${row.provider_name}: stored key removed`)
+      useNotificationStore.getState().addSuccess('Key Cleared', `${row.provider_name}: API key cleared`)
       await load()
     } catch (err) {
       frontendLoggingService.error('ProviderKeyManager', 'Clear failed', err)
@@ -151,8 +148,8 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
       <div>
         <h3 className="text-lg font-semibold text-base-content">Provider API Keys</h3>
         <p className="text-sm text-readout mt-0.5">
-          Where each provider gets its API key. Keys stored here are encrypted at rest;
-          .env keys are read from the (gitignored) .env file.
+          Where each provider gets its key. Every key lives in the project's .env (gitignored) —
+          the app's only key store; setting one rewrites its .env entry.
         </p>
       </div>
 
@@ -205,21 +202,25 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
                         <span className="text-xs text-readout">No key needed (local)</span>
                       ) : (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => { setEditing(row); setKeyInput(''); setShowKey(false) }}
-                            className="btn btn-xs btn-outline"
-                          >
-                            {row.key_source === 'db' ? 'Rotate' : 'Set Key'}
-                          </button>
-                          {row.key_source === 'db' && (
+                          <div className="tooltip tooltip-top" data-tip={row.has_key ? "Replace this provider's key in .env" : "Write this provider's key to .env"}>
                             <button
                               type="button"
-                              onClick={() => handleClear(row)}
-                              className="btn btn-xs btn-error btn-outline"
+                              onClick={() => { setEditing(row); setKeyInput(''); setShowKey(false) }}
+                              className="btn btn-xs btn-outline"
                             >
-                              Clear
+                              {row.has_key ? 'Rotate' : 'Set Key'}
                             </button>
+                          </div>
+                          {row.key_source !== 'none' && (
+                            <div className="tooltip tooltip-top" data-tip="Remove this key — the provider then has none">
+                              <button
+                                type="button"
+                                onClick={() => handleClear(row)}
+                                className="btn btn-xs btn-error btn-outline"
+                              >
+                                Clear
+                              </button>
+                            </div>
                           )}
                         </>
                       )}
@@ -260,10 +261,11 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
           >
             <div className="p-5">
               <h3 className="text-lg font-semibold text-base-content mb-1">
-                {editing.key_source === 'db' ? 'Rotate' : 'Set'} API Key — {editing.provider_name}
+                {editing.has_key ? 'Rotate' : 'Set'} API Key — {editing.provider_name}
               </h3>
               <p className="text-sm text-readout mb-4">
-                Stored encrypted at rest. {editing.key_source === 'env' && 'This provider currently uses a .env key — storing one here will take precedence.'}
+                Written to the project's .env (gitignored) and used on the next request.
+                {editing.key_source === 'env' && ' This replaces the .env key the provider uses now.'}
               </p>
               <div className="form-control">
                 <label className="label">
@@ -303,7 +305,7 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
                   disabled={saving}
                   className="btn btn-primary btn-sm"
                 >
-                  {saving ? 'Saving...' : editing.key_source === 'db' ? 'Rotate Key' : 'Store Key'}
+                  {saving ? 'Saving...' : editing.has_key ? 'Rotate Key' : 'Store Key'}
                 </button>
               </div>
             </div>
