@@ -5,7 +5,8 @@ subtopic: Setup
 order: 1
 confidence: high
 created: 2026-08-04
-updated: 2026-11-21
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -15,7 +16,7 @@ The Overview tab is the install's **readiness verdict**: the facts that decide w
 answer, measured once in the backend. `./cogitate.sh verify` prints the same verdict from a terminal —
 one check, the same number.
 
-## The three steps, or one press
+## The steps, or one press
 
 A fresh install has no provider row, and the steps below each assume one. **Express** is the exception:
 pick a model from the shortlist, paste its key, press once, and the provider, the model, all five llm

@@ -5,7 +5,8 @@ subtopic: Setup
 order: 6
 confidence: high
 created: 2026-08-04
-updated: 2026-11-21
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -27,10 +28,10 @@ use.
 ## Adding more
 
 - **Agent Profiles** is where agents are created, edited and cloned.
+- Agents are grouped into **Collectives**: a collective carries a member list and its tools, and is a
+  picker filter when work selects an agent.
 - Any agent can be put behind a **workflow** to run on a schedule; nothing schedules the reporters on
   its own.
-- The desk as a *team* — journal, shared role skills, an editor — is the next layer, not this
-  release.
 
 Each agent takes its service from this install's answer to "what answers chat". No model is written
 into a package, so a different key or another machine re-decides it.

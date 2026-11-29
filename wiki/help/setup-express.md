@@ -5,7 +5,8 @@ subtopic: Setup
 order: 2
 confidence: high
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -59,8 +60,8 @@ Each row states its own condition, measured when the page asks:
 - **"Its key is already set."** — the variable is present. Nothing to do but press.
 - **"Add your … key to use this model — get one from …"** — the key field appears with a link to the
   provider's key page.
-- **Local models** are not on the list and say so: a local model is whatever this machine happens to
-  run, so it is chosen on the Providers page once the app is up.
+- **Local models are not on the list.** A local model is whatever this machine happens to run,
+  so it is chosen on the Provider Dashboard once the app is up.
 
 The badge beside a pick is a test record: **Tested** with the date, or **Not yet fully tested**. Hover
 it for what was actually done.

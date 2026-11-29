@@ -5,7 +5,8 @@ subtopic: Setup
 order: 4
 confidence: high
 created: 2026-08-04
-updated: 2026-11-21
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -26,15 +27,14 @@ same form is stored with the row. Once a row exists, keys are managed per row wi
 
 | Badge | Meaning |
 |---|---|
-| **Env (.env)** | The key is in `.env` — what this tab writes |
-| **Stored (DB)** | Legacy: an old DB-encrypted value still exists; clear it to go fully `.env` |
+| **Env (.env)** | The key is in `.env` — the app's only key store |
 | **None** | No key. A local model server needs none. |
 
 ## Actions
 
-- **Set Key** — store a key for a provider (writes `.env`, applies immediately, no restart)
-- **Rotate** — replace an existing key
-- **Clear** — remove it from `.env`; the provider falls back to none
+- **Set Key** — store a key for a provider, or replace the one it already has (writes `.env`, applies
+  immediately, no restart).
+- A local provider shows **No key needed (local)** instead of an action.
 
 ## Provider quirks
 
@@ -47,7 +47,7 @@ A key alone does not make the app answer: the next step is the **default model**
 
 ## Related
 
-- [Provider API Keys](/wiki/help/providers-keys) — where a key comes from, and rotate/clear
+- [Provider API Keys](/wiki/help/providers-keys) — where a key comes from, and how it is replaced
 - [Setup — Default Model](/wiki/help/setup-model) — the next step
 - [Setup — Overview](/wiki/help/setup-overview) — the verdict these steps move
 - [Provider Reference & Quirks](/wiki/help/providers-reference) — per-provider behaviour

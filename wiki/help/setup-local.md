@@ -5,7 +5,8 @@ subtopic: Setup
 order: 3
 confidence: high
 created: 2026-08-04
-updated: 2026-11-21
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 

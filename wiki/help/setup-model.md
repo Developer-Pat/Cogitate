@@ -5,7 +5,8 @@ subtopic: Setup
 order: 5
 confidence: high
 created: 2026-08-04
-updated: 2026-11-21
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -19,8 +20,8 @@ summaries, workflows and memory all inherit it, so setting it once is the whole 
 Choose the provider and the model **on this tab**, then press **Save Default Model** — until you do, the
 readout says the selection is not saved yet. The list is that provider's own catalogue; if the install's
 stored model is not in it, it is still offered and marked *(current)*, so a save cannot silently replace a
-working model string. The curated list (marked ✓ verified) is the human-reviewed shortlist and a good place
-to start — see **Curated Models**.
+working model string. The human-reviewed shortlist is the **Curated Models** tab on the Provider
+Dashboard — see **Curated Models**.
 
 **Setting the default seeds the agents.** Bob and Lois arrive as soon as a chat model resolves —
 immediately, without a restart. On an install where nothing answers chat yet, they wait: the seed
