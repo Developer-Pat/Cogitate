@@ -5,7 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-07-27
-updated: 2026-11-18
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -31,9 +32,9 @@ The placeholder tells you which is missing:
   agent is available and a **red cross** means it is not — hover either
   for the same in words.
 - **"Select or create a session to start chatting..."** — open the
-  right sidebar and create or pick a session. Sessions belong to the
-  agent you're talking to; switching agents means a different session
-  (no message bleed between agents).
+  right sidebar and create or pick a session. Sessions are listed for
+  the selected agent; switching agents keeps the open session, so
+  deselect it or create a fresh one before you send.
 
 ## Sending messages
 
@@ -45,6 +46,11 @@ The placeholder tells you which is missing:
 - You can attach files to a message (10 MB max, images/text types).
   Attachments are synced into the conversation stream.
 
+## Model selection
+
+The selected agent's configured model answers the chat. To change it, edit
+the agent on **Agent Profiles** — the chat page has no model override.
+
 ## The session sidebar (right)
 
 The panel has **two tabs**: **Sessions** (the session list) and
@@ -54,17 +60,11 @@ The panel has **two tabs**: **Sessions** (the session list) and
   The session is created locally and synced to the backend on the
   first message.
 - **Rename** — set a custom title by hand.
-- **Generate title** — derive a title from the conversation content
+- **Rename (AI)** — derive a title from the conversation content
   (the title capability's resolved provider — see
   [[dev-notes/api/title-capability|the title capability]]).
 - **Delete** — removes the session and its messages.
 - **Import** — bring in a session from a file.
-
-## Model selection
-
-The selected agent determines the model by default. If the page shows
-a model override control, you can pick a different model for the
-current chat without changing the agent's profile.
 
 ## The Ask-Exa box (the header, right)
 
@@ -109,10 +109,12 @@ A destination that does not exist is **never** opened — the box tells
 you it could not find it and offers what it knows. That is deliberate:
 a wrong jump is worse than no jump.
 
-- **Ctrl+K** (Cmd+K on a Mac) opens the box from anywhere. The mouse
-  works too: opening it lists the **destinations you actually use**,
-  most-used first, one click away. **Clear** empties that list, and
-  **All** shows the rest of it.
+- **Ctrl+K** or **Ctrl+F** (Cmd on a Mac) open the app's **Search** box in the
+  navigation panel; **Ctrl+`** toggles the navigation panel itself. Neither
+  opens this box.
+- The mouse works too: opening the box (the **Exa** button at the right of the
+  header) lists the destinations you actually use, most-used first, one click
+  away. **Clear** empties that list, and **All N** shows the rest of it.
 - **Full page** opens the Exa Agent page, where Exa's conversations
   live, with their own session panel and ACP command set — see the
   [Exa Agent](/wiki/help/exa-agent) help page. Its connection, permission tier,
@@ -137,27 +139,30 @@ The input's controls live in two groups:
 **The macro keyboard row** (left) — the keys + their selectors:
 - **F1–F5** — insert the selected topic's macro text into your message.
 - **M1–M5** — the topic keys (switch the mapped set driving F1–F5).
-- **The F selector** — the small icon after the M keys (the tooltip:
-  "Select F-Key Macros"); its flyout picks the meta-topic driving the
-  F/M keys. Select = the new topic immediately (no refresh button —
-  the keyboard auto-syncs with the server).
+- **The F selector** — the small icon after the M keys (its tooltip is a
+  state readout, e.g. "F topic: Bob"); its flyout picks the meta-topic
+  driving the F/M keys. Select = the new topic immediately (no refresh
+  button — the keyboard auto-syncs with the server).
 - **A1–A5** — the ACTION-key bank (see the [Macros](/wiki/help/macros) page's
   A-keys section): flyouts fed by the A-key source meta-topic.
-- **The A selector** — the small icon beside the A keys (the tooltip:
-  "Select A-Key Macros"); its flyout picks the action-key source.
-  Agent chat and Exa each keep their OWN F-topic and A-source.
+- **The A selector** — the small icon beside the A keys (its tooltip is a
+  state readout, e.g. "A source: A-Key Macros"); its flyout picks the
+  action-key source. Agent chat and Exa each keep their OWN F-topic and
+  A-source.
 - On the **Exa page**, the ACP controls (the commands reference + ⚡
   ACP + History) sit right after the A selector in the same row.
 
 **The send column** (right) — Send on top, and beneath it:
+- **Toss** — deletes the current session and opens a fresh one with the
+  same agent.
 - **Collapse long responses** — collapses every response fold except
   the last one (click again to expand them all).
 - **Layout controls** — the layout flyout (toggle the session sidebar
   / the navigation).
 
-The Messages bell (with the unread count) and the **Ask-Exa** button
-live in the page header — not in the input row. The Ask-Exa button is
-the right-most control there.
+The Messages bell (with the unread count), the **✕ / ☰** toggle for the
+session sidebar, and the **Ask-Exa** button live in the page header — not
+in the input row. The Ask-Exa button is the right-most control there.
 
 ## Hidden controls & gestures
 
@@ -174,7 +179,7 @@ tooltip. Left to right:
 - **Session actions** (the ⋮ icon, only with a current session) —
   the dropdown: **Edit Title** (by hand), **Rename (AI)**
   (derived from the conversation), **Export**, **Import**, and
-  **Close**.
+  **Close Session**.
 - **Deselect** (the circle-with-a-slash icon) — drops the current
   selection so you can work with no session open. It is **dimmed
   while a message is streaming**, and while nothing is selected.
@@ -183,9 +188,9 @@ tooltip. Left to right:
 - **Expand** (the chevron) — see below.
 - **Bulk delete mode** (the trash icon) — toggles the selection
   checkboxes; select rows, then delete them together.
-- **Delete confirmation** (the shield icon, at the far right) —
-  toggles the two-click delete confirm (OFF by default — rows
-  delete on one click).
+- **Delete confirmation** (the icon at the far right; its tooltip says
+  **Delete confirmation ON/OFF**) — toggles the two-click delete confirm
+  (OFF by default — rows delete on one click).
 
 ### History — your sent prompts
 
@@ -214,6 +219,8 @@ The removal takes only that row; the conversation is untouched.
 
 **Per session row** (the icons appear on hover):
 
+- **The eye** — a toast with the session's full title, agent, message
+  count and updated time, plus a link to the Sessions page.
 - **The sparkle** — *rename from the conversation*: the title is
   derived from the session's messages (one click = one rename).
 - **The ⋮** — the row menu: **Edit name** (a hand-typed title),
@@ -232,8 +239,9 @@ The removal takes only that row; the conversation is untouched.
   never unstoppable.
 - **Thinking / Tools folds** — assistant messages with reasoning or
   tool activity fold behind the collapsible headers; click to
-  expand. **Responses over 600 chars fold behind "Report (N
-  chars)"** — collapsed by default to keep the thread readable.
+  expand. **Responses over 600 chars** get a **Response (N chars) —
+  click to collapse** header, but render open; the header is the manual
+  way to fold a long answer.
 
 ### The input row
 
