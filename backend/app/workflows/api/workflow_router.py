@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional, Dict, Any, List
 from datetime import datetime, UTC
 import uuid
+import json
 import logging
 
 logger = logging.getLogger(__name__)
@@ -1375,8 +1376,6 @@ async def get_workflow_toasts(since: str = ""):
     if not queue.exists():
         return {"toasts": [], "total": 0}
     try:
-        import json
-
         entries = json.loads(queue.read_text(encoding="utf-8"))
         if not isinstance(entries, list):
             entries = []
@@ -1402,8 +1401,6 @@ async def get_workflow_products(limit: int = 50):
     if not index.exists():
         return {"products": [], "total": 0}
     try:
-        import json
-
         entries = json.loads(index.read_text(encoding="utf-8"))
         if not isinstance(entries, list):
             entries = []
