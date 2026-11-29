@@ -39,7 +39,7 @@ ATLAS_ROOT = WIKI_ROOT / "atlas"
 # tuple below once a batch has visited every page in them; until then the gap is
 # reported as a warning, because absence is the honest "never checked".
 VERIFIED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-VERIFIED_ENFORCED_AREAS: tuple[str, ...] = ()
+VERIFIED_ENFORCED_AREAS: tuple[str, ...] = ("wiki/help/",)
 
 # Removed features/pages that docs must not reference (unless a removal record)
 STALE_PATTERNS = [
