@@ -2,7 +2,7 @@
 title: Dev Notes — Architecture
 type: atlas-index
 confidence: stub
-updated: 2026-08-05
+updated: 2026-11-29
 tags: [type/index, domain/architecture]
 ---
 
@@ -13,9 +13,11 @@ The architecture dev notes — the frontend/backend state patterns.
 
 ## Inventory
 
-- [[dev-notes/architecture/Paths and Path Resolution|Paths and Path Resolution]]
+- [[dev-notes/architecture/Paths and Path Resolution|Paths and Path Resolution]] — the one locator, and why a path re-derived by hand escapes it
 
 - [[dev-notes/architecture/trash|The Trash]] — the shelf domain, its contract, its one distinction (row-backed vs residue), the API over it, and what guards destruction
 
-- [[dev-notes/architecture/zustand-stores|Zustand Store Patterns (FE↔BE)]]
+- [[dev-notes/architecture/zustand-stores|Zustand Store Patterns (FE↔BE)]] — the Cognitive Hub store and its slices, the catalogue, the ESLint rules
+
+- [[dev-notes/architecture/connection-budget|The Connection Budget]] — the browser's per-host connection cap, the visibility gate that fixed it, and the owner-tab path for the rest
 

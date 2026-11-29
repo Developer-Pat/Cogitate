@@ -1,7 +1,9 @@
 ---
 title: The Trash
 type: devnote
+path: backend/app/domain/trash/ + backend/app/api/v1/trash/
 confidence: high
+verified: 2026-11-29
 updated: 2026-10-06
 tags: [type/dev-notes, domain/architecture]
 ---

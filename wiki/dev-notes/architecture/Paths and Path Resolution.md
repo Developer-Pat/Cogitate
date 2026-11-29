@@ -1,8 +1,10 @@
 ---
 title: Paths and Path Resolution
 type: devnote
+path: backend/app/core/config.py + frontend/src/services/apiClient.ts
 confidence: high
-updated: 2026-08-17
+verified: 2026-11-29
+updated: 2026-11-29
 tags: [type/dev-notes, domain/architecture]
 ---
 
@@ -18,69 +20,69 @@ a wrong or empty file).
 they do not re-derive paths from `__file__` arithmetic, `cwd`, or
 `BASE_DIR / "name"` recomputation.
 
-## The backend locator — `Paths` (core/config.py)
+The rule has one exception worth stating, because triage keeps meeting it: a parent-walk that locates
+the **source tree to read source files** is fine — a path used as *data* is what must come from the
+locator.
 
-`Paths.from_settings(settings)` resolves the canonical paths:
+## The backend locator — `Paths` (`core/config.py`)
 
-- `root` — the project root (BASE_DIR)
-- `shared_db` — the shared cogitate.db, derived from
-  `settings.database_url` (honors DATABASE_URL overrides; the
-  industrial-fork seam — Postgres is an env change, not a code
-  change)
-- `data_dir`, `monitor_dir` — runtime data + the product/report
-  delivery dir
-- `rag_index_path`, `code_vector_path`, `rag_status_file` — the
-  RAG index + the ingest-status file (the 2026-08-19 conversion:
-  the RAG surface was the last hand-computed path class; now the
-  locator owns it)
-- `exa_home` — the external agent's Cogitate-local home
-  (cogitate/.hermes — HERMES_HOME; Phase 1 of the Exa program)
-- `exa_workspace` — the Exa DESK (cogitate/.exa-workspace — the
-  inbox/reports/drafts/scratch; 2026-08-20, the home/workspace
-  split)
-- `access_log` — the access-evidence journal (backend/logs/
-  access.log — the verify-http-evidence tool's source; the
-  middleware's rotating file, 2026-08-20)
-- `agents_dir` — the agent workspaces
-- `trash_dir` + `trash_dir_for(domain)` — the recoverable-delete
-  staging area, and ONE SHELF PER DOMAIN inside it (agents,
-  test-runs, reports, dbs, misc). The ROOT is the locator's; the
-  shelf NAMES belong to the trash domain registry
-  (`app/domain/trash/registry.py`), so the locator deliberately
-  carries no second copy of that vocabulary — and `trash_dir_for`
-  enforces that a shelf name is a single clean path segment, so a
-  misspelling is refused instead of planting a directory nothing
-  renders.
-- `logs_dir` — backend logs
+`Paths.from_settings(settings)` builds the locator, and the fact that makes it work is:
 
-Every module that opens the shared DB imports `Paths` — the
-workflow services, routers, nodes, graphs, the list service, and
-the tools that touch cogitate.db.
+> **The root follows the database.** The shared DB sits at the root of an installation, so its parent
+> *is* that root — and every other field hangs off it.
 
-## The frontend locator — `API_BASE_URL` (services/apiClient.ts)
+That is why aiming `DATABASE_URL` at a temporary file moves the whole installation (agent workspaces,
+per-agent memory DBs, traces, logs) instead of only the database, which is what test isolation
+depends on.
 
-The single exported constant for the backend base URL
-(`import.meta.env.VITE_API_URL || 'http://localhost:8000'`).
-Services and fetch sites import it instead of repeating the env
-fallback or hardcoding `http://localhost:8000`.
+| group | fields |
+|---|---|
+| the installation | `root`, `shared_db` (parsed from `settings.database_url` — the industrial-fork seam: Postgres is an env change, not a code change), `data_dir`, `logs_dir`, `access_log`, `backups_dir` |
+| agents | `agents_dir` (per-install workspaces), `agent_seed_dir` (the tracked packages a fresh install seeds from), `agent_images_dir`, `skills_dir` |
+| macro packs | `macro_packs_dir`, `macro_templates_dir` |
+| media | `notification_sounds_dir`, `curated_sounds_dir`, `piper_dir` |
+| docs | `wiki_dir` |
+| tests | `tests_dir`, `selftest_dir`, `test_runs_dir`, `test_reports_dir`, `sweep_dir` |
+| RAG | `rag_index_path`, `code_vector_path`, `rag_status_file` |
+| delivery | `monitor_dir` (the product/report delivery dir) |
+| the external agent | `exa_home` (`.hermes` — the agent's private Hermes home), `exa_workspace` (`.exa-workspace` — the inbox/reports/drafts desk) |
+| trash | `trash_dir`, `trash_dir_for(domain)` |
 
-## What the discipline caught (2026-08-17)
+**The trash's split is deliberate.** The ROOT is the locator's; the shelf NAMES belong to the trash
+domain registry (`app/domain/trash/registry.py`), so the locator carries no second copy of that
+vocabulary. `trash_dir_for` enforces the *shape* of a key — one clean path segment, no separators, no
+parent references, no dot-leading name — so a misspelling fails at the registry and a malformed key
+fails here, instead of quietly planting `trash/agnts/` that nothing renders.
 
-- `workflow_router.py` + `template_router.py`: `parent×5` resolved
-  to `<install-root>.db` (one directory too high) — a phantom empty DB one
-  level above the root (0 bytes). Queries silently returned
-  nothing.
-- `skills_router.py`: `Path.cwd() / "cogitate.db"` — cwd-dependent
-  (broke under the sweep's `backend/` cwd).
-- `provisioning_router.py`: a hardcoded absolute cogitate.db path
-  wrote "TestAgent" into production during test runs (the
-  resurrection bug).
-- Frontend: 5 raw `fetch('http://localhost:8000/...')` sites that
-  bypassed the env config.
+Every module that opens the shared DB imports `Paths` — the workflow services, routers, nodes, graphs,
+the list service, and the tools that touch `cogitate.db`.
+
+## The frontend locator — `API_BASE_URL` (`services/apiClient.ts`)
+
+One exported constant for the backend base URL:
+
+```ts
+export const API_BASE_URL = import.meta.env.VITE_API_URL || window.location.origin
+```
+
+`window.location.origin`, not a hardcoded port: development and production serve the **same** origin
+on purpose (auth, the persisted stores and the cross-tab channel are origin-scoped, so a second port
+would sign the user out). `VITE_API_URL` is the escape hatch for a split deployment. Services and
+fetch sites import the constant instead of repeating the env fallback.
+
+## The classes it caught
+
+- **Parent-walk arithmetic off by one** — `parent×5` resolved to `<install-root>.db`, one directory too
+  high: a phantom empty DB (0 bytes) whose queries silently returned nothing.
+- **cwd-dependent paths** — `Path.cwd() / "cogitate.db"` broke under a different working directory
+  (the sweep runs from `backend/`).
+- **A hardcoded absolute path** in a provisioning router wrote a test agent into the production DB
+  during a test run — the resurrection bug: deleted rows coming back because a test wrote to the real
+  file.
+- **Raw `fetch('http://localhost:8000/...')` sites** in the frontend that bypassed the env config.
 
 ## The health check
 
-`GET /health/comprehensive` reports each canonical path's
-resolution (`shared_db`, `data_dir`, `monitor_dir`, `agents_dir`,
-`logs_dir`, `exa_home`) — a missing shared DB (phantom class) surfaces as
-"degraded" instead of silent wrong behavior.
+`GET /api/v1/health/comprehensive` reports each canonical path's resolution — `shared_db`, `data_dir`,
+`monitor_dir`, `agents_dir`, `logs_dir`, `exa_home` — each checked for existence and writability, so a
+missing shared DB (the phantom class) surfaces as "degraded" instead of as silent wrong behaviour.
