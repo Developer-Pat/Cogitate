@@ -5,32 +5,49 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-07-27
-updated: 2026-09-17
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
 # Dashboard
 
 The dashboard is the home page — a launchpad for the main features,
-plus a quick health snapshot.
+the install's verdict, the app's own lifecycle, and a message preview.
 
-## Navigation Cards
+## Quick Navigation
 
-Four cards take you to the core areas:
+Five cards: **Agent Chat** (`/agent-interaction`), **Sessions**, **Logs**,
+**Wiki** (the project knowledge base), and **Setup**. The Setup card carries
+the one readiness state — `ready`, or what is still missing — and opens
+`/setup`.
 
-- **Agent Chat** — the chat interface (`/agent-interaction`)
-- **Sessions** — browse and manage conversation sessions
-- **Logs** — system-wide log viewer
-- **Wiki** — the project knowledge base (atlas + dev notes)
+## The System card
 
-## Quick Stats
+The readiness verdict, first on the page so an install that cannot answer
+does not look completely healthy. It reads one sentence (for
+example **Ready — a model answers and agents are installed**), offers
+**Review setup**, and refreshes from the same `/api/v1/setup/readiness`
+payload as Setup → Overview and `./cogitate.sh verify`.
 
-Four live stats, pulled from the backend:
+## Application Lifecycle
 
-- **System Status** — Healthy / Unhealthy (backend health probe)
-- **CPU Usage** — current system CPU
-- **Memory Usage** — current system memory
-- **Recent Logs** — recent activity count
+**Last exit** says how the previous run ended — **Clean exit**, **Died
+mid-shutdown**, **Died while running**, or **No record** (a first run and a
+wiped store look identical, so it claims nothing).
+
+- **Stop** and **Restart** control the app itself; each asks for a
+  confirmation first. The page stops responding once the request is
+  accepted — that is the expected outcome, not an error.
+- The launcher prints a clean-exit record on a normal shutdown, which is
+  how the next visit can tell a clean exit from a crash.
+
+## Visual Check Links
+
+A short list of pages worth a human look after a UI change — the Component
+Gallery, Agent Profiles, Workflow Automation, Provider Dashboard, Image
+Management, Collections, Sounds and Workflow Templates — each with the
+token or control it is checking.
 
 ## Header indicators
 
@@ -54,13 +71,13 @@ Four live stats, pulled from the backend:
 - **Clear Cache** — clears the browser's cached copy and reloads.
 - **Help button** — opens this help drawer.
 
+## The Messages card
+
+The **Messages** card shows the recent system messages + the unread
+count — click **View all** to open the Message Center page.
+
 ## Related
 
 - [Chat & Agent Interaction](/wiki/help/chat)
 - [Logs](/wiki/help/logs)
-- [Provider Dashboard](/wiki/help/providers)
-
-## The Messages card
-
-The **Messages** card shows the recent system messages + the unread
-count — click "View all" to open the Message Center page.
+- [Setup — Overview](/wiki/help/setup-overview)

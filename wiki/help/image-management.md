@@ -5,7 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-08-11
-updated: 2026-09-10
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -19,8 +20,8 @@ place.
 ## What you see
 
 - **The table** lists every image: a preview thumbnail, the
-  filename, size, type, and which agents use it (a green "agent
-  3" badge) or "unused".
+  filename, size, type, and which agents use it (an "agent N"
+  badge) or "unused".
 - **curated** badge — these are the images that ship with the
   app. They're always available; if you delete one, you can
   bring it back with Restore curated.
@@ -39,7 +40,8 @@ place.
    some image tools (e.g. ComfyUI) embed. Uncheck it if you
    want those details kept. The upload message tells you which
    happened.
-3. Uploaded images appear at the top of the list.
+3. Uploaded images join the list; the current sort decides where
+   they appear.
 
 You can also **Import** a .zip of images to add several at once.
 
@@ -51,9 +53,9 @@ You can also **Import** a .zip of images to add several at once.
 - Images that an agent is currently using can't be deleted
   (they'd break the agent's picture). Unassign them from the
   agent's profile first.
-- **Tip**: filter to **Uploads** first, then select all — it's
-  an easy way to clean up your own uploads without touching the
-  built-in images.
+- **Tip**: filter to **Uploads** first, tick the header's **Select
+  all shown** box, then **Delete selected** — it's an easy way to
+  clean up your own uploads without touching the built-in images.
 
 ## Restore curated
 

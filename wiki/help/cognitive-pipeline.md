@@ -4,7 +4,8 @@ category: cognitive-pipeline
 subtopic: Overview
 order: 1
 confidence: high
-updated: 2026-11-27
+updated: 2026-11-29
+verified: 2026-11-29
 created: 2026-07-27
 tags: [domain/help]
 ---
@@ -12,6 +13,22 @@ tags: [domain/help]
 # Cognitive Pipeline
 
 The cognitive pipeline is the message processing system that handles how agents think, reason, and respond.
+
+## The page
+
+Four tabs (`Configuration → Pipeline Config`):
+
+- **Pipeline Config** — pick a **Cognitive Profile** (or *Manual Configuration*), then set the four
+  parts yourself: Context Builder (Default / Minimal / Augmented / Skill-Aware), Executor (Default /
+  Fast / Hybrid / Stub), Memory Manager (Default / No-op / KV Store) and Response Formatter (Default /
+  Direct Yield / Structured). **Reset to Defaults** restores the manual defaults. **Show pipeline
+  indicators** puts the strategy badge in response footers.
+- **Memory Profiles** — the table of memory strategies (name, strategy, window, persistence,
+  compaction, summary) with **+ New Profile**; built-in rows are locked.
+- **Cognitive Profiles** — the same table for the named profiles; built-in rows
+  (`conversational`, `research-pro`) are locked, the rest can be edited or deleted.
+- **Agent Memory** — one card per agent with its memory store's counts (sessions, turns, summaries,
+  facts, vector turns) and **Details** / **Export**.
 
 ## Pipeline Stages
 
@@ -26,12 +43,21 @@ Profiles define how an agent processes messages using a **part code** system: `{
 
 ### Part Code Reference
 
-| Code | Context | Executor | Format | Memory |
-|------|---------|----------|--------|--------|
+A profile is written `{context}-{executor}-{format}-{memory}` — one letter per part:
+
+| Letter | Context | Executor | Format | Memory |
+|--------|---------|----------|--------|--------|
 | d | default | default | default | in-memory |
-| m | minimal | fast | direct_yield | none |
-| a | augmented | hybrid | structured | — |
-| s | skill_aware | structured | — | kv_store (sqlite) |
+| m | minimal | — | — | — |
+| a | augmented | — | — | — |
+| s | skill_aware | stub | structured | kv_store (sqlite) |
+| f | — | fast | — | — |
+| h | — | hybrid | — | — |
+| y | — | — | direct_yield | — |
+| n | — | — | — | none (stateless) |
+| k | — | — | — | kv_store |
+
+So `m-f-y-n` is minimal context, fast executor, direct output, no memory.
 
 ### Available Profiles
 
@@ -44,6 +70,7 @@ Profiles define how an agent processes messages using a **part code** system: `{
 | code-gen | m-h-d-n | Code generation |
 | research-pro | s-h-d-k | Deep research with persistent memory |
 | system-admin | s-h-d-k | System management with persistent memory |
+| chat-skill | s-h-y-n | Skill-aware shallow chat (skills in context, stateless) |
 
 ### Choosing a Profile
 - **conversational** — default for most agents, good all-rounder
@@ -67,14 +94,13 @@ default):
 
 ## Memory Profiles
 
-- **default** — In-memory sliding window (50 turns)
-- **kv_store** — SQLite-backed persistent memory, per-agent DBs for deep agents
-- **noop** — No memory at all
+- **default** — in-memory sliding window (50 turns)
+- **stateless** — no memory at all (`noop`)
+- **kv_store** — SQLite-backed persistent memory with compaction and fact extraction
 
 ## Tips
 - Hybrid executor enables tool use + multi-turn reasoning
-- Per-agent memory requires kv_store profile + deep agent configuration
-- Sessions are isolated per agent switch (no bleed between agents)
+- Per-agent memory requires the kv_store memory profile
 
 ## See Also
 - [[concepts/cognitive-profiles|cognitive-profiles]] — Full profile catalogue
