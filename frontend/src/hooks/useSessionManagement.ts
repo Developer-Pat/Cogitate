@@ -257,17 +257,22 @@ export function useSessionManagement(): UseSessionManagementReturn {
       messageCount: session.messages?.length || 0
     })
 
-    // NOTE: We intentionally do NOT restore the agent associated with this session.
-    // The user's explicit agent selection (from the dropdown) should be preserved.
-    // This allows users to view any session while keeping their chosen active agent.
+    // A SESSION BELONGS TO THE AGENT THAT STARTED IT (2026-11-29, the help-walk
+    // defect): selecting a session of another agent kept the dropdown on the old
+    // one, and the send then carried `profile: <old agent>` into a session whose
+    // owner was someone else — two agents answering into one conversation, and
+    // the title service looking the wrong one up. Opening a session now selects
+    // its agent, so the header, the replies and the stored owner agree.
     const hubState = useCognitiveHubStore.getState()
     const currentAgent = hubState.activeAgent
+    const sessionAgent = hubState.agents.find(a => IdService.equals(a.id, session.agentId))
 
-    if (currentAgent) {
-      frontendLoggingService.info('SessionManagement', 'Session switched, keeping current agent', {
+    if (sessionAgent && (!currentAgent || !IdService.equals(currentAgent.id, sessionAgent.id))) {
+      hubState.setActiveAgent(sessionAgent)
+      frontendLoggingService.info('SessionManagement', 'Session switched — selected its agent', {
         sessionId: session.id,
-        activeAgentId: currentAgent.id,
-        sessionOriginalAgentId: session.agentId
+        previousAgentId: currentAgent?.id ?? null,
+        sessionAgentId: sessionAgent.id
       })
     }
 

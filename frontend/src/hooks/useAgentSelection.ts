@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { frontendLoggingService } from '../services/frontendLoggingService'
 import { useCognitiveHubStore } from '../stores/cognitiveHubStore'
 import { AgentService } from '../services/domain/AgentService'
+import { IdService } from '../services/domain/IdService'
 
 import type { Agent } from '../types/agentInteraction'
 
@@ -73,6 +74,24 @@ export function useAgentSelection(): UseAgentSelectionReturn {
 
     // Set agent immediately for responsive UI
     setSelectedAgent(agent)
+
+    // THE OPEN SESSION DOES NOT COME ALONG (2026-11-29, the help-walk defect).
+    // Switching the agent used to keep the previous agent's session open, so the
+    // next message carried the new `profile` into the old session — the two
+    // agents' turns landing in one conversation. A session belongs to its agent:
+    // deselect a session that is not this agent's, and the next send starts (or
+    // requires) a session of the new one.
+    const hub = useCognitiveHubStore.getState()
+    const openSession = hub.activeSession
+    if (openSession && !IdService.equals(openSession.agentId, agent.id)) {
+      hub.setActiveSession(null)
+      frontendLoggingService.info('AgentSelection', 'Agent switch deselected the other agent’s session', {
+        agentId: agent.id,
+        previousSessionId: openSession.id,
+        previousSessionAgentId: openSession.agentId
+      })
+    }
+
     frontendLoggingService.info('AgentSelection', `Selected agent: ${agent.name}`, {
       agentId: agent.id,
       agentName: agent.name,
