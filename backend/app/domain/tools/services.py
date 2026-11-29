@@ -33,6 +33,16 @@ from app.domain.tools.validators import validate_config_schema
 logger = logging.getLogger(__name__)
 
 
+class BuiltinToolProtectedError(Exception):
+    """A built-in tool is seeded by the application and cannot be deleted.
+
+    The registry's built-ins are the app's own surface (Add Note, Agent
+    Manager, …): deleting one removes a capability every agent may rely on,
+    and the next seeding would bring it back anyway. The row menu refuses
+    them and this guard is the server-side half of that promise.
+    """
+
+
 def _is_valid_uuid(val: Optional[str]) -> bool:
     """
     Check if a value is a valid UUID string.
@@ -500,6 +510,9 @@ class ToolRegistryService:
 
         if not tool:
             return False
+
+        if tool.is_builtin:
+            raise BuiltinToolProtectedError(tool.name)
 
         await self.db.delete(tool)
         await self.db.commit()

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.tools.models import ToolCategory, Tool, AgentTool, ToolUsageLog
 from app.domain.tools.services import (
+    BuiltinToolProtectedError,
     ToolCategoryService,
     ToolRegistryService,
     AgentToolService,
@@ -333,6 +334,26 @@ class TestToolRegistryService:
         result = await service.delete_tool(created.id)
 
         assert result is True
+
+    @pytest.mark.anyio
+    async def test_builtin_tool_cannot_be_deleted(self, clean_db: AsyncSession):
+        """The app's own tools are not a user's to remove — the row menu refuses,
+        and this is the server-side half of the same promise."""
+        service = ToolRegistryService(clean_db)
+
+        builtin = await service.create_tool(
+            ToolCreate(
+                name="Add Note",
+                slug="builtin-protected",
+                description="Seeded by the application",
+                is_builtin=True,
+            )
+        )
+
+        with pytest.raises(BuiltinToolProtectedError):
+            await service.delete_tool(builtin.id)
+
+        assert await service.get_tool(builtin.id) is not None
 
 
 # =============================================================================

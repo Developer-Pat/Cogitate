@@ -35,6 +35,7 @@ from app.domain.tools.schemas import (
     ToolExecutionResponse,
 )
 from app.domain.tools.services import (
+    BuiltinToolProtectedError,
     ToolCategoryService,
     ToolRegistryService,
     AgentToolService,
@@ -380,7 +381,13 @@ async def delete_tool(
     Note: This will also delete associated agent-tool associations.
     """
     service = _get_tool_service(db)
-    success = await service.delete_tool(tool_id)
+    try:
+        success = await service.delete_tool(tool_id)
+    except BuiltinToolProtectedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Built-in tools cannot be deleted: {exc}",
+        )
     if not success:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -8,12 +8,14 @@ import { ToolPermissionsManager } from './ToolPermissionsManager'
 interface ToolsTableActionsProps {
   tool: Tool
   onDuplicate: () => void
+  onDelete: (toolId: string) => Promise<void>
   isLoading: boolean
 }
 
 export default function ToolsTableActions({
   tool,
   onDuplicate,
+  onDelete,
   isLoading
 }: ToolsTableActionsProps) {
   const [, setShowActions] = useState(false);
@@ -41,6 +43,21 @@ export default function ToolsTableActions({
   const handlePermissionsUpdated = () => {
     // Trigger a refresh in the parent component if needed
     setShowPermissionsManager(false)
+  }
+
+  // The row menu is the per-tool door; the bulk bar above is the many-at-once one.
+  // Built-ins are refused here AND at the service — the menu says why rather than
+  // letting the press fail after the fact.
+  const handleDelete = async () => {
+    const confirmed = confirm(
+      `Delete "${tool.name}"? It is removed from the registry and from every agent's tool list.`
+    )
+    if (!confirmed) return
+    try {
+      await onDelete(tool.id)
+    } catch {
+      // The page has already surfaced the failure as a toast; nothing else to do here.
+    }
   }
 
   return (
@@ -89,9 +106,21 @@ export default function ToolsTableActions({
             </button>
           </li>
           <li>
-            <button className="text-error">
-              Delete
-            </button>
+            {tool.is_builtin ? (
+              <div className="tooltip tooltip-left" data-tip="Built-in tools cannot be deleted">
+                <button className="text-error" disabled>
+                  Delete
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={handleDelete}
+                className="text-error"
+                disabled={isLoading}
+              >
+                Delete
+              </button>
+            )}
           </li>
         </ul>
       </div>

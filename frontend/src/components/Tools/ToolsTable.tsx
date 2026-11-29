@@ -279,6 +279,7 @@ export default function ToolsTable({
                   isSelected={selectedToolIds.has(tool.id)}
                   onSelect={() => handleSelectTool(tool.id)}
                   onDuplicate={() => onDuplicate(tool)}
+                  onDelete={onDelete}
                   isLoading={isLoading}
                 />
               ))

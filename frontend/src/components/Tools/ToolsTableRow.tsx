@@ -18,6 +18,7 @@ interface ToolsTableRowProps {
   isSelected: boolean
   onSelect: () => void
   onDuplicate: () => void
+  onDelete: (toolId: string) => Promise<void>
   isLoading: boolean
 }
 
@@ -26,6 +27,7 @@ export default function ToolsTableRow({
   isSelected,
   onSelect,
   onDuplicate,
+  onDelete,
   isLoading
 }: ToolsTableRowProps) {
   // Get first 3 tags for display
@@ -131,6 +133,7 @@ export default function ToolsTableRow({
         <ToolsTableActions
           tool={tool}
           onDuplicate={onDuplicate}
+          onDelete={onDelete}
           isLoading={isLoading}
         />
       </td>
