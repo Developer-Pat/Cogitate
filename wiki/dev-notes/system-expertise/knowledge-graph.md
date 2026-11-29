@@ -1,10 +1,12 @@
 ---
 title: The knowledge graph
 type: atlas-devnote
+path: backend/app/domain/graph/
 category: system-expertise
 order: 2
 confidence: high
-updated: 2026-10-12
+verified: 2026-11-29
+updated: 2026-11-29
 tags: [type/dev-notes, domain/system-expertise]
 ---
 
@@ -14,9 +16,9 @@ tags: [type/dev-notes, domain/system-expertise]
 this connected to that?* It answers with a walk, not with a passage — the question it exists for is the
 one RAG cannot hear (`what fires this workflow?`, `what else references this agent?`).
 
-**Measured 2026-10-12 on the live install:** 825 nodes / 1926 edges combined — **189 / 966** from the
-derived leg and **636 / 960** from the wiki leg. The figures move with the data: they are a reading of
-the system at a moment, not a property of it.
+**Measured on the live install at this walk:** 870 nodes / 1,953 edges combined — **218 / 946** from
+the derived leg and **652 / 1,007** from the wiki leg. The figures move with the data: they are a
+reading of the system at a moment, not a property of it.
 
 ## The seam
 
@@ -38,8 +40,8 @@ swaps the implementation without moving the callers.
 
 `DerivedGraphProvider` walks **declared foreign keys on demand**: it reads `pragma_foreign_key_list`,
 so the walk is a VIEW of the live database rather than a copy of it. A node kind comes from a table map
-(`agent`, `collection`, `composition`, `macro`, `provider`, `session`, `tool`, `trigger`, `workflow` —
-measured).
+(`agent`, `collection`, `composition`, `document`, `macro`, `provider`, `session`, `tool`, `trigger`,
+`workflow` — measured).
 
 **The semantic-edge layer is the part worth knowing about.** The declared FKs miss the most important
 relationships, because some of the app's real connections are not foreign keys at all:
@@ -47,7 +49,9 @@ relationships, because some of the app's real connections are not foreign keys a
 answers *"what fires this?"*. The semantic layer walks those implicit relationships explicitly and
 labels them (`fires`). Its own comment says why: *a declared-only walk misses triggers→templates*.
 
-Measured on the live install: `agent-hello` → **3 edges** (all `fires`).
+Measured on the live install: `agent-hello` → **3 edges** (all `fires`), each pointing in at the
+trigger row that fires it (`workflow_triggers:<name>`). Entity ids are the graph's own naming, not
+`table:pk` — a mismatched form returns no edges rather than an error.
 
 ## The wiki leg of the graph — the corpus's own links
 

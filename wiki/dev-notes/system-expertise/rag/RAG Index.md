@@ -4,6 +4,7 @@ type: atlas-index
 category: system-expertise
 order: 1
 confidence: medium
+verified: 2026-11-29
 updated: 2026-10-12
 tags: [type/index, domain/system-expertise, domain/rag]
 ---

@@ -4,7 +4,8 @@ type: atlas-index
 category: system-expertise
 order: 1
 confidence: high
-updated: 2026-10-12
+verified: 2026-11-29
+updated: 2026-11-29
 tags: [type/index, domain/system-expertise]
 ---
 
@@ -62,7 +63,7 @@ concrete:
 
 - `verify-backend-health` / `verify-trigger-config` — read-back after an operation, so "done" means
   observed, not attempted;
-- the verification store (`verification_evidence.db`) — the track record, including the runs where a
+- the verification store (`data/verification_store.db`) — the track record, including the runs where a
   claim did not survive its check;
 - `wiki/dev-notes/external-agent/capabilities.md` — the system agent's own capability set and its known
   gaps, and `wiki/dev-notes/design/honesty-loop.md` — the loop this discipline belongs to.

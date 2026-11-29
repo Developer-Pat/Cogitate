@@ -5,7 +5,8 @@ category: dev-notes
 order: 99
 confidence: high
 created: 2026-08-11
-updated: 2026-09-10
+verified: 2026-11-29
+updated: 2026-11-29
 tags: [type/dev-notes, domain/dev-notes]
 ---
 
@@ -16,32 +17,26 @@ things that look wrong but are expected, or are known-broken and
 tracked. When something surprising shows up (log noise, phantom
 activity, a modal that won't open), check here before debugging.
 
-## 3 frontend tests fail on a clean tree — `AgentService.test.ts`
+Each entry states whether the defect is **live** (reachable now) or
+**latent** (real, but nothing reaches it today) and whether it is
+**OPEN** or **FIXED**. A FIXED entry stays as a record, because its
+lesson is the part that keeps it fixed.
 
-**Found:** 2026-09-11, while shipping the Deselect/Kill buttons.
-**Status:** latent — no user-visible effect, but it makes "the suite is
-green" a false statement, and a real regression in this file would hide
-inside the noise.
+## The `AgentService.test.ts` failures — FIXED
 
-`npx vitest run` on a **clean** working tree reports **584 passed / 3
-failed**. All three are in
-`src/services/domain/__tests__/AgentService.test.ts`, all the same cause:
+**Was:** three tests in `src/services/domain/__tests__/AgentService.test.ts`
+failed on a **clean** tree with
+`TypeError: profileService.clearAll is not a function` — a stale test
+against the service, not a production defect (`clearCache` is only reached
+from tests). It made "the suite is green" a false statement, and a real
+regression in that file would have hidden inside the noise.
 
-```
-TypeError: profileService.clearAll is not a function
-  at AgentService.clearCache (src/services/domain/AgentService.ts:193)
-```
+**Now:** the file passes 22/22, and `ProfileService.clearAll` exists.
 
-`AgentService.clearCache()` calls `profileService.clearAll()`, but the
-service or its mock no longer exposes `clearAll` — a stale test against a
-renamed or removed method, not a production defect (`clearCache` is only
-reached from the tests today).
-
-**Proven pre-existing** by stashing the working tree and re-running the file
-alone: identical 3 failures, 19 passed.
-
-**Do not** read a 3-failure run as "your change broke it." Baseline it
-first: `npx vitest run src/services/domain/__tests__/AgentService.test.ts`.
+**The habit it taught, which outlives the fix:** never read a small
+failure count as "your change broke it". Baseline the file first —
+`npx vitest run src/services/domain/__tests__/AgentService.test.ts` — and
+only then attribute.
 
 ## The agent-chat stale-context race — FIXED
 
@@ -82,7 +77,7 @@ wakes the drain via a `_stream_ended` sentinel) — the turns are
 always sequential. Verified: two back-to-back prompts → two aligned
 replies (Hello → Goodbye).
 
-Test sweeps generate warning noise in the logs (2026-08-11)
+## Test sweeps generate warning noise in the logs
 
 Running the test suites / sweeps writes **warning and error lines
 into `backend/logs/app.log`** — they are NOT app failures.
@@ -174,10 +169,10 @@ shows `opacity: 0` on the box.
   `modal-box` class.
 
 **The rule**: never use `modal-box` unless the parent is the full
-DaisyUI `.modal modal-open` wrapper or a `<dialog>.showModal()`.
-Audited 2026-08-14: 10 of 13 uses are safe (`.modal.modal-open`
-wrapper or native `<dialog>`); the broken pattern is a plain
-`fixed` div + `modal-box`.
+DaisyUI `.modal modal-open` wrapper or a `<dialog>.showModal()`. The
+broken pattern is a plain `fixed` div + `modal-box`; check a candidate
+with the measure-verify step in the modal-dialogs note (computed
+`opacity` and width), not by reading the class list.
 
 **RECURRED 2026-08-18** (scheduler modal + the products delete
 modal): `modal-box` renders at **48px wide** in this Tailwind
@@ -512,10 +507,11 @@ the vocabulary at registration.
 
 ## The RAG ingest cadence is a policy decision (2026-08-19, OPEN)
 
-The whole-wiki index is CURRENT (506 files/3527 chunks, 2026-08-19)
-but nothing re-ingests it automatically — the 2026-06-11 staleness
-is how it got here. Options: a startup incremental, a trigger, or
-a wiki-change hook. OPEN — not decided.
+Nothing re-ingests the whole-wiki index automatically — no startup
+incremental, no trigger, no wiki-change hook. The wiki is 623 files
+today and the index holds whatever the last `POST /api/v1/rag/ingest`
+put there. Options: a startup incremental, a trigger, or a wiki-change
+hook. OPEN — not decided.
 
 ## `workflow_triggers` has NO declared FK (2026-08-19)
 
@@ -605,12 +601,6 @@ incomplete when the tool loop already produces the final text —
 and a second pass prompted to "provide a thorough response" is a
 REPLACEMENT, never a continuation to append.
 
-## Related
-
-Its `asyncio.run()` cannot nest inside a running event loop — an
-async caller hits "asyncio.run() cannot be called from a running
-event loop". Production calls it sync; documented, not fixed.
-
 ## The frontend log funnel's single-endpoint 500s — OPEN
 
 **Symptom**: `POST /api/v1/logs/frontend` intermittently 500s — the
@@ -642,9 +632,11 @@ fell back" warning + a tool-less answer (or, pre-fix, a generic
 apology).
 
 **Current state**: the chat route floors the output budget to 16k
-for detected reasoning models (`is_reasoning_model` +
-`effective_max_tokens` in reasoning_support.py). Residual open
-bits: (1) the detection is name-pattern based — an unrecognized
+for detected reasoning models. The policy lives in
+`cognitive_pipeline/output_budget.py` (`floors_for` → `floor_budget` →
+`resolve_output_budget`, applied by `apply_output_budget`), and the model
+detection is `reasoning_support.is_reasoning_model`.
+Residual open bits: (1) the detection is name-pattern based — an unrecognized
 thinking-first family on a capped path can still empty; (2)
 reasoning beyond the 16k floor repeats the chain (the fallback
 then answers without tools — by design, with the visible
@@ -798,16 +790,15 @@ has the same problem.
 text is fine where the value is data; it fails where the value is an
 identifier the UI switches on.
 
-## The backend is double-spaced in places
+## The backend was double-spaced in places — FIXED
 
-`backend/app/api/v1/chat/router.py` has a blank line between every
-line of code (a whole-file artifact). It parses and runs, but an
-anchored edit must match the doubled bytes — the patch tool's fuzzy
-matching fails on it.
+`backend/app/api/v1/chat/router.py` once had a blank line between every line
+of code (a whole-file artifact). It parsed and ran, but an anchored edit had
+to match the doubled bytes. The file is normally spaced now.
 
-**What to do**: when an edit to that file will not anchor, read the
-raw bytes rather than the rendered view and match the `\n\n` spacing —
-or edit a sibling module instead.
+**What to do**: when an edit to a large file will not anchor, read the raw
+bytes rather than the rendered view and match the spacing you find — or edit
+a sibling module instead.
 
 ## `--reload` only reloads CHANGED files
 
@@ -986,7 +977,7 @@ decision, not a patch. Worth settling BEFORE agents accumulate memory
 written from many places — see the per-agent-state question in
 `local/multi-agent-tabs/`.
 
-## Ids are reused after a delete — a stale client can collide (2026-09-11, OPEN)
+## Ids are reused after a delete — a stale client can collide (FIXED)
 
 **The symptom that found it:** a session vanished from the side panel and
 its reply never appeared — while both the session and the reply existed in
@@ -1038,8 +1029,9 @@ rebuild. It also makes a wipe safe: `DELETE FROM` under `AUTOINCREMENT`
 keeps the counter, so ids do not repeat; without it, emptying a table
 RESETS the sequence to 1 and reintroduces this exact collision.
 
-**A CLASS, not a site:** 28 tables use the pattern, and exactly ONE table in
-the whole database uses `AUTOINCREMENT`. Only tables whose ids are known
+**A CLASS, not a site:** 34 tables carry an `INTEGER` primary key and three
+carry `AUTOINCREMENT` (the audit log, and the two chat tables the fix
+rebuilt) — so 31 remain in the class. Only tables whose ids are known
 OUTSIDE the database can collide (the client, a cache, a stored binding) —
 config/seed tables cannot. Priority list: `local/roadmaps/session-identity-roadmap.md`.
 
@@ -1187,10 +1179,10 @@ that check has already earned its place: on its first run it found
 **Do NOT turn this into a sweep.** The section exists so new facts have a home.
 Migrating for its own sake would move pages that are fine where they are.
 
-### THE ATLAS HAS STALE PAGES FOR SCRUBBED CODE (found 2026-09-12)
+### THE ATLAS HAD STALE PAGES FOR SCRUBBED CODE — FIXED
 
-**The validator is red on 3 issues, all pre-existing** (they predate this
-session's doc pass; the frontmatter issue that shared the report was fixed):
+**Was:** the validator red on 3 issues, all pre-existing, for components that
+no longer exist:
 
 ```
 [atlas/ui/components/features/configuration/Configuration Index.md]
@@ -1210,12 +1202,8 @@ them, so archiving breaks those wikilinks and the validator's Wikilink check
 (the next gate) goes red instead. The job is: archive the subtrees, then update
 or remove every inbound link, then re-validate to green.
 
-- [ ] Archive the three subtrees to `wiki/_archive/` and fix the inbound links.
-- [ ] Then confirm the validator is fully green — a red gate that everyone has
-      learned to ignore is worse than no gate, which is the same shape as this
-      session's other findings.
-
-### THE ATLAS HAS STALE PAGES (found 2026-09-12)
+**Now:** the three pages are gone and the validator is green. The rule it
+proved stands: a red gate everyone learns to ignore is worse than no gate.
 
 ## The trace viewer's token figures are context size, not usage — and the metrics column is empty (OPEN)
 
