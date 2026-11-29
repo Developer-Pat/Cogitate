@@ -1,7 +1,7 @@
 ---
 title: Images
 type: atlas-api
-path: wiki/atlas/api/routers/images.md
+path: backend/app/api/v1/images_router.py
 category: api-atlas
 order: 12
 confidence: high

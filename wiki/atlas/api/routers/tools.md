@@ -1,7 +1,7 @@
 ---
 title: Tools
 type: atlas-api
-path: wiki/atlas/api/routers/tools.md
+path: backend/app/api/v1/tools/router.py
 category: api-atlas
 order: 4
 confidence: medium

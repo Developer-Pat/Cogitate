@@ -1,7 +1,7 @@
 ---
 title: Skills
 type: atlas-api
-path: wiki/atlas/api/routers/skills.md
+path: backend/app/api/v1/skills_router.py
 category: api-atlas
 order: 19
 confidence: high

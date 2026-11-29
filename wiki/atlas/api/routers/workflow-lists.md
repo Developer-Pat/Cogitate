@@ -1,7 +1,7 @@
 ---
 title: Workflow Lists
 type: atlas-api
-path: wiki/atlas/api/routers/workflow-lists.md
+path: backend/app/api/v1/workflow_lists/router.py
 category: api-atlas
 order: 10
 confidence: medium

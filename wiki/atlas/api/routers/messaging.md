@@ -1,7 +1,7 @@
 ---
 title: Messaging
 type: atlas-api
-path: wiki/atlas/api/routers/messaging.md
+path: backend/app/api/v1/messaging/router.py
 category: api-atlas
 order: 5
 confidence: high

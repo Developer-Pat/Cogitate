@@ -1,7 +1,7 @@
 ---
 title: Webhooks
 type: atlas-api
-path: wiki/atlas/api/routers/webhooks.md
+path: backend/app/workflows/api/webhooks_router.py
 category: api-atlas
 order: 10
 confidence: medium

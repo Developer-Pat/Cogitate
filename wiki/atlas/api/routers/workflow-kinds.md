@@ -1,7 +1,7 @@
 ---
 title: Workflow Kinds
 type: atlas-api
-path: wiki/atlas/api/routers/workflow-kinds.md
+path: backend/app/api/v1/workflow_kinds_router.py
 category: api-atlas
 order: 20
 confidence: high

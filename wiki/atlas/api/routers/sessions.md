@@ -1,7 +1,7 @@
 ---
 title: Sessions
 type: atlas-api
-path: wiki/atlas/api/routers/sessions.md
+path: backend/app/api/v1/sessions/router.py
 category: api-atlas
 order: 10
 confidence: medium

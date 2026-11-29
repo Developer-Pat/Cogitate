@@ -1,7 +1,7 @@
 ---
 title: A/B Tests
 type: atlas-api
-path: wiki/atlas/api/routers/ab-tests.md
+path: backend/app/api/v1/ab_tests_router.py
 category: api-atlas
 order: 10
 confidence: medium

@@ -1,7 +1,7 @@
 ---
 title: Dashboard
 type: atlas-api
-path: wiki/atlas/api/routers/dashboard.md
+path: backend/app/api/v1/dashboard/router.py
 category: api-atlas
 order: 10
 confidence: medium

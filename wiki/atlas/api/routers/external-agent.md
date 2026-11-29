@@ -1,7 +1,7 @@
 ---
 title: External Agent
 type: atlas-api
-path: wiki/atlas/api/routers/external-agent.md
+path: backend/app/api/v1/external_agent_router.py
 category: api-atlas
 order: 13
 confidence: high

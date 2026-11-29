@@ -1,7 +1,7 @@
 ---
 title: Agents
 type: atlas-api
-path: wiki/atlas/api/routers/agents.md
+path: backend/app/api/v1/agents/router.py
 category: api-atlas
 order: 2
 confidence: medium

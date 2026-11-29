@@ -1,7 +1,7 @@
 ---
 title: Approvals
 type: atlas-api
-path: wiki/atlas/api/routers/approvals.md
+path: backend/app/workflows/api/approval_router.py
 category: api-atlas
 order: 10
 confidence: medium

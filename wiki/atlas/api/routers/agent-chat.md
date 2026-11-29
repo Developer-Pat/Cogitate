@@ -1,7 +1,7 @@
 ---
 title: Agent Chat
 type: atlas-api
-path: wiki/atlas/api/routers/agent-chat.md
+path: backend/app/api/v1/agent_chat/router.py
 category: api-atlas
 order: 7
 confidence: medium

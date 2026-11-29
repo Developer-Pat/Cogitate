@@ -1,7 +1,7 @@
 ---
 title: Teams
 type: atlas-api
-path: wiki/atlas/api/routers/teams.md
+path: backend/app/api/v1/teams/router.py
 category: api-atlas
 order: 10
 confidence: medium

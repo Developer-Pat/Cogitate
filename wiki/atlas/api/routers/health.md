@@ -1,7 +1,7 @@
 ---
 title: Health
 type: atlas-api
-path: wiki/atlas/api/routers/health.md
+path: backend/app/api/v1/health/router.py
 category: api-atlas
 order: 10
 confidence: medium

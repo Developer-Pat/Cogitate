@@ -1,7 +1,7 @@
 ---
 title: Curated Models
 type: atlas-api
-path: wiki/atlas/api/routers/curated-models.md
+path: backend/app/api/v1/curated_models_router.py
 category: api-atlas
 order: 10
 confidence: medium

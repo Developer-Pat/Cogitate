@@ -1,7 +1,7 @@
 ---
 title: Compositions
 type: atlas-api
-path: wiki/atlas/api/routers/compositions.md
+path: backend/app/workflows/api/composition_router.py
 category: api-atlas
 order: 10
 confidence: medium

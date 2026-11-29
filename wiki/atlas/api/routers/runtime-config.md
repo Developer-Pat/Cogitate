@@ -1,7 +1,7 @@
 ---
 title: Runtime Config
 type: atlas-api
-path: wiki/atlas/api/routers/runtime-config.md
+path: backend/app/api/v1/runtime_config/router.py
 category: api-atlas
 order: 10
 confidence: medium

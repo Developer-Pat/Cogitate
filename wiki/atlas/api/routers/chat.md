@@ -1,7 +1,7 @@
 ---
 title: Chat
 type: atlas-api
-path: wiki/atlas/api/routers/chat.md
+path: backend/app/api/v1/chat/router.py
 category: api-atlas
 order: 9
 confidence: medium

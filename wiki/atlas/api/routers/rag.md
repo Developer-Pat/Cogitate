@@ -1,7 +1,7 @@
 ---
 title: RAG
 type: atlas-api
-path: wiki/atlas/api/routers/rag.md
+path: backend/app/api/v1/rag/router.py
 category: api-atlas
 order: 10
 confidence: medium

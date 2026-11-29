@@ -1,7 +1,7 @@
 ---
 title: Settings
 type: atlas-api
-path: wiki/atlas/api/routers/settings.md
+path: backend/app/api/v1/settings/router.py
 category: api-atlas
 order: 10
 confidence: medium

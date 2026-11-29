@@ -1,7 +1,7 @@
 ---
 title: Cognitive Profiles
 type: atlas-api
-path: wiki/atlas/api/routers/cognitive-profiles.md
+path: backend/app/api/v1/cognitive_pipeline/cognitive_profiles.py
 category: api-atlas
 order: 10
 confidence: medium

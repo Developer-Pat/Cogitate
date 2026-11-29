@@ -1,7 +1,7 @@
 ---
 title: Cognitive
 type: atlas-api
-path: wiki/atlas/api/routers/cognitive.md
+path: backend/app/api/v1/cognitive_memory/router.py + backend/app/api/v1/cognitive_vectors/router.py + backend/app/api/v1/cognitive_pipeline/
 category: api-atlas
 order: 8
 confidence: medium

@@ -1,7 +1,7 @@
 ---
 title: Agent Registry
 type: atlas-api
-path: wiki/atlas/api/routers/agent-registry.md
+path: backend/app/api/v1/agent_registry/router.py
 category: api-atlas
 order: 10
 confidence: medium

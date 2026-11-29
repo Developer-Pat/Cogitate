@@ -1,7 +1,7 @@
 ---
 title: Multi-Agent
 type: atlas-api
-path: wiki/atlas/api/routers/multi-agent.md
+path: backend/app/workflows/api/multi_agent_router.py
 category: api-atlas
 order: 10
 confidence: medium

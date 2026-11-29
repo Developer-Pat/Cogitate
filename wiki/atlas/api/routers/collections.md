@@ -1,7 +1,7 @@
 ---
 title: Collections
 type: atlas-api
-path: wiki/atlas/api/routers/collections.md
+path: backend/app/api/v1/collections/router.py
 category: api-atlas
 order: 10
 confidence: medium

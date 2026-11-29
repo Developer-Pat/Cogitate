@@ -1,7 +1,7 @@
 ---
 title: Agent Lists
 type: atlas-api
-path: wiki/atlas/api/routers/agent-lists.md
+path: backend/app/api/v1/agent_lists/router.py
 category: api-atlas
 order: 10
 confidence: medium

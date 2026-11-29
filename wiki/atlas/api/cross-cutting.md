@@ -1,7 +1,7 @@
 ---
 title: Cross-Cutting Concerns
 type: atlas-api
-path: wiki/atlas/api/cross-cutting.md
+path: backend/app/main.py + backend/app/api/v1/agent_chat/middleware.py
 category: api-atlas
 order: 20
 confidence: medium

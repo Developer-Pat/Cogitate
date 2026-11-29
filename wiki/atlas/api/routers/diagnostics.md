@@ -1,7 +1,7 @@
 ---
 title: Diagnostics
 type: atlas-api
-path: wiki/atlas/api/routers/diagnostics.md
+path: backend/app/api/v1/diagnostics/router.py
 category: api-atlas
 order: 10
 confidence: medium

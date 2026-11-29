@@ -1,7 +1,6 @@
 ---
 title: API Atlas
 type: atlas-index
-path: wiki/atlas/api
 confidence: stub
 updated: 2026-08-07
 tags: [type/api]

@@ -1,7 +1,7 @@
 ---
 title: Triggers
 type: atlas-api
-path: wiki/atlas/api/routers/triggers.md
+path: backend/app/workflows/api/triggers_router.py
 category: api-atlas
 order: 10
 confidence: medium

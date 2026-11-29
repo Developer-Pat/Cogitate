@@ -1,7 +1,7 @@
 ---
 title: Logs
 type: atlas-api
-path: wiki/atlas/api/routers/logs.md
+path: backend/app/api/v1/logs/router.py
 category: api-atlas
 order: 6
 confidence: medium

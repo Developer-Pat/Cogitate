@@ -1,7 +1,7 @@
 ---
 title: Debug
 type: atlas-api
-path: wiki/atlas/api/routers/debug.md
+path: backend/app/api/v1/debug/router.py
 category: api-atlas
 order: 10
 confidence: medium

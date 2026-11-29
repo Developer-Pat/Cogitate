@@ -1,7 +1,7 @@
 ---
 title: Providers
 type: atlas-api
-path: wiki/atlas/api/routers/providers.md
+path: backend/app/api/v1/providers/router.py
 category: api-atlas
 order: 1
 confidence: medium

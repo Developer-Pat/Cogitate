@@ -1,7 +1,7 @@
 ---
 title: Macros
 type: atlas-api
-path: wiki/atlas/api/routers/macros.md
+path: backend/app/api/v1/macros/router.py
 category: api-atlas
 order: 3
 confidence: medium

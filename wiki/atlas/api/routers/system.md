@@ -1,7 +1,7 @@
 ---
 title: System
 type: atlas-api
-path: wiki/atlas/api/routers/system.md
+path: backend/app/api/v1/system/router.py
 category: api-atlas
 order: 10
 confidence: high
