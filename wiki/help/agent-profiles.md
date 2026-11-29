@@ -5,7 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-07-27
-updated: 2026-11-18
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -23,13 +24,21 @@ Agent profiles let you configure how each agent behaves — its provider, model,
 - **Profile Image** — the agent's picture. **Upload** a PNG, JPEG, or
   WebP file (5 MB max), or **Browse store** to pick one of the images
   that ship with the app (the same pool the Images page shows).
+- **Provider health** — the card beside the image: **Healthy** (with the
+  failure count for the last 7 days) or the provider failures it recorded.
 
 ## Provider Settings
-- **Provider** — LLM provider (deepseek, openrouter, ollama)
-- **Model** — Specific model for this agent (must match provider's cached models)
+- **Provider** — the provider row this agent answers on.
+- **Model** — that provider's catalogue, searchable; curated models carry
+  the ✓ mark. **Browse Models** opens the full browser.
+- **Provider Fallback** (optional) — *Enable automatic fallback on
+  provider failure*. Off by default so a failure surfaces visibly; when on,
+  every failover is logged.
 
 ## Cognitive Tab
-- **Cognitive Profile** — Select from the table-based picker showing part codes
+- **Cognitive Profile** — a CARD picker: each card shows the profile's part
+  code, its description, and its Context / Reasoning / Memory parts. `--- None ---`
+  means basic LLM chat with no pipeline.
   - conversational (d-d-d-d) — general chat
   - quick-response (m-f-y-n) — fast, stateless
   - research-std (a-h-s-d) — structured research
@@ -37,11 +46,18 @@ Agent profiles let you configure how each agent behaves — its provider, model,
   - code-gen (m-h-d-n) — code generation
   - research-pro (s-h-d-k) — deep research with persistent memory
   - system-admin (s-h-d-k) — system management with persistent memory
-- **Memory** — Per-agent SQLite database for deep agents (research-pro, system-admin)
+  - chat-skill (s-h-y-n) — skill-aware shallow chat, stateless
+- **Memory** — a kv_store profile keeps a per-agent SQLite database
+  (`cognitive_memory.db` under the agent's workspace).
 
 ## Tools
-- Link tools from the tool registry to enable agent capabilities
-- Each agent can have its own set of enabled tools
+- **Agent Tool Manager** — the agent's own tool set: the Assigned / Enabled
+  / Disabled / Available counts, **Enable All** / **Disable All**, and the
+  table (tool, tags, status, priority, config).
+- Status is ✓ enabled, + available, ○ disabled; the **All / Assigned /
+  Available / Tags** filters and the search box narrow the table.
+- The enabled set and the toolkits' tools are what reach the agent (see
+  Collections).
 
 ## Behavior — the system prompt
 
@@ -59,13 +75,17 @@ itself.
 ## Advanced
 
 The **Advanced** tab holds the sampling knobs — **Temperature**,
-**Top P** — and **Max Tokens**: the longest answer this agent may produce.
-The field's bound is the ceiling the server serves, and the line under it
-shows what the agent **declares** next to what a turn would actually **send**,
-with the reason they differ (a thinking driver floors the number; nothing
-else raises it). Below that, **Last turn carried** shows what the agent's
-most recent turn really sent — an observation, not a prediction, and it
-appears only once a turn has run.
+**Top P** — and **Max Tokens**: the longest answer this agent may produce
+(`1–49152`, bounded by the ceiling the server serves). **Declare sampling**
+sends the selected temperature/top_p with every turn; the line under the
+fields shows what the agent **declares** next to what a turn would actually
+**send**, with the reason they differ (a thinking driver floors the number;
+nothing else raises it). **Quick Presets** — Precise / Balanced / Creative /
+Declare nothing — set the pair in one press.
+
+Below that, **Last turn carried** shows what the agent's most recent turn
+really sent — an observation, not a prediction, and it appears only once a
+turn has run.
 
 An agent that declares nothing runs on the resolver's fallback; the row in
 the list shows `declared → sent · reason` for every agent at a glance. Leave
@@ -130,7 +150,7 @@ confirmation required).
 
 ## Import / Export
 - **Export** — Download agent configuration as JSON
-- **Import** — Create an agent from a previously exported JSON file
+- **Import** — Create an agent from an exported JSON file
 
 ## Tips
 - Save profile changes before switching agents
@@ -144,9 +164,10 @@ confirmation required).
 
 The profile's Package tab shows the agent's package — the
 blueprint it was provisioned from (the toolkit, the skillset, the
-advisory LLM spec). The packages table lists what's available;
-click a row for the full contents. **Adopt this package** copies
-the package's kit, skills, and llm_spec into the agent's own
+advisory LLM spec). **Current package** names the blueprint, or says the
+agent was not provisioned from one; the **Available packages** table lists
+what's available (name, toolkit, skills, LLM spec). **Adopt this package**
+copies the package's kit, skills, and llm_spec into the agent's own
 fields (the agent owns the copies; the package stays the
 blueprint). The confirm shows the current vs the new before
 anything changes.

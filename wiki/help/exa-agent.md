@@ -5,7 +5,8 @@ subtopic: Commands
 order: 1
 confidence: high
 created: 2026-08-30
-updated: 2026-11-18
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -47,7 +48,7 @@ own session panel:
 | `/status` | Session info — the agent's state |
 | `/memory` | Reviews the **pending memory writes** — the memory saves held for your approval |
 | `/memory pending` | Lists the held memory writes awaiting your decision |
-| `/memory approval off` | Opens the memory-write approval gate (the agent saves without the review) |
+| `/memory approval off` | Turns the memory-write approval gate OFF — the agent then saves without the review |
 | `/skills` | Lists the agent's installed skills |
 | `/model` | Shows or changes the model |
 | `/voice` | Toggles voice mode |
@@ -71,21 +72,36 @@ own session panel:
   hover: the **speak cluster** (Play — or Pause/Resume + Stop on
   the bubble being read; the auto-read rides its bubble with the
   same controls), **Copy**, **Copy info** (the metadata). Responses
-  over 600 chars fold behind **"Report (N chars)"**; reasoning
-  folds behind **Thinking**, tool calls behind **Tools (N)** — all
-  click-to-expand.
-- **The auto-read** reads finished replies aloud while the Speech
-  page's **auto-voice toggle** is on (the page re-reads the toggle
-  when you switch back to it — no reload needed).
+  over 600 chars carry a **"Response (N chars) — click to collapse"**
+  header and render open; reasoning folds behind **Thinking**, tool
+  calls behind **Tools (N)** — all click-to-expand.
+- **Auto-speak** — the header toggle reads replies aloud (paired with the
+  Speech page's auto-voice toggle; the play buttons still speak on demand).
+- **Stop** — while Exa streams, the **Send** button becomes **Stop** and
+  halts the turn.
 - **Force Kill** — the slim footer line under the input (visible
   only while Exa is connected): a two-click process-group kill for
   when the gentle Stop failed.
-- **The session rows** reveal their actions on hover (the sparkle =
-  rename from the conversation; the ⋮ = edit name / copy name /
-  delete).
+- **The session rows** reveal their actions on hover (the eye = details,
+  the sparkle = rename from the conversation; the ⋮ = edit name / copy
+  name / delete).
 - The **Layout control** (under the Send button) — a flyout that
   opens upward; its *Toggle sessions panel* item opens the session
   sidebar.
+
+## The Ask Exa panel
+
+The **Ask Exa** buttons on work pages (Workflow Templates, Macros, a run
+page, Setup) open a side panel where Exa drafts that page's artifact. It
+carries its own controls:
+
+- **Stop** — the gentle interrupt; **Force Kill** — the last resort
+  (two-click confirm; never disabled).
+- **⋮ More actions** — **Copy** (your questions, the answers and every tool
+  it ran), **Save** (the report), **Clear** (the panel's conversation).
+- While it works, the footer shows **thinking… · 1m 23s**, so "working" is
+  distinguishable from "stuck".
+- The whole-turn time limit is set on **Exa Config**, not here.
 
 ## Notes
 

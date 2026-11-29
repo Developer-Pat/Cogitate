@@ -5,7 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-07-27
-updated: 2026-09-03
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
@@ -20,8 +21,9 @@ Macros are keyboard shortcuts for the chat page — F1-F5 for macro text and M1-
 
 ## Chat Page Usage
 1. **Select a meta-topic** — click the F selector (the small icon
-   after the M keys, on the chat input's keyboard row — the tooltip:
-   "Select F-Key Macros"); its flyout picks the topic driving F1-F5
+   after the M keys, on the chat input's keyboard row — its tooltip
+   is a state readout, e.g. "F topic: Bob"); its flyout picks the
+   topic driving F1-F5
 2. **Click an M-key** (M1-M5) to switch topics within the meta-topic
 3. **Click an F-key** (F1-F5) to insert the macro text into your message
 

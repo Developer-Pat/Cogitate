@@ -5,7 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-09-19
-updated: 2026-09-19
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
