@@ -200,13 +200,13 @@ export default function ToolsTable({
   }
 
   // Handle select all
+  const selectableTools = paginatedTools.filter(t => !t.is_builtin)
+
   const handleSelectAll = () => {
-    if (selectedToolIds.size === paginatedTools.length) {
+    if (selectableTools.length > 0 && selectableTools.every(t => selectedToolIds.has(t.id))) {
       onSelectionChange?.(new Set())
     } else {
-      const newSelected = new Set<string>()
-      paginatedTools.forEach(t => newSelected.add(t.id))
-      onSelectionChange?.(newSelected)
+      onSelectionChange?.(new Set(selectableTools.map(t => t.id)))
     }
   }
 
@@ -218,8 +218,8 @@ export default function ToolsTable({
   }
 
   // Check if all on current page are selected
-  const allSelected = paginatedTools.length > 0 &&
-    paginatedTools.every(t => selectedToolIds.has(t.id))
+  const allSelected = selectableTools.length > 0 &&
+    selectableTools.every(t => selectedToolIds.has(t.id))
 
   return (
     <div className="flex-1 bg-base-100 rounded-lg border border-base-300 flex flex-col overflow-hidden">

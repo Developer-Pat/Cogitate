@@ -40,16 +40,20 @@ export default function ToolsTableRow({
         isSelected ? 'bg-primary/10' : ''
       }`}
     >
-      {/* Select Checkbox */}
+      {/* Select Checkbox — a built-in is not deletable, so it is not selectable
+          for the bulk delete either (the menu and the service refuse it). */}
       <td className="text-center">
-        <label className="flex items-center justify-center cursor-pointer">
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={onSelect}
-            className="checkbox checkbox-sm checkbox-primary"
-          />
-        </label>
+        <div className="tooltip tooltip-right" data-tip={tool.is_builtin ? 'Built-in tools cannot be deleted' : 'Select for bulk actions'}>
+          <label className={`flex items-center justify-center ${tool.is_builtin ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={onSelect}
+              disabled={tool.is_builtin}
+              className="checkbox checkbox-sm checkbox-primary"
+            />
+          </label>
+        </div>
       </td>
 
       {/* Tool Info */}
