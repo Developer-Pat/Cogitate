@@ -13,8 +13,8 @@ from datetime import datetime, timezone
 from typing import Optional, Dict, List, Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, or_, and_, cast, case
-from sqlalchemy import String
+from sqlalchemy import select, func, or_, and_, cast, case, type_coerce
+from sqlalchemy import Float, Integer, String
 from sqlalchemy.orm import selectinload
 
 from app.domain.tools.models import ToolCategory, Tool, AgentTool, ToolUsageLog
@@ -1057,8 +1057,10 @@ class ToolUsageService:
         query = select(
             ToolUsageLog.tool_id,
             func.count().label("total"),
-            func.sum(case((ToolUsageLog.success, 1), else_=0)).label("successes"),
-            func.avg(ToolUsageLog.execution_time_ms).label("avg_time"),
+            type_coerce(
+                func.sum(case((ToolUsageLog.success, 1), else_=0)), Integer
+            ).label("successes"),
+            type_coerce(func.avg(ToolUsageLog.execution_time_ms), Float).label("avg_time"),
         ).where(ToolUsageLog.created_at >= cutoff)
 
         if tool_id:
@@ -1072,10 +1074,10 @@ class ToolUsageService:
 
         stats = []
         for row in rows:
-            tool_id, total, successes, avg_time = row
+            row_tool_id, total, successes, avg_time = row
             success_rate = (successes / total * 100) if total > 0 else 0
             stats.append({
-                "tool_id": tool_id,
+                "tool_id": row_tool_id,
                 "total_usage": total,
                 "successes": successes,
                 "failures": total - successes,

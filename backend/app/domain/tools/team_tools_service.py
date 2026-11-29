@@ -499,7 +499,7 @@ class TeamToolsService:
         team_ids = [row[0] for row in teams]
 
         # Get all team tools for these teams
-        result = await self.db.execute(
+        team_tools_result = await self.db.execute(
             select(TeamTool)
             .options(selectinload(TeamTool.tool))
             .where(
@@ -510,7 +510,7 @@ class TeamToolsService:
             )
             .order_by(TeamTool.created_at)
         )
-        all_team_tools = result.scalars().all()
+        all_team_tools = team_tools_result.scalars().all()
 
         # Group by tool_id to find conflicts
         tool_teams: Dict[str, List[TeamTool]] = {}

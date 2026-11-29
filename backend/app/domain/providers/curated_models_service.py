@@ -631,15 +631,15 @@ class CuratedModelService:
         model_ids = {model_id for _provider, model_id in keys}
         rows = (
             await db.execute(
-                select(Provider.name, ProviderModelCache.model_id, ProviderModelCache.raw_data)
+                select(Provider.name, ProviderModelCache)
                 .join(Provider, ProviderModelCache.provider_id == Provider.id)
                 .where(ProviderModelCache.model_id.in_(list(model_ids)))
             )
         ).all()
         grants: Dict[Tuple[str, str], Optional[int]] = {}
-        for provider_name, model_id, raw_data in rows:
-            _signal, cap = provider_claim_from_raw(raw_data)
-            grants[(provider_name, model_id)] = cap
+        for provider_name, cache in rows:
+            _signal, cap = provider_claim_from_raw(cache.raw_data)
+            grants[(provider_name, cache.model_id)] = cap
         return grants
 
     async def match_spec(

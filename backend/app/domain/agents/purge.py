@@ -279,9 +279,9 @@ async def references_missing_from_the_inventory(db: AsyncSession) -> list[tuple[
         for ref in INVENTORY if ref.in_schema
         for column in ref.columns
     }
-    tables = (await db.execute(
+    tables: list[str] = list((await db.execute(
         sa_text("SELECT name FROM sqlite_master WHERE type = 'table'")
-    )).scalars().all()
+    )).scalars().all())
     missing: list[tuple[str, str]] = []
     for table in tables:
         if table.startswith("sqlite_"):

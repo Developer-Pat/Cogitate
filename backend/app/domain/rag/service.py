@@ -134,8 +134,13 @@ def estimate_ingest(
     them as a promise.
     """
     roots = list(ingest_dirs or INGESTION_DIRS)
-    measured = rate_s_per_chunk is not None and rate_s_per_chunk > 0
-    rate = float(rate_s_per_chunk) if measured else DEFAULT_RATE_S_PER_CHUNK
+    measured_rate = (
+        rate_s_per_chunk
+        if rate_s_per_chunk is not None and rate_s_per_chunk > 0
+        else None
+    )
+    measured = measured_rate is not None
+    rate = float(measured_rate) if measured_rate is not None else DEFAULT_RATE_S_PER_CHUNK
 
     rows: List[Dict[str, object]] = []
     total_files = total_bytes = total_chunks = 0

@@ -258,11 +258,7 @@ class AgentService:
             return {}
 
         result = await self.db.execute(
-            select(
-                ChatMessage.meta,
-                ChatMessage.created_at,
-                ChatSession.agent_id,
-            )
+            select(ChatMessage, ChatSession.agent_id)
             .join(ChatSession, ChatSession.id == ChatMessage.session_id)
             .where(ChatMessage.role == "assistant", ChatSession.agent_id.in_(ids))
             .order_by(ChatMessage.id.desc())
@@ -270,14 +266,15 @@ class AgentService:
 
         out: Dict[int, AgentObservedBudget] = {}
         seen: set = set()
-        for meta, created_at, agent_id in result.all():
+        for message, agent_id in result.all():
             # NEWEST FIRST: the first message per agent IS its last turn. If that turn
             # recorded no budget, the observation is ABSENT — falling through to an
             # older message would label a stale number "last turn carried", which is
             # the kind of quiet lie this whole arc exists to remove.
-            if agent_id in seen:
+            if agent_id is None or agent_id in seen:
                 continue
             seen.add(agent_id)
+            meta = message.meta
             budget = meta.get("budget") if isinstance(meta, dict) else None
             if not isinstance(budget, dict) or not isinstance(budget.get("sent"), int):
                 continue
@@ -286,7 +283,7 @@ class AgentService:
                 declared=budget.get("declared"),
                 reason=str(budget.get("reason") or ""),
                 path=str(budget.get("path") or ""),
-                at=created_at,
+                at=message.created_at,
             )
         return out
 
