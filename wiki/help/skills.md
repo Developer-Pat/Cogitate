@@ -5,7 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-08-14
-updated: 2026-11-18
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [type/help, domain/skills]
 ---
 
@@ -17,17 +18,17 @@ and which agents use them.
 ## What you see
 
 - **Skill** — the skill's name and what it does.
-- **Category** — `curated` skills ship with the app (the built-in
-  Cogitate skills); `agent` skills live with a specific agent
-  (e.g. system-manager's administration skills).
+- **Category** — the badge says `curated` (ships with the app) or
+  `agent` (lives with a specific agent); the word under it is the
+  skill's own category (e.g. `exa`, `cogitate`).
 - **Tags** — the skill's topic tags.
 - **Status** — `valid` means the skill file passes validation;
   `invalid` means its frontmatter or structure has a problem.
 - **Used By** — which agents have this skill (agent-local skills
   show their owner; curated skills show `unused` until an agent
   is given them).
-- **Preview** — expand any skill to read its full SKILL.md body
-  (what the skill actually instructs an agent to do).
+- **Preview** — opens the skill's full SKILL.md body (what the skill
+  actually instructs an agent to do).
 
 ## Seeding — how agents get skills
 
@@ -50,7 +51,7 @@ inherits.
 
 ## Why it matters
 
-Curated skills are the built-in knowledge Exa (and other agents)
-draw on when you hand them a job — the Skills page is the map of
-what they know how to do. If a skill shows `invalid`, that skill
-won't load properly for agents.
+The curated library is the built-in knowledge an agent copies from when
+its profile names a skill — the Skills page is the map of what the
+install knows how to do. If a skill shows `invalid`, that skill won't
+load properly for agents.

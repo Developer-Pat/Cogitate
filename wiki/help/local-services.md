@@ -5,17 +5,18 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-09-03
-updated: 2026-09-03
+updated: 2026-11-29
+verified: 2026-11-29
 tags: [domain/help]
 ---
 
 # Local Services
 
 The page for the LOCAL services on this machine — the local LLM
-servers (llama-server, ollama) and the capabilities they power
-(session titles today; more later). It is the operation surface:
-see the state, test the wiring, and change which provider a
-capability uses — all in one place.
+servers (llama-server, ollama) and the capability they power
+(session titles today). It is the operation surface: see each
+server's state, test the wiring, and set the title override — all in
+one place.
 
 ## Local service providers
 
@@ -40,22 +41,20 @@ capability has a card here with its controls.
 The title capability names sessions from their conversation.
 Controls:
 
-- **Title Generation Model** — which model names the sessions:
-  - **Agent model** — the active chat agent's LLM (whatever the
-    agent uses — always works if the agent works).
-  - **Backend default** — the default provider row (deepseek by
-    default). Reasoning is turned OFF for thinking models on this
-    simple task, so titles come back quickly instead of being
-    consumed by "thinking".
-  - **Custom** — a specific model string (e.g.
+- **Title Generation Model** — an OVERRIDE for who answers a rename:
+  - **The agent's model** — the active chat agent's LLM.
+  - **No override — the title capability's own answer** — the chain
+    configured on **Capabilities** (the default).
+  - **A model string** — a specific model (e.g.
     `deepseek/deepseek-v4-flash`).
-- **Auto-Title** — generate a title after the first message. Many
+  The service and fallbacks themselves are set on **Capabilities**.
+- **Auto-title** — generate a title after the first message. Many
   sessions start with "hello" (uninformative titles) or get
   deleted anyway — leaving this off and renaming deliberately is a
   common setup. The rename buttons on the chat page and the
   Sessions page always work regardless.
-- **Resolved state** — what the capability is actually using right
-  now (provider, model, reasoning), plus the default-provider row.
+- **Resolved state** — the capability's own model, the service
+  provider and model actually chosen, and the reasoning setting.
 - **Test rename** — runs a real title generation through the
   current configuration so you can verify the setup end-to-end.
 - **Save** — persists the preference changes.
