@@ -53,6 +53,7 @@ export default function AgentToolsTab({ agentId, agentName }: AgentToolsTabProps
     <div className="bg-base-100 rounded-lg">
       <AgentToolManager
         agentId={agentId}
+        agentName={agentName}
         onConfigUpdate={handleConfigUpdate}
         onToolsChanged={handleToolsChanged}
       />

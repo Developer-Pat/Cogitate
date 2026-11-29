@@ -60,6 +60,9 @@ function ToolIcon({ name, className = 'h-4 w-4' }: { name?: string; className?: 
 export interface AgentToolManagerProps {
   /** Agent ID to manage tools for */
   agentId: string;
+  /** The agent's name — the header names WHO the tools belong to; the
+   *  numeric id is an implementation detail the user never chose. */
+  agentName?: string;
   /** Callback when tool configuration is updated */
   onConfigUpdate?: (toolId: string, config: unknown) => void;
   /** Callback when tools are enabled/disabled */
@@ -71,6 +74,7 @@ export interface AgentToolManagerProps {
  */
 export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
   agentId,
+  agentName,
   onConfigUpdate,
   onToolsChanged,
 }) => {
@@ -354,7 +358,7 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
           <div>
             <h2 className="text-2xl font-bold text-base-content">Agent Tool Manager</h2>
             <p className="text-readout mt-1">
-              Manage tools for agent: <span className="font-medium">{agentId}</span>
+              Manage tools for agent: <span className="font-medium">{agentName ?? `#${agentId}`}</span>
             </p>
           </div>
           <div className="flex gap-2">

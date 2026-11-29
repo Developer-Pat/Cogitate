@@ -808,6 +808,7 @@ export default function AgentProfiles() {
             </div>
             <AgentToolManager
               agentId={toolsModalAgent.id}
+              agentName={toolsModalAgent.name}
               onToolsChanged={handleToolsChanged}
             />
           </div>
