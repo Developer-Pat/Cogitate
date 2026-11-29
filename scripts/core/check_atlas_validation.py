@@ -12,7 +12,8 @@ Checks:
      (removal records exempt; they intentionally name removed identifiers)
   3. Wikilink resolution — every [[link]] resolves (exact -> dir index ->
      recursive name search -> .html, mirroring the wiki API)
-  4. Codebase sync — every doc `path:` frontmatter exists in the repo
+  4. Codebase sync — every doc `path:` frontmatter exists in the repo AND names
+     code, never a wiki page (`path:` is the page's subject, not a wikilink)
   5. Mermaid fence balance — every ```mermaid has a closing fence
   6. Verification — a page claiming `confidence: high` carries `verified: YYYY-MM-DD`
      (a warning until its area is enforced, a failure after)
@@ -40,6 +41,15 @@ ATLAS_ROOT = WIKI_ROOT / "atlas"
 # reported as a warning, because absence is the honest "never checked".
 VERIFIED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 VERIFIED_ENFORCED_AREAS: tuple[str, ...] = ("wiki/help/",)
+
+# Doc types whose subject is a code unit — `path:` must name it. Index types
+# (atlas-index, wiki-index) index wiki pages and carry none; prose types
+# (dev-note, atlas-docs, atlas-reference…) describe no single unit.
+PATH_REQUIRED_TYPES: frozenset[str] = frozenset({
+    "atlas-api", "atlas-architecture", "atlas-component", "atlas-hook",
+    "atlas-page", "atlas-service", "atlas-store", "atlas-messaging",
+    "atlas-entity",
+})
 
 # Removed features/pages that docs must not reference (unless a removal record)
 STALE_PATTERNS = [
@@ -119,24 +129,21 @@ def resolve_wikilink(target: str) -> bool:
 
 
 def check_frontmatter(issues, quiet):
-    required = ["title:", "type:", "path:", "confidence:", "updated:"]
+    base = ["title:", "type:", "confidence:", "updated:"]
     count = 0
     for rel, content in iter_docs():
-        # atlas docs (UI + API) carry the full frontmatter contract
         if not rel.startswith("atlas/"):
             continue
-        if "type: atlas-index" in content or "type: wiki-index" in content:
-            # index docs have a lighter frontmatter but still need title/type
-            missing = [k for k in required if k not in content]
-            if missing:
-                count += 1
-                issues.append(f"  [{rel}] frontmatter missing: {missing}")
+        m = re.search(r"^type:\s*(\S+)", content, re.MULTILINE)
+        doc_type = (m.group(1) if m else "").strip()
+        # `path:` names the page's subject, so only the types whose subject is a
+        # code unit carry it. An index page indexes wiki pages; it has no code.
+        required = base + (["path:"] if doc_type in PATH_REQUIRED_TYPES else [])
+        missing = [k for k in required if k not in content]
+        if missing:
+            count += 1
+            issues.append(f"  [{rel}] frontmatter missing: {missing}")
             continue
-        for k in required:
-            if k not in content:
-                count += 1
-                issues.append(f"  [{rel}] frontmatter missing: {k}")
-                break
         # api-atlas pages additionally carry tags (Obsidian testbed)
         if rel.startswith("atlas/api/") and "tags:" not in content:
             count += 1
@@ -187,7 +194,13 @@ def check_wikilinks(issues, quiet):
 
 
 def check_sync(issues, quiet):
-    """Every doc's frontmatter `path:` must exist in the repo (removal records exempt)."""
+    """Every doc's `path:` must exist in the repo and name code, not a wiki page.
+
+    A `path:` that resolves inside `wiki/` is a wikilink in the wrong field: the
+    staleness rule reads `path:` as "the code this page describes", so a page
+    pointing at itself (or at another page) is measured against nothing.
+    Removal records are exempt — they name the deleted file on purpose.
+    """
     count = 0
     for rel, content in iter_docs():
         if "REMOVED" in content or "DELETED" in content:
@@ -201,22 +214,28 @@ def check_sync(issues, quiet):
         # Resolve each segment against candidate roots (repo root, frontend/src, backend)
         candidate_roots = [REPO_ROOT, REPO_ROOT / "frontend/src", REPO_ROOT / "backend"]
         missing_segments = []
+        wiki_segments = []
         for seg in paths:
             if not seg:
                 continue
-            resolved = False
+            hit = None
             for root in candidate_roots:
                 candidates = [root / seg]
                 if not seg.endswith((".ts", ".tsx", ".py", ".js", ".jsx")):
                     candidates += [root / (seg + ".tsx"), root / (seg + ".ts"), root / (seg + ".py")]
-                if any(p.exists() for p in candidates):
-                    resolved = True
+                hit = next((p for p in candidates if p.exists()), None)
+                if hit is not None:
                     break
-            if not resolved:
+            if hit is None:
                 missing_segments.append(seg)
+            elif hit == WIKI_ROOT or WIKI_ROOT in hit.parents:
+                wiki_segments.append(seg)
         if missing_segments:
             count += 1
             issues.append(f"  [{rel}] path segment(s) not found: {missing_segments} (in: {src})")
+        if wiki_segments:
+            count += 1
+            issues.append(f"  [{rel}] path names a wiki page, not code: {wiki_segments} (in: {src})")
     return count
 
 
