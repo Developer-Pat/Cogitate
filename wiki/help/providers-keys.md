@@ -25,8 +25,9 @@ for any provider afterwards — and both write the project's `.env`, the app's s
 
 ## Actions
 
-- **Set Key** — store a key for a provider, or replace the one it has. It writes `.env` and applies
+- **Set Key** (no key yet) / **Rotate** (a key exists) — writes the provider's `.env` entry and applies
   immediately: no restart.
+- **Clear** — removes the provider's `.env` entry, after one confirming press.
 - A local provider shows **No key needed (local)** instead of an action.
 
 ## Tips

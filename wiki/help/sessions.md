@@ -13,9 +13,9 @@ tags: [domain/help]
 # Sessions
 
 Sessions track conversation history between you and an agent. Each
-session carries the agent it was started with; the chat page lists the
-selected agent's sessions, and the open session is kept when you switch
-agents — deselect it or start a fresh one before sending.
+session belongs to the agent that started it: opening a session in chat
+selects that agent, and switching the agent in chat deselects the open
+session rather than carrying it across.
 
 ## The Sessions page
 

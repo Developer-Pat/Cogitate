@@ -21,7 +21,8 @@ print a value).
 This tab lists the providers **your install already has**, with the source of each key. A key needs a
 provider to belong to, so when the install has **none** the tab offers **Add your first provider** — the
 add form opens right here, its type picker fills the name and address in, and the key you paste in that
-same form is stored with the row. Once a row exists, keys are managed per row with **Set Key**.
+same form is stored with the row. Once a row exists, keys are managed per row with **Set Key** or
+**Rotate**.
 
 ## Sources
 
@@ -32,8 +33,9 @@ same form is stored with the row. Once a row exists, keys are managed per row wi
 
 ## Actions
 
-- **Set Key** — store a key for a provider, or replace the one it already has (writes `.env`, applies
-  immediately, no restart).
+- **Set Key** (no key yet) / **Rotate** (a key exists) — writes the provider's `.env` entry, applies
+  immediately, no restart. The entry form shows whether it is replacing a key.
+- **Clear** — removes that provider's `.env` entry, after one confirming press.
 - A local provider shows **No key needed (local)** instead of an action.
 
 ## Provider quirks

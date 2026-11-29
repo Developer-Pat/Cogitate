@@ -50,8 +50,11 @@ The row's ⋮ menu:
   permissions.
 - **Add to Collection** — put the tool into a toolkit.
 - **Duplicate** — not implemented yet; it says so in a toast.
-- **Delete** — the bulk path is the working one: tick the rows and use
-  the bar's **Delete N** (with **Clear selection** beside it).
+- **Delete** — removes the tool definition and every agent's assignment
+  of it, after one confirming press. Built-in tools (the app's own) are
+  refused: the item and its selection box are dimmed, and the tooltip
+  says why. The bulk bar's **Delete N** deletes the ticked rows at once
+  (with **Clear selection** beside it).
 
 **Toolkits** — a toolkit is a named set of tools. Toolkits are how
 tools actually reach an agent: attach a toolkit to an agent and its

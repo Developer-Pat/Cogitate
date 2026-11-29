@@ -32,9 +32,10 @@ The placeholder tells you which is missing:
   agent is available and a **red cross** means it is not — hover either
   for the same in words.
 - **"Select or create a session to start chatting..."** — open the
-  right sidebar and create or pick a session. Sessions are listed for
-  the selected agent; switching agents keeps the open session, so
-  deselect it or create a fresh one before you send.
+  right sidebar and create or pick a session. Sessions belong to the
+  agent that started them: picking another agent's session selects that
+  agent, and switching agents deselects the open session rather than
+  carrying it into the new agent.
 
 ## Sending messages
 
