@@ -3,7 +3,7 @@ title: Script Catalog
 type: atlas-docs
 path: scripts/ + backend/scripts/
 confidence: medium
-updated: 2026-11-28
+updated: 2026-11-30
 tags: [type/docs, domain/docs]
 ---
 
@@ -90,6 +90,7 @@ Seeding, RAG ingestion, backup, export, sweep, docs.
 | [`backup_db.py`](scripts/core/backup_db.py) | Database backup script — a DEVELOPMENT UTILITY, not a release feature. | `uv run python scripts/core/backup_db.py` |
 | [`bench_worker_llm.py`](scripts/core/bench_worker_llm.py) | Worker-LLM quality benchmark: how well the tag-survey worker LLMs extract, not merely whether they | `python scripts/core/bench_worker_llm.py` |
 | [`check_agent_health.py`](scripts/core/check_agent_health.py) | Agent Provider Health Check — validate every agent's provider/model. — Recurring issue: agents can reference a deprecated or non-existent provider/model (e.g. | `uv run python scripts/core/check_agent_health.py` |
+| [`check_api_atlas.py`](scripts/core/check_api_atlas.py) | API atlas claim check — the mount-aware differ (D4/B4). — The API atlas (`wiki/atlas/api/**`) states endpoints in two shapes: absolute (`/api/v1/agents`) and relative to the router's own… | `uv run python scripts/core/check_api_atlas.py` |
 | [`check_atlas_validation.py`](scripts/core/check_atlas_validation.py) | Atlas Validation Check — wiki/atlas integrity gate. — Validates the atlases (wiki/atlas/ — ui + api) against the codebase and their own link conventions. | `uv run python scripts/core/check_atlas_validation.py` |
 | [`check_commit_references.py`](scripts/core/check_commit_references.py) | Gate/Census: commit numbers written into the tree. — A commit number is a citation only while the history is there — and a shipped repository's past can be replaced by a flatten: one… | `uv run python scripts/core/check_commit_references.py` |
 | [`check_dangling_links.py`](scripts/core/check_dangling_links.py) | Gate: every markdown link in the tree resolves. — A link to a file the repository does not carry is a dead end for whoever follows it — and the audience is not hypothetical: the… | `uv run python scripts/core/check_dangling_links.py` |
@@ -98,7 +99,6 @@ Seeding, RAG ingestion, backup, export, sweep, docs.
 | [`exa_isolation_probe.py`](scripts/core/exa_isolation_probe.py) | Isolation probe for the Exa home. — The isolation is STATE-BASED by design: the external agent runs with HERMES_HOME=<project>/.hermes (its own home — memories/skills/ config/session state)… | `uv run python scripts/core/exa_isolation_probe.py` |
 | [`exa_probe.py`](scripts/core/exa_probe.py) | Exa Probe Harness — the re-runnable Exa capability battery. — A probe that finds a bug has to become code, not a memory: a throwaway run leaves a result nobody can reproduce. | `uv run python scripts/core/exa_probe.py` |
 | [`exa_skill_probe.py`](scripts/core/exa_skill_probe.py) | Skill probe: the seed skills are visible to the agent and usable. | `uv run python scripts/core/exa_skill_probe.py` |
-| [`gen_api_atlas.py`](scripts/core/gen_api_atlas.py) | Generate API-Atlas skeleton pages from the live OpenAPI spec. — Reads /openapi.json (or a cached copy), groups paths by domain (after /api/v1/), and writes… | `uv run python scripts/core/gen_api_atlas.py` |
 | [`gen_page_map.py`](scripts/core/gen_page_map.py) | Generate the page map from the frontend's own route table. — WHY THIS EXISTS The `open-page` tool's enum has to BE the app's real pages. | `uv run python scripts/core/gen_page_map.py` |
 | [`ingest_code_for_rag.py`](scripts/core/ingest_code_for_rag.py) | Ingest source code files into the Code RAG vector index. — Discovers source files in configured directories (``backend/``, ``frontend/src/``, ``scripts/``), chunks them with language-aware… | `uv run python scripts/core/ingest_code_for_rag.py` |
 | [`ingest_docs_for_rag.py`](scripts/core/ingest_docs_for_rag.py) | Ingest documentation files into the RAG vector index. — Discovers markdown files in configured documentation directories, chunks them with heading-aware splitting, computes embeddings via… | `uv run python scripts/core/ingest_docs_for_rag.py` |

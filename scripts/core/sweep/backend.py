@@ -514,6 +514,20 @@ def check_atlas_validation():
     return run_cmd([sys.executable, str(script)], cwd=REPO_ROOT, label="Atlas validation")
 
 
+def check_api_atlas():
+    """Run the API-atlas claim differ (mount-aware, against the app's own routes).
+
+    The atlas validator checks that a page's `path:` FILE exists; it has never
+    checked a claim, so a row naming a route that never existed passed every
+    gate (measured: four `/api/v1/messages` rows, a router that does not exist).
+    This check reads `app.routes` out of the app itself — no server, no database
+    — and fails on a claim no mount serves. Omitted endpoints are REPORTED, per
+    page, never failed: an atlas may be incomplete without being wrong.
+    """
+    script = REPO_ROOT / "scripts" / "core" / "check_api_atlas.py"
+    return run_cmd([sys.executable, str(script)], cwd=REPO_ROOT, label="API atlas claims")
+
+
 def check_test_catalog():
     """Run the test-catalog checker — the descriptions the testing page renders.
 
@@ -889,6 +903,7 @@ def get_all_checks(include_slow=False):
     checks.append((check_orphaned_backends, "Orphaned-backend scan (restart churn)"))
     checks.append((check_ghost_session_rows, "Ghost chat-row scan (history on the wrong session)"))
     checks.append((check_atlas_validation, "Atlas validation (wiki/atlas)"))
+    checks.append((check_api_atlas, "API atlas claims (mount-aware differ)"))
     checks.append((check_test_catalog, "Test catalog check (the rendered descriptions)"))
     checks.append((check_agent_health, "Agent health scan (providers/models)"))
     return checks
@@ -907,6 +922,7 @@ def get_parallel_checks(include_slow=False):
         (check_path_arithmetic, "Path arithmetic check (the Paths locator discipline)"),
         (check_absolute_paths, "Absolute-path check (private info must not ship)"),
         (check_atlas_validation, "Atlas validation (wiki/atlas)"),
+        (check_api_atlas, "API atlas claims (mount-aware differ)"),
         (check_test_catalog, "Test catalog check (the rendered descriptions)"),
         (check_agent_health, "Agent health scan (providers/models)"),
         (check_stale_tmp_databases, "Stale /tmp test-leftover scan (temp-dbs + installation roots)"),

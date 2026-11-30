@@ -107,10 +107,14 @@ flowchart LR
     C -->|"worst first"| P["what to fix next"]
 ```
 
-- **The gate** answers *is the corpus internally sound?* — six checks, exit 1 on any failure, wired
-  into the sweep (not the pre-commit hook). Its checks: frontmatter completeness for `atlas/`; a
-  stale-name scan for removed features (removal records exempt); wikilink resolution; the `path:`
-  sync + kind check; mermaid fence balance; and the `verified:` rule above.
+- **The gate** answers *is the corpus internally sound?* — exit 1 on any failure, wired into the
+  sweep (not the pre-commit hook). Two scripts. `check_atlas_validation.py`: frontmatter completeness
+  for `atlas/`; a stale-name scan for removed features (removal records exempt); wikilink resolution;
+  the `path:` sync + kind check; mermaid fence balance; the `verified:` rule above.
+  `check_api_atlas.py`: the mount-aware claim differ — every `| method | path |` row under
+  `atlas/api/` is resolved through the router mount the page names and matched against the routes the
+  app itself serves. A row no mount serves **fails**; pages that omit live endpoints are listed, never
+  failed (an atlas may be incomplete without being wrong).
 - **The census** answers *which page is lying, and how badly?* — read-only, three defect classes with
   named lists: confidence distribution, broken and unreachable wikilinks, and `path:` staleness by
   file mtime and by git date. It is what orders a batch.
@@ -179,7 +183,7 @@ The rules that keep a batch from becoming decoration:
 | piece | home |
 |---|---|
 | the corpus | `wiki/` — `atlas/` (components, pages, api, services), `dev-notes/`, `help/`, `docs/`, `entities/`, `concepts/`, `issues/`, `references/` |
-| the gate | `scripts/core/check_atlas_validation.py` (a sweep check) |
+| the gate | `scripts/core/check_atlas_validation.py` (structure) and `scripts/core/check_api_atlas.py` (endpoint claims) — both sweep checks |
 | the census | `scripts/analysis/wiki_corpus_census.py` (read-only; `--out` for its report) |
 | the API | `backend/app/api/v1/wiki/router.py` — page, help, search |
 | the link converter | `frontend/src/utils/wikiLinks.ts` (mirrored by the router and both scripts) |

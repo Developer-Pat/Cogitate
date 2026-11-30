@@ -39,7 +39,9 @@ Maintenance/utility scripts under scripts/ (core/, maintenance/):
 
 **Core (scripts/core/)**:
 - `sweep.py` — post-change verification sweep (backend)
-- `gen_api_atlas.py` — API Atlas generator (openapi.json → pages)
+- `check_api_atlas.py` — the API-atlas claim differ: every `| method | path |` row in
+  `wiki/atlas/api/` checked against the routes the app mounts (mount-aware; fails on a claim
+  no route serves, reports omitted endpoints per page)
 - `backfill_wiki_tags.py` — idempotent tag backfill
 - `check_atlas_validation.py` — atlas validator (frontmatter,
   wikilinks, stale names, mermaid)
