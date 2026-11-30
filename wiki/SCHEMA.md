@@ -51,7 +51,7 @@ tags: [type/howto, domain/workflows]
 | Field | Required | Description |
 |-------|----------|-------------|
 | `title` | Yes | Human-readable page title |
-| `confidence` | Yes | `high` = well-established, `medium` = partially verified, `low` = speculative |
+| `confidence` | Yes | `high` = well-established and checked · `medium` = partially verified or not yet checked · `low` = speculative · `stub` = an unfinished **leaf** page (never an index — see the Confidence Policy) |
 | `verified` | When `confidence: high` | Date the page was checked against the code or the running surface. `updated:` means "last edited"; `verified:` means "checked" |
 | `created` | Yes | Date first written |
 | `updated` | Yes | Date last modified |
@@ -71,6 +71,11 @@ The file path is derived from the title (lowercase, hyphens). The index.md maps 
 - **high**: Verified against live code, architecturally stable
 - **medium**: Partially verified or subject to change
 - **low**: Speculative, needs review, or based on stale information
+- **stub**: an unfinished **leaf** page — prose nobody has read yet. It is never the label
+  for an index page: an index's claim is its child list, which the census checks mechanically
+  (`scripts/analysis/wiki_corpus_census.py`, the short-index list). An index whose list is
+  complete carries `high` + `verified:` from that check; one whose list is incomplete stays
+  `medium` until the list is regenerated.
 
 Pages with `confidence: low` should be treated as unreliable. Pages with `confidence: high` can be cited as fact once they carry a `verified:` date.
 

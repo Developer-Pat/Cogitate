@@ -1,8 +1,9 @@
 ---
 title: Dev Notes — Deep Dives
 type: atlas-index
-confidence: stub
+confidence: high
 updated: 2026-09-24
+verified: 2026-11-30
 tags: [type/index, domain/deep-dives]
 ---
 

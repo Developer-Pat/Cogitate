@@ -1,8 +1,9 @@
 ---
 title: Dev Notes — Configuration
 type: atlas-index
-confidence: stub
+confidence: high
 updated: 2026-08-09
+verified: 2026-11-30
 tags: [type/index, domain/configuration]
 ---
 

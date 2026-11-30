@@ -2,8 +2,9 @@
 title: Components — features/cognitive
 type: atlas-index
 path: frontend/src/components/features/cognitive
-confidence: stub
+confidence: high
 updated: 2026-08-01
+verified: 2026-11-30
 tags: [type/index, domain/atlas-ui]
 ---
 

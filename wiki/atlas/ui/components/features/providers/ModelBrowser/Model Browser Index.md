@@ -2,8 +2,9 @@
 title: Components — features/providers/ModelBrowser
 type: atlas-index
 path: frontend/src/components/features/providers/ModelBrowser
-confidence: stub
+confidence: high
 updated: 2026-08-03
+verified: 2026-11-30
 tags: [type/index, domain/atlas-ui]
 ---
 

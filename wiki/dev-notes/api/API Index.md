@@ -1,8 +1,9 @@
 ---
 title: Dev Notes — API
 type: atlas-index
-confidence: stub
+confidence: high
 updated: 2026-09-03
+verified: 2026-11-30
 tags: [type/index, domain/api]
 ---
 

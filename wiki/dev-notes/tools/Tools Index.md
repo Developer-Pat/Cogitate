@@ -1,8 +1,9 @@
 ---
 title: Dev Notes — Tools
 type: atlas-index
-confidence: stub
+confidence: high
 updated: 2026-08-05
+verified: 2026-11-30
 tags: [type/index, domain/tools]
 ---
 

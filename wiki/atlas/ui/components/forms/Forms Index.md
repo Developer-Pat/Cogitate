@@ -2,8 +2,9 @@
 title: Components — forms
 type: atlas-index
 path: frontend/src/components/forms
-confidence: stub
+confidence: high
 updated: 2026-08-01
+verified: 2026-11-30
 tags: [type/index, domain/atlas-ui]
 ---
 
