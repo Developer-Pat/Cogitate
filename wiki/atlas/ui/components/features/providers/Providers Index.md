@@ -2,8 +2,9 @@
 title: Components — features/providers
 type: atlas-index
 path: frontend/src/components/features/providers
-confidence: stub
-updated: 2026-08-03
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -14,14 +15,15 @@ The providers components — model selection, provider badges, and the provider 
 
 ## Inventory
 
+- [[atlas/ui/components/features/providers/CapabilityEditModal|CapabilityEditModal]]
+- [[atlas/ui/components/features/providers/CuratedModelsManager|CuratedModelsManager]]
 - [[atlas/ui/components/features/providers/DefaultProviderConfig|DefaultProviderConfig]]
 - [[atlas/ui/components/features/providers/ModelSyncScheduler|ModelSyncScheduler]]
-- [[atlas/ui/components/features/providers/ProviderModal|ProviderModal]]
-- [[atlas/ui/components/features/providers/CapabilityEditModal|CapabilityEditModal]]
-- [[atlas/ui/components/features/providers/ProviderHealthModal|ProviderHealthModal]]
+- [[atlas/ui/components/features/providers/ProviderConfigModal|ProviderConfigModal]]
 - [[atlas/ui/components/features/providers/ProviderHealthDashboard|ProviderHealthDashboard]] (REMOVED)
-- [[atlas/ui/components/features/providers/UsageDashboard|UsageDashboard]]
-- [[atlas/ui/components/features/providers/CuratedModelsManager|CuratedModelsManager]] (added 2026-08-03)
-- [[atlas/ui/components/features/providers/ProviderKeyManager|ProviderKeyManager]] (added 2026-08-03)
+- [[atlas/ui/components/features/providers/ProviderHealthModal|ProviderHealthModal]]
+- [[atlas/ui/components/features/providers/ProviderKeyManager|ProviderKeyManager]]
+- [[atlas/ui/components/features/providers/ProviderModal|ProviderModal]]
 - [[atlas/ui/components/features/providers/SetupTiles|SetupTiles]] — the setup cards above the tabs
+- [[atlas/ui/components/features/providers/UsageDashboard|UsageDashboard]]
 - **ModelBrowser/** — directory

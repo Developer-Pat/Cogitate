@@ -2,14 +2,15 @@
 title: Components — features
 type: atlas-index
 path: frontend/src/components/features
-confidence: stub
-updated: 2026-08-01
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — features
 
-The feature components, organized by area — agent interaction, tools, cognitive config, collections, providers, monitoring, and more.
+The feature components, organized by area — agent interaction, tools, cognitive config, collections, providers, setup, testing, and the rest.
 
 
 ## Inventory
@@ -18,10 +19,9 @@ The feature components, organized by area — agent interaction, tools, cognitiv
 - **agentTools/** — directory
 - **cognitive/** — directory
 - **collections/** — directory
-- **configuration/** — directory
 - **debugging/** — directory
-- **monitoring/** — directory
 - **providers/** — directory
+- **setup/** — directory
 - **testing/** — directory
 - **trash/** — directory
 - **workflowExecution/** — directory

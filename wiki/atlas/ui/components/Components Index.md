@@ -2,14 +2,15 @@
 title: Components Index
 type: atlas-index
 path: frontend/src/components
-confidence: stub
-updated: 2026-09-17
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components Index
 
-The shared application components — error handling, loading states, and the page scaffolding used across the frontend.
+The shared application components — error handling, loading states, and the page scaffolding used across the frontend; the feature areas live under `features/`, one index deeper.
 
 
 ## Inventory
@@ -19,6 +20,8 @@ The shared application components — error handling, loading states, and the pa
 - [[atlas/ui/components/CacheBuster|CacheBuster]]
 - [[atlas/ui/components/ErrorBoundary|ErrorBoundary]]
 - [[atlas/ui/components/LoadingSkeleton|LoadingSkeleton]]
+- [[atlas/ui/components/MarkdownText|MarkdownText]]
+- [[atlas/ui/components/NewUserTips|NewUserTips]] (REMOVED)
 - [[atlas/ui/components/NotificationContainer|NotificationContainer]]
 - **AgentProfiles/** — directory
 - **Loading/** — directory
