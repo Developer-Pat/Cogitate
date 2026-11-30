@@ -1,4 +1,4 @@
-"""The job record is the contract: who owns a run, whether they are alive, and how far they have got.
+"""The job record is the contract: who owns a run, whether it is alive, how far it got.
 
 Two failures came out of the record being one word in a file:
 

@@ -1,4 +1,4 @@
-"""The child's own guards: which roots it will accept, whose record it will settle, and what a clear removes."""
+"""The child's guards: which roots it accepts, whose record it settles, what a clear removes."""
 from datetime import datetime, timezone
 
 import pytest

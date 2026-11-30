@@ -1,4 +1,4 @@
-"""EXA SHIPS INACTIVE (2026-11-18, the user's ruling).
+"""Exa ships inactive: no runtime, no key, and nothing spawned until the user turns it on.
 
 Exa is INCLUDED in the box and NOT running in it: a fresh install has no
 runtime and no key, and nothing is spawned. Activating it is the user's
