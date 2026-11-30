@@ -3,7 +3,8 @@ title: Workflow Execution
 type: atlas-page
 path: frontend/src/pages/WorkflowExecution.tsx
 confidence: high
-updated: 2026-08-10
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 
@@ -11,7 +12,7 @@ tags: [type/page, domain/atlas-ui]
 
 **Component**: `frontend/src/pages/WorkflowExecution.tsx`
 **Route**: `/workflow-execution` (protected, `requiresAuth: true`, icon `play`, breadcrumb "Workflow Execution") — registered in `frontend/src/config/routes.ts` and linked from the sidebar navigation in `frontend/src/App.tsx` under the **Workflows** section (open by default, after Agents; nav label "Execution")
-**Last Updated**: 2026-08-10
+**Last Updated**: 2026-11-30
 
 ## Purpose
 
@@ -28,6 +29,10 @@ The **direct-execution model** ("do this thing now") — runs workflow templates
 - Progress tracking: overall progress bar, per-step status rows, execution log stream, and step summary counters (Completed / Running / Failed / Total)
 - Results viewer with **Outputs / Logs / Steps** tabs, per-output copy-to-clipboard, expandable log data, and JSON export (client-side Blob download)
 - Recent Executions table (last 10 executions) with status badges, start time, duration, and result/error summary
+- **RunFailurePanel** (composed by `WorkflowRunner`) — a failed run says why at the RUN level, not
+  only per step: one wording, the failing step, and what to try next. The header's **Ask Exa**
+  button opens the panel with `context="execution"` ("why did this run fail?"), the same
+  context-injection idiom as Help
 - 2-second polling of execution status until a terminal state; an SSE progress stream client exists but is currently disabled (see Data Flow)
 
 ## Components Used
@@ -40,6 +45,8 @@ The **direct-execution model** ("do this thing now") — runs workflow templates
 | `ExecutionControls` | `frontend/src/components/features/workflowExecution/ExecutionControls.tsx` | Status display (icon + color) and Start/Pause/Resume/Stop buttons with enable/disable rules |
 | `ProgressTracker` | `frontend/src/components/features/workflowExecution/ProgressTracker.tsx` | Overall progress bar, SSE connection badge, per-step progress, execution logs, step summary counters |
 | `ResultViewer` | `frontend/src/components/features/workflowExecution/ResultViewer.tsx` | Tabbed results (Outputs/Logs/Steps), JSON export, copy-to-clipboard |
+| `RunFailurePanel` | `frontend/src/components/features/workflowExecution/RunFailurePanel.tsx` | The run-level failure account (in `WorkflowRunner`) |
+| `AskExaButton` | `frontend/src/components/agentPanel/AskExaButton.tsx` | Opens the Exa panel with the execution context |
 
 *(TriggerManagement was moved to the Automation page in the 2026-08-10 split.)*
 

@@ -3,7 +3,8 @@ title: Workflow Automation
 type: atlas-page
 path: frontend/src/pages/WorkflowAutomation.tsx
 confidence: high
-updated: 2026-08-10
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 
@@ -11,7 +12,7 @@ tags: [type/page, domain/atlas-ui]
 
 **Component**: `frontend/src/pages/WorkflowAutomation.tsx`
 **Route**: `/workflow-automation` (protected, `requiresAuth: true`, icon `refresh`, breadcrumb "Workflow Automation") — registered in `frontend/src/config/routes.ts` and linked from the sidebar navigation in `frontend/src/App.tsx` under the **Workflows** section (open by default, after Agents; nav label "Automation" — links omit the "Workflow" prefix since the section provides it)
-**Last Updated**: 2026-08-10
+**Last Updated**: 2026-11-30
 
 ## Purpose
 
@@ -45,6 +46,10 @@ model — configure vs review):
   trigger alone produces 288 rows/day. Real execution records
   from `GET /workflows/executions?trigger_id=...` (run id,
   workflow, status badge, started time, duration).
+- **The Exa schedule panel** (`ExaSchedulePanel`) sits above the trigger table: say in natural
+  language what should run and Exa writes the schedule through the typed set-trigger-schedule tool.
+  The panel streams the ACP events and SHOWS THE TOOL CALLS, so the write is visible; the tool itself
+  refuses a malformed cron. A successful schedule refreshes both the table and the selector.
 - **History tab badge**: run count for the selected trigger.
 - **Compact header**: no icon; Help button inline on the title
   row via `PageBanner`'s `action` slot (see
@@ -57,6 +62,7 @@ model — configure vs review):
 | `ErrorBoundary` | `frontend/src/components/ErrorBoundary.tsx` | Wraps the whole page |
 | `PageBanner` | `frontend/src/components/ui/PageBanner.tsx` | Page header banner — Help button in the `action` slot (no icon) |
 | `TriggerManagement` | `frontend/src/components/features/workflows/TriggerManagement.tsx` | Full trigger control table (activate/deactivate, cron, next run) |
+| `ExaSchedulePanel` | `frontend/src/components/features/workflows/ExaSchedulePanel.tsx` | Natural-language scheduling through Exa, tool calls shown (the external-agent ws bridge) |
 | `HelpButton` | `frontend/src/components/help` | Workflows help context |
 
 ## Hooks Used

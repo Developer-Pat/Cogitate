@@ -3,14 +3,15 @@ title: Workflow Templates
 type: atlas-page
 path: frontend/src/pages/WorkflowTemplates.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Workflow Templates
 
 **Component**: `frontend/src/pages/WorkflowTemplates.tsx`
 **Route**: `/workflow-templates` (`requiresAuth: true`, icon `template`, breadcrumb "Workflow Templates") — registered in `frontend/src/config/routes.ts` and lazy-loaded
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 
@@ -18,6 +19,8 @@ Main page for discovering, managing, and executing workflow templates, and for m
 
 ## Key Features
 
+- **Ask Exa** — a header button opening the Exa panel with `context="workflow"`, so a template can be
+  created or maintained by asking rather than by filling the editor.
 - **Tabs**: "Templates" and "Workflow Lists" switch the page content and the header action button (Import Template + Create Template vs. Create List).
 - **Templates tab**:
   - Grid/table view toggle (defaults to table).

@@ -3,14 +3,15 @@ title: Team Detail
 type: atlas-page
 path: frontend/src/pages/TeamDetail.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Team Detail
 
 **Component**: `frontend/src/pages/TeamDetail.tsx`
 **Route**: `/teams/:teamId` (lazy-loaded; title "Team Detail", `requiresAuth: true`, icon `user-friends`, breadcrumb "Team Detail")
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 

@@ -3,7 +3,8 @@ title: ProductViewer
 type: atlas-page
 path: frontend/src/pages/ProductViewer.tsx
 confidence: high
-updated: 2026-10-07
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 

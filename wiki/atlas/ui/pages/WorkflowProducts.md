@@ -3,70 +3,76 @@ title: Workflow Products
 type: atlas-page
 path: frontend/src/pages/WorkflowProducts.tsx
 confidence: high
-updated: 2026-08-10
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 
 # Workflow Products
 
 **Component**: `frontend/src/pages/WorkflowProducts.tsx`
-**Route**: `/workflow-products` (protected, `requiresAuth: true`, icon `inbox`, breadcrumb "Workflow Products") — registered in `frontend/src/config/routes.ts` and linked from the sidebar navigation in `frontend/src/App.tsx` under the **Workflows** section (nav label "Products", alphabetical: Automation · Execution · Products · Templates)
-**Last Update (fix 2026-08-13): both modals (report viewer + Clear) previously used the DaisyUI `modal-box` class inside a plain fixed overlay — `modal-box` defaults to `opacity: 0` unless revealed by a `.modal modal-open` wrapper, so the dark mask appeared with no box (the carried DaisyUI modal-box trap). Replaced with plain styled containers (rounded-2xl bg-base-100). Regression tests in WorkflowProducts.test.tsx assert no `modal-box` class.
+**Route**: `/workflow-products` (title "Workflow Products", `requiresAuth: true`, icon `inbox`) — the
+Workflows section of the sidebar (nav label "Products").
+**Last Updated**: 2026-11-30
 
 ## Purpose
 
-The **display channel** of the workflow product distribution layer
-— shows products (digests, alerts, reports) delivered by workflow
-runs. Reads the display index (`data/monitor/products.json`) via
-`GET /api/v1/workflows/products` — written by the
-`DisplayDistributor` when a workflow delivers a product.
+The **display channel** of the workflow product distribution layer: shows the products (digests,
+alerts, reports) delivered by workflow runs. It reads the display index
+(`data/monitor/products.json`) through `GET /api/v1/workflows/products`, which the
+`DisplayDistributor` writes when a run delivers a product.
 
-## Key Features
+## Key features
 
-- **Collection pattern table** (products proliferate — a 5-min
-  trigger = 288/day): Type badge (RSS Digest / Market Alert /
-  Readiness Report / Exa Report — exa_report added 2026-08-13 with
-  the Save-report feature, badge-info), Title, Workflow, Delivered, View actions
-- **Search** (title or workflow) + **type filter** dropdown +
-  **pagination** (pageSize 20) — the established WorkflowTable
-  idiom
-- **Report viewer modal**: View opens a modal rendering the
-  product body with ReactMarkdown + remark-gfm +
-  rehype-highlight (the WikiViewer pattern) — proper headings/
-  lists/code vs raw text
-- **Clear action** (stale-data reset, 2026-08-10): button appears
-  when products exist; confirmation modal (the Session delete
-  pattern — "cannot be undone") → `DELETE /api/v1/workflows/products`
-  removes product files + the index (keeps monitor `state.json`)
+- **The catalog table** — Type badge, Title, Workflow, Delivered, and View. Products proliferate (a
+  5-minute trigger alone makes 288 a day), so the table carries the collection pattern: a search box
+  (title or workflow), a type filter, and pagination at **20 rows a page**.
+- **Auto-reload** — a silent 15 s poll re-reads the index so a new product appears without a manual
+  refresh. Failures during the poll are swallowed: polling must never raise a toast.
+- **Report modal** — View opens the product body through `ReportViewer` (ReactMarkdown + remark-gfm +
+  rehype-highlight, the Wiki Viewer's rendering), headed by the title and a
+  `type · from <template> · <delivered>` line.
+- **Open full view** — the modal links to `/products/:path`
+  ([[atlas/ui/pages/ProductViewer|ProductViewer]]), the addressable page for a report that outgrows
+  the modal; the link carries the filename.
+- **Clear** — the stale-data reset: the button appears when products exist, a confirmation dialog
+  names that it cannot be undone, and `DELETE /api/v1/workflows/products` removes the product files
+  and the index (the monitor's `state.json` is kept). The toast carries the number of files cleared.
+- Both modals are plain styled panels inside their own overlay — not the DaisyUI `modal-box` class,
+  which renders nothing without a `.modal` wrapper.
 
-## Components Used
+## Components used
 
 | Component | Path | Purpose |
 |---|---|---|
-| `ErrorBoundary` | `frontend/src/components/ErrorBoundary.tsx` | Wraps the whole page |
-| `PageBanner` | `frontend/src/components/ui/PageBanner.tsx` | Header + action slot (Refresh, Clear) |
-| `ReactMarkdown` | `react-markdown` | Report rendering (remark-gfm, rehype-highlight) |
+| ErrorBoundary | `frontend/src/components/ErrorBoundary.tsx` | Wraps the page |
+| PageBanner | `frontend/src/components/ui/PageBanner.tsx` | Header + action slot (Refresh, Clear) |
+| ReportViewer | `frontend/src/components/ReportViewer.tsx` | The product body (markdown, syntax-highlighted) |
+| Link | `react-router-dom` | The full-view link |
+| useWorkflowToastPreference | `frontend/src/stores/workflowToastPreference.ts` | Whether a delivered product also raises a toast |
 
-## Data Flow
+## Data flow
 
-1. **Mount**: `workflowService.getWorkflowProducts()` →
-   `GET /api/v1/workflows/products?limit=50` → table state
-2. **Filter/sort/paginate**: client-side `useMemo` (search,
-   type filter, page slice) — the collection pattern
-3. **View**: `setViewing(product)` opens the report modal with
-   the product body rendered as markdown
-4. **Clear**: confirmation modal → `workflowService.clearWorkflowProducts()`
-   → `DELETE /api/v1/workflows/products` → empty state
+1. **Mount** — `workflowService.getWorkflowProducts()` → `GET /api/v1/workflows/products?limit=50`
+   into table state.
+2. **Filter / paginate** — client-side `useMemo` (search, type filter, page slice).
+3. **Poll** — every 15 s the same request refreshes the list silently, so new products arrive
+   without a refresh.
+4. **View** — `setViewing(product)` opens the report; **Open full view** navigates to
+   `/products/<filename>` and closes the modal.
+5. **Clear** — confirmation → `workflowService.clearWorkflowProducts()` →
+   `DELETE /api/v1/workflows/products` → empty state + a toast carrying the cleared count.
 
-## API Endpoints Called
+## Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/v1/workflows/products?limit=50` | List products (display index) |
-| DELETE | `/api/v1/workflows/products` | Clear all product files + index |
+| GET | `/api/v1/workflows/products?limit=50` | List products (display index); polled every 15 s |
+| DELETE | `/api/v1/workflows/products` | Clear all product files and the index |
 
 ## Related
 
-- [[dev-notes/workflows/product-distribution|Workflow Product Distribution]] — the distribution layer
-- [[atlas/api/routers/workflows|Workflows API]] — products + executions endpoints
-- [[atlas/ui/pages/WorkflowAutomation|Workflow Automation]] — the triggered-execution sibling
+- [[atlas/ui/pages/ProductViewer|ProductViewer]] — the full page one product opens into.
+- [[dev-notes/workflows/product-distribution|Workflow Product Distribution]] — the distribution layer.
+- [[atlas/api/routers/workflows|Workflows API]] — products + executions endpoints.
+- [[atlas/ui/pages/WorkflowAutomation|Workflow Automation]] — the triggered-execution sibling.
