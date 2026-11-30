@@ -42,12 +42,6 @@ the Site Index links this section, never its pages.
 
 ## In flight
 
-- [[issues/stub-label-is-a-page-kind|Sixty-one stubs, forty-nine of them working index pages]] — **RULED — A, index half LANDED** *(2026-11-30)*.
-  `confidence: stub` is doing a page kind's job: of **61** stubs, **49** are `atlas-index` (39 with a complete
-  inventory, 10 that are B5's defect) and **12** are short `dev-notes` prose; **0** has a dead target, so the
-  "retire what is dead" option has nothing to act on. Recommendation: **A** — indexes take
-  `high` + `verified:` from the inventory check, the 12 leaves get one sitting. *D2.*
-
 - [[issues/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
   **RULED — A, staged; differ + generator LANDED, completeness in B4** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
   **179** exact, **256** mount-unverified (router-relative), **4** name no route — the whole
@@ -85,6 +79,14 @@ the Site Index links this section, never its pages.
   one announced run of four jobs.
 
 ## Resolved
+
+- [[issues/resolved/wiki-corpus-triage/stub-label-is-a-page-kind|Sixty-one stubs, forty-nine of them working index pages]] —
+  **LANDED — `c15d2c0` `715f51b`** *(ruled 2026-11-30: "D2 Option A, label by kind")*. `confidence: stub`
+  was doing a page kind's job: of 61 stubs, 49 were working `atlas-index` pages whose child list the census
+  already checks, 12 were short `dev-notes` leaves, and **none** had a dead target. Rule: an index takes `high`
+  + `verified:` from the inventory check (39 did), a leaf takes one read (12 verified, real corrections on
+  most — dead routes, a nonexistent column, a silent fallback that is loud, two modules that never existed);
+  the 10 incomplete indexes are `medium` until B5 regenerates their lists. Frontmatter stubs **61 → 0**.
 
 - [[issues/resolved/ci-gate/seven-ways-the-ci-gate-lied|Seven ways the CI gate lied — the green tick, the cancelled check, and the test that measured the developer]] —
   **CLOSED — five of the seven landed; two banked** *(an IRR: the report over one arc's CI failures, not one

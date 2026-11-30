@@ -11,11 +11,12 @@ tags: [type/issue, domain/wiki-corpus]
 
 # Sixty-one stubs, forty-nine of them working index pages — a confidence level doing a page kind's job
 
-**Status**: **RULED — A, label by kind; stage 1 LANDED (2026-11-30, `c15d2c0`), stage 3 open.**
-`confidence: stub` is retired as a page kind: an index takes `high` + `verified:` from its inventory
-check, a leaf takes one read and then a verdict with the reason. The rule is in `wiki/SCHEMA.md`; the
-39 complete indexes are relabelled, so stubs fell **61 → 22** — the 12 leaves and the 10 indexes whose
-lists B5 regenerates. *(The user's words: "D2 Option A, label by kind.")*
+**Status**: **LANDED — `c15d2c0` `715f51b` (2026-11-30).** `confidence: stub` is retired as a page kind:
+an index takes `high` + `verified:` from its inventory check, a leaf takes one read and then a verdict
+with the reason. The rule is in `wiki/SCHEMA.md`; **39** complete indexes took `high` + `verified:`;
+the **12 leaves were read** and are verified; the **10 incomplete indexes** dropped to `medium` (their
+child lists are B5's). Frontmatter stubs: **61 → 0**. *(The user's words: "D2 Option A, label by
+kind.")*
 **Found**: 2026-11-30, by the corpus census re-run at the start of B3 batch 1. Every count below was
 **measured** today against the tree, not carried over from the 2026-11-28 measurement.
 **Where**: `wiki/atlas/ui/**` (the index pages), `wiki/dev-notes/**` (the leaf pages),
@@ -154,5 +155,15 @@ goes in `wiki/SCHEMA.md` beside `verified:`, so a future `stub` means one thing.
   `confidence: high` + `verified: 2026-11-30` from that check — no prose rewrite.
 - **Measured after:** stubs **61 → 22** (12 `dev-notes` leaves + the 10 indexes whose lists B5 must
   regenerate); `verified:` pages 69 → 108.
-- **Still open:** the 12 leaves (one sitting: a `verified:` date or a stated reason each), and the 10
-  incomplete indexes, which B5 relabels in the same pass that fixes their child lists.
+- **`715f51b`** — the 12 leaves read against the code and verified. Real corrections, not just dates:
+  `navigation-routing` listed `/configuration` and `/system-info` (both gone) and called the sidebar
+  generated (it is hand-authored JSX); `macro-development` named `/macros/sets` and `/macros/templates`
+  (their real home is `/macros/export-import`) and a `meta_topics.slot_start` column (it lives inside
+  the `topic_mappings` JSON); `error-handling` claimed a silent title-generation fallback (the service
+  is loud by design); `dynamic-routing` named `router_node`/`classifier_node` modules that do not
+  exist; `cognitive-hub` claimed a provider-health poll the code never does — the provider's own
+  docstring said it too, now fixed; `policies` called `api_key_encrypted` "retired from new writes"
+  (the column is gone) and had Ollama bootstrapping a fresh install (the packaged picks do). Four pages
+  ended in garbled text; `scripts-guide` duplicated the generated catalog and now carries only the why.
+- **The 10 incomplete indexes** are `medium`, not stub — partially verified is the honest label — and
+  B5 regenerates their child lists. Frontmatter stubs after the pair: **0**; `verified:` pages 108 → 120.
