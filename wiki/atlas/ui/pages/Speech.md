@@ -3,7 +3,8 @@ title: Speech
 type: atlas-page
 path: frontend/src/pages/SpeechPage.tsx
 confidence: high
-updated: 2026-10-03
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 
@@ -14,7 +15,7 @@ tags: [type/page, domain/atlas-ui]
 `frontend/src/config/routes.ts`; the sidebar's **Configuration** section (nav label "Speech", the
 section's alphabetical order — the _28 re-home; the Sounds page
 stays the Assets).
-**Last Updated**: 2026-10-03
+**Last Updated**: 2026-11-30
 
 ## Purpose
 

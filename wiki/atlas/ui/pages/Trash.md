@@ -3,14 +3,15 @@ title: Trash
 type: atlas-page
 path: frontend/src/pages/Trash.tsx
 confidence: high
-updated: 2026-10-06
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Trash
 
 **Component**: `frontend/src/pages/Trash.tsx`
 **Route**: `/trash` (protected, requiresAuth: true, icon `trash`, breadcrumb `Trash`). Nav: **System**.
-**Last Updated**: 2026-10-06
+**Last Updated**: 2026-11-30
 
 ## Purpose
 

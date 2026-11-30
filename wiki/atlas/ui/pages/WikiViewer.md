@@ -3,14 +3,15 @@ title: Wiki Viewer
 type: atlas-page
 path: frontend/src/pages/WikiViewer.tsx
 confidence: high
-updated: 2026-10-12
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Wiki Viewer
 
 **Component**: `frontend/src/pages/WikiViewer.tsx`
-**Route**: `/wiki` and `/wiki/{path}` (wiki tree + page rendering)
-**Last Updated**: 2026-07-31
+**Route**: `/wiki/*` — the tree at `/wiki`, a page at `/wiki/{path}` (route config: `frontend/src/config/routes.ts`, `requiresAuth: false`)
+**Last Updated**: 2026-11-30
 
 ## Purpose
 Renders the project wiki: sidebar tree of all wiki files/directories, markdown page content (with wikilinks, GFM, Mermaid diagrams), and HTML diagram files in iframes.
