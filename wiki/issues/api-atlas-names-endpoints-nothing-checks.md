@@ -11,9 +11,10 @@ tags: [type/issue, domain/api-atlas]
 
 # The API atlas names 439 endpoints and nothing checks one of them — four rows point at a router that does not exist
 
-**Status**: **RULED — A, staged (2026-11-30).** Endpoint truth becomes a checked property: a mount-aware
-differ over `app.openapi()`, then the fixes it names, then the generator repaired or retired. The
-hand-written Purpose prose stands. *(The user's words: "D4, again option A again.")*
+**Status**: **RULED — A, staged; stages 1 and 3 LANDED (2026-11-30, `dcbafd6` `0859c4c`), stage 2 is
+B4's batch.** The differ is `scripts/core/check_api_atlas.py` (a sweep check, with a test); the four
+dead rows are gone; the generator is retired. The completeness pass has a work list now — the differ's
+own omission report, 20 pages / 305 routes. *(The user's words: "D4, again option A again.")*
 **Found**: 2026-11-30, measuring the API atlas's tables against the routes the app actually mounts, on
 opening D4. Every count below was **measured** today against the imported app and the tree.
 **Where**: `wiki/atlas/api/**` (46 pages), `backend/app/api/v1/router.py` (the mounts),
@@ -46,7 +47,7 @@ not exist, so it cannot have produced them and nothing refreshes them.
 | 2 | the same rows, by shape (**measured**) | **182** written absolute (`/api/v1/…`), **257** written router-relative (`/agents/{agent_id}`) | whoever reads them — the shape decides which mount the reader has to know |
 | 3 | the imported app (**measured**) | **518** routes under `/api/v1` over **64** router includes | the running backend |
 | 4 | comparison (**measured**) | **179** exact · **256** suffix-only (mount unverified) · **4** no route at all | — |
-| 5 | `wiki/atlas/api/routers/messages.md` (**measured**) | `GET`/`DELETE /api/v1/messages`, `POST /api/v1/messages/read`, `POST /api/v1/messages/clear` — no such router; `backend/app/api/v1/` has no `messages/` package, and `/messaging` serves one SSE route | a reader following the atlas to a 404 |
+| 5 | `wiki/atlas/api/routers/messages.md` (**measured**) | `GET`/`DELETE /api/v1/messages`, `POST /api/v1/messages/read`, `POST /api/v1/messages/clear` — no such router; `backend/app/api/v1/` has no `messages/` package, `git log --all --name-only` has no file at `api/v1/messages/*`, and `/messaging` serves one SSE route. **The page was deleted (`dcbafd6`)**; after it, the atlas is 435 rows over 41 pages | a reader following the atlas to a 404 |
 | 6 | `scripts/core/gen_api_atlas.py:28,71` (**source**) | writes `wiki/api-atlas/routers/<domain>.md`; **`wiki/api-atlas/` does not exist** (**measured**) | nothing ran it; nothing owns the live pages |
 | 7 | `scripts/core/check_atlas_validation.py` (**source**) | validates `path:` existence/kind/subject, links, fences, `verified:` — **no claim check** | the gate passes a row naming a route that never existed |
 | 8 | churn census (**measured**) | **41 of the 46** pages sit in the cold tail (1–2 commits since `updated:`) while the routers under them move weekly | every feature commit |
@@ -147,7 +148,17 @@ table cannot say why a route exists; **C** lost because the class recurs and the
 
 ## Where the work would live if this is taken up
 
-`local/roadmaps/wiki-corpus-triage.md` — B4. The differ would sit beside
-`scripts/core/check_atlas_validation.py` as a check the sweep can run (it imports the app the same
-way the atlas measurements here did), and `wiki/atlas/api/routers/messages.md` is its first failing
-page.
+`local/roadmaps/wiki-corpus-triage.md` — B4, and the first half is **landed**:
+
+- **Landed (`0859c4c`):** `scripts/core/check_api_atlas.py` — reads `app.routes`, derives the mount from
+  the router module a page names *including the sub-routers it composes*, classifies every row
+  (exact / via mount / suffix-only / FALSE), wired into both sweep lists and covered by
+  `backend/tests/test_api_atlas_claims.py`. The residue after the fix: **435 rows over 41 pages — 179
+  exact, 256 via mount, 0 suffix-only, 0 false.**
+- **Landed (`dcbafd6`):** `routers/messages.md` deleted — the page described a router that never existed.
+- **Landed (`0859c4c`):** `scripts/core/gen_api_atlas.py` retired. It wrote `wiki/api-atlas/routers/`
+  (absent) with `path: wiki/api-atlas/...` frontmatter — a form D3 forbids — so it cannot have produced
+  the live pages; the script catalog is regenerated and the scripts guide names the differ instead.
+- **B4 carries the rest:** the differ reports **20 pages omitting 305 live routes** (providers 54,
+  agents 46, workflows 36, tools 32, macros 29, cognitive 23, logs 19, agent-chat 19, …). That list is
+  the batch's work list, and the check keeps it honest as the routers move.

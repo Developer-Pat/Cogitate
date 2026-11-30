@@ -49,7 +49,7 @@ the Site Index links this section, never its pages.
   `high` + `verified:` from the inventory check, the 12 leaves get one sitting. *D2.*
 
 - [[issues/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
-  **RULED — A, staged** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
+  **RULED — A, staged; differ + generator LANDED, completeness in B4** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
   **179** exact, **256** mount-unverified (router-relative), **4** name no route — the whole
   `/api/v1/messages` family, a router that does not exist. `gen_api_atlas.py` writes `wiki/api-atlas/`
   (absent), and the gate checks a page's `path:` file, never a claim. Recommendation: **A, staged** — build
