@@ -11,10 +11,9 @@ tags: [type/issue, domain/wiki-corpus]
 
 # Sixty-one stubs, forty-nine of them working index pages — a confidence level doing a page kind's job
 
-**Status**: **OPEN — needs a ruling.** What is open: whether `confidence: stub` is retired as a
-*page kind* (indexes labelled `high` once their inventory checks, leaves read once and promoted or
-demoted with a reason) or kept as a completeness claim. What constrains it: D1 already made
-`verified:` the honesty signal, so a second honesty field that nobody maintains is a competing one.
+**Status**: **RULED — A, label by kind (2026-11-30).** `confidence: stub` is retired as a page kind:
+an index takes `high` + `verified:` from its inventory check, a leaf takes one read and then a verdict
+with the reason. *(The user's words: "D2 Option A, label by kind.")*
 **Found**: 2026-11-30, by the corpus census re-run at the start of B3 batch 1. Every count below was
 **measured** today against the tree, not carried over from the 2026-11-28 measurement.
 **Where**: `wiki/atlas/ui/**` (the index pages), `wiki/dev-notes/**` (the leaf pages),
@@ -89,7 +88,7 @@ The bucket is not a backlog; it is one page kind and one small reading job.
 ```mermaid
 %%{init: {"theme":"base","flowchart":{"subGraphTitleMargin":{"top":12,"bottom":12}},"themeVariables":{"background":"#111726","primaryColor":"#26324a","primaryTextColor":"#ffffff","primaryBorderColor":"#7aa2f7","lineColor":"#93a1c0","textColor":"#e8ecf4","mainBkg":"#26324a","nodeBorder":"#7aa2f7","clusterBkg":"#1f242e","clusterBorder":"#5a6a8a","edgeLabelBackground":"#1f242e","labelBackground":"#1f242e","labelTextColor":"#e8ecf4"}}}%%
 flowchart TB
-  subgraph A["OPTION A — label by kind (recommended)"]
+  subgraph A["OPTION A — label by kind (RULED)"]
     direction LR
     A1["index pages: confidence follows the inventory check<br/>high + verified once the census reports it complete"] --> A2["12 leaves: read once, then verify + promote<br/>or demote with the reason"]
   end
@@ -108,7 +107,8 @@ flowchart TB
   style E fill:#16233a,stroke:#5b9bd5,color:#dbeafe
 ```
 
-**Fig. 2 — the three dispositions, grouped vertically with the recommendation marked.**
+**Fig. 2 — the three dispositions; A ruled 2026-11-30.** Red is not used here: none of the options is
+a defect. A is green (ruled); B and C stay grey/blue as the rejected pair.
 
 | | A — label by kind | B — delete | C — rewrite all |
 |---|---|---|---|
@@ -123,6 +123,13 @@ B5's list and get relabelled in the same pass that fixes their child lists. The 
 sitting — twelve pages, median 63 words, all in `dev-notes/`, each ending with either a `verified:`
 date or a stated reason it stays unverified. The tempting minimum (relabel the indexes, leave the
 leaves) is wrong because the leaves are the only pages here with actual prose a reader may trust.
+
+**RULED — A (2026-11-30).** Stages, in order: **(1)** the 39 indexes whose inventory the census reports
+complete take `high` + `verified:` from that check; **(2)** the 10 incomplete ones are relabelled in the
+B5 pass that fixes their child lists; **(3)** the 12 leaves are read in one sitting and each ends with a
+`verified:` date or a stated reason. **B** lost because it deletes 49 working indexes and the only prose
+for 12 topics; **C** lost because it spends 6–8 h on pages 27 of which nobody links. The rule itself
+goes in `wiki/SCHEMA.md` beside `verified:`, so a future `stub` means one thing.
 
 ## What is already settled (do not re-litigate)
 

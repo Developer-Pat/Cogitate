@@ -11,10 +11,9 @@ tags: [type/issue, domain/wiki-corpus]
 
 # The cold tail is 388 pages, and 36 of them have no reader — what a stopping rule would have to say
 
-**Status**: **OPEN — needs a ruling.** What is open: how the arc *finishes* — which pages get a walk,
-which get a stated "not walked, and why", and what "the corpus is done" means when 388 pages sit one
-or two commits from their last reading. What constrains it: D1 already made `verified:` the honesty
-signal, so "done" can be defined as a metadata state rather than a rewrite count.
+**Status**: **RULED — A (2026-11-30).** The arc finishes by area sweeps with the stopping rule written
+down: every page ends with `verified:` or a stated reason it does not; `atlas/api` rides B4's differ.
+*(The user's words: "D5, again option A again.")*
 **Found**: 2026-11-30, re-measuring the churn bins and the link graph at the end of B3 batch 1. Every
 count below was **measured** today with `git log --since` per page and the corpus census.
 **Where**: `wiki/**` (653 pages), `scripts/analysis/wiki_corpus_census.py` (the instrument),
@@ -85,7 +84,7 @@ answer — 36 pages nobody links, and a staleness number inflated by directory p
 ```mermaid
 %%{init: {"theme":"base","flowchart":{"subGraphTitleMargin":{"top":12,"bottom":12}},"themeVariables":{"background":"#111726","primaryColor":"#26324a","primaryTextColor":"#ffffff","primaryBorderColor":"#7aa2f7","lineColor":"#93a1c0","textColor":"#e8ecf4","mainBkg":"#26324a","nodeBorder":"#7aa2f7","clusterBkg":"#1f242e","clusterBorder":"#5a6a8a","edgeLabelBackground":"#1f242e","labelBackground":"#1f242e","labelTextColor":"#e8ecf4"}}}%%
 flowchart TB
-  subgraph A["OPTION A — area sweeps, no-reader pages stated (recommended)"]
+  subgraph A["OPTION A — area sweeps + stated skips (RULED)"]
     direction LR
     A1["walk by area, hot first<br/>components, services, pages, hooks"] --> A2["api rides B4's differ<br/>36 no-reader pages get a stated reason"]
   end
@@ -104,7 +103,7 @@ flowchart TB
   style E fill:#20242c,stroke:#6b7280,color:#d0d0d0
 ```
 
-**Fig. 2 — the three stopping rules, grouped vertically with the recommendation marked.**
+**Fig. 2 — the three stopping rules; A ruled 2026-11-30.**
 
 | | A — area sweeps + stated skips | B — verify every page | C — freeze |
 |---|---|---|---|
@@ -127,6 +126,10 @@ flowchart TB
 **The rule:** an area is DONE when every page in it either carries `verified:` or carries a stated
 reason it does not. The arc stops when the eight groups in the evidence table are DONE. A group's
 count is re-measured at its start — never carried from this page.
+
+**RULED — A (2026-11-30).** The rule above stands as the stopping condition. **B** lost because 30–40 h
+on 36 pages nobody links never terminates the arc; **C** lost because it makes `high` meaningless in the
+tree a developer browses first, which contradicts D1.
 
 ## What is already settled (do not re-litigate)
 

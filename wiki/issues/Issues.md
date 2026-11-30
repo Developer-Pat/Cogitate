@@ -42,20 +42,20 @@ the Site Index links this section, never its pages.
 
 ## In flight
 
-- [[issues/stub-label-is-a-page-kind|Sixty-one stubs, forty-nine of them working index pages]] — **OPEN — needs a ruling.**
+- [[issues/stub-label-is-a-page-kind|Sixty-one stubs, forty-nine of them working index pages]] — **RULED — A, label by kind** *(2026-11-30)*.
   `confidence: stub` is doing a page kind's job: of **61** stubs, **49** are `atlas-index` (39 with a complete
   inventory, 10 that are B5's defect) and **12** are short `dev-notes` prose; **0** has a dead target, so the
   "retire what is dead" option has nothing to act on. Recommendation: **A** — indexes take
   `high` + `verified:` from the inventory check, the 12 leaves get one sitting. *D2.*
 
 - [[issues/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
-  **OPEN — needs a ruling.** **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
+  **RULED — A, staged** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
   **179** exact, **256** mount-unverified (router-relative), **4** name no route — the whole
   `/api/v1/messages` family, a router that does not exist. `gen_api_atlas.py` writes `wiki/api-atlas/`
   (absent), and the gate checks a page's `path:` file, never a claim. Recommendation: **A, staged** — build
   the mount-aware differ from `app.openapi()`, fix what it names, then repair or retire the generator. *D4.*
 
-- [[issues/cold-tail-stopping-rule|The cold tail is 388 pages, and 36 of them have no reader]] — **OPEN — needs a ruling.**
+- [[issues/cold-tail-stopping-rule|The cold tail is 388 pages, and 36 of them have no reader]] — **RULED — A** *(2026-11-30)*.
   Of **456** pages with a code pointer: **5** at 11+ commits, **36** at 3–10, **388** at 1–2, **27** at 0.
   **36** of the tail have no inbound wikilink, and **73** pointers name a directory (so 416/456 "stale by git"
   is an upper bound). Recommendation: **A** — area sweeps with the stopping rule written down: every page ends

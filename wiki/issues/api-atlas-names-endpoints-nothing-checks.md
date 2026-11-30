@@ -11,11 +11,9 @@ tags: [type/issue, domain/api-atlas]
 
 # The API atlas names 439 endpoints and nothing checks one of them — four rows point at a router that does not exist
 
-**Status**: **OPEN — needs a ruling.** What is open: whether endpoint truth becomes a **checked**
-property (a mount-aware differ over `app.openapi()`) or stays a hand-written one, and what happens to
-the generator that writes a directory nothing reads. What constrains it: the tables say what a router
-is *for* and a generated table cannot, so the choice is between the prose and the guarantee, or a
-staged version of both.
+**Status**: **RULED — A, staged (2026-11-30).** Endpoint truth becomes a checked property: a mount-aware
+differ over `app.openapi()`, then the fixes it names, then the generator repaired or retired. The
+hand-written Purpose prose stands. *(The user's words: "D4, again option A again.")*
 **Found**: 2026-11-30, measuring the API atlas's tables against the routes the app actually mounts, on
 opening D4. Every count below was **measured** today against the imported app and the tree.
 **Where**: `wiki/atlas/api/**` (46 pages), `backend/app/api/v1/router.py` (the mounts),
@@ -94,7 +92,7 @@ mount nobody has checked · green: the 179 that are exactly right.
 ```mermaid
 %%{init: {"theme":"base","flowchart":{"subGraphTitleMargin":{"top":12,"bottom":12}},"themeVariables":{"background":"#111726","primaryColor":"#26324a","primaryTextColor":"#ffffff","primaryBorderColor":"#7aa2f7","lineColor":"#93a1c0","textColor":"#e8ecf4","mainBkg":"#26324a","nodeBorder":"#7aa2f7","clusterBkg":"#1f242e","clusterBorder":"#5a6a8a","edgeLabelBackground":"#1f242e","labelBackground":"#1f242e","labelTextColor":"#e8ecf4"}}}%%
 flowchart TB
-  subgraph A["OPTION A — build the differ first (recommended)"]
+  subgraph A["OPTION A — build the differ first (RULED)"]
     direction LR
     A1["mount-aware check from app.openapi()<br/>absolute, /api/v1-relative, router-relative"] --> A2["fix what it names, then repair<br/>or retire the generator"]
   end
@@ -113,7 +111,7 @@ flowchart TB
   style E fill:#20242c,stroke:#6b7280,color:#d0d0d0
 ```
 
-**Fig. 2 — the three dispositions, grouped vertically with the recommendation marked.**
+**Fig. 2 — the three dispositions; A ruled 2026-11-30.**
 
 | | A — differ, then fix | B — generate | C — leave |
 |---|---|---|---|
@@ -127,6 +125,12 @@ flowchart TB
 every measurement on this page was taken). Then fix what it reports — the four dead rows and any
 mount the differ resolves. The generator goes last and only once the differ exists to check whatever
 it writes: repairing a generator to the dead path is how it produced nothing for a year.
+
+**RULED — A (2026-11-30).** Stages: **(1)** the differ — `app.openapi()` vs the tables, mount-aware,
+`{param}` as a wildcard, run beside `check_atlas_validation.py`; **(2)** fix what it names, starting with
+the four `messages` rows and any mount it resolves; **(3)** the generator is repaired to write
+`wiki/atlas/api/` or deleted — it cannot have produced the live pages. **B** lost because a generated
+table cannot say why a route exists; **C** lost because the class recurs and the dead rows stay.
 
 ## What is already settled (do not re-litigate)
 
