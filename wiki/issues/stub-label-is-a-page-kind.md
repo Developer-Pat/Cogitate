@@ -11,9 +11,11 @@ tags: [type/issue, domain/wiki-corpus]
 
 # Sixty-one stubs, forty-nine of them working index pages — a confidence level doing a page kind's job
 
-**Status**: **RULED — A, label by kind (2026-11-30).** `confidence: stub` is retired as a page kind:
-an index takes `high` + `verified:` from its inventory check, a leaf takes one read and then a verdict
-with the reason. *(The user's words: "D2 Option A, label by kind.")*
+**Status**: **RULED — A, label by kind; stage 1 LANDED (2026-11-30, `c15d2c0`), stage 3 open.**
+`confidence: stub` is retired as a page kind: an index takes `high` + `verified:` from its inventory
+check, a leaf takes one read and then a verdict with the reason. The rule is in `wiki/SCHEMA.md`; the
+39 complete indexes are relabelled, so stubs fell **61 → 22** — the 12 leaves and the 10 indexes whose
+lists B5 regenerates. *(The user's words: "D2 Option A, label by kind.")*
 **Found**: 2026-11-30, by the corpus census re-run at the start of B3 batch 1. Every count below was
 **measured** today against the tree, not carried over from the 2026-11-28 measurement.
 **Where**: `wiki/atlas/ui/**` (the index pages), `wiki/dev-notes/**` (the leaf pages),
@@ -145,6 +147,12 @@ goes in `wiki/SCHEMA.md` beside `verified:`, so a future `stub` means one thing.
 
 ## Where the work would live if this is taken up
 
-`local/roadmaps/wiki-corpus-triage.md` — B6 (stubs), and the index half rides B5. The convention goes
-in `wiki/SCHEMA.md` beside the `verified:` rule; the census already counts the bucket, so the check
-for "0 stubs left" exists the moment the ruling lands.
+`local/roadmaps/wiki-corpus-triage.md` — B6 (stubs), and the index half rides B5. **Landed:**
+
+- **`c15d2c0`** — the rule is in `wiki/SCHEMA.md` (Confidence Policy: `stub` is a leaf state, never an
+  index; an index's confidence comes from its child list, which the census checks). **39** indexes took
+  `confidence: high` + `verified: 2026-11-30` from that check — no prose rewrite.
+- **Measured after:** stubs **61 → 22** (12 `dev-notes` leaves + the 10 indexes whose lists B5 must
+  regenerate); `verified:` pages 69 → 108.
+- **Still open:** the 12 leaves (one sitting: a `verified:` date or a stated reason each), and the 10
+  incomplete indexes, which B5 relabels in the same pass that fixes their child lists.

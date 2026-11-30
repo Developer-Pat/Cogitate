@@ -42,7 +42,7 @@ the Site Index links this section, never its pages.
 
 ## In flight
 
-- [[issues/stub-label-is-a-page-kind|Sixty-one stubs, forty-nine of them working index pages]] — **RULED — A, label by kind** *(2026-11-30)*.
+- [[issues/stub-label-is-a-page-kind|Sixty-one stubs, forty-nine of them working index pages]] — **RULED — A, index half LANDED** *(2026-11-30)*.
   `confidence: stub` is doing a page kind's job: of **61** stubs, **49** are `atlas-index` (39 with a complete
   inventory, 10 that are B5's defect) and **12** are short `dev-notes` prose; **0** has a dead target, so the
   "retire what is dead" option has nothing to act on. Recommendation: **A** — indexes take
