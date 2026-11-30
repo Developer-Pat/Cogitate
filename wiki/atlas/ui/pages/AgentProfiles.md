@@ -3,14 +3,15 @@ title: Agent Profiles
 type: atlas-page
 path: frontend/src/pages/AgentProfiles.tsx
 confidence: high
-updated: 2026-09-25
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Agent Profiles
 
 **Component**: `frontend/src/pages/AgentProfiles.tsx`
 **Route**: `/agent-profiles` (defined in `frontend/src/config/routes.ts`, `requiresAuth: true`, icon `user`)
-**Last Updated**: 2026-09-10
+**Last Updated**: 2026-11-30
 
 ## Purpose
 
@@ -53,6 +54,7 @@ Master-detail page for managing AI agent profiles (agents). Users create, edit, 
 
 | Hook | Path | Purpose |
 |---|---|---|
+| `useDomainSync` | `frontend/src/hooks/useDomainSync.ts` | Reloads the list on another window's `agent-registry:*`, `tool-permission:*` and `agent-package:*` events (the cross-window page-level sync). |
 | `usePageTitle` | `frontend/src/hooks/usePageTitle.tsx` | Sets document title ("Agent Profiles" + suffix) and meta description via `react-helmet-async`; restores previous title on cleanup. |
 | `useProviderConfig` (in ProfileDetail) | `frontend/src/hooks/useProviderConfig.ts` | Loads the dynamic provider list from the backend for the provider dropdown. |
 | `useNavigate` / `useLocation` (in ProfileDetail) | `react-router-dom` | Clears model-browser selection state after applying `sessionStorage.selectedModel`. |
@@ -70,6 +72,8 @@ Master-detail page for managing AI agent profiles (agents). Users create, edit, 
 6. **Save as template**: `POST /api/v1/agents/templates/from-agent/{id}` with `{name, description, is_public, tags}`; success → success notification + modal close; failure → error notification with backend `detail`.
 7. **Detail-form data**: templates fetched on mount (`GET /api/v1/agents/system-templates`), applied via `POST /api/v1/agents/system-templates/apply` (rendered prompt written into `system_prompt`); models fetched via `modelBrowserService.browseModels(providerId)` → curated fallback; cognitive profiles via `cognitiveProfileService.list()` (`GET /api/v1/cognitive-profiles`) rendered by `CognitiveProfileSelector` and written into `formData.cognitive_profile_id`; tools via `agentToolService` (see endpoints); collections via `collectionsService`.
 8. **Routing interplay**: a model selected in `/providers/:providerId/models` is stored in `sessionStorage.selectedModel` and read back in ProfileDetail on mount, setting provider + model, then the router state is cleared.
+
+Cross-window: the page subscribes to three bus domains through `useDomainSync` (`agent-registry`, `tool-permission`, `agent-package`) and reloads the list on each, on top of the service's own subscribe + 60 s re-pull — so a change made in another tab lands here without a refresh.
 
 ## State Management
 
