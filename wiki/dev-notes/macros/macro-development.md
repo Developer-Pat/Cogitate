@@ -3,44 +3,46 @@ title: Macro Development Workflow
 type: atlas-devnote
 category: macros
 order: 2
-confidence: stub
-updated: 2026-08-05
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/dev-notes, domain/macros]
 ---
 
 # Macro Development Workflow
 
-## Howto — adding a macro
+## Adding a macro set
 
-1. Create the macro set via `POST /api/v1/macros/` (router.py) with
-   its content + metadata.
-2. Attach it to a meta topic (`POST /api/v1/macros/meta-topics`), or
-   leave it topic-less (list_topics shows both).
-3. Export templates (`GET /api/v1/macros/templates`) if the macro
-   ships a template file.
-4. Validate via the Macros page UI (frontend/src/pages/Macros.tsx).
+1. Create the set — `POST /api/v1/macros` (the create schema carries the content and metadata).
+2. Attach it to a meta topic with `POST /api/v1/macros/meta-topics`, or leave it topic-less: the topic
+   listing returns both.
+3. If the set ships a template file, it lives under the export/import surface
+   (`GET /api/v1/macros/export-import/templates`).
+4. Exercise it on the Macros page (`frontend/src/pages/Macros.tsx`).
+
+## Endpoints, by mount
+
+| mount | what it serves |
+|---|---|
+| `/api/v1/macros` | `GET` list, `POST` create |
+| `/api/v1/macros/{macro_set_id}` | `GET`, `PUT`, `DELETE` |
+| `/api/v1/macros/meta-topics` | list, create; `/{id}` get/update/delete; `/{id}/load`, `/{id}/save`, `/load/{folder}` |
+| `/api/v1/macros/search` | `?q=` over name, topic, description and macro content |
+| `/api/v1/macros/saves` | saved meta-topic folders |
+| `/api/v1/macros/macro-packs` | the packaged banks |
+| `/api/v1/macros/export-import` | `macro-sets/{id}`, `meta-topics/{id}`, `all`, `import`, `templates` |
+| `/api/v1/macros/backup` | `GET`/`POST`/`DELETE`, and `POST .../restore` |
+
+## Slots and topics
+
+- A macro set carries five slots, `f1_macro` … `f5_macro`; each slot's text is the macro body.
+- A meta topic groups sets through `meta_topics.topic_mappings` — a JSON array of
+  `{"topic": name, "slot_start": "F6"}` objects. **`slot_start` is inside that JSON, not a column**,
+  and it anchors each topic's group in the CMN address space.
 
 ## Key files
 
-- Service: backend/app/domain/macros/services.py
-- CRUD API: backend/app/api/v1/macros/router.py
-- Export/import: export_router.py; backup: backup_router.py
-- Frontend page: frontend/src/pages/Macros.tsx
-
-## Macro file format / slot syntax
-
-- Each macro set has f1_macro..f5_macro (5 slots) — the slot
-  content is the macro body (prompt text / instructions).
-- Meta topics group macro sets: `meta_topics.topic_mappings`
-  (JSON) maps topic names → slot_start; `meta_topics.slot_start`
-  anchors topic groups in the CMN address space.
-
-## Meta-topic load/save flow
-
-- **Load**: `GET /api/v1/macros/meta-topics` → topic list with
-  slot_start; `GET /api/v1/macros/sets?topic=...` → sets per topic.
-- **Save**: `POST/PUT /api/v1/macros/sets` (AgentMacroService
-  upserts f1..f5 + namespace); meta topics via
-  `POST /api/v1/macros/meta-topics`.
-- **Search**: `GET /api/v1/macros/search?q=...` searches name,
-  topic, description, or macro content (f1_...).
+- Service: `backend/app/domain/macros/services.py` (`AgentMacroService`)
+- CRUD API: `backend/app/api/v1/macros/router.py`; export/import: `export_router.py`; backup:
+  `backup_router.py`
+- Frontend page: `frontend/src/pages/Macros.tsx`

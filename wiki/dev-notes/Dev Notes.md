@@ -1,7 +1,7 @@
 ---
 title: Dev Notes
 type: atlas-index
-confidence: stub
+confidence: medium
 updated: 2026-11-29
 tags: [type/index, domain/dev-notes]
 ---
@@ -73,7 +73,6 @@ is decided over time.
 ## Conventions
 
 - **Rewrite-first**: never copy old text; write from the current code.
-- **`/todo` marker**: ends a stub section — `> /todo: documentation
-  stub — expand later` (frontmatter `confidence: stub`).
-- Sources: old `docs/dev_notes/` (topic guide only — migration roadmap
-  at local/roadmaps/dev-notes-migration-roadmap.md).
+- **`/todo` marker**: ends an unfinished **leaf** — `> /todo: documentation
+  stub — expand later`. Such a page carries `confidence: stub`; an index page never
+  does (its confidence comes from its child list, which the census checks).

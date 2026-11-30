@@ -3,35 +3,41 @@ title: Dynamic Agent Routing
 type: atlas-devnote
 category: workflows
 order: 2
-confidence: stub
-updated: 2026-08-05
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/dev-notes, domain/workflows]
 ---
 
 # Dynamic Agent Routing
 
-How requests are classified and routed to the right agent/workflow.
+How a request is sent to the right workflow. The selection is **name-based**, not learned: the caller
+names a kind or a template, and the graph is built for it.
 
-## Current shape
+## Kind → graph
 
-- **Kind → graph factories** — `app/domain/workflows/kinds/registry.py`:
-  `KIND_GRAPH_FACTORIES` maps a kind name to `(module, factory)`, resolved
-  lazily by `resolve_kind_graph_factory()` so the module is imported on demand.
-- **Kinds** — `KIND_REGISTRY` declares each kind; the `workflow_kinds` table
-  carries the same builder as its `builder_key`.
-- **Per-template routing** — `app/workflows/api/workflow_router.py` keeps the
-  template table for kinds whose graph varies per template (`test-llm-*`,
-  `rss-monitor`, `agent-hello`); kinds with one generic graph do not use it.
-- **router_node.py / classifier_node.py** (workflows/nodes/) implement routing
-  decisions inside graphs.
-- conduit-routing (wiki/entities/conduit-routing.md) decides how each message is
-  processed at the chat layer.
+- `app/domain/workflows/kinds/registry.py` holds `KIND_GRAPH_FACTORIES`, a `kind → (module, factory)`
+  map resolved lazily by `resolve_kind_graph_factory()`, so a kind's graph module is imported only when
+  that kind runs.
+- `KIND_REGISTRY` declares each kind (name, `builder_key`, input schema); the `workflow_kinds` table
+  mirrors it for the browsable catalogue, carrying the same `builder_key`. Behaviour stays in code — the
+  table carries display fields only.
 
-## Routing decision tree
+## Per-template graphs
 
-Workflow routing is **name-based** (the caller selects the kind or template
-name), not a learned classifier:
+`app/workflows/api/workflow_router.py` keeps `_LEGACY_TEMPLATE_GRAPHS`, the templates whose graph is
+chosen per template rather than per kind (`test-llm-connection`, `test-llm-chain`, `test-llm-summary`,
+`test-llm-comparison`, `agent-hello`, `rss-monitor`, …). A kind with one generic graph does not appear
+there.
 
-- `KIND_GRAPH_FACTORIES[kind]` → `(module, factory)`, imported lazily and called
-- `workflow_kinds.builder_key` names that same builder in the database
-- the workflow router's template table covers the per-template kinds
+## Inside a run
+
+The compiled graph's edges decide the next node; `app/workflows/dispatcher.py` dispatches each node.
+There is no separate router/classifier node module — a graph that needs a decision encodes it as a node
+itself (the file clerk's document grouping is the nearest thing to a classifier, and it groups
+documents, not requests).
+
+## At the chat layer
+
+Whether a message is answered directly, deeply or delegated is the conduit's decision, not a workflow
+kind's — see [[entities/conduit-routing|Conduit Routing]].

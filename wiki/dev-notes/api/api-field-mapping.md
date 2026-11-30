@@ -3,25 +3,24 @@ title: API Field Mapping
 type: atlas-devnote
 category: api
 order: 2
-confidence: stub
-updated: 2026-08-05
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/dev-notes, domain/api]
 ---
 
 # API Field Mapping
 
-Frontend↔backend field naming conventions across the API
-(create/update schemas, response DTOs, camelCase vs snake_case
-transforms in the frontend services).
+Frontend↔backend field naming across the API: the request/response schemas, and the explicit transforms
+in the frontend services.
 
-## Canonical mapping rules
+## Rules
 
-- **Pydantic response DTOs**: routers return `XxxResponse.model_validate(orm)` —
-  the schema is the API contract (agents router: AgentResponse,
-  etc.). DB column names map to schema fields by ORM attribute.
-- **Naming**: backend snake_case (DB + Pydantic), frontend
-  camelCase in services/stores; the apiClient applies transforms
-  where needed (no global auto-transform — verify per service).
-- **Rule of thumb**: check the response schema for the field name;
-  check the frontend service for any explicit transform; when in
-  doubt, the API docs (/openapi.json) are the source of truth.fore inclusion.
+- **The Pydantic DTO is the contract.** Routers serialize with `XxxResponse.model_validate(orm)` (for
+  example `AgentResponse` in `backend/app/api/v1/agents/router.py`); a response field whose name differs
+  from its column is spelled out in the schema, so the schema — not the table — is what a caller reads.
+- **Naming.** snake_case on the backend (DB and Pydantic). The frontend writes camelCase in its own types
+  and applies **explicit** transforms per service. `apiClient` performs none: there is no global
+  auto-transform, so a field that reads wrong is a missing transform in that service, not a client bug.
+- **Authority.** `/openapi.json` is the source of truth for a response shape. The API atlas states
+  endpoints; a field list belongs to the schema.

@@ -2,7 +2,7 @@
 title: Components — features/testing
 type: atlas-index
 path: frontend/src/components/features/testing
-confidence: stub
+confidence: medium
 updated: 2026-09-20
 tags: [type/index, domain/atlas-ui]
 ---

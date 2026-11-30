@@ -1,53 +1,44 @@
 ---
-title: Onboarding Patterns (stub)
+title: Onboarding Patterns
 type: atlas-devnote
 category: onboarding
 order: 1
-confidence: stub
-updated: 2026-08-05
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/dev-notes, domain/onboarding]
 ---
 
 # Onboarding Patterns
 
-## Purpose
+The patterns a new developer meets in every part of this codebase. Each line names the shape and where
+to look for an example.
 
-Orientation for developers new to the codebase: the patterns used
-across frontend and backend.
+## Frontend
 
-## What's being rewritten
+- **Hooks own interaction.** Feature hooks (`useAgentInteraction`, `useChatStreaming`,
+  `useSessionManagement`, `useUIStateBridge`) turn UI events into service calls and service callbacks
+  into state; components render what the hook returns.
+- **Zustand for client state**, TanStack Query for server state and mutations (see
+  [[dev-notes/architecture/zustand-stores|Zustand Stores]]).
+- **Services are the only network layer.** Root services in `frontend/src/services/` (client, SSE, bus,
+  navigation); per-area wrappers under `services/domains/<area>/`, with the older flat
+  `services/domain/` still the home of the chat stream orchestrator.
+- **Layering** — pages → feature components → hooks → services → `apiClient`. A page never fetches.
 
-The old docs/architecture/newbies/ guides covered:
-- **Frontend patterns** — hooks pattern, component conventions
-- **Backend patterns** — service-layer architecture
-- **UI system** — DaisyUI components
-- **Application atlas** — app overview (superseded by this wiki)
+## Backend
 
-## Frontend patterns
-
-- **Hooks** per domain (`useAgentInteraction`, `useChatStreaming`,
-  `useSessionManagement`, `useUIStateBridge`...) — feature hooks
-  own interaction logic.
-- **Zustand stores** for client state (see
-  [[dev-notes/architecture/zustand-stores|Zustand Stores]]);
-  **TanStack Query** for server state + mutations.
-- Services in `services/domain/*` (typed API wrappers).
-
-## Backend patterns
-
-- Layered: routers (thin) → domain services (logic) →
-  infrastructure (DB). DI via `Depends(get_db)` +
-  `get_*_service` factories (see
-  [[entities/backend-architecture|Backend Architecture]]).
-- Strategy pattern: ABC interface → Registry →
-  create_default_registry() factory (cognitive pipeline,
-  providers).
+- **Thin routers, fat services.** `api/v1/*` validates and delegates; the rules live in
+  `app/domain/<area>/services.py`.
+- **Injection, not singletons** — `Depends(get_db_session)` / `Depends(get_documents_session)` for
+  sessions; `get_app_settings()` for settings; `get_cache_service()` for the cache.
+- **Pydantic at the boundary** — request/response models come from the area's `schemas.py`.
+- **Strategy for pluggables** — an ABC interface → a registry → a `create_default_registry()` factory
+  (the cognitive pipeline is the canonical example). See
+  [[entities/backend-architecture|Backend Architecture]].
 
 ## UI system
 
-- **DaisyUI** components (btn, card, modal, table, toggle) +
-  Tailwind v4 + `@tailwindcss/typography` (prose). Theme via
-  `data-theme` on the root; components adapt via
-  `theme-*` utilities. See the UI Atlas for the component
-  inventory.d newbies/ guides are the topic
-> guide; much is stale (pre-rewrite).
+DaisyUI components (btn, card, modal, table, toggle) over Tailwind v4, with the prose typography
+plugin for rendered Markdown. The theme is a `data-theme` attribute on the root; components read the
+theme's semantic tokens rather than hardcoding colours. The component inventory is the UI Atlas.

@@ -2,7 +2,7 @@
 title: Services — domains/llm
 type: atlas-index
 path: frontend/src/services/domains/llm
-confidence: stub
+confidence: medium
 updated: 2026-08-01
 tags: [type/index, domain/atlas-ui]
 ---

@@ -2,7 +2,7 @@
  * Cognitive Hub Provider
  *
  * Boot initialization component for Cognitive Hub.
- * Mounts once at app root, hydrates state from persistence, polls provider health.
+ * Mounts once at app root, hydrates state from persistence, starts the offline retry processor.
  *
  * This is a plain React component (NOT a context provider).
  * The Zustand store is the source of truth.

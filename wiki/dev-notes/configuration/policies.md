@@ -3,8 +3,9 @@ title: Configuration Policies
 type: atlas-devnote
 category: configuration
 order: 2
-confidence: stub
-updated: 2026-08-05
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/dev-notes, domain/configuration]
 ---
 
@@ -12,30 +13,17 @@ tags: [type/dev-notes, domain/configuration]
 
 ## Principles
 
-- **.env is the single source for secrets** — provider keys never
-  enter the main DB (api_key_encrypted retired from new writes).
-- **DB is source of truth for curated data** — config seeds
-  (frontend/src/config/curatedModels.ts) are fallback only and must
-  match.
-- **Migrations are fresh-DB-safe** — never edit historical
-  migrations; extend forward.
-
-## Full policy list
-
-1. **Secrets in .env only** — provider keys via EnvKeyStore
-   (atomic .env rewrites, 0600); the API reports key presence only.
-2. **DB = source of truth for curated data** — curated_models /
-   tool registry / agent definitions; frontend seeds are fallback
-   and must match.
-3. **Migrations fresh-DB-safe** — never edit historical
-   migrations; extend forward. Hand-write migrations (autogenerate
-   is unsafe here — models-metadata drift).
-4. **Default-provider resolution** — is_default + is_active row;
-   bootstrap initializes Ollama on first run.
-5. **As-is documentation** — docs describe the current system;
-   no removal history (the old backlog is archived locally).
-6. **CORS configurable** — CORS_ORIGINS in .env; never `source
-   .env` in the shell (breaks the JSON parse — read it in Python). expand with the full policy list from
-> the old CONFIGURATION_POLICY doc (rewrite-first: validate each
-> policy against current code before inclusion). Default-provider
-> resolution policy lives in configuration-surface or its own stub.
+- **Secrets live in `.env` only.** Provider keys are written through `EnvKeyStore` (atomic temp + rename,
+  `0600`); the API reports key presence, never a value. The retired `api_key_encrypted` column is gone
+  from the schema, not merely unwritten.
+- **The DB is the source of truth for curated data** — curated models, the tool registry, agent
+  definitions. The frontend seed (`frontend/src/config/curatedModels.ts`) is a fallback and must agree
+  with the rows.
+- **Migrations extend forward.** Backend migrations are hand-written under `backend/alembic/versions/`
+  — autogenerate is unsafe against this models metadata — and a historical migration is never edited.
+- **The default provider** is the `Provider` row carrying `is_active` + `is_default`. A fresh install
+  has none: the packaged picks (`domain/providers/express_setup.json`, loaded into `setup_picks`) offer
+  one-press setups — DeepSeek, Ollama Cloud, and the rest of the list — and the user chooses.
+- **CORS comes from `.env`** (`CORS_ORIGINS`). Never `source .env` in a shell — the JSON breaks; parse
+  it in Python.
+- **Docs describe the current system.** History lives in `local/` and in git.

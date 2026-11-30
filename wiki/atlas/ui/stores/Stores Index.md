@@ -2,7 +2,7 @@
 title: Stores Index
 type: atlas-index
 path: frontend/src/stores
-confidence: stub
+confidence: medium
 updated: 2026-08-01
 tags: [type/index, domain/atlas-ui]
 ---

@@ -3,79 +3,59 @@ title: Navigation & Routing
 type: atlas-devnote
 category: frontend
 order: 5
-confidence: stub
-updated: 2026-09-15
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/dev-notes, domain/frontend]
 ---
 
 # Navigation & Routing
 
-Frontend routing: react-router with routes declared in
-frontend/src/config/routes.ts; the sidebar renders nav links
-manually; the wiki viewer navigates via /wiki/{path} with
-breadcrumbs.
+React Router over a **data-driven** table: `frontend/src/config/routes.ts` declares 52 `RouteConfig`
+entries (`path`, lazy `component`, `title`, `description`, `requiresAuth`, `icon`, `breadcrumb`) and
+`App.tsx` maps the array straight into `<Route>` elements. The same array feeds breadcrumbs, the
+navigation search and the permission check — there is no second route list to keep in step.
 
-## Route groups (config/routes.ts)
+## Route groups
 
-- **Pages**: `/`, `/setup`, `/logs`, `/history`, `/configuration`,
-  `/system-info`, `/settings`, `/macros`, `/analytics`,
-  `/sessions`, `/providers`, `/provider-dashboard`,
-  `/agent-interaction`, `/workflow-execution`,
-  `/testing-dashboard`, `/debugging`, `/tools`, `/collections`,
-  `/toolkits`, `/teams`, `/cognitive-pipeline`, `/agent-profiles`
-- **Parametric**: `/providers/:providerId/models`,
-  `/collections/:collectionId`, `/toolkits/:collectionId`,
-  `/teams/:teamId`
-- **Utility**: `/agents/templates`, `/workflow-templates`,
-  `/wiki/*` (the wiki viewer)
+- **Core** — `/` (Dashboard), `/setup`, `/logs`, `/history`, `/debugging`, `/testing-dashboard`,
+  `/trash`, `/components`, `/rag-index`, `/analytics`, `/messages`, `/images`, `/sounds`, `/speech`,
+  `/skills`, `/local-services`, `/system-configs`, `/notifications-config`
+- **Agents** — `/agent-interaction`, `/exa`, `/agent-integration`, `/agent-profiles`,
+  `/agents/templates`, `/cognitive-pipeline`, `/sessions`, `/teams`, `/teams/:teamId`
+- **Providers** — `/provider-dashboard`, `/providers` (a `<Navigate>` to it), `/providers/cloud`,
+  `/providers/local`, `/providers/capabilities`, `/providers/:providerId/models`
+- **Tools** — `/tools`, `/collections`, `/collections/:collectionId`, `/toolkits`,
+  `/toolkits/:collectionId` (`/toolboxes` and `/tool-collections/:collectionId` are legacy aliases)
+- **Workflows** — `/workflow-execution`, `/workflow-automation`, `/workflow-templates`,
+  `/workflow-kinds`, `/workflow-products`, `/products/:path`
+- **Wiki** — `/wiki/*` and `/docs/*` both render `WikiViewer`
+
+`RouteGuard` enforces `requiresAuth`/`permissions`; there is no auth backend yet, so `App.tsx` passes a
+hardcoded permission stub. Each route element sits inside a page-level `ErrorBoundary`.
 
 ## Sidebar
 
-Collapsible nav groups (collection, teams, tools, agents,
-workflows, debugging...) — manual link rendering from the route
-table.
+The sidebar is **hand-authored JSX in `App.tsx`** — one `NavLink` per destination — not rendered from
+`routes.ts`. The two lists are separate sources of truth, and `services/appNavigation.ts` (which IS
+generated from the route table) is what answers "take me there" requests.
 
-## New-tab navigation
+Its **CONFIGURATION** group is the app's config home: Macros, Notifications Config, Pipeline Config,
+Providers (Cloud · Local · Capabilities), Settings, Speech, Local Services, System Configs, Setup.
 
-The message-buttons (the AgentInteraction + the ExaChat headers) open
-their destinations in a **new tab** via the tab-services' navigation
-service (`navigateTo` → `window.open`) — the current tab is never
-left. The browser's tabs are the navigation. See
-[[dev-notes/frontend/tab-services|Tab Services]].
+## Navigations
 
-The **command box** opens the same way under its `open`/`show` verbs, but with
-a STABLE window name per destination: asking for the same page twice
-FOCUSES the tab already open instead of stacking a duplicate. Its page map is
-generated from the route table above, so a new route is reachable from the box
-the moment it is routed — there is no second list to keep in step. `nav`/`goto`
-move the current page in place instead, and the bridge's `navigation_request`
-is the backend-driven in-place channel. See
-[[dev-notes/frontend/command-box|The Command Box]].
+- **Message buttons** (the AgentInteraction and ExaChat headers) open their destination in a **new tab**
+  through `services/crossTab/navigationService.ts` (`window.open` under a stable window name, so asking
+  twice focuses the tab instead of stacking a duplicate).
+- **The command box** uses the same two landings: `open`/`show` take a new tab; `nav`/`goto` move the
+  current page in place. Its page map is generated from the route table.
+- **In-place, backend-driven** — a `navigation_request` over the UI-state bridge navigates the current
+  tab (see [[dev-notes/frontend/tab-services|Tab Services]] and
+  [[dev-notes/frontend/command-box|The Command Box]]).
 
-## Wiki-viewer contract
+## Wiki viewer
 
-`/wiki/{path}` — the viewer resolves wikilinks against the wiki
-API, renders breadcrumbs, and falls back to the atlas root for
-bare dirs. See the wiki router docs in the API Atlas.
-
-## The Configuration section (2026-08-31, the _28 arc)
-
-The sidebar's CONFIGURATION section (between the Workflows and the
-Utilities) is the app's config home, ALPHABETICAL:
-
-Configuration (/configuration) -> Macros (/macros) -> Notifications
-(/notifications-config) -> Pipeline Config (/cognitive-pipeline) ->
-Provider Dashboard (/provider-dashboard) -> Settings (/settings) ->
-Speech (/speech) -> System Configs (/system-configs).
-
-- The Speech + Notifications pages re-homed from the Assets (the
-  _27 phases 2-3); the Sounds page STAYS the Assets (the wav
-  catalog — the asset, not the config).
-- The five roundup moves: Configuration, Settings, Pipeline
-  Config, Provider Dashboard, Macros (the old homes: the System
-  section, the Utilities, the Agents).
-- The System Configs page (the _28 Phase-5): the status/info +
-  the config-surfaces pointers — the 'coming' placeholder's
-  replacement.
-- The convention: the section's entries stay alphabetical; the
-  docs' atlas entries record the nav home per page.
+`/wiki/{path}` fetches `/api/v1/wiki/{path}` from the wiki API, renders Markdown with resolved
+wikilinks, and shows a breadcrumb trail built from the path segments; a directory path falls back to
+that directory's index page.

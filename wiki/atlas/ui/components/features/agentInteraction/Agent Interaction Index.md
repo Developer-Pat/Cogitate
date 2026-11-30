@@ -2,7 +2,7 @@
 title: Components — features/agentInteraction
 type: atlas-index
 path: frontend/src/components/features/agentInteraction
-confidence: stub
+confidence: medium
 updated: 2026-09-15
 tags: [type/index, domain/atlas-ui]
 ---

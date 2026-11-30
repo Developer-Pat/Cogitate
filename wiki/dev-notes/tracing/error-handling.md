@@ -3,8 +3,9 @@ title: Error Handling & Recovery
 type: atlas-devnote
 category: tracing
 order: 3
-confidence: stub
-updated: 2026-08-05
+confidence: high
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/dev-notes, domain/tracing]
 ---
 
@@ -12,31 +13,29 @@ tags: [type/dev-notes, domain/tracing]
 
 ## Current shape
 
-- Streaming errors surface as SSE error events (never silent
-  truncation — the system surfaces failures visibly).
-- Tool execution errors are wrapped into user-visible messages
-  (ToolExecutionResult.to_user_message).
-- ErrorAnalysis component (debugging UI) aggregates stream/trace
-  errors for diagnosis.
+- Streaming failures surface as SSE error events — never a silent truncation.
+- Tool failures are wrapped into user-visible messages (`ToolExecutionResult.to_user_message()` →
+  `tool_output`).
+- `ErrorAnalysis` (the debugging page) aggregates stream and trace errors for diagnosis;
+  `TraceAnalysis` shows the failed trace itself.
 
 ## Error taxonomy
 
 | Error class | Where it surfaces | UI presentation |
-|-------------|-------------------|-----------------|
-| **Provider failure** (timeout/5xx/bad key) | chat stream → SSE error event; usage_logs.success=false | error toaster + stream marked failed; health scan flags (3+ consecutive → warn) |
-| **Tool execution failure** | `ToolExecutionResult` with error → wrapped by `to_user_message()` into a `tool_output` SSE event | visible tool message, never silent |
-| **Stream abort** (client disconnect / cancel) | generator cancellation | stream ends; partial content retained |
-| **Pipeline error** | `cognitive_traces.error` column populated | TraceAnalysis shows the failed trace |
+|---|---|---|
+| **Provider failure** (timeout, 5xx, bad key) | chat stream → SSE error event; `usage_logs.success=false` | error toast; the stream is marked failed; the outage tracker toasts on the 3rd consecutive client failure |
+| **Tool execution failure** | `ToolExecutionResult.error` → `to_user_message()` → `tool_output` SSE event | a visible tool message |
+| **Stream abort** (client disconnect, cancel) | generator cancellation | the stream ends; partial content stays |
+| **Pipeline error** | the trace's own error record | `TraceAnalysis` shows the failed trace |
 
 ## Retry semantics
 
-- Provider calls: retried per the fallback chain when
-  `fallback_enabled` (opt-in, default off) — each attempt logged.
-- Tool execution: no automatic retry (fail-visible stance).
-- Title generation: falls back to the fallback config on provider
-  failure (degraded, observable).
+- **Provider calls** retry only when the agent has `fallback_enabled` — opt-in, `default=False`, so a
+  failure is not silently masked by another provider.
+- **Tool execution** does not retry: fail-visible, and the user decides.
+- **Title generation** resolves through the capability ladder and has **no silent fallback**: a failed
+  resolution is loud, with a structured reason the caller surfaces.
 
 ## Key principle
 
-Failures are **surfaced, never silent** — SSE error events, error
-toasters, error badges, health warnings.
+Failures are surfaced, never silent — SSE error events, error toasts, error badges, health warnings.
