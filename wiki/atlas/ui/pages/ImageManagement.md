@@ -3,98 +3,59 @@ title: Image Management
 type: atlas-page
 path: frontend/src/pages/ImageManagement.tsx
 confidence: high
-updated: 2026-08-11
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/page, domain/atlas-ui]
 ---
 
 # Image Management
 
 **Component**: `frontend/src/pages/ImageManagement.tsx`
-**Route**: `/images` (protected, `requiresAuth: true`, icon `photo`, breadcrumb "Image Management") — registered in `frontend/src/config/routes.ts` and linked from the sidebar navigation in `frontend/src/App.tsx` under the **Utilities** section (nav label "Images")
-**Last Updated**: 2026-08-11
+**Route**: `/images` (`frontend/src/config/routes.ts`, title "Image Management", `requiresAuth: true`, icon `photo`); sidebar **Assets** → "Images"
+**Last Updated**: 2026-12-01
 
 ## Purpose
 
-The **asset-management surface** for the application's image assets
-(asset-management roadmap Phase 1 — images-only scope; other asset
-kinds later). Lists, uploads, deletes, imports, and exports the
-image store behind `GET /api/v1/images`.
+The asset-management surface for image assets: list, upload, delete, import and export the image store behind `/api/v1/images`.
 
-The store is the filesystem: `data/profile_images/` (gitignored,
-served at `/static/`). Two kinds of assets appear:
+The store is the filesystem: `data/profile_images/` (gitignored, mounted at `/static/`). Two kinds of assets appear:
 
-- **Curated** — the 15 "batteries-included" images whose canonical
-  git-tracked home is `assets/agent-images/` (seeded into the store
-  by `scripts/core/seed_agent_images.py` with stable lowercase-kebab
-  names, e.g. `bob.png`). Flagged **curated** in the table.
-- **Uploads** — user-uploaded images (uuid filenames), including
-  agent profile images not drawn from the curated set.
+- **Curated** — the 15 images whose canonical git-tracked home is `assets/agent-images/`, seeded into the store with stable lowercase-kebab names (e.g. `bob.png`). Flagged **curated** in the table.
+- **Uploads** — user-uploaded images (uuid filenames), including agent profile images not drawn from the curated set.
 
 ## Key Features
 
-- **Collection-pattern table** (user: "table setup instead of a card
-  layout"): checkbox column, Preview thumbnail, Filename (mono),
-  Size, Type, Used By badge (`agent N` / `unused`), Actions
-- **Curated badge** — `badge-primary` "curated" next to the type
-  for the 15 canonical assets
-- **Search** (filename) — filters the current page; **pagination**
-  (pageSize 50)
-- **Curated filter dropdown** (2026-08-11) — All / Curated /
-  Uploads; server-side (`?curated=`), filters BEFORE pagination so
-  totals stay honest. Flow: filter to Uploads → select-all →
-  bulk delete → curated untouched
-- **Sortable columns** (2026-08-11) — Filename / Size / Type
-  headers toggle asc/desc (▲/▼); default alphabetical (filename
-  asc); server-side (`?sort_by=&sort_dir=`) so pages stay honest;
-  changing sort resets page + selection
-- **Bulk upload** (2026-08-11) — Upload button takes MULTIPLE files
-  (`multiple`); per-file validation + pixel dedup; "Uploading…"
-  state; per-file error reporting
-- **Bulk delete** (2026-08-11) — checkbox selection (select-all in
-  header), "N selected" bar, confirm modal; in-use images reported
-  as failed (skipped, never destroyed); deleted-count + in-use-skips
-  reported as separate toasts
-- **Strip metadata checkbox** (2026-08-11) — DEFAULT ON; strips
-  EXIF/ComfyUI workflow metadata from PNGs on upload (single, bulk,
-  zip import); toasts report "metadata stripped" vs "metadata
-  kept" — no surprises
-- **♻️ Restore curated** (2026-08-11) — re-copies the 15 canonical
-  files from `assets/agent-images/` into the store (additive-only:
-  uploads untouched, existing files not overwritten, no agent
-  rewiring, no orphan removal). The user's fallback safety net —
-  deletion stays allowed, recovery is one click
-- **Import / Export** — zip download of all images / zip upload
-  that PRESERVES original filenames (round-trip: export → delete →
-  import restores the store exactly; agent URLs keep working).
-  Pixel-deduped, idempotent, optional strip; skips non-images,
-  size-checks each
-- **Delete** — per-row ✕; confirmation; the backend refuses (409)
-  when an image is referenced by an agent (orphan protection)
+- **Collection-pattern table** — checkbox column, Preview thumbnail, Filename (mono), Size, Type, Used By (`agent N` / `unused`), Actions.
+- **Curated badge** — `badge-primary` "curated" beside the type for the 15 canonical assets.
+- **Search** (filename) — filters the current page; **pagination** (`PAGE_SIZE = 50`), pager appears only when `total > 50`.
+- **Curated filter** — All / Curated / Uploads; server-side (`?curated=`), applied before pagination so totals stay honest.
+- **Sortable columns** — Filename / Size / Type headers toggle asc/desc (▲/▼); default filename ascending; server-side (`?sort_by=&sort_dir=`); changing sort resets page and selection.
+- **Bulk upload** — the Upload button takes multiple files; per-file validation and pixel dedup; an "Uploading…" state; per-file error reasons reported in one toast.
+- **Bulk delete** — checkbox selection with select-all over the shown rows, a "N selected" bar, and a confirm modal; in-use images are reported as failures (skipped, never destroyed); deleted-count and in-use-skips arrive as separate toasts.
+- **Strip metadata** — default ON; strips EXIF/ComfyUI workflow metadata from PNGs on upload (bulk and zip import); toasts say "metadata stripped" vs "metadata kept".
+- **Restore curated** — a confirm modal then re-copies the 15 canonical files from `assets/agent-images/` into the store (additive-only: uploads untouched, existing files not overwritten, no agent rewiring, no orphan removal).
+- **Import / Export** — Export downloads `cogitate-images.zip` (`POST /api/v1/images/export`); Import takes a zip that preserves original filenames (pixel-deduped, idempotent, optional strip; non-images skipped).
+- **Delete** — per-row ✕ with a browser confirm; the backend refuses (409) when an image is referenced by an agent.
+- The page is wrapped in `ErrorBoundary`; Help (context `image-management`) sits in the `PageBanner` action slot.
 
-## Tooltips (2026-08-11)
+## Tooltips
 
-All interactive tooltips are DaisyUI `tooltip` + `data-tip` (no
-native `title=` on buttons). Top-row action buttons (Import /
-Export / Upload / Restore curated / Strip metadata) use
-**`tooltip-bottom`** so the bubble opens DOWN and stays on screen;
-mid-page elements (sort headers, checkboxes, filter select) use
-`tooltip-top`.
+All interactive tooltips are DaisyUI `tooltip` + `data-tip`. Top-row action buttons (Import / Export / Upload / Restore curated / Strip metadata) use `tooltip-bottom` so the bubble opens down and stays on screen; mid-page elements (sort headers, checkboxes, filter select) use `tooltip-top`.
 
 ## Data Flow
 
-1. `load()` — `imageService.listImages(page, pageSize, curated,
-   sortBy, sortDir)` → `GET /api/v1/images?page=&page_size=
-   &curated=&sort_by=&sort_dir=`
-2. Selection — local `Set<string>` of filenames; select-all covers
-   the filtered (current-page) rows
-3. Bulk delete — `imageService.batchDelete(filenames)` →
-   `POST /api/v1/images/batch-delete` → per-file `deleted[]` /
-   `failed[]`; in-use failures surfaced as an error toast
-4. Upload — hidden `<input type="file" multiple>` →
-   `imageService.uploadImagesBulk(files, strip)` →
-   `POST /api/v1/images/upload-bulk?strip=`
-5. Restore — `imageService.restoreCurated()` →
-   `POST /api/v1/images/restore-curated`
+1. **Load** — `imageService.listImages(page, pageSize, curated, sortBy, sortDir)` → `GET /api/v1/images?page=&page_size=&curated=&sort_by=&sort_dir=`
+2. **Selection** — local `Set<string>` of filenames; select-all covers the shown (search-filtered, current-page) rows.
+3. **Bulk delete** — `imageService.batchDelete(filenames)` → `POST /api/v1/images/batch-delete` → `deleted[]` / `failed[]`; in-use failures surface as an error toast.
+4. **Upload** — hidden `<input type="file" multiple>` → `imageService.uploadImagesBulk(files, stripMeta)` → `POST /api/v1/images/upload-bulk?strip=`
+5. **Import** — `imageService.importZip(file, stripMeta)` → `POST /api/v1/images/import?strip=`
+6. **Export** — `POST /api/v1/images/export`, saved as `cogitate-images.zip`
+7. **Restore** — `imageService.restoreCurated()` → `POST /api/v1/images/restore-curated`
+8. **Delete** — `imageService.deleteImage(filename)` → `DELETE /api/v1/images/{filename}`
+
+## State
+
+Local: `images`, `total`, `loading`, `search`, `curatedFilter`, `sortBy`, `sortDir`, `page`, `deleting`, `exporting`, `selectedIds`, `bulkModalOpen`, `bulkDeleting`, `bulkUploading`, `restoring`, `restoreModalOpen`, `stripMeta`. `notificationStore` carries outcomes.
 
 ## Related
 

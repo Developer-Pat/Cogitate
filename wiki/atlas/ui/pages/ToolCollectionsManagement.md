@@ -1,63 +1,78 @@
 ---
-title: Tool Collections Management
+title: Toolkits
 type: atlas-page
 path: frontend/src/pages/ToolCollectionsManagement.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/page, domain/atlas-ui]
 ---
-# Tool Collections Management
+# Toolkits
 
-**Component**: `frontend/src/pages/ToolCollectionsManagement.tsx`
-**Route**: `/toolkits` (legacy `/toolboxes` redirects here)
-**Last Updated**: 2026-07-31
+**Component**: `frontend/src/pages/ToolCollectionsManagement.tsx` (exported as `ToolCollectionsManagement`, lazy-loaded as `ToolkitsManagement` in `routes.ts`)
+**Route**: `/toolkits` (`frontend/src/config/routes.ts`, title "Toolkits", `requiresAuth: true`); sidebar **Utilities** → "Toolkits"; `/toolboxes` redirects here
+**Last Updated**: 2026-12-01
 
 ## Purpose
-Main hub for viewing and managing tool collections ('Toolkits') — create, edit, delete, search, and open collections of tools. Each kit card also shows the agents that OWN it (the agent_kits join, 2026-09-04).
+
+The hub for tool-typed collections — "toolkits". Lists, searches, creates, edits, deletes and opens them, and shows on each card the agents that own the kit.
 
 ## Key Features
-- **Recent Collections** (top 3 by updatedAt) + **All Toolkits** sections
-- Grid/list view toggle, search, sort (name/itemCount/createdAt/updatedAt)
-- CRUD modals: create, edit, delete-confirmation
-- Empty state with create CTA; error state with retry; loading spinner
-- Navigates to `/toolkits/{id}` on open
+
+- **Load** — every collection with `entity_type: 'tool'`, then each kit's owning agents (`GET /api/v1/collections/{id}/agent-owners`, one call per kit). An owners lookup that fails leaves that card without owners; the failure is swallowed because the row is decorative.
+- **Recent Collections** — the three kits with the newest `updated_at`, shown only while no search is active.
+- **All Toolkits** — the rest; the section excludes the recent rows unless a search is active, so a kit is never shown twice.
+- **Search** (name / description) and **sort** (name, item count, created, updated) are client-side `useMemo` work over the loaded list.
+- **View toggle** — grid/list from `CollectionsHeader`; the Recent section honours it, the All section always renders grid cards.
+- **Create / Edit / Delete** modals; opening a card navigates to `/toolkits/{id}`.
+- **States** — a loading spinner; a load error replaces the body with an `alert-error` plus a Retry button. Create, update and delete failures set that same error string.
+- No toast layer on this page: outcomes surface through the error banner and the modal state.
 
 ## Components Used
+
 | Component | Path | Purpose |
-|-----------|------|---------|
-| CollectionsHeader | `components/features/collections/CollectionsHeader.tsx` | Title + create button + view toggle |
-| CollectionsFilters | `components/features/collections/CollectionsFilters.tsx` | Search + sort controls |
+|---|---|---|
+| CollectionsHeader | `components/features/collections/CollectionsHeader.tsx` | Title, create button, view toggle |
+| CollectionsFilters | `components/features/collections/CollectionsFilters.tsx` | Search + sort controls (`filterType="none"`) |
 | CollectionsSection | `components/features/collections/CollectionsSection.tsx` | Section wrapper with title/count |
-| CollectionCard | `components/features/collections/CollectionCard.tsx` | Collection card (grid/list) |
-| EmptyState | `components/features/collections/EmptyState.tsx` | Empty collections state |
+| CollectionCard | `components/features/collections/CollectionCard.tsx` | Kit card (grid/list), with owner badges |
+| EmptyState | `components/features/collections/EmptyState.tsx` | Empty-collections state with create CTA |
 | CreateCollectionModal | `components/features/collections/CreateCollectionModal.tsx` | Create form |
 | EditCollectionModal | `components/features/collections/EditCollectionModal.tsx` | Edit form |
 | DeleteConfirmationModal | `components/features/collections/DeleteConfirmationModal.tsx` | Delete confirm |
 
 ## Hooks Used
+
 | Hook | Path | Purpose |
-|------|------|---------|
-| usePageTitle | `hooks/usePageTitle.ts` | Sets document title |
+|---|---|---|
+| usePageTitle | `hooks/usePageTitle.tsx` | Document title "Toolkits" |
+| useNavigate | react-router-dom | Opens `/toolkits/{id}` |
+| useMemo / useCallback | react | Recent + filtered lists, stable load handler |
 
 ## Data Flow
-- **Load**: `collectionsService.listCollections({ entity_type: 'tool' })` -> `GET /api/v1/collections` -> local state
-- **Create**: `createCollection({name, description, entity_type: 'tool', color, icon})` -> reload
-- **Update**: `updateCollection(id, updates)` -> reload
-- **Delete**: `deleteCollection(id)` -> reload
-- **Filtering**: client-side useMemo (search + sort + recent-exclusion)
 
-## State Management
-- Local state only (collections, viewMode, searchQuery, sortOption, modal states, loading, error)
+- **Load** — `collectionsService.listCollections({ entity_type: 'tool' })` → `GET /api/v1/collections?entity_type=tool`; then `agentKitService.getKitOwners(id)` → `GET /api/v1/collections/{id}/agent-owners`.
+- **Create** — `createCollection({ name, description, entity_type: 'tool', color, icon })` → reload.
+- **Update** — `updateCollection(id, updates)` → reload.
+- **Delete** — `deleteCollection(id)` → reload.
+- **Filtering** — recent (top 3 by `updated_at`), search and sort in `useMemo`; recent rows are excluded from the All list while not searching.
+
+## State
+
+Local only: `collections`, `ownersMap`, `viewMode`, `searchQuery`, `sortOption`, modal targets, `isLoading`, `error`.
 
 ## API Endpoints Called
+
 | Method | Endpoint | Purpose |
-|--------|----------|---------|
+|---|---|---|
 | GET | `/api/v1/collections?entity_type=tool` | List tool collections |
-| POST | `/api/v1/collections` | Create collection |
-| PUT | `/api/v1/collections/{id}` | Update collection |
-| DELETE | `/api/v1/collections/{id}` | Delete collection |
+| GET | `/api/v1/collections/{id}/agent-owners` | Agents that own a kit |
+| POST | `/api/v1/collections` | Create a toolkit |
+| PUT | `/api/v1/collections/{id}` | Update a toolkit |
+| DELETE | `/api/v1/collections/{id}` | Delete a toolkit |
 
 ## Related Pages
-- ToolCollectionDetail — single toolbox contents
-- CollectionsManagement — non-tool collections variant
-- ToolManagement — flat tool list
+
+- [[atlas/ui/pages/ToolCollectionDetail|Toolkit Detail]] — one toolkit's contents.
+- [[atlas/ui/pages/CollectionsManagement|Collections]] — the other collection types.
+- [[atlas/ui/pages/ToolManagement|Tool Management]] — the flat tool registry.
