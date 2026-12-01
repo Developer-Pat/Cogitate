@@ -3,85 +3,84 @@ title: Collections Management
 type: atlas-page
 path: frontend/src/pages/CollectionsManagement.tsx
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/page, domain/atlas-ui]
 ---
 # Collections Management
 
 **Component**: `frontend/src/pages/CollectionsManagement.tsx`
-**Route**: `/collections` (protected, lazy-loaded)
-**Last Updated**: 2026-09-10
+**Route**: `/collections` (`frontend/src/config/routes.ts`, title "Collections", `requiresAuth: true`)
+**Last Updated**: 2026-12-01
 
 ## Purpose
 
-Hub page for viewing, creating, editing, and deleting entity collections (tools, providers, macro sets, templates). Users pick an entity-type filter to reveal collections, then search, sort, and manage them via cards and modals. Backed by the backend via `CollectionsService` (GET/POST/PUT/DELETE against `/api/v1/collections`); the sibling page [[ToolCollectionsManagement]] is the tool-only variant served at `/toolkits` (the Toolkit surface; each kit card shows the agents that own it).
+The hub for entity collections — tools, providers, macro sets, templates. Pick an entity-type filter to reveal collections, then search, sort, create, edit and delete them through cards and modals. The tool-only variant is Toolkits at `/toolkits`.
 
 ## Key Features
 
-- **Full CRUD**: create (CreateCollectionModal), edit (EditCollectionModal), delete with confirmation (DeleteConfirmationModal) - all wired to `collectionsService` and followed by a list reload.
-- **Entity-type filtering**: filter dropdown (`none` / `all` / `tool` / `provider` / `macro_set` / `template`) gates which sections render; a type must be selected before any collections display, otherwise a "No filter selected" badge is shown.
-- **Client-side search**: case-insensitive match on collection name and description.
-- **Client-side sorting**: by name, item count, created date, or updated date.
-- **Recent Collections rail**: top 3 collections by `updated_at`, shown only when the filter is `all` and no search query is active.
-- **Grid/list view toggle** (CollectionsHeader) controlling card layout via CollectionsSection.
-- **Active-filter badges**: type and search badges with one-click clearing, plus a "No results" indicator when the filtered list is empty.
-- **Empty states** (EmptyState) with contextual CTA to create the first collection.
-- **Loading spinner and error alert with Retry** (re-invokes `loadCollections`).
-- **Navigation to detail**: opening a collection navigates to `/collections/{id}` ([[CollectionDetail]]).
+- **Full CRUD** — Create / Edit / Delete modals wired to `collectionsService`, each followed by a list reload.
+- **Entity-type filter** — `none` / `all` / `tool` / `provider` / `macro_set` / `template`. A specific type must be selected before any collections display; `none` shows the "No filter selected" badge.
+- **Client-side search** — case-insensitive match on name and description.
+- **Client-side sorting** — name, item count, created date, updated date.
+- **Recent Collections rail** — the top 3 by `updated_at`, only when the filter is `all` and no search is active.
+- **Grid/list toggle** — `CollectionsHeader` sets the view, `CollectionsSection` applies the layout classes.
+- **Active-filter badges** — type and search with one-click clearing, plus a "No results" indicator.
+- **Empty state** — `EmptyState` with a contextual create CTA.
+- **Loading spinner and error alert with Retry** — Retry re-invokes `loadCollections`.
+- **Navigation** — opening a collection goes to `/collections/{id}`.
 
 ## Components Used
 
 | Component | Path | Purpose |
 |---|---|---|
-| CollectionsHeader | `frontend/src/components/features/collections/CollectionsHeader.tsx` | Page title/subtitle, grid vs list view toggle, "New Collection" button |
-| CollectionsFilters | `frontend/src/components/features/collections/CollectionsFilters.tsx` | Entity-type filter dropdown, search input with clear button, sort dropdown |
-| CollectionsSection | `frontend/src/components/features/collections/CollectionsSection.tsx` | Section wrapper with title, count badge, and grid/list layout classes |
-| CollectionCard | `frontend/src/components/features/collections/CollectionCard.tsx` | Renders one collection (grid card or list row) with Open, Edit, Delete actions |
-| EmptyState | `frontend/src/components/features/collections/EmptyState.tsx` | Shown when no collections match the current filters; search-specific and "create first collection" variants |
-| CreateCollectionModal | `frontend/src/components/features/collections/CreateCollectionModal.tsx` | Form modal for a new collection (name, description, entity type, color, icon) |
-| EditCollectionModal | `frontend/src/components/features/collections/EditCollectionModal.tsx` | Pre-filled edit modal with read-only item count and created-date stats |
-| DeleteConfirmationModal | `frontend/src/components/features/collections/DeleteConfirmationModal.tsx` | Confirmation dialog before destructive delete |
+| CollectionsHeader | `frontend/src/components/features/collections/CollectionsHeader.tsx` | Title/subtitle, view toggle, "New Collection" |
+| CollectionsFilters | `frontend/src/components/features/collections/CollectionsFilters.tsx` | Entity-type filter, search with clear, sort dropdown |
+| CollectionsSection | `frontend/src/components/features/collections/CollectionsSection.tsx` | Section wrapper: title, count badge, layout classes |
+| CollectionCard | `frontend/src/components/features/collections/CollectionCard.tsx` | One collection (grid card or list row) with Open/Edit/Delete |
+| EmptyState | `frontend/src/components/features/collections/EmptyState.tsx` | Search-specific and "create first" empty states |
+| CreateCollectionModal | `frontend/src/components/features/collections/CreateCollectionModal.tsx` | New collection form (name, description, type, color, icon) |
+| EditCollectionModal | `frontend/src/components/features/collections/EditCollectionModal.tsx` | Pre-filled edit form with read-only item count and created date |
+| DeleteConfirmationModal | `frontend/src/components/features/collections/DeleteConfirmationModal.tsx` | Confirm before delete |
 
 ## Hooks Used
 
 | Hook | Path | Purpose |
 |---|---|---|
-| usePageTitle | `frontend/src/hooks/usePageTitle.tsx` | Sets document title ("Collections") via `formatPageTitle` and renders a Helmet meta description; restores previous title on unmount |
-| useNavigate | `react-router-dom` | Programmatic navigation to `/collections/{id}` when a collection is opened |
-| useCollectionSync | `frontend/src/hooks/useCollectionSync.ts` | Cross-window/-tab sync (roadmap Phase 3) — reloads the list when a collection mutates elsewhere |
-| useDomainSync | `frontend/src/hooks/useDomainSync.ts` | Reloads on the `agent-list` and `workflow-list` domain events (roadmap Phase 6 — both are collections-backed) |
-| useState / useEffect / useMemo / useCallback | `react` | Local state for collections, loading, error, view mode, filters, sort, and modal visibility; `useMemo` derives recent + filtered/sorted lists |
+| usePageTitle | `frontend/src/hooks/usePageTitle.tsx` | Document title "Collections" |
+| useNavigate | `react-router-dom` | Opens `/collections/{id}` |
+| useCollectionSync | `frontend/src/hooks/useCollectionSync.ts` | Reloads when a collection mutates in another window |
+| useDomainSync | `frontend/src/hooks/useDomainSync.ts` | Reloads on the `agent-list` and `workflow-list` domain events |
+| useState / useEffect / useMemo / useCallback | react | Local state and the derived recent/filtered lists |
 
 ## Data Flow
 
-1. **Load (mount)**: `loadCollections` (useCallback) calls `collectionsService.listCollections()` which hits `GET /api/v1/collections`. Success stores `response.collections` in local state; failure sets an error message and clears the list; `isLoading` gates the spinner.
-2. **Derived views** (pure client-side, `useMemo`): `recentCollections` = top 3 by `updated_at`; `filteredCollections` = entity-type filter, then search filter, then sort. No server round-trips for filtering, sorting, or searching.
-3. **Create**: `handleCreateCollection` builds a `CollectionCreate` payload → `collectionsService.createCollection()` → `POST /api/v1/collections` → `loadCollections()` refresh → close modal.
-4. **Edit**: `handleSaveEditCollection` → `collectionsService.updateCollection(id, updates)` → `PUT /api/v1/collections/{id}` → refresh → close modal.
-5. **Delete**: `handleConfirmDelete` → `collectionsService.deleteCollection(id)` → `DELETE /api/v1/collections/{id}` → refresh → close modal.
-6. **Open**: `handleOpenCollection` navigates to `/collections/{collectionId}`.
-7. Every mutation failure surfaces as an inline error alert (with Retry) instead of a modal error.
+1. **Load (mount)** — `collectionsService.listCollections()` → `GET /api/v1/collections`; the response's `collections` go to local state, a failure sets `error` and clears the list.
+2. **Derived views** — `recentCollections` = top 3 by `updated_at`; `filteredCollections` = type filter → search → sort, all in `useMemo`.
+3. **Create** — `CollectionCreate` payload → `POST /api/v1/collections` → reload → close.
+4. **Edit** — `updateCollection(id, updates)` → `PUT /api/v1/collections/{id}` → reload → close.
+5. **Delete** — `deleteCollection(id)` → `DELETE /api/v1/collections/{id}` → reload → close.
+6. **Open** — navigate to `/collections/{collectionId}`.
+7. Mutation failures surface as the page's inline error alert, not a modal error.
 
-## State Management
+## State
 
-- **No Zustand/Redux stores** - the page is fully local-state driven (`useState`), with derived data memoized via `useMemo`.
-- **Service-level cache**: `CollectionsService` (singleton, `frontend/src/services/domain/CollectionsService.ts`) keeps an in-memory list cache with a 2-minute TTL for unfiltered basic listings; `createCollection`, `updateCollection`, and `deleteCollection` invalidate the cache (`invalidateCache`), so the next `listCollections` call hits the backend again.
-- `apiClient` (`frontend/src/services/apiClient.ts`) wraps all HTTP calls; `frontendLoggingService` logs service activity at debug/info/error levels.
+No Zustand/Redux reads. Local `useState` only: collections, loading, error, view mode, filters, sort, modal targets. `CollectionsService` keeps an in-memory list cache with a two-minute TTL for unfiltered listings; create, update and delete invalidate it. All HTTP goes through `apiClient`; the service logs through `frontendLoggingService`.
 
 ## API Endpoints Called
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/v1/collections` | List collections (query params: `entity_type`, `search`, `is_active`, `limit`, `offset`); basic listings cached for 2 minutes |
-| POST | `/api/v1/collections` | Create a new collection (body: name, description, entity_type, color, icon) |
-| PUT | `/api/v1/collections/{id}` | Update an existing collection (body: name, description, color, icon) |
-| DELETE | `/api/v1/collections/{id}` | Delete a collection |
+| GET | `/api/v1/collections` | List collections (`entity_type`, `search`, `is_active`, `limit`, `offset`) |
+| POST | `/api/v1/collections` | Create (name, description, entity_type, color, icon) |
+| PUT | `/api/v1/collections/{id}` | Update (name, description, color, icon) |
+| DELETE | `/api/v1/collections/{id}` | Delete |
 
-Note: `CollectionsService` also exposes `getCollection`, `getCollectionItems`, `addItemToCollection`, `removeItemFromCollection`, `findCollectionsContainingEntity`, and `isEntityInAnyCollection` (items and `contains` sub-endpoints), but those are exercised by other pages (e.g. [[CollectionDetail]]) rather than this one.
+`CollectionsService` also exposes `getCollection`, `getCollectionItems`, `addItemToCollection`, `removeItemFromCollection`, `findCollectionsContainingEntity`, `isEntityInAnyCollection`; other pages exercise those.
 
 ## Related Pages
 
-- [[CollectionDetail]] - `/collections/:collectionId`; destination when a collection is opened from this page.
-- [[ToolCollectionsManagement]] - the tool-only (toolkit) variant at `/toolkits`, sharing the same `components/features/collections/*` components.
-- [[TeamsManagement]] - reuses the shared collection modals (e.g. CreateCollectionModal locked to the `agent` entity type).
-- [[ToolManagement]] - `/tools`; tools are the primary entity type collected here.
+- [[atlas/ui/pages/CollectionDetail|Collection Detail]] — `/collections/:collectionId`.
+- [[atlas/ui/pages/ToolCollectionsManagement|Toolkits]] — the tool-only variant at `/toolkits`, sharing the same components.
+- [[atlas/ui/pages/TeamsManagement|Collectives]] — the `agent`-typed variant.
+- [[atlas/ui/pages/ToolManagement|Tool Management]] — the flat tool registry.
