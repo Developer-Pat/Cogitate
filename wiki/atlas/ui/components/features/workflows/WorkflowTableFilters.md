@@ -3,18 +3,21 @@ title: WorkflowTableFilters
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTableFilters.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTableFilters
 
 **Path**: `frontend/src/components/features/workflows/WorkflowTableFilters.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
-Filter bar for the workflow (lists) table — search input + toggleable tag chips (click to add/remove; active tags show as badges with ✕) and a Clear Filters action.
+
+The workflow table's filter bar: a search input with a magnifier icon, a Tags dropdown whose checkbox list toggles each tag and whose trigger carries a count badge while filters are active, and a Clear filters button that appears only when a search or a tag is set. Selecting a tag appends or removes it from the list; the OR matching itself happens in the table.
 
 ## Props Interface
+
 ```typescript
 interface WorkflowTableFiltersProps {
   searchQuery: string
@@ -26,16 +29,26 @@ interface WorkflowTableFiltersProps {
 ```
 
 ## Dependencies
-None (pure JSX, controlled component).
+
+None — controlled JSX over daisyUI primitives.
 
 ## Usage Example
+
 ```tsx
-<WorkflowTableFilters searchQuery={q} tags={tags} filterTags={ft} onSearch={setQ} onFilterTagsChange={setFt} />
+<WorkflowTableFilters
+  searchQuery={state.searchQuery}
+  tags={tags}
+  filterTags={filterTags}
+  onSearch={handleSearch}
+  onFilterTagsChange={onFilterTagsChange}
+/>
 ```
 
 ## State Used
+
 None — fully controlled.
 
 ## Related Components
-- features/workflows/WorkflowTable.tsx — owner table
-- features/workflows/WorkflowTemplateTableFilters.tsx — template variant (adds category/type dropdowns)
+
+- `frontend/src/components/features/workflows/WorkflowTable.tsx` — owner; holds the state and applies the filters.
+- `frontend/src/components/features/workflows/WorkflowTemplateTableFilters.tsx` — template variant with category and type dropdowns.

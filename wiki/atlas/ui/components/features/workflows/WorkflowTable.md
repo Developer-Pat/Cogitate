@@ -3,18 +3,28 @@ title: WorkflowTable
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTable.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTable
 
 **Path**: `frontend/src/components/features/workflows/WorkflowTable.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
-Self-contained workflow-lists table — search + tag filter + sort + paginate over passed-in workflow lists. Owns filter/sort/pagination state; renders Filters bar, zebra table, and pagination. Empty states: 'No workflow lists yet' / 'No workflow lists match your filters'.
+
+The workflow-lists table. Filtering, sorting and pagination all run client-side over the passed-in lists:
+
+- **Search** — case-insensitive substring over the list `name` and `description`.
+- **Tag filter** — a list survives when it carries **any** of the selected tags (OR, not AND).
+- **Sort** — `name`, `workflow_count`, `updated_at` (as timestamps) or tag count; clicking the active column flips the direction.
+- **Pagination** — 25 rows a page by default; changing the page size returns to page 1, and searching does too.
+
+It renders the filter bar, a zebra table with a sticky header and the pagination footer. Empty states are separate: "No workflow lists yet" when the source list is empty, "No workflow lists match your filters" when the filters emptied it. `onViewModeChange` is accepted but unused.
 
 ## Props Interface
+
 ```typescript
 interface WorkflowTableProps {
   workflowLists: WorkflowList[]
@@ -23,7 +33,7 @@ interface WorkflowTableProps {
   onEdit: (list: WorkflowList) => void
   onDelete: (list: WorkflowList) => Promise<void>
   isLoading?: boolean
-  onViewModeChange?: (mode: string) => void   // currently unused (destructured as _onViewModeChange)
+  onViewModeChange?: (mode: string) => void   // accepted, unused
   tags?: string[]
   filterTags?: string[]
   onFilterTagsChange?: (tags: string[]) => void
@@ -34,24 +44,38 @@ export type SortDirection = 'asc' | 'desc'
 ```
 
 ## Dependencies
+
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| WorkflowTableFilters | Component (local) | Search + tag bar |
-| WorkflowTableHeader | Component (local) | Sortable header |
-| WorkflowTableRow | Component (local) | Rows |
-| WorkflowTablePagination | Component (local) | Pagination |
-| WorkflowList | types/workflows | Data shape |
+| `WorkflowTableFilters` | Component (local) | Search input and tag dropdown |
+| `WorkflowTableHeader` | Component (local) | Sortable header row |
+| `WorkflowTableRow` | Component (local) | One list row |
+| `WorkflowTablePagination` | Component (local) | Page controls |
+| `WorkflowList` | Type | Data shape |
 
 ## Usage Example
+
 ```tsx
-<WorkflowTable workflowLists={lists} selectedListId={selected?.id} onSelectList={setSelected} onEdit={openEditor} onDelete={del} tags={tagNames} filterTags={ft} onFilterTagsChange={setFt} />
+<WorkflowTable
+  workflowLists={lists}
+  selectedListId={selected?.id}
+  onSelectList={setSelected}
+  onEdit={openEditor}
+  onDelete={del}
+  tags={tagNames}
+  filterTags={ft}
+  onFilterTagsChange={setFt}
+/>
 ```
 
 ## State Used
-- WorkflowTableState: sortColumn/sortDirection/searchQuery/currentPage/pageSize (default: name asc, '', 1, 25)
-- Derived: filteredAndSortedLists, paginatedLists (useMemo)
+
+One state object: `sortColumn` (`name`), `sortDirection` (`asc`), `searchQuery` (`''`), `currentPage` (1), `pageSize` (25). `filteredAndSortedLists` and `paginatedLists` are memoized derivations; filter tags arrive as props.
 
 ## Related Components
-- features/workflows/WorkflowTableFilters.tsx / -Header.tsx / -Row.tsx / -Actions.tsx
-- features/workflows/WorkflowTablePagination.tsx — shared pagination
-- features/workflows/WorkflowTemplateTable.tsx — template variant (different sort columns)
+
+- `frontend/src/components/features/workflows/WorkflowTableHeader.tsx`
+- `frontend/src/components/features/workflows/WorkflowTableRow.tsx`
+- `frontend/src/components/features/workflows/WorkflowTableActions.tsx`
+- `frontend/src/components/features/workflows/WorkflowTablePagination.tsx`
+- `frontend/src/components/features/workflows/WorkflowTemplateTable.tsx` — template variant with its own sort columns

@@ -3,18 +3,21 @@ title: WorkflowTableHeader
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTableHeader.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTableHeader
 
 **Path**: `frontend/src/components/features/workflows/WorkflowTableHeader.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
-Sortable column header row for the workflow table — click to sort, sort icon appears on the active column (faded on hover for others).
+
+The workflow table's header row. Name, Workflows and Updated sort (clicking the active column flips the direction); Description, Tags and Actions do not. The active column shows an up or down arrow; the other sortable columns show a faint up/down glyph only while the row is hovered.
 
 ## Props Interface
+
 ```typescript
 interface WorkflowTableHeaderProps {
   sortColumn: SortColumn
@@ -24,18 +27,26 @@ interface WorkflowTableHeaderProps {
 ```
 
 ## Dependencies
+
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| SortColumn, SortDirection | types/workflows | Sort state |
+| `SortColumn`, `SortDirection` | Types (from `WorkflowTable.tsx`) | Sort state |
 
 ## Usage Example
+
 ```tsx
-<WorkflowTableHeader sortColumn={sort} sortDirection={dir} onSort={setSort} />
+<WorkflowTableHeader
+  sortColumn={state.sortColumn}
+  sortDirection={state.sortDirection}
+  onSort={handleSort}
+/>
 ```
 
 ## State Used
+
 None — controlled.
 
 ## Related Components
-- features/workflows/WorkflowTable.tsx — owner
-- features/workflows/WorkflowTemplateTableHeader.tsx — template variant
+
+- `frontend/src/components/features/workflows/WorkflowTable.tsx` — owner.
+- `frontend/src/components/features/workflows/WorkflowTemplateTableHeader.tsx` — template variant.

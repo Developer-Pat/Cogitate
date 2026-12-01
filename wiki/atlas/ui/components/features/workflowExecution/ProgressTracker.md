@@ -3,22 +3,23 @@ title: ProgressTracker
 type: atlas-component
 path: frontend/src/components/features/workflowExecution/ProgressTracker.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # ProgressTracker
 
 **Path**: `frontend/src/components/features/workflowExecution/ProgressTracker.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
 
-Displays live progress of a workflow execution: an overall progress bar (percentage), per-step status list (only when the execution has more than one step), a real-time connection status badge, execution logs, and a step-status count grid (completed / running / failed / total). It merges two data sources:
+Live view of one workflow execution: the overall percentage, the run-time estimate, the per-step list, the stream-connection badge, the execution log panel and a status-count grid. It renders from the execution snapshot prop plus an optional progress event the parent forwards.
 
-1. **Real SSE stream** — via the optional `progressData` prop (an `SSEEvent`), whose JSON payload (`stepId`, `message`) updates the current step and appends messages to the log panel in real time.
-2. **Execution snapshot** — from the required `execution` prop (`WorkflowExecution`), used to compute the percentage and render step/stat/log fallback data when no SSE payload has arrived (or the stream is unavailable).
-
-Progress percentage is computed from completed step executions when steps exist (`completed / total * 100`); for single-step workflows it falls back to the execution status (`completed` → 100, `running` → 50, otherwise 0). Uses daisyUI classes (`progress`, `badge`, `card`, Tailwind theme vars).
+- **Percentage** — with step executions, completed / total x 100. With none, it falls back to status: `completed` 100, `running` 50, anything else 0.
+- **Run-time estimate** — `useRunEstimator(execution.id)` subscribes to the event bus (`batch:*` and `workflow:<id>:*`) and turns the backend's `batch:done` events into done / total, elapsed and remaining time. It renders under the bar (`2/10 batches • ~20s remaining`) and as a completion line (`Completed N batches in Ns`) when the run finishes.
+- **Logs** — parsed `progressData` messages append to a rolling buffer of the last 100. With no messages the panel falls back to `execution.executionResult` (result, completed_at, agent_name), then `execution.logs`, then a status placeholder.
+- **Step list and count grid** — render only when the execution has more than one step; the list shows status icon/colour, duration, the error and the step output.
 
 ## Props Interface
 
@@ -31,89 +32,43 @@ interface ProgressTrackerProps {
 }
 ```
 
-Supporting types (from `frontend/src/services/sseClient.ts` and `frontend/src/types/workflows.ts`):
-
-```typescript
-// frontend/src/services/sseClient.ts
-export interface SSEEvent {
-  id?: string;
-  event?: string;
-  data: string;
-  retry?: number;
-}
-
-// frontend/src/types/workflows.ts
-export interface WorkflowExecution {
-  id: string;
-  templateId: string;
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
-  inputs: Record<string, unknown>;
-  outputs?: Record<string, unknown>;
-  startedAt?: string;
-  completedAt?: string;
-  error?: string;
-  executionTime?: number;
-  stepExecutions: StepExecution[];
-  logs: ExecutionLog[];
-  /** Raw execution_result from the backend API (result, agent_name, completed_at, error_details, etc.) */
-  executionResult?: Record<string, unknown>;
-}
-
-export interface StepExecution {
-  stepId: string;
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
-  startedAt?: string;
-  completedAt?: string;
-  output?: unknown;
-  error?: string;
-  executionTime?: number;
-  retryCount?: number;
-}
-```
+`SSEEvent` comes from `frontend/src/services/sseClient.ts`; `WorkflowExecution` and `StepExecution` from `frontend/src/types/workflows.ts`.
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `react` (`useState`, `useEffect`) | Hook | Local state for current step and rolling log buffer; effect parses incoming SSE payloads |
-| `react` (`ReactNode`) | Type | Casting dynamic step `output` / `executionResult` fields for safe JSX rendering |
-| `frontendLoggingService` (`frontend/src/services/frontendLoggingService.ts`) | Service | Logs SSE payload parse errors (`ProgressTracker` context) |
-| `WorkflowExecution`, `StepExecution` (`frontend/src/types/workflows.ts`) | Type | Execution snapshot and step status data |
-| `SSEEvent` (`frontend/src/services/sseClient.ts`) | Type | Shape of the real-time workflow-progress stream payload |
-| daisyUI / Tailwind theme vars | Styling | `progress`, `badge`, `card` components and `--card-*`, `--card-shadow` CSS variables |
+| `react` (`useState`, `useEffect`) | Hook | `currentStep` + the rolling log buffer; the effect parses an incoming event |
+| `useRunEstimator` (`frontend/src/hooks/useRunEstimator.ts`) | Hook | done/total + remaining-time estimate from the bus's `batch:done` events |
+| `frontendLoggingService` | Service | Logs an event-parse failure |
+| `WorkflowExecution`, `StepExecution` | Types | Execution snapshot and step statuses |
+| `SSEEvent` | Type | Payload shape forwarded by the parent |
+| daisyUI / theme vars | Styling | `progress`, `badge`, `card` and the card CSS variables |
 
-**Data source note**: the component itself does not open the SSE connection. The real stream is created by the parent (`SSEClientFactory.createWorkflowProgressClient(workflowId, onMessage)` → `GET /api/v1/workflows/{workflowId}/progress`, with 3s retry / max 5 retries) and its events are forwarded via the `progressData` prop. If the stream is absent/closed, the component degrades to the `execution` snapshot; when running without SSE it shows *"Workflow executing... (SSE real-time updates not available)"*.
+The component does not open a connection. The parent owns the stream; `useWorkflowProgress` currently pins SSE off (`sseEnabled = false` in `frontend/src/hooks/useSSE.ts`), so in practice `progressStatus` reads Disconnected and the snapshot updates arrive from the 2-second polling in `useWorkflowExecution`.
 
 ## Usage Example
 
 ```tsx
-// Parent: frontend/src/components/features/workflowExecution/WorkflowRunner.tsx
-import ProgressTracker from './ProgressTracker';
-
-{selectedExecution && (
-  <ProgressTracker
-    execution={selectedExecution}
-    progressData={progressData}      // SSEEvent | null, from the workflow-progress stream
-    progressStatus={progressStatus}  // 'idle' | 'connecting' | 'connected' | 'error' | 'closed'
-    className="mb-6"
-  />
-)}
+<ProgressTracker
+  execution={selectedExecution}
+  progressData={progressData}
+  progressStatus={progressStatus}
+  className="mb-6"
+/>
 ```
 
 ## State Used
 
-Local state (in component):
-
-| State | Type | Initial | Purpose |
-|---|---|---|---|
-| `currentStep` | `string \| null` | `null` | `stepId` of the currently executing step, from the latest SSE payload; drives the "Currently executing..." hint |
-| `progressLogs` | `string[]` | `[]` | Rolling buffer (last 100 entries) of `message` strings from SSE payloads; rendered as the Execution Logs list with timestamps |
-
-Derived (no state): `overallProgress` from `calculateProgress()`; step status icons/colors and execution status color via helper switches.
+| State | Type | Purpose |
+|---|---|---|
+| `currentStep` | `string \| null` | `stepId` from the latest event; marks the "Currently executing..." row |
+| `progressLogs` | `string[]` | Rolling buffer (last 100) of event messages |
+| `estimate` | `RunEstimate \| null` | Hook state: done, total, elapsed, remaining, finished |
 
 ## Related Components
 
-- `frontend/src/components/features/workflowExecution/WorkflowRunner.tsx` — parent; owns the SSE workflow-progress stream and passes `execution`, `progressData`, `progressStatus`.
-- `frontend/src/components/features/workflowExecution/ExecutionControls.tsx` — sibling; start/pause/stop/resume controls for the same execution.
-- `frontend/src/components/features/workflowExecution/ResultViewer.tsx` — sibling; renders execution results below ProgressTracker.
-- `frontend/src/services/sseClient.ts` — `SSEClient` / `SSEClientFactory.createWorkflowProgressClient`; the real-time data source feeding `progressData`.
+- `frontend/src/components/features/workflowExecution/WorkflowRunner.tsx` — parent; owns the stream and the execution snapshot.
+- `frontend/src/components/features/workflowExecution/ExecutionControls.tsx` — start/pause/stop controls for the same execution.
+- `frontend/src/components/features/workflowExecution/ResultViewer.tsx` — results panel below the tracker.
+- `frontend/src/hooks/useRunEstimator.ts` — the estimate's event-bus consumer.

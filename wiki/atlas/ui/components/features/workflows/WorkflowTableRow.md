@@ -3,18 +3,23 @@ title: WorkflowTableRow
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTableRow.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTableRow
 
 **Path**: `frontend/src/components/features/workflows/WorkflowTableRow.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
-Single workflow-list row — selection checkbox, name (formatted date), hover-revealed action buttons (edit/delete via WorkflowTableActions).
+
+One workflow-list row, six cells: the name (a button that selects the list, with the description beneath it), a description column shown from the `lg` breakpoint, a workflow-count badge (`1 workflow` / `N workflows`), up to three tag badges plus a `+N` overflow (from `md`), the formatted updated time (from `xl`), and the edit/delete actions. A selected row gets the primary tint.
+
+Delete asks for confirmation with the browser's `confirm()` inside `WorkflowTableActions`; both action buttons carry a tooltip and an `aria-label`, and are disabled while `isLoading`.
 
 ## Props Interface
+
 ```typescript
 interface WorkflowTableRowProps {
   list: WorkflowList
@@ -27,19 +32,30 @@ interface WorkflowTableRowProps {
 ```
 
 ## Dependencies
+
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| WorkflowTableActions | Component (local) | Edit/delete buttons |
-| WorkflowList | types/workflows | Row data |
+| `WorkflowTableActions` | Component (local) | Edit and delete buttons |
+| `WorkflowList` | Type | Row data |
 
 ## Usage Example
+
 ```tsx
-<WorkflowTableRow list={row} isSelected={sel.has(row.id)} onSelect={...} onEdit={...} onDelete={...} isLoading={loading} />
+<WorkflowTableRow
+  list={row}
+  isSelected={selectedListId === row.id}
+  onSelect={() => onSelectList(row)}
+  onEdit={() => onEdit(row)}
+  onDelete={() => onDelete(row)}
+  isLoading={loading}
+/>
 ```
 
 ## State Used
-- showActions (hover state, local useState)
+
+None — the row is fully controlled.
 
 ## Related Components
-- features/workflows/WorkflowTable.tsx — owner
-- features/workflows/WorkflowTableActions.tsx — action buttons
+
+- `frontend/src/components/features/workflows/WorkflowTable.tsx` — owner.
+- `frontend/src/components/features/workflows/WorkflowTableActions.tsx` — edit and delete buttons.
