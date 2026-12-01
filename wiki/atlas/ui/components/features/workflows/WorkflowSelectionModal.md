@@ -3,24 +3,18 @@ title: Workflow Selection Modal
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowSelectionModal.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # Workflow Selection Modal
 
 **Path**: `frontend/src/components/features/workflows/WorkflowSelectionModal.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
 
-Modal dialog for selecting workflows to add to a workflow list (a user-curated
-collection of workflow templates). It loads all available workflow templates,
-lets the user search and filter them, multi-select with checkboxes, and reports
-the chosen IDs back to the caller via a callback. The modal itself performs no
-list-mutation API calls — the caller owns persistence.
-
-Per its source docstring: "Modal dialog for selecting workflows to add to a
-workflow list. Supports search, filtering, and multi-select."
+Picker for adding templates to a workflow list. It loads every template on mount, excludes the ones already in the list, and offers search, a category filter, checkbox multi-select, Select All over the visible rows and Deselect All. Save reports the selected ids through `onWorkflowsAdded`; the modal does not persist anything itself and does not close itself — the parent closes it after its own call resolves. `listId` is accepted but unused (`_listId`).
 
 ## Props Interface
 
@@ -34,124 +28,40 @@ interface WorkflowSelectionModalProps {
 }
 ```
 
-Notes:
+## Data source
 
-- `listId` is destructured as `_listId` and never used — the modal makes no
-  direct API calls against the workflow-list endpoints; the caller performs the
-  actual "add to list" call after receiving `onWorkflowsAdded`.
-- `existingWorkflowIds` — IDs already in the target list; matching templates are
-  excluded from the picker and counted in the "already in list" display.
-- `onWorkflowsAdded` — invoked with the selected workflow IDs on save.
+`workflowService.getTemplates()` loads the simple and multi-agent template endpoints in parallel and merges them by `id` (`GET /api/v1/workflows/templates` and `GET /api/v1/multi-agent/templates`). A load failure shows an error toast and leaves the picker empty.
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `workflowService` (`../../../services/domains/llm/workflowService`) | Service singleton | `getTemplates()` loads all workflow templates on mount |
-| `useNotificationStore` (`../../../stores/notificationStore`) | Zustand store selector | `addNotification` for error/warning/success toasts |
-| `WorkflowTemplate` (`../../../types/workflows`) | Type | Shape of each row in the picker list |
-| React `useState` / `useEffect` / `useMemo` | Hooks | Local state, mount-time load, filtered derivation |
+| `workflowService` | Service | `getTemplates()` on mount |
+| `useNotificationStore` | Store | Success / warning / error toasts |
+| `WorkflowTemplate` | Type | Row shape |
+| `useState` / `useEffect` / `useMemo` | Hooks | Local state, mount load, filtered derivation |
+| `lucide-react` `ClipboardList` | Icon | Empty-state glyph |
 
-### Data Source — `workflowService.getTemplates()`
+## Behaviour
 
-The modal calls only `getTemplates()`, which internally fetches two endpoints in
-parallel and merges/dedupes the results by `id`:
-
-- `GET /api/v1/workflows/templates` — simple templates (response wrapped as
-  `{ templates: [...] }`)
-- `GET /api/v1/multi-agent/templates` — multi-agent templates (bare array,
-  normalized to `WorkflowTemplate` with `category: 'Multi-Agent'`,
-  `version: '1.0.0'`, `author: 'System'`, and `workflowType` defaulting to
-  `'multi_agent'`)
-
-Deduplication exists because multi-agent templates appear in both endpoints.
-The merged list is returned as `ApiResponse<WorkflowTemplate[]>`.
-
-## Usage Example
-
-The modal is composed by both `WorkflowListEditor` and `WorkflowListPreview`
-(siblings in `components/features/workflows/`). Real usage from
-`WorkflowListEditor.tsx`:
-
-```tsx
-{list && showAddModal && (
-  <WorkflowSelectionModal
-    listId={list.id}
-    listName={list.name}
-    existingWorkflowIds={existingWorkflowIds}
-    onClose={() => setShowAddModal(false)}
-    onWorkflowsAdded={handleAddWorkflows}
-  />
-)}
-```
-
-The parent's `handleAddWorkflows` performs the actual API call that persists the
-selected workflow IDs to the list — the modal only notifies.
+- **Exclusion** — templates whose id is in `existingWorkflowIds` never render; the header line reads "Showing N workflow(s) (M already in list)".
+- **Search** — case-insensitive substring over name, description and tags.
+- **Category** — exact match; the dropdown appears only when categories were found.
+- **Select All** — selects the currently visible rows; **Deselect All** clears the selection.
+- **Empty states** — "All workflows are already in this list" when the exclusion count equals the loaded count, otherwise "No workflows match your search criteria", with Clear Filters when a filter is set.
+- **Save** — with nothing selected, a warning toast and no callback. Otherwise a success toast ("Selected N workflow(s) to add") and `onWorkflowsAdded(ids)`. The surrounding try/catch cannot catch the parent's async work — the callback is invoked, not awaited.
 
 ## State Used
 
-Local `useState`:
+`workflows`, `isLoading`, `searchQuery`, `categoryFilter`, `selectedWorkflowIds`, `categories` — all local. The filtered list is a memo over the workflow set, the query, the category and the exclusions.
 
-| State | Type | Purpose |
-|---|---|---|
-| `workflows` | `WorkflowTemplate[]` | All templates loaded from `getTemplates()` |
-| `isLoading` | `boolean` | Mount-time load flag; renders a spinner backdrop while true |
-| `searchQuery` | `string` | Free-text search box value |
-| `categoryFilter` | `string` | Category dropdown value (`''` = all) |
-| `selectedWorkflowIds` | `string[]` | Checkbox multi-select set |
-| `categories` | `string[]` | Unique categories extracted from loaded templates (drives the filter dropdown) |
+## Layout
 
-Derived:
-
-- `filteredWorkflows` (`useMemo` over `workflows`, `searchQuery`,
-  `categoryFilter`, `existingWorkflowIds`): excludes templates whose `id` is in
-  `existingWorkflowIds`; search matches `name`, `description`, or any `tag`
-  (case-insensitive substring); category is an exact match.
-
-External store: `useNotificationStore((state) => state.addNotification)`.
-
-## Search / Filter / Selection Behavior
-
-- **Exclusion**: workflows already in the list are never shown.
-- **Search**: case-insensitive substring against `name`, `description`, and `tags`.
-- **Category filter**: exact `workflow.category` match; the dropdown is only
-  rendered when `categories.length > 0`.
-- **Select All / Deselect All**: act on the currently filtered (visible) set.
-- **Empty state**: "All workflows are already in this list" when every loaded
-  template is excluded; otherwise "No workflows match your search criteria"; a
-  "Clear Filters" button appears when `searchQuery` or `categoryFilter` is set.
-- **Save**: with no selection → warning toast "Please select at least one
-  workflow" and abort; otherwise a success toast "Selected N workflow(s) to add"
-  and `onWorkflowsAdded(selectedWorkflowIds)` is called. The surrounding
-  `try/catch` only guards the (synchronous, notification-based) callback — no
-  API call happens here.
-
-## UI Structure
-
-- **Loading state**: full-screen fixed backdrop (`z-[9999]`) with a centered
-  spinner panel.
-- **Shell**: `fixed inset-0 bg-black/50` backdrop; centered panel with daisyUI
-  `bg-base-200`, width via CSS vars `--dialog-width-md` / `--dialog-width-full`,
-  `max-h-[80vh] overflow-y-auto`.
-- **Header** (sticky top): "Add Workflows to List" title + `Add workflows to
-  "{listName}"` subtitle; X close button (`aria-label="Close"`, calls
-  `onClose`).
-- **Filters section**: search input ("Search by name, description, or tags..."),
-  category select ("All Categories" + extracted categories), and an actions row
-  showing "Showing N workflow(s) (M already in list)" with Select All / Deselect
-  All ghost buttons.
-- **Workflow list**: one checkbox row per filtered template — name, description,
-  `v{version}`, category badge, up to 3 tag badges (+N overflow). Selected rows
-  get `bg-primary/10 border-primary`.
-- **Footer** (sticky bottom): Cancel (`onClose`) + primary "Add N Workflow(s)"
-  button, disabled while nothing is selected.
+Fixed backdrop (`z-[9999]`) around a panel sized by `--dialog-width-md` / `--dialog-width-full` and capped at 80vh. Sticky header ("Add Workflows to List", the list name) and sticky footer (Cancel, "Add N Workflow(s)", disabled with an empty selection). Rows show name, description, version, category badge and up to three tags with a `+N` overflow; selected rows take the primary tint. While loading, the whole screen is the spinner panel.
 
 ## Related Components
 
-- **Parents**: `components/features/workflows/WorkflowListEditor.tsx` and
-  `components/features/workflows/WorkflowListPreview.tsx` — both compose this
-  modal and pass `onWorkflowsAdded` to persist the selection.
-- **Service**: `services/domains/llm/workflowService.ts` — `getTemplates()`
-  data source.
-- **Store**: `stores/notificationStore.ts` — `addNotification` toasts.
-- **Types**: `types/workflows.ts` — `WorkflowTemplate` interface.
+- `frontend/src/components/features/workflows/WorkflowListEditor.tsx` — composes it in edit mode.
+- `frontend/src/components/features/workflows/WorkflowListPreview.tsx` — composes it from the preview's Add Workflow.
+- `frontend/src/services/domains/llm/workflowService.ts` — `getTemplates()`.
+- `frontend/src/stores/notificationStore.ts` — toasts.

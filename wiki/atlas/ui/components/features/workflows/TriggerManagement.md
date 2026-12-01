@@ -3,45 +3,47 @@ title: TriggerManagement
 type: atlas-component
 path: frontend/src/components/features/workflows/TriggerManagement.tsx
 confidence: high
-updated: 2026-08-10
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 
 # TriggerManagement
 
-**Component**: `frontend/src/components/features/workflows/TriggerManagement.tsx`
-**Used by**: [[atlas/ui/pages/WorkflowAutomation|Workflow Automation]] page (also was on Workflow Execution before the 2026-08-10 split)
+**Path**: `frontend/src/components/features/workflows/TriggerManagement.tsx`
+**Used by**: [[atlas/ui/pages/WorkflowAutomation|Workflow Automation]] page
 
 ## Purpose
 
-The trigger control panel — monitor + activate/deactivate workflow
-triggers (schedule, webhook, database). Shows every trigger
-including inactive ones (a control panel must be able to
-re-activate), with cron schedule, next run time, and a status
-badge.
+The workflow-trigger control panel. It lists every trigger, active or not, so an inactive one can be switched back on, and gives each row its schedule and next run. Columns: Name, Workflow, Type (Scheduled / Webhook / Database), Schedule (cron), Next Run, Status (Active / Inactive) and Action.
 
-## Key Features
+## Behaviour
 
-- Table of ALL triggers (`GET /api/v1/triggers?include_inactive=true`)
-  — name, workflow, type, cron, next run, status badge
-- **Activate / Deactivate** toggle per trigger with busy state
-  and success/error toasts (`useNotificationStore`)
-- **Refresh** button reloads triggers + schedules in parallel
-- Warning banner: "triggers run on their own schedule… monitor
-  triggers ship deactivated — activate only when you want them"
-- Rows sorted active-first
+- **Load** — `triggerService.getTriggers()` (which asks for `include_inactive=true`) and `getSchedules()` run in parallel; each schedule is merged onto its trigger by `trigger_id`, and the cron falls back to the trigger's `config.cron`. Rows sort active-first. A load failure shows an error toast.
+- **Refresh** — the header button reloads. A `refreshKey` prop change reloads too (the page uses it when another panel writes a schedule), and the panel calls its optional `onRefresh`.
+- **Toggle** — the round button deactivates an active trigger (`POST /api/v1/triggers/{id}/deactivate`) or activates an inactive one (`/activate`), with a per-row spinner and a success toast; then the list reloads and `onRefresh` fires.
+- **Schedule** — a calendar button on `schedule` rows opens `SchedulerModal` for that trigger. A saved cron shows a success toast, reloads and fires `onRefresh`.
 
-## Data Flow
+## Props Interface
 
-1. `triggerService.getTriggers()` + `triggerService.getSchedules()`
-   in parallel (`Promise.all`)
-2. Schedules merged onto triggers by `trigger_id` (cron + next_run)
-3. Toggle: `deactivateTrigger(id)` or `activateTrigger(id)` →
-   `POST /api/v1/triggers/{id}/deactivate` / `/activate`; on
-   success the list reloads and `onRefresh` (if provided) fires
+```typescript
+interface TriggerManagementProps {
+  refreshKey?: number;
+  onRefresh?: () => void;
+}
+```
+
+## Dependencies
+
+| Dependency | Type | Purpose |
+|---|---|---|
+| `triggerService` | Service | `getTriggers`, `getSchedules`, `activateTrigger`, `deactivateTrigger` |
+| `useNotificationStore` | Store | Success and error toasts |
+| `SchedulerModal` | Component (sibling) | Edits a schedule trigger's cron |
+| `TriggerInfoResponse`, `ScheduleListResponse` | Types | API shapes |
 
 ## Related
 
-- [[atlas/ui/pages/WorkflowAutomation|Workflow Automation]] — host page
-- [[atlas/api/routers/triggers|Triggers API]]
-- [[atlas/ui/services/domains/llm/triggerService|triggerService]]
+- [[atlas/ui/pages/WorkflowAutomation|Workflow Automation]] — host page.
+- [[atlas/api/routers/triggers|Triggers API]].
+- [[atlas/ui/services/domains/llm/triggerService|triggerService]].

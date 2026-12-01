@@ -3,17 +3,18 @@ title: WorkflowPreview
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowPreview.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowPreview
 
 **Path**: `frontend/src/components/features/workflows/WorkflowPreview.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
 
-Read-only modal dialog that previews a workflow template's full details and structure — template metadata (category, version, author, public/private status, complexity), tags, the ordered workflow steps with type badges, expected inputs, outputs, and execution history (counts and success rates) — before the user decides to edit or execute it. It is the "view" counterpart to WorkflowEditor: it renders the template exactly as stored (no editing controls) and delegates mutations to its parent via `onEdit` (open the editor) and `onExecute` (run the workflow). The Execute button is always enabled; the Edit button is disabled for templates where `isCustomizable` is false.
+Read-only modal that renders a workflow template in full: the header name and description; a Template Information grid (category, version, author, Public/Private, complexity, step count); tags; the ordered steps with type badges, agent id and next-step names; inputs with type, required marker and default; outputs with type and source step; and an Additional Information grid (estimated duration in seconds or minutes, required capabilities, execution count, success rate). The footer prints created and updated dates and carries "Edit Template" (disabled when `isCustomizable` is false) and "Execute Workflow" (always enabled). Mutations are delegated to the parent through `onEdit` and `onExecute`.
 
 ## Props Interface
 
@@ -27,23 +28,20 @@ export interface WorkflowPreviewProps {
 }
 ```
 
-Note: `className` is destructured as `className: _className = ''` but is not used in the rendered output.
+`className` is destructured as `_className` and unused.
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `react` | package | JSX rendering; component is `React.FC<WorkflowPreviewProps>` |
-| `../../../types/workflows` | type module | `WorkflowPreviewProps` plus the `WorkflowTemplate`, `WorkflowStep`, `WorkflowInput`, `WorkflowOutput`, and `WorkflowMetadata` shapes it renders |
+| `react` | Library | `React.FC` typing |
+| `WorkflowPreviewProps`, `WorkflowTemplate`, `WorkflowStep`, `WorkflowInput`, `WorkflowOutput` | Types | Props and the rendered shapes |
 
-No hooks, stores, services, or API calls — purely presentational.
+No hooks, stores, services or API calls.
 
 ## Usage Example
 
 ```tsx
-import WorkflowPreview from '../components/features/workflows/WorkflowPreview';
-
-// From WorkflowTemplates.tsx (page-level state)
 {showPreview && selectedTemplate && (
   <WorkflowPreview
     template={selectedTemplate}
@@ -56,11 +54,11 @@ import WorkflowPreview from '../components/features/workflows/WorkflowPreview';
 
 ## State Used
 
-None — the component is stateless (no `useState`, `useEffect`, or `useMemo`). All derived values (complexity badge color, step-type badge color, public/private badge color, formatted estimated duration) are computed inline via local helpers `getComplexityColor`, `getStepTypeColor`, and `getStatusColor`. Modal visibility and the selected template are owned by the parent page.
+None. Badge colours, the duration format and the other derived values are computed inline.
 
 ## Related Components
 
-- `frontend/src/pages/WorkflowTemplates.tsx` — parent page; owns the `showPreview` / `selectedTemplate` state and renders the modal.
-- `frontend/src/components/features/workflows/WorkflowEditor.tsx` — editing counterpart, opened via `onEdit`; takes `onSave`, `onCancel`, and `onValidate`. Preview is a read-only view; the editor is a mutable form.
-- `frontend/src/components/features/workflows/WorkflowImport.tsx` — sibling modal on the same page (template import).
-- `frontend/src/components/features/workflows/WorkflowCard.tsx` / `WorkflowListCard.tsx` / `WorkflowTemplateTable.tsx` — list views whose actions surface this preview.
+- `frontend/src/pages/WorkflowTemplates.tsx` — the page that owns the selection and renders the modal.
+- `frontend/src/components/features/workflows/WorkflowEditor.tsx` — the editing counterpart opened through `onEdit`.
+- `frontend/src/components/features/workflows/WorkflowImport.tsx` — the import modal on the same page.
+- `frontend/src/components/features/workflows/WorkflowCard.tsx` — the card listing that surfaces this preview.

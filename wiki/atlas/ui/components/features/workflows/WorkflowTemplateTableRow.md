@@ -3,18 +3,40 @@ title: WorkflowTemplateTableRow
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTemplateTableRow.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTemplateTableRow
 
 **Path**: `frontend/src/components/features/workflows/WorkflowTemplateTableRow.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
-Single workflow-template row — selection, name, category, type badge (multi_agent→secondary, advanced→accent, file-clerk→warning, others→ghost), version, tag chips, updated date, and edit/execute/delete actions.
+
+One template row. The whole row is the selection target (`onClick={onSelect}`); a selected row takes the primary tint. Cells: name with the description beneath it, category, a type badge, version, up to three tag badges plus a `+N` overflow, and the updated date (falling back to the created date, `—` when neither exists).
+
+The actions cell stops propagation and holds:
+
+- **Run** (▶) — `onExecute`.
+- **Edit** (✏️) — rendered disabled with the tooltip "Edit"; workflow-step editing is not implemented.
+- **Reset** (↺) — only when the parent passes `onReset`, which `WorkflowTemplateTable` does for monitor templates; `aria-label` reads "Reset the dedup checkpoint".
+
+`onDelete` is accepted but unused — the row renders no delete action.
+
+## Type badge colours
+
+| `workflowType` | Class |
+|---|---|
+| `multi_agent` | secondary, outline |
+| `advanced` | accent |
+| `monitor`, `workflow` | primary |
+| `file-processing`, `file-clerk` | warning |
+| `batch-orchestration`, `boss-agent` | info |
+| anything else (including the `simple` default) | ghost |
 
 ## Props Interface
+
 ```typescript
 interface Props {
   template: WorkflowTemplate
@@ -22,24 +44,39 @@ interface Props {
   onSelect: () => void
   onEdit: () => void
   onExecute: () => void
+  onReset?: () => void
   onDelete?: () => void
   isLoading: boolean
 }
 ```
 
+`onEdit` and `onDelete` are destructured but unused.
+
 ## Dependencies
+
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| WorkflowTemplate | types/workflows | Template row data |
+| `WorkflowTemplate` | Type | Row data |
 
 ## Usage Example
+
 ```tsx
-<WorkflowTemplateTableRow template={t} isSelected={sel} onSelect={...} onEdit={...} onExecute={...} onDelete={...} isLoading={false} />
+<WorkflowTemplateTableRow
+  template={tpl}
+  isSelected={selectedTemplateId === tpl.id}
+  onSelect={() => onSelect(tpl)}
+  onEdit={() => onEdit(tpl)}
+  onExecute={() => onExecute(tpl.id)}
+  onReset={isMonitor ? () => onReset(tpl.id) : undefined}
+  isLoading={loading}
+/>
 ```
 
 ## State Used
-- Hover/action state (local)
+
+None — the row is fully controlled.
 
 ## Related Components
-- features/workflows/WorkflowTemplateTable.tsx — owner table
-- features/workflows/WorkflowTemplateTableFilters.tsx — sibling filter bar
+
+- `frontend/src/components/features/workflows/WorkflowTemplateTable.tsx` — owner.
+- `frontend/src/components/features/workflows/WorkflowTemplateTableFilters.tsx` — sibling filter bar.

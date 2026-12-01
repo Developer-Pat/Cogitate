@@ -3,23 +3,24 @@ title: WorkflowCard
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowCard.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowCard
 
 **Path**: `frontend/src/components/features/workflows/WorkflowCard.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
 
-Presentational card that displays a workflow **template** (not an execution) in a compact, selectable card format. It surfaces the template's identity (name, description, category, version, author), visibility (Public/Private badge), complexity level, tags, and execution statistics (executions, success rate, average execution time), and exposes action buttons for Execute / Edit / Export. Clicking anywhere on the card selects the template via `onSelect`; it is used wherever templates are shown as cards (e.g. template galleries/selection grids). The card is fully controlled — it holds no internal state and delegates all behavior to its callbacks. Note that the Edit button is currently rendered `disabled` ("not yet implemented"), while Execute and Export are active.
+A compact, selectable card for a workflow **template**. The header carries the name, a complexity badge (simple / medium / complex) and a Public or Private badge, then the two-line description. The body shows category, version, step count and author; up to three tag badges with a `+N more` overflow; and three stats — executions, success rate as a rounded percentage, and average execution time (minutes when over 60 seconds). The footer prints the updated and created dates.
 
-The component is a **default export** (`export default WorkflowCard`) typed as `React.FC<WorkflowCardProps>`.
+Clicking anywhere selects the template through `onSelect`. Execute and Export are active; Edit is rendered disabled with the tooltip "Edit workflow steps — not yet implemented". The card holds no state.
 
 ## Props Interface
 
-Defined in `frontend/src/types/workflows.ts` (imported as `WorkflowCardProps` from `../../../types/workflows`):
+Defined in `frontend/src/types/workflows.ts`:
 
 ```typescript
 export interface WorkflowCardProps {
@@ -33,74 +34,36 @@ export interface WorkflowCardProps {
 }
 ```
 
-The `template` prop is a `WorkflowTemplate` (also from `types/workflows.ts`):
-
-```typescript
-export interface WorkflowTemplate {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  version: string;
-  author: string;
-  tags: string[];
-  steps: WorkflowStep[];
-  inputs: WorkflowInput[];
-  outputs: WorkflowOutput[];
-  metadata: WorkflowMetadata; // { complexity: 'simple' | 'medium' | 'complex'; ... }
-  createdAt: string;
-  updatedAt: string;
-  isPublic: boolean;
-  isCustomizable: boolean;
-  executionCount: number;
-  successRate: number;
-  averageExecutionTime: number;
-  /** Workflow type (simple, advanced, agent, etc.) — used for filtering/sorting */
-  workflowType?: string;
-}
-```
-
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `react` | library | `React.FC`, `React.MouseEvent` typing for click handlers |
-| `WorkflowCardProps` (from `../../../types/workflows`) | type import | Props interface plus the `WorkflowTemplate` shape rendered by the card |
+| `react` | Library | `React.FC` typing and the click handlers |
+| `WorkflowCardProps`, `WorkflowTemplate` | Types | Props and the rendered shape |
 
-No hooks, stores, services, or context are used — the component is pure/presentational.
+No hooks, stores, services or context — presentational only.
 
 ## Usage Example
 
 ```tsx
-import WorkflowCard from './components/features/workflows/WorkflowCard';
-import type { WorkflowTemplate } from './types/workflows';
-
-const handleSelect = (t: WorkflowTemplate) => setSelected(t);
-const handleExecute = (id: string) => runWorkflow(id);
-const handleEdit = (t: WorkflowTemplate) => openEditor(t);
-const handleExport = (t: WorkflowTemplate) => exportTemplate(t);
-
 <WorkflowCard
   template={template}
-  onSelect={handleSelect}
-  onExecute={handleExecute}
-  onEdit={handleEdit}
-  onExport={handleExport}
+  onSelect={setSelected}
+  onExecute={runWorkflow}
+  onEdit={openEditor}
+  onExport={exportTemplate}
   isSelected={selectedId === template.id}
-  className="w-full"
 />
 ```
 
 ## State Used
 
-None — the component is stateless. Selection styling (`border-blue-500 ring-2 ring-blue-200` when `isSelected`) and any layout overrides (`className`) are driven entirely by props.
+None. Selection styling (`border-primary ring-2 ring-primary/30`) and layout overrides come from props.
 
 ## Related Components
 
-- `frontend/src/components/features/workflows/WorkflowEditor.tsx` — editing surface reached via the `onEdit` callback (same `WorkflowTemplate` shape)
-- `frontend/src/components/features/workflows/WorkflowPreview.tsx` — detail/preview surface for a template
-- `frontend/src/components/features/workflows/WorkflowTemplateTable.tsx` (+ `WorkflowTemplateTableRow.tsx`) — table-based alternative to the card for listing templates
-- `frontend/src/components/features/workflows/WorkflowSelectionModal.tsx` — modal picker that can host cards for selection
-- `frontend/src/components/features/workflows/WorkflowImport.tsx` — import flow paired with `onExport`
-- `frontend/src/components/features/workflows/WorkflowListCard.tsx` — card for workflow *lists* (groupings), distinct from this template card
-- `frontend/src/types/workflows.ts` — source of `WorkflowCardProps`, `WorkflowTemplate`, and all workflow types
+- `frontend/src/components/features/workflows/WorkflowEditor.tsx` — editing surface reached through `onEdit`.
+- `frontend/src/components/features/workflows/WorkflowPreview.tsx` — the read-only detail modal for a template.
+- `frontend/src/components/features/workflows/WorkflowTemplateTable.tsx` — table-based listing of the same templates.
+- `frontend/src/components/features/workflows/WorkflowSelectionModal.tsx` — the picker that lists templates for selection.
+- `frontend/src/components/features/workflows/WorkflowListCard.tsx` — the card for a workflow *list*, a different subject.

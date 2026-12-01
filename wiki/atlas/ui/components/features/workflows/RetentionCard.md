@@ -3,51 +3,49 @@ title: RetentionCard
 type: atlas-component
 path: frontend/src/components/features/workflows/RetentionCard.tsx
 confidence: high
-updated: 2026-10-07
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 
 # RetentionCard
 
-**Component**: `frontend/src/components/features/workflows/RetentionCard.tsx`
-**Used by**: [[atlas/ui/pages/Settings|Settings]] page (the **Data** tab — the app's own data)
+**Path**: `frontend/src/components/features/workflows/RetentionCard.tsx`
+**Used by**: [[atlas/ui/pages/Settings|Settings]] page (the **Data** tab)
 
 ## Purpose
 
-The surface for the workflow-run retention WINDOWS. A run leaves three things behind — its row,
-its debug snapshots inside that row, and its checkpoint journal — and every window that decides
-what is kept is CONFIG, read from and written to the app settings through the backend. Nothing
-about the policy is compiled in, so this card edits data rather than restating code.
+The surface for the workflow-run retention windows. A run leaves its row, its debug snapshots and its checkpoint journal; every window that decides what is kept is config, read from and written to the app settings through the backend. The card shows what the store holds beside the windows that decide it: runs kept, debug-snapshot megabytes, and the oldest and newest run dates.
 
-It shows what the store HOLDS beside the windows that decide it (runs kept, snapshot MB, oldest
-and newest run), because a number the reader cannot connect to a consequence is decoration. Each
-window carries the shipped default next to it when the current value differs, so a reader can
-tell a default from somebody's choice.
+Each window field shows the shipped default beside it when the current value differs.
 
 ## Controls
 
 | Control | Verb |
 |---|---|
-| four number fields (snapshots, runs, abandoned-after, prune hour) + **Save the windows** | writes the policy (validated server-side: a nonsense window is refused, not stored) |
-| **Prune automatically** toggle | saves immediately — it is a switch, not a form field |
-| **Preview** | a dry run: counts what a prune would remove, changes nothing |
-| **Prune now** | previews fresh, then opens the confirm dialog |
+| Four number fields — Debug snapshots (days), Runs (days), Abandoned after (hours), Prune at (hour, UTC) — plus **Save the windows** | Writes the policy; Save is disabled until the draft differs from the server's policy. Values are validated server-side — a nonsense window is refused, not stored. |
+| **Prune automatically** toggle | Saves immediately; it is a switch, not a form field. |
+| **Preview** | Dry run: counts what a prune would remove, changes nothing. |
+| **Prune now** | Runs a fresh preview, then opens the confirm dialog. |
+
+The preview's report renders below the actions: rows, checkpoint journals, snapshot blobs and freed megabytes for a dry run, or what was removed after an apply, plus any errors from the run.
 
 ## The destructive verb
 
-The house procedure: a native `<dialog className="modal">` with the plain panel (NEVER DaisyUI's
-`modal-box`), a confirm with BUTTONS and no typed phrase, the dialog naming what dies and what
-cannot come back, the panel taking the caret one frame after `showModal()`, and a refusal that
-KEEPS THE DIALOG OPEN with the server's own sentence. The apply request carries `confirm=true`;
-the endpoint refuses an apply without it.
-
-The preview is re-run on every "Prune now", so the numbers the dialog shows are the numbers the
-confirm would act on.
+A native `<dialog className="modal">` with the plain panel (not DaisyUI's `modal-box`), a confirm with buttons and no typed phrase, and a dialog that names what dies and what cannot come back. A refusal keeps the dialog open with the server's own sentence. The panel takes the caret one frame after `showModal()`; clicking the backdrop or Cancel closes it. The apply request always carries `confirm=true`, and the endpoint refuses an apply without it.
 
 ## Data flow
 
-`useWorkflowRetention` → `workflowService.getRetention / updateRetention / pruneRetention` →
-`GET/PUT /api/v1/workflows/retention`, `POST /api/v1/workflows/retention/prune`.
+`useWorkflowRetention` → `workflowService.getRetention / updateRetention / pruneRetention` → `GET/PUT /api/v1/workflows/retention`, `POST /api/v1/workflows/retention/prune?dry_run=…&confirm=true` (the confirm flag only on an apply).
+
+## Props Interface
+
+```typescript
+interface RetentionCardProps {
+  /** A `--dialog-width-*` value; defaults to `var(--dialog-width-md)`. */
+  dialogWidth?: string
+}
+```
 
 ## Related
 

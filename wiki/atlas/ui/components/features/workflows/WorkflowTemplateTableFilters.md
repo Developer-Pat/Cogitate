@@ -3,22 +3,25 @@ title: WorkflowTemplateTableFilters
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTemplateTableFilters.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-01
+verified: 2026-12-01
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTemplateTableFilters
 
 **Path**: `frontend/src/components/features/workflows/WorkflowTemplateTableFilters.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-01
 
 ## Purpose
-Filter bar for the workflow templates table — search input (name/description/tag), category dropdown, type dropdown, and additive tag chips (select from '+ Tag' dropdown, removable ✕ badges).
+
+The template table's filter bar. A search input ("Search by name, description, or tag...") and a Clear button that appears only while a filter is active; below it, a Category dropdown ("All Categories" plus the distinct categories), a Type dropdown ("All Types" plus the distinct types), a "+ Tag" dropdown that appends an unused tag to the active set, and the active tags as removable ✕ badges. Tag matching is the table's OR test.
 
 ## Props Interface
+
 ```typescript
 interface Props {
   searchQuery: string
-  categories: string[]   // normalized strings (see note below)
+  categories: string[]
   types: string[]
   tags: string[]
   filterTags: string[]
@@ -34,16 +37,34 @@ interface Props {
 ```
 
 ## Dependencies
-None (pure JSX, controlled component).
+
+None — controlled JSX.
 
 ## Usage Example
+
 ```tsx
-<WorkflowTemplateTableFilters searchQuery={q} categories={cats} types={types} tags={tags} filterTags={ft} filterCategory={fc} filterType={fty} onSearch={setQ} onCategoryFilter={setFc} onTypeFilter={setFty} onFilterTagsChange={setFt} onClear={clearAll} hasActiveFilters={active} />
+<WorkflowTemplateTableFilters
+  searchQuery={state.searchQuery}
+  categories={categories}
+  types={types}
+  tags={tags}
+  filterTags={filterTags}
+  filterCategory={state.filterCategory}
+  filterType={state.filterType}
+  onSearch={handleSearch}
+  onCategoryFilter={handleCategoryFilter}
+  onTypeFilter={handleTypeFilter}
+  onFilterTagsChange={onFilterTagsChange}
+  onClear={clearFilters}
+  hasActiveFilters={hasActiveFilters}
+/>
 ```
 
 ## State Used
+
 None — fully controlled.
 
 ## Related Components
-- features/workflows/WorkflowTemplateTable.tsx — owner table
-- services/domains/llm/workflowService.ts — getTemplateCategories() normalizes backend category/tag objects to strings (categories `{id,name,...}` → `name`, tags `{name,count}` → `name`)
+
+- `frontend/src/components/features/workflows/WorkflowTemplateTable.tsx` — owner; holds the state and applies the filters.
+- `frontend/src/components/features/workflows/WorkflowTableFilters.tsx` — the list-table variant (search plus a tag dropdown).
