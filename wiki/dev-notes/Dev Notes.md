@@ -2,7 +2,7 @@
 title: Dev Notes
 type: atlas-index
 confidence: medium
-updated: 2026-11-29
+updated: 2026-12-01
 tags: [type/index, domain/dev-notes]
 ---
 
@@ -44,6 +44,7 @@ is decided over time.
 - [[dev-notes/tools|Tools]] — tool architecture, error handling,
   troubleshooting
 - [[dev-notes/testing|Testing]] — test layout + tool testing
+- [[dev-notes/git-and-ci|Git, branches and CI]] — the two long-lived branches, the CI workflow, and what runs locally before a push
 - [[dev-notes/tracing|Tracing]] — trace architecture, langfuse,
   trace stores
 - [[dev-notes/workflows|Workflows]] — LangGraph architecture,
