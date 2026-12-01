@@ -3,14 +3,15 @@ title: Not Found
 type: atlas-page
 path: frontend/src/pages/NotFound.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Not Found
 
 **Component**: `frontend/src/pages/NotFound.tsx`
 **Route**: `*` (catch-all) — registered in `frontend/src/config/routes.ts`
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 

@@ -3,14 +3,15 @@ title: Cognitive Pipeline
 type: atlas-page
 path: frontend/src/pages/CognitivePipeline.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Cognitive Pipeline
 
 **Component**: `frontend/src/pages/CognitivePipeline.tsx`
 **Route**: `/cognitive-pipeline` (lazy-loaded in `frontend/src/config/routes.ts`; `requiresAuth: true`, `permissions: ['admin', 'config_manager', 'developer']`, icon `brain`, breadcrumb `Cognitive Pipeline`)
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 

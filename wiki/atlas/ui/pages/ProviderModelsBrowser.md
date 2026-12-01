@@ -3,14 +3,15 @@ title: Provider Models Browser
 type: atlas-page
 path: frontend/src/pages/ProviderModelsBrowser.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Provider Models Browser
 
 **Component**: `frontend/src/pages/ProviderModelsBrowser.tsx`
 **Route**: `/providers/:providerId/models`
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 Browse and select models for a specific provider. Supports search, filtering, pagination; selection feeds back to agent creation.

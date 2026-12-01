@@ -3,14 +3,15 @@ title: System History
 type: atlas-page
 path: frontend/src/pages/SystemHistory.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # System History
 
 **Component**: `frontend/src/pages/SystemHistory.tsx`
 **Route**: `/history`
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 Log analysis and historical insights page (3 tabs). Philosophy: history is derived from logs (single source of truth) — no Zustand dependency, computed on demand.

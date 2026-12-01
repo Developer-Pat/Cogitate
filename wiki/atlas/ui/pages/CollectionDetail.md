@@ -3,7 +3,8 @@ title: Collection Detail
 type: atlas-page
 path: frontend/src/pages/CollectionDetail.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 
@@ -11,7 +12,7 @@ tags: [type/page, domain/atlas-ui]
 
 **Component**: `frontend/src/pages/CollectionDetail.tsx`
 **Route**: `/collections/:collectionId` (registered in `frontend/src/config/routes.ts`, `requiresAuth: true`, lazy-loaded via `React.lazy`; `collectionId` is a URL path param)
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 

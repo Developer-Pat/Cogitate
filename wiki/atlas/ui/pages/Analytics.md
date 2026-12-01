@@ -3,14 +3,15 @@ title: Analytics
 type: atlas-page
 path: frontend/src/pages/Analytics.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Analytics
 
 **Component**: `frontend/src/pages/Analytics.tsx`
 **Route**: `/analytics`
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 Usage analytics dashboard — real metrics from the `usage_logs` table: request/token/cost summaries, trends, per-agent and per-provider breakdowns, cost analysis, and performance stats.
@@ -64,4 +65,4 @@ estimates.
 
 ## Related Pages
 - Dashboard — shows recent activity count (same usage_logs source)
-- SystemInfo — health/metrics (different: live system metrics, not usage)
+- Logs — the raw records behind these counts

@@ -3,18 +3,19 @@ title: Debugging
 type: atlas-page
 path: frontend/src/pages/Debugging.tsx
 confidence: high
-updated: 2026-07-31
+updated: 2026-11-30
+verified: 2026-11-30
 tags: [type/page, domain/atlas-ui]
 ---
 # Debugging
 
 **Component**: `frontend/src/pages/Debugging.tsx`
 **Route**: `/debugging` (protected, requiresAuth: true, icon `bug`, breadcrumb `Debugging`)
-**Last Updated**: 2026-07-31
+**Last Updated**: 2026-11-30
 
 ## Purpose
 
-The Debugging page is the consolidated debugging and troubleshooting hub for the Cogitate frontend. It exposes system inspection tools: analyzing system state, debugging requests, and diagnosing issues. The page was built during the Phase 4 consolidation (2026-03-07): it introduced tab-based navigation and absorbed the functionality of the deleted RealTimeMonitor page into the Live Monitoring tab. A Trace Analysis tab was added 2026-03-09 for real-time flow-trace capture, filtering, and export. The page is wrapped in an `ErrorBoundary` so a failing child tool never takes down the whole route.
+The Debugging page is the consolidated debugging and troubleshooting hub for the Cogitate frontend. It exposes system inspection tools: analyzing system state, debugging requests, and diagnosing issues. Eight tabs cover system state, request traces, error triage, scripted actions, live monitoring, the log viewer and the database tools. The page is wrapped in an `ErrorBoundary` so a failing child tool never takes down the whole route.
 
 ## Key Features
 
@@ -40,7 +41,7 @@ The Debugging page is the consolidated debugging and troubleshooting hub for the
 | `TraceAnalysis` | `frontend/src/components/features/debugging/TraceAnalysis.tsx` | Trace Analysis tab: flow-trace table, filters, stats, JSON/CSV export |
 | `ErrorAnalysis` | `frontend/src/components/features/debugging/ErrorAnalysis.tsx` | Error Analysis tab: error list, filters, resolve/ignore, detail modal |
 | `DebugControls` | `frontend/src/components/features/debugging/DebugControls.tsx` | Debug Actions tab: action cards, execute, breakpoint toggle, confirmation modal |
-| `LiveMonitoring` | `frontend/src/components/features/debugging/LiveMonitoring.tsx` | Live Monitoring tab: sessions, event feed, metrics (from deleted RealTimeMonitor page) |
+| `LiveMonitoring` | `frontend/src/components/features/debugging/LiveMonitoring.tsx` | Live Monitoring tab: sessions, event feed, metrics |
 | `LogViewer` | `frontend/src/components/features/debugging/LogViewer.tsx` | Settings tab: log table, filters, export, clear, SSE streaming |
 | `DatabaseTools` | `frontend/src/components/features/debugging/DatabaseTools.tsx` | Database tab: clear-sessions tool with confirmation |
 | `LoggingConfigPanel` (transitive) | `frontend/src/components/settings/LoggingConfigPanel.tsx` | Rendered inside LogViewer's Settings panel; edits logging config via `loggingConfigService` |
