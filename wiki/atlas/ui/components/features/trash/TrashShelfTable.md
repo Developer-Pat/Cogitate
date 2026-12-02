@@ -3,7 +3,8 @@ title: TrashShelfTable
 type: atlas-component
 path: frontend/src/components/features/trash/TrashShelfTable.tsx
 confidence: high
-updated: 2026-10-06
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -13,35 +14,46 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-One shelf's entries, and the two verbs that are true of them: what the entry is,
-what it holds, how big and how old it is, and **Restore** / **Delete forever**.
+One shelf's entries, and the two verbs that are true of them: what the entry is, what it holds, how
+big and how old it is, and **Restore** / **Delete forever**.
 
-**The column-variance rule is applied here rather than assumed.** A column that
-reads one value on every live row carries nothing, so the shelf's own sentence
-about its entries (`note`) is MEASURED at render: on four shelves it is one string
-repeated down the column (hoisted into the card's blurb instead), and on the agents
-shelf it differs — a trashed agent beside residue — so it stays a column. The
-measurement lives in one exported place, `shelfShape()`, which returns
-`{sharedNote, mixedStates}` so the page's blurb and this table cannot disagree
-about what is shared.
+## The columns, as rendered
+
+| Column | Cell |
+|---|---|
+| Entry | `entry.name`, `font-mono text-xs` |
+| Holds | `holds()` — the names when there are 1–3 files, `N files` beyond that (names on the title), `empty` for a bare directory, `—` for a file |
+| What it is | `entry.note` — rendered ONLY when the note is not shared down the column |
+| Size | `sizeLabel()` — `N B`, `N KB` (rounded), `N.N MB` |
+| Retired | `entry.retired_at` as a local date-time |
+| (actions) | Restore, where the shelf offers one; Delete forever on every row |
+
+**The column-variance rule is applied here rather than assumed.** A column that reads one value on
+every live row carries nothing, so the shelf's own sentence about its entries (`note`) is MEASURED
+at render by `shelfShape()`: when every entry says the same thing, the column is dropped and the
+sentence is hoisted into the page's blurb; when it differs (a trashed agent beside residue on the
+agents shelf), it stays a column. `shelfShape()` returns `{sharedNote, mixedStates}` so the blurb
+and this table cannot disagree about what is shared, and the same sentence is on screen once.
 
 **Two levels of Restore refusal, both stated rather than shown as a dead button:**
 
-- a shelf that never restores (`listing.restorable === false`) gets **no Restore
-  control at all** — a column of disabled buttons reads as a broken app, and the
-  blurb already says why this shelf has no way back;
-- on a shelf that does restore, an entry with no record keeps the button
-  **disabled**, with the shelf's own sentence as its tooltip.
+- a shelf that never restores (`listing.restorable === false`) gets **no Restore control at all** —
+  a column of disabled buttons reads as a broken app, and the blurb already says why this shelf has
+  no way back;
+- on a shelf that does restore, an entry with no record keeps the button **disabled**, with the
+  shelf's own sentence as its tooltip.
 
-**Delete forever is on every row** and never disabled: the irreversible act is
-always reachable by a person who asks for it.
+**Delete forever is on every row** and never disabled: the irreversible act is always reachable by
+a person who asks for it.
 
-`holds()` keeps the "Holds" cell honest in the space a cell has: a folder of three
-files reads as its names, a retired backup holding fifteen reads as a count (with
-the names on the title as a convenience). The entry's NAME is the access path to
-knowing what a thing is.
+## States
 
-## Props Interface
+- `isLoading` → a centred `loading-spinner loading-lg`, no table.
+- No entries → "Nothing on this shelf.", plus the line that nothing arrives here on its own: there
+  is no retention rule and nothing is pruned automatically.
+- `busyName` → that row's Restore control reads `Restoring…`; the other rows are untouched.
+
+## Props
 
 ```typescript
 interface TrashShelfTableProps {
@@ -56,5 +68,6 @@ interface TrashShelfTableProps {
 
 ## Related
 
-- [[atlas/ui/pages/Trash|Trash page]] — the page that owns the calls
-- [[atlas/ui/components/features/trash/PurgeEntryModal|PurgeEntryModal]] — where Delete forever leads
+- [[atlas/ui/pages/Trash|Trash page]] — the page that owns the calls and the blurb.
+- [[atlas/ui/components/features/trash/PurgeEntryModal|PurgeEntryModal]] — where Delete forever
+  leads.
