@@ -5,7 +5,8 @@ path: backend/app/api/v1/trash/router.py
 category: api-atlas
 order: 43
 confidence: high
-updated: 2026-10-06
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/trash, status/active]
 ---
 
@@ -46,7 +47,7 @@ can say whether an entry is a trashed agent or residue.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/trash` | Every shelf with its count, label, `restorable` and directory — **the page's tabs, rendered from here**. A shelf with no directory reports `count: 0` rather than being absent: a tab that vanishes cannot tell you it is empty |
+| `GET` | `/trash` | Every shelf — `{shelves: [...]}` — with its count, label, `restorable` and directory — **the page's tabs, rendered from here**. A shelf with no directory reports `count: 0` rather than being absent: a tab that vanishes cannot tell you it is empty |
 | `GET` | `/trash/{shelf}` | One shelf read out: `key`, `label`, `restorable`, `directory`, `count`, and `entries[]` — each with `name`, `is_dir`, `size_bytes`, `retired_at`, `files`, `restorable` and `note` |
 | `POST` | `/trash/{shelf}/restore/{name}` | Put ONE entry back. The answer adds `restored: true` to the SHELF's own report. 404 when the entry is not on the shelf · 400 when the shelf has no way back, in its own words |
 | `POST` | `/trash/{shelf}/purge/{name}` | Remove ONE entry **permanently**. Body `{"confirm": true}` — required, see below. `{purged, shelf, name}`. 404 when nothing by that name is there · 400 when the shelf refuses (the `misc` bucket declining to take a SHELF) or when the flag is missing |
@@ -108,10 +109,11 @@ design.**
 ## One tab's removal reaches the others
 
 Every mutating verb announces on the bus — `trash:<shelf>:<event>`, the payload
-carrying `id` (the shelf) and `event` (`restored`/`purged`/`emptied`). The page
-subscribes via `useDomainSync('trash')` and re-reads, so a purge in one tab does
-not leave another rendering a row that is gone. The kind rides in the payload
-because the bus hands a handler only the payload.
+carrying `id` (the shelf), `event` (`restored`/`purged`/`emptied`) and, where
+there is one, `name`. The page subscribes via `useDomainSync('trash')` and
+re-reads, so a purge in one tab does not leave another rendering a row that is
+gone. The kind rides in the payload because the bus hands a handler only the
+payload.
 
 ## Status
 

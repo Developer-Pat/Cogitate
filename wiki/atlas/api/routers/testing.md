@@ -5,7 +5,8 @@ path: backend/app/api/v1/testing/router.py
 category: api-atlas
 order: 42
 confidence: high
-updated: 2026-09-20
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/testing, status/active]
 ---
 
@@ -41,7 +42,7 @@ sweep collide through ONE mechanism — and a run survives a backend restart.
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/testing/catalog` | The test catalog, **DERIVED** from the test tree: one entry per test file (docstring description, cluster from the path, tier from the dependencies, the condition for a conditional file, and `run_path` — the path a RUN takes, `tests/unit/x.py`). No manifest file exists to drift |
-| `GET` | `/testing/runs?limit=50` | The run folders on disk, newest first, with counts, failures and skips-with-reasons |
+| `GET` | `/testing/runs?limit=50` | The run folders on disk, newest first — `{available, count, reports}`, with counts, failures and skips-with-reasons |
 | `GET` | `/testing/runs/current` | **The LOCK's answer**: whether a run is in progress, whether the lock is stale, and who holds it (id/pid/pgid/started/**origin**). Declared BEFORE `/{run_id}` so the literal path is not read as a run id |
 | `GET` | `/testing/runs/{run_id}` | One run in full — the counts, the FAILED list, and every skip **with its reason** (read from the JUnit XML, with the markdown parse as the fallback) |
 | `GET` | `/testing/runs/{run_id}/events` | The run's own event file, followed live (SSE): replay from the start by default, `?tail=true` to skip what already happened, resume on `Last-Event-ID` (the byte offset), close on the run's end |

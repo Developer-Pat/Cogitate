@@ -5,7 +5,8 @@ path: backend/app/api/v1/workflow_kinds_router.py
 category: api-atlas
 order: 20
 confidence: high
-updated: 2026-08-14
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/workflows, status/active]
 ---
 
@@ -30,13 +31,20 @@ classification lives in the `kind_id` column).
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/workflow-kinds` | List kinds — `q` (name/description substring) + `product_type` (report \| file \| index) filters |
-| `GET` | `/workflow-kinds/{name}` | One kind: inputs, builder_key, product_type |
+| `GET` | `/workflow-kinds` | List kinds — `q` (name/description substring) + `product_type` (exact match: report \| file \| index \| manifest). Returns `{kinds, total}` |
+| `GET` | `/workflow-kinds/{name}` | One kind: `name`, `description`, `builder_key`, `product_type`, `inputs[]` (`name`, `type`, `description`, `default`, `required`). 404 for an unknown name |
 
-## The 8 canonical kinds
+## The 10 canonical kinds
 
 monitor · file-processing · batch-orchestration · multi-agent ·
-chain · agent-task · context-indexing · simple
+chain · agent-task · tag-survey · context-indexing · simple ·
+system-audit
+
+`tag-survey` is the fan-out survey: a structural dispatcher hands bounded worker
+batches a corpus, each extracts tags, a collector assembles a manifest.
+`system-audit` runs the consistency audit and verifies the result by re-running
+it (the read-back node). Every kind declares its `builder_key`, its inputs and
+its product type; the registry is the whole list.
 
 ## Auth
 

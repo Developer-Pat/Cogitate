@@ -5,7 +5,8 @@ path: backend/app/api/v1/images_router.py
 category: api-atlas
 order: 12
 confidence: high
-updated: 2026-08-11
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/assets, status/active]
 ---
 
@@ -50,6 +51,7 @@ Returns `{ images: [...], total, page, page_size }`. Each image:
 
 | Param | Values | Meaning |
 |---|---|---|
+| `page` / `page_size` | 1+ / 1–200 (default 50) | Pagination, applied after filtering and sorting |
 | `curated` | `all` (default) / `true` / `false` | Filter BEFORE pagination — totals reflect the filter |
 | `sort_by` | `filename` (default) / `size` / `created_at` / `mime` | Sort key, applied BEFORE pagination |
 | `sort_dir` | `asc` (default) / `desc` | Direction; default = alphabetical |
@@ -60,7 +62,7 @@ Returns `{ images: [...], total, page, page_size }`. Each image:
 
 Validates content-type (`image/png|jpeg|gif|webp|svg+xml`) + size
 (5MB), stores as `img_<uuid>.<ext>`. Returns
-`{ filename, url, size }`. 201 on success.
+`{ filename, url, size, deduped }` — 201 on success.
 
 **Dedup (2026-08-11)**: uploads are deduplicated by **pixel
 fingerprint** (`app/domain/assets` — MD5 of PNG dimensions +
@@ -94,7 +96,8 @@ wholesale. Returns:
 `DELETE /api/v1/images/{filename}`
 
 204 on success. **409 Conflict** when `used_by` is non-empty (an
-agent references the image) — orphan protection. 404 when missing.
+agent references the image) — orphan protection. 404 when missing,
+400 for a name containing `/` or `..`.
 
 ### Batch delete
 

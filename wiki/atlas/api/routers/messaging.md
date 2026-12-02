@@ -5,7 +5,8 @@ path: backend/app/api/v1/messaging/router.py
 category: api-atlas
 order: 5
 confidence: high
-updated: 2026-08-24
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/messaging, status/active]
 ---
 
@@ -32,23 +33,24 @@ tool. The toaster is a consumer of `notify:*` — untouched itself.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/messaging/stream?topics=...` | The event stream — SSE over sse-starlette's EventSourceResponse; comma-separated topic patterns (`workflow:*,batch:*`); replays the ring buffer on connect (late subscribers catch up); heartbeats every 15s (injectable via `?heartbeat=`); cleanup on disconnect |
+| `GET` | `/messaging/stream?topics=...` | The event stream — SSE over sse-starlette's EventSourceResponse; comma-separated topic patterns (`workflow:*,batch:*`), default `system:*`; replays the last 20 matching events per pattern on connect (late subscribers catch up); per-client queue capped at 500 — a slow consumer's overflow drops with a WARNING in the log; heartbeats every 15s (injectable via `?heartbeat=`); subscriptions removed on disconnect |
 
 ## The service (`domain/messaging/services.py`)
 
 The `EventBusService` — an in-process pub-sub on blinker:
 
-- `publish(topic, payload)` — sync fan-out; NEVER raises
-  (handler exceptions isolated).
-- `subscribe(topic_pattern, handler)` — wildcard patterns
-  (`workflow:*` matches everything under `workflow:`).
-- `recent(topic_pattern, limit)` — the ring-buffer replay (the
-  last 200 events, bounded).
-- THE TOPIC CONVENTION (settled 2026-08-24): all-colon
-  `namespace:sub:event` — `workflow:<id>:started`, `batch:<id>:done`,
-  `the_boss:proposed`, `agent:<id>:updated`, `notify:<kind>`,
-  `system:<kind>`. A `namespace:*` wildcard ALWAYS matches
-  everything under it (the early `:`/`.` mix broke this).
+- `publish(topic, payload, record=True)` — sync fan-out; NEVER raises
+  (handler exceptions isolated). Every payload is stamped with `event_id`
+  (`e<seq>`, the bus sequence) so a replayed event can be recognised as one
+  already seen. `record=False` skips the ring — the high-frequency chunk
+  topics use it.
+- `subscribe(topic_pattern, handler)` / `unsubscribe(...)` — wildcard
+  patterns (`workflow:*` matches everything under `workflow:`).
+- `recent(topic_pattern, limit=20)` — the ring-buffer replay (the last 200
+  recorded events, bounded).
+- THE TOPIC CONVENTION: all-colon `namespace:sub:event` — `workflow:<id>:started`,
+  `batch:<id>:done`, `the_boss:proposed`, `agent:<id>:updated`, `notify:<kind>`,
+  `system:<kind>`. A `namespace:*` wildcard ALWAYS matches everything under it.
 
 ## The publishers (who emits)
 
@@ -72,7 +74,7 @@ The `EventBusService` — an in-process pub-sub on blinker:
   the React Query agent keys).
 - `useRunEstimator` — the run-time estimate (`batch:*`).
 
-## The chat stream (the migration, 2026-08-24)
+## The chat stream (the migration)
 
 The chat's cognitive trace rides the bus: the pipeline publishes
 `chat:<session>:<kind>` events (context_built, executor_started/
@@ -83,9 +85,7 @@ is UNCHANGED (the direct yields kept). The frontend's UI pump
 (`useTracePanel`) subscribes `chat:*` and drives the cognitive
 indicator — re-rendering only on trace events (targeted
 rendering). The raw token chunks stay on the direct stream (they
-never rode the bus — high-frequency, transport-specific). The
-migration: `local/chat-stream-migration/` (proposal, design,
-roadmap).
+never rode the bus — high-frequency, transport-specific).
 
 ## The design decisions (the proposal)
 
@@ -96,6 +96,4 @@ roadmap).
   advanced future feature; the seam exists).
 - The toaster stays untouched (a consumer, opt-in).
 
-See [[atlas/api/cross-cutting|Cross-cutting]] (the SSE section) +
-the proposal `local/proposals/messaging-service.md` + the roadmap
-`local/roadmaps/messaging-service-roadmap.md`.
+See [[atlas/api/cross-cutting|Cross-cutting]] (the SSE section).

@@ -5,7 +5,8 @@ path: backend/app/api/v1/skills_router.py
 category: api-atlas
 order: 19
 confidence: high
-updated: 2026-08-14
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/skills, status/active]
 ---
 
@@ -32,8 +33,8 @@ semantics than images); they arrive organically.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/skills` | List skills — `curated` (all\|true\|false) + `q` (name/description/tags substring). Items: name, description, category, tags, version, author, related_skills, curated, valid, errors, warnings, path |
-| `GET` | `/skills/in-use` | Skill → agents assignments with source labels (`file`/`derived`) |
+| `GET` | `/skills` | List skills — `curated` (all\|true\|false) + `q` (name/description/tags substring). Returns `{skills, total}`; each item: name, description, category, tags, version, author, related_skills, curated, valid, errors, warnings, path, body. Curated first, then name |
+| `GET` | `/skills/in-use` | Skill → agents assignments with source labels (`file`/`derived`); `{assignments, total}` |
 
 ## Auth
 
