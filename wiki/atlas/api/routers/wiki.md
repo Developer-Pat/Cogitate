@@ -5,7 +5,8 @@ path: backend/app/api/v1/wiki/router.py
 category: api-atlas
 order: 10
 confidence: medium
-updated: 2026-08-07
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/wiki, status/active]
 ---
 
@@ -19,10 +20,10 @@ Wiki content API: index tree, help context, page content.
 
 | Method | Path | Summary |
 |--------|------|---------|
-| `GET` | `/api/v1/wiki` | Get Wiki Index |
-| `GET` | `/api/v1/wiki/` | Get Wiki Index |
-| `GET` | `/api/v1/wiki/help` | Get Wiki Help Context |
-| `GET` | `/api/v1/wiki/{path}` | Get Wiki Page |
+| `GET` | `/api/v1/wiki` | Get the wiki index tree |
+| `GET` | `/api/v1/wiki/help` | Help pages for a context, by frontmatter `order` |
+| `GET` | `/api/v1/wiki/search` | Search the wiki by title and content keywords |
+| `GET` | `/api/v1/wiki/{path}` | One wiki page by its file path (without `.md`) |
 
 
 ## Status

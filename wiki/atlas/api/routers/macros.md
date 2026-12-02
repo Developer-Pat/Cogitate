@@ -5,7 +5,8 @@ path: backend/app/api/v1/macros/router.py
 category: api-atlas
 order: 3
 confidence: medium
-updated: 2026-08-07
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/macros, status/active]
 ---
 
@@ -29,7 +30,10 @@ sharing), **templates**, and **backup/restore**.
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/` | List macro sets |
+| `POST` | `/` | Create a macro set |
 | `GET` | `/topics/list` | List topics |
+| `GET` | `/macro-packs` | Which meta-topic feeds each surface's F keys and A keys, by install |
 | `GET` | `/meta-topics` | List meta-topics |
 | `GET` | `/meta-topics/{meta_topic_id}` | Get one |
 | `POST` | `/meta-topics` | Create |
@@ -61,7 +65,10 @@ sharing), **templates**, and **backup/restore**.
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/backup` | The latest backup's info |
+| `POST` | `/backup` | Create a backup of all macro sets and meta topics |
 | `POST` | `/restore` | Restore from backup |
+| `DELETE` | `/backup` | Delete the backup file |
 
 ## Auth
 

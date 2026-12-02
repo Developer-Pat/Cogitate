@@ -5,7 +5,8 @@ path: backend/app/workflows/api/workflow_router.py
 category: api-atlas
 order: 5
 confidence: medium
-updated: 2026-08-14
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/workflows, status/active]
 ---
 
@@ -40,10 +41,12 @@ events), **workflow lists** (curated collections), and
 | Method | Path | Purpose |
 |--------|------|---------|
 | `POST` | `/workflows/execute` | Execute a workflow |
-| `DELETE` | `/workflows/products` | **Clear all products** (NEW 2026-08-10) — deletes product files + display index (keeps monitor `state.json`); the Products page's Clear action |
-| `GET` | `/workflows/toasts?since=<cursor>` | **Product toasts** (NEW 2026-08-10) — drains the ToastDistributor queue (`toasts.json`); the frontend polls with a localStorage cursor and shows app-wide in-app toasts |
-| `GET` | `/workflows/products` | **List workflow products** (NEW 2026-08-10) — the display index (`data/monitor/products.json`), written by DisplayDistributor; backs the Workflow Products page. |
-| `GET` | `/workflows/executions` | **List execution records** (NEW 2026-08-10) — `template_id` / `trigger_id` / `limit` filters; reads `workflow_execution_history`. The scheduler records `input_data.trigger_id` on triggered runs, so direct vs triggered executions are distinguishable. Backs the Automation page's per-trigger run history. |
+| `DELETE` | `/workflows/products` | **Clear all products** — deletes product files + display index (keeps monitor `state.json`); the Products page's Clear action |
+| `DELETE` | `/workflows/products/{product_id}` | Delete one product (file + index entry) |
+| `GET` | `/workflows/toasts?since=<cursor>` | **Product toasts** — drains the ToastDistributor queue (`toasts.json`); the frontend polls with a localStorage cursor and shows app-wide in-app toasts |
+| `GET` | `/workflows/products` | **List workflow products** — the display index (`data/monitor/products.json`), written by DisplayDistributor; backs the Workflow Products page. |
+| `POST` | `/workflows/monitors/reset` | Reset a monitor's dedup checkpoint — the next run treats everything as new |
+| `GET` | `/workflows/executions` | **List execution records** — `template_id` / `trigger_id` / `limit` filters; reads `workflow_execution_history`. The scheduler records `input_data.trigger_id` on triggered runs, so direct vs triggered executions are distinguishable. Backs the Automation page's per-trigger run history. |
 | `GET` | `/workflows/{workflow_id}/status` | Execution status |
 | `POST` | `/workflows/{workflow_id}/approve` | Approve a step |
 | `GET` | `/workflows/{workflow_id}/history` | Execution history |
@@ -64,17 +67,31 @@ events), **workflow lists** (curated collections), and
 |--------|------|---------|
 | `GET` | `/workflows/templates/categories` | Template categories |
 | `GET` | `/workflows/templates` | List templates (filters: category, tags, limit, offset) |
-| `POST` | `/workflows/templates` | **Create template (NEW 2026-08-14)** — body: `{name, description?, category?, version?, author?, tags?, workflow_type?, config?, is_public?, is_customizable?, inputs?}`; the WorkflowTemplates editor's save path (was MISSING — 405, the New Template flow was dead end-to-end) |
-| `PUT` | `/workflows/templates/{id}` | **Update template (NEW 2026-08-14)** — partial body; 404 if missing |
-| `DELETE` | `/workflows/templates/{id}` | **Delete template (NEW 2026-08-14)** — 404 if missing |
-| `POST` | `/workflows/templates/validate` | **Validate before save (NEW 2026-08-14)** — the editor's save gate; `{name, description?, steps?, config?}` → `{isValid, errors, warnings}` |
-| `POST` | `/workflows/templates/{id}/validate-execution` | **Validate execution inputs (NEW 2026-08-14)** — body `{inputs: {...}}` (WRAPPED, matching the frontend) against the template's declared inputs; 404 if missing |
+| `POST` | `/workflows/templates` | **Create template** — body: `{name, description?, category?, version?, author?, tags?, workflow_type?, config?, is_public?, is_customizable?, inputs?}`; the WorkflowTemplates editor's save path (was MISSING — 405, the New Template flow was dead end-to-end) |
+| `PUT` | `/workflows/templates/{id}` | **Update template** — partial body; 404 if missing |
+| `DELETE` | `/workflows/templates/{id}` | **Delete template** — 404 if missing |
+| `POST` | `/workflows/templates/validate` | **Validate before save** — the editor's save gate; `{name, description?, steps?, config?}` → `{isValid, errors, warnings}` |
+| `POST` | `/workflows/templates/{id}/validate-execution` | **Validate execution inputs** — body `{inputs: {...}}` (WRAPPED, matching the frontend) against the template's declared inputs; 404 if missing |
 
 > CRUD was missing until 2026-08-14 (only GET list/categories existed;
 > the 33 templates were seeded). The editor called POST/PUT/DELETE +
 > both validate endpoints — all dead (405/404), so "New template" and
 > "Save" never worked. Fixed with the endpoints above; 9 regression
 > tests (test_workflow_template_crud.py); live-verified end-to-end.
+
+### Versions (`backend/app/api/v1/versions_router.py` — `/api/v1/workflows/{template_id}/versions`)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/workflows/{template_id}/versions` | List a template's versions |
+| `POST` | `/workflows/{template_id}/versions` | Create a version |
+| `GET` | `/workflows/{template_id}/versions/active` | The active version |
+| `GET` | `/workflows/{template_id}/versions/compare` | Compare two versions |
+| `GET` | `/workflows/{template_id}/versions/{version}` | One version |
+| `PUT` | `/workflows/{template_id}/versions/{version}` | Update a version |
+| `DELETE` | `/workflows/{template_id}/versions/{version}` | Delete a version |
+| `POST` | `/workflows/{template_id}/versions/{version}/activate` | Activate it |
+| `POST` | `/workflows/{template_id}/versions/{version}/deactivate` | Deactivate it |
 
 ### Multi-agent (`multi_agent_router.py`)
 

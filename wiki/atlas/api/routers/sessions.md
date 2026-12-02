@@ -5,7 +5,8 @@ path: backend/app/api/v1/sessions/router.py
 category: api-atlas
 order: 10
 confidence: medium
-updated: 2026-09-19
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/sessions, status/active]
 ---
 
@@ -29,6 +30,7 @@ Chat session lifecycle: CRUD, per-agent sessions, search, bulk ops, clear-all.
 | `DELETE` | `/api/v1/sessions/{session_id}` | Delete Session |
 | `GET` | `/api/v1/sessions/{session_id}` | Get Session |
 | `PUT` | `/api/v1/sessions/{session_id}` | Update Session |
+| `POST` | `/api/v1/sessions/{session_id}/title` | Generate a title from the session's full conversation |
 | `POST` | `/api/v1/sessions/{session_id}/messages` | Append a message (the EXTERNAL surface's save path — the Exa bridge). Body: `{role, content}`. The normal chat persists inside its pipeline handler; Exa has no pipeline, so this is the explicit save |
 
 

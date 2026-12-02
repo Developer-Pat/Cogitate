@@ -5,7 +5,8 @@ path: backend/app/api/v1/collections/router.py
 category: api-atlas
 order: 10
 confidence: medium
-updated: 2026-08-07
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/collections, status/active]
 ---
 
@@ -28,6 +29,7 @@ User collections (groups of agents/tools/workflows).
 | `GET` | `/api/v1/collections/{collection_id}/items` | Get Collection Items |
 | `POST` | `/api/v1/collections/{collection_id}/items` | Add Item To Collection |
 | `DELETE` | `/api/v1/collections/{collection_id}/items/{item_id}` | Remove Item From Collection |
+| `GET` | `/api/v1/collections/{collection_id}/agent-owners` | The agents that own this collection as a kit |
 
 
 ## Status

@@ -5,7 +5,8 @@ path: backend/app/api/v1/cognitive_memory/router.py + backend/app/api/v1/cogniti
 category: api-atlas
 order: 8
 confidence: medium
-updated: 2026-08-07
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/cognitive, status/active]
 ---
 
@@ -31,6 +32,8 @@ session removal, clear).
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/cognitive-profiles` | List profiles |
+| `POST` | `/cognitive-profiles` | Create a profile (built-ins cannot be modified or deleted) |
 | `GET` | `/cognitive-profiles/{profile_id}` | Get profile |
 | `PUT` | `/cognitive-profiles/{profile_id}` | Update profile |
 | `DELETE` | `/cognitive-profiles/{profile_id}` | Delete profile |
@@ -39,6 +42,8 @@ session removal, clear).
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/memory-profiles` | List profiles |
+| `POST` | `/memory-profiles` | Create a profile |
 | `GET` | `/memory-profiles/{profile_id}` | Get profile |
 | `PUT` | `/memory-profiles/{profile_id}` | Update |
 | `DELETE` | `/memory-profiles/{profile_id}` | Delete |

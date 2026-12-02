@@ -5,7 +5,8 @@ path: backend/app/api/v1/logs/router.py
 category: api-atlas
 order: 6
 confidence: medium
-updated: 2026-08-07
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/logs, status/active]
 ---
 
@@ -26,6 +27,7 @@ fixtures), and **trace export** (Langfuse-style traces).
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/logs` | Paginated logs (level, source filters) |
 | `GET` | `/logs/stats` | Aggregate log stats |
 | `POST` | `/logs/frontend` | Ingest a frontend log entry |
 | `POST` | `/logs/frontend/batch` | Batch ingest |
@@ -36,6 +38,7 @@ fixtures), and **trace export** (Langfuse-style traces).
 | `POST` | `/logs/file` | Write to log file only |
 | `GET` | `/logs/file/recent` | Recent file logs |
 | `GET` | `/logs/file/stats` | File log stats |
+| `GET` | `/logs/files` | Every log file the system writes, with its size — the monitor |
 | `POST` | `/logs/rotate` | Rotate log files |
 | `DELETE` | `/logs/file/clear` | Clear file logs |
 | `POST` | `/logs/test/frontend` | Generate test frontend log |

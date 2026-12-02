@@ -5,15 +5,17 @@ path: backend/app/api/v1/providers/router.py
 category: api-atlas
 order: 1
 confidence: medium
-updated: 2026-08-07
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/providers, status/active]
 ---
 
 # Providers — API
 
-> Routers: `backend/app/api/v1/providers/` — 8 modules
-> (router, completion_router, config_router, management_router,
-> models_router, scheduler_router, usage_router).
+> Routers: `backend/app/api/v1/providers/` — 9 modules
+> (router, completion_router, config_router, capabilities_router,
+> management_router, models_router, occupancy_router, scheduler_router,
+> usage_router).
 > Status: **ACTIVE** — core facility, used by Setup page, Profile
 > provider tab, model browsing, default-provider selection.
 
@@ -25,7 +27,10 @@ openrouter, deepseek, ollama, ollama_cloud, groq), **model
 discovery + caching** (browse live catalogs → `provider_model_cache`),
 **completion routing** (the `/complete` chain: primary →
 fallback chain), **usage tracking** (per-provider/per-model logs →
-usage_logs), and **sync scheduling** (periodic model-cache refresh).
+usage_logs), **sync scheduling** (periodic model-cache refresh),
+**capabilities** (which service answers each capability, as an
+ordered chain), and **local occupancy** (the local daemons' state and
+the models they hold).
 
 Backing services (`backend/app/domain/providers/`):
 config_service, completion_service, curated_models_service,
@@ -117,8 +122,23 @@ deepseek, ollama, ollama_cloud, groq).
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/` | List available providers (the root) |
 | `GET` | `/{provider_id}` | Get provider details |
 | `POST` | `/{provider_id}/test` | Test connectivity |
+
+### Capabilities (`capabilities_router` — `/api/v1/providers/capabilities`)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/capabilities` | Every capability and the service chain each resolves to right now |
+| `GET` | `/capabilities/{key}` | One capability's resolution |
+| `PUT` | `/capabilities/{key}` | Replace a capability's ordered chain — the edit path |
+
+### Local occupancy (`occupancy_router` — `/api/v1/providers/local/occupancy`)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/local/occupancy` | The local daemons' states (healthy / down-by-occupancy / down) and the loaded models |
 
 ## Auth
 

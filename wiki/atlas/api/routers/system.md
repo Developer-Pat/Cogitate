@@ -5,7 +5,8 @@ path: backend/app/api/v1/system/router.py
 category: api-atlas
 order: 10
 confidence: high
-updated: 2026-09-17
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/system, status/active]
 ---
 
@@ -13,7 +14,9 @@ tags: [type/api, domain/system, status/active]
 
 ## Purpose
 
-System info, metrics, status + diagnostics (run/resolve).
+System info, metrics, status and diagnostics (run/resolve); the application lifecycle
+(shutdown, restart, the last exit's record); the frontend mode switch; the consistency audit
+and its orphan scrub; and the log sweep.
 
 ## Endpoints
 
@@ -28,10 +31,14 @@ System info, metrics, status + diagnostics (run/resolve).
 | `POST` | `/api/v1/system/diagnostics/{diagnostic_id}/run` | Run Single Diagnostic |
 | `GET` | `/api/v1/system/info` | Get System Info |
 | `GET` | `/api/v1/system/metrics` | Get System Metrics |
+| `GET` | `/api/v1/system/shutdown/last` | The last exit's record and what it means — the Dashboard card's data |
+| `POST` | `/api/v1/system/shutdown` | Stop the application — the app requests, the launcher acts |
+| `POST` | `/api/v1/system/restart` | Restart the application — a superset of stop |
 | `GET` | `/api/v1/system/mode` | **Which frontend build is being served** — and what else it could serve. Read from the launcher's record, never guessed; `mode` is `null` when the app was not started by the launcher (which claims nothing rather than assuming development) |
 | `POST` | `/api/v1/system/mode` | **Switch the frontend between the two builds.** The app REQUESTS; the launcher ACTS (`cogitate.sh mode <mode>`, detached — a switch to production builds first and can take over a minute) |
 | `GET` | `/api/v1/system/audit/consistency` | The consistency audit (read-only — dangling references) |
 | `POST` | `/api/v1/system/audit/scrub-orphans` | The guarded orphan scrub (dry-run default + typed confirm + backup + re-audit) |
+| `POST` | `/api/v1/system/sweep/log` | The log sweep |
 | `GET` | `/api/v1/system/status` | Get System Status |
 
 

@@ -5,7 +5,8 @@ path: backend/app/api/v1/chat/router.py
 category: api-atlas
 order: 9
 confidence: medium
-updated: 2026-08-14
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/chat, status/active]
 ---
 
@@ -38,6 +39,8 @@ generation** (auto session titles + metrics).
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/chat/{session_id}/attachments` | List the session's attachments |
+| `POST` | `/chat/{session_id}/attachments` | Upload one attachment (≤10 MB; md/txt/py/json/csv/yaml/pdf/docx/xlsx/images) |
 | `POST` | `/chat/{session_id}/attachments/batch` | Upload batch |
 | `GET` | `/chat/{session_id}/attachments/{attachment_id}` | Get |
 | `GET` | `/chat/{session_id}/attachments/{attachment_id}/download` | Download |

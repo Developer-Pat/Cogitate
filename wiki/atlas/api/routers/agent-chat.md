@@ -5,7 +5,8 @@ path: backend/app/api/v1/agent_chat/router.py
 category: api-atlas
 order: 7
 confidence: medium
-updated: 2026-09-15
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/agent-chat, status/active]
 ---
 
@@ -35,6 +36,22 @@ WebSocket.
 | `GET` | `/agent-chat/presets/export/all` | Export all |
 | `POST` | `/agent-chat/presets/import` | Import presets |
 | `POST` | `/agent-chat/ui-navigate` | Move the user's view to a route — body `{route, replace}`; broadcasts `navigation_request` to every connected UI-socket client |
+
+### Session, message and traces (`router.py`)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `POST` | `/agent-chat/session` | Create a chat session with an agent (optional cognitive config) |
+| `DELETE` | `/agent-chat/session/{session_id}` | Delete a session and its messages |
+| `POST` | `/agent-chat/message` | Send a message; returns a structured JSON response |
+| `GET` | `/agent-chat/session/traces` | The most recent cognitive traces across sessions |
+| `GET` | `/agent-chat/session/{session_id}/trace` | One completed session's cognitive trace |
+| `GET` | `/agent-chat/metrics` | Aggregated performance metrics across pipeline runs |
+| `GET` | `/agent-chat/status` | Is external (agent-to-agent) access enabled? |
+| `PUT` | `/agent-chat/status` | Enable or disable external access |
+| `GET` | `/agent-chat/trace-stream` | SSE stream of cognitive trace events |
+| `GET` | `/agent-chat/ui-state` | The current UI-state snapshot |
+| `POST` | `/agent-chat/ui-state` | Update the UI-state snapshot |
 
 ### `/agent-chat/ui-navigate` — the navigation channel
 

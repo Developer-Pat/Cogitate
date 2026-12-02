@@ -5,7 +5,8 @@ path: backend/app/api/v1/tools/router.py
 category: api-atlas
 order: 4
 confidence: medium
-updated: 2026-09-15
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/tools, status/active]
 ---
 
@@ -60,6 +61,8 @@ tool permission service, tool execution service, usage logger.
 
 | Method | Path | Purpose |
 |--------|------|---------|
+| `GET` | `/tools` | List tools (filtering + pagination) |
+| `POST` | `/tools` | Create a tool definition |
 | `GET` | `/tools/search` | Search tools |
 | `GET` | `/tools/{tool_id}` | Get tool |
 | `GET` | `/tools/slug/{slug}` | Get by slug |
@@ -76,6 +79,19 @@ tool permission service, tool execution service, usage logger.
 | `PUT` | `/tools/agents/{agent_id}/tools/{tool_id}` | Update binding (permissions) |
 | `DELETE` | `/tools/agents/{agent_id}/tools/{tool_id}` | Remove from agent |
 | `POST` | `/tools/agents/{agent_id}/tools/{tool_id}/disable` | Disable for agent |
+
+### Permissions (`tool_permissions/router.py` — `/api/v1/tools`)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/tools/accessible` | The tools accessible to the user |
+| `GET` | `/tools/{tool_id}/check` | Can the user access this tool? |
+| `GET` | `/tools/{tool_id}/permissions` | Every permission for a tool |
+| `PUT` | `/tools/{tool_id}/permissions` | Replace a tool's permissions |
+| `GET` | `/tools/{tool_id}/permissions/{permission_id}` | One permission entry |
+| `PUT` | `/tools/{tool_id}/permissions/{permission_id}` | Update one permission entry |
+| `POST` | `/tools/{tool_id}/permissions/collections/{collection_id}` | Allow a collection to use the tool |
+| `DELETE` | `/tools/{tool_id}/permissions/collections/{collection_id}` | Remove a collection's permission |
 
 ### Execution + usage
 
