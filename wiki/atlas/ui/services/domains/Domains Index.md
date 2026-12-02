@@ -3,8 +3,8 @@ title: Services — domains
 type: atlas-index
 path: frontend/src/services/domains
 confidence: high
-updated: 2026-08-01
-verified: 2026-11-30
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -15,7 +15,7 @@ The frontend domain services — the API clients organized by backend domain.
 
 ## Inventory
 
-- **llm/** — directory
-- **providers/** — directory
-- **shared/** — directory
-- **system/** — directory
+- [[atlas/ui/services/domains/llm/LLM Index|llm/]] — the agent, chat, workflow and image clients
+- [[atlas/ui/services/domains/providers/Providers Index|providers/]] — the provider and model clients
+- [[atlas/ui/services/domains/system/System Index|system/]] — the health and logs clients
+- **agents/** — `agentRosterService` (undocumented)

@@ -3,14 +3,15 @@ title: Components — dashboard
 type: atlas-index
 path: frontend/src/components/dashboard
 confidence: high
-updated: 2026-08-01
-verified: 2026-11-30
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — dashboard
 
-The dashboard components — navigation cards, quick stats, and recent activity on the home page.
+The dashboard components — the navigation tiles, the home page's readiness,
+lifecycle, visual-check and message-preview cards, and QuickStats.
 
 
 ## Inventory

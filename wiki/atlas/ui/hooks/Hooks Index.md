@@ -3,8 +3,8 @@ title: Hooks Index
 type: atlas-index
 path: frontend/src/hooks
 confidence: high
-updated: 2026-09-20
-verified: 2026-11-30
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
