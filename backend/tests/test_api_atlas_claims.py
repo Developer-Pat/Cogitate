@@ -84,6 +84,24 @@ def test_classification_of_the_four_classes():
     assert m.classify("/api/v1/messages/read", "POST", [], live, suffixes) == "FALSE"
 
 
+def test_omissions_do_not_count_rows_written_through_the_mount():
+    """A row written router-relative LISTS the route; omission must read it that way.
+
+    The reported count is B4's worklist, so a comparison that only accepted the
+    claim's literal norm would re-report every mount-relative row as missing
+    (measured: 54 of 54 `providers` routes "omitted" while the page listed 49).
+    """
+    m = _load()
+    mounts = ["/api/v1/providers"]
+    live = {"GET": {"/api/v1/providers/config", "/api/v1/providers/config/{}"}}
+    claimed = set()
+    for claim in ("/config", "/config/{provider_id}"):
+        claimed.update(m.claim_candidates(claim, mounts))
+    assert m.omitted(mounts, claimed, live) == []
+    live["GET"].add("/api/v1/providers/quota")
+    assert m.omitted(mounts, claimed, live) == ["GET /api/v1/providers/quota"]
+
+
 def test_the_live_atlas_has_no_false_claims():
     """End-to-end: the differ runs green on the shipped atlas."""
     result = subprocess.run(

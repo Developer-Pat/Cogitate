@@ -240,13 +240,20 @@ def frontmatter_path(text: str) -> str:
     return pm.group(1).strip().strip("\"'") if pm else ""
 
 
-def classify(claim: str, method: str, mounts: list[str],
-             live: dict[str, set[str]], suffixes: set[str]) -> str:
+def claim_candidates(claim: str, mounts: list[str]) -> set[str]:
+    """Every live-path form a claim may be written as: absolute, /api/v1-relative, mount-relative."""
     n = norm(claim)
     candidates = {n}
     if not n.startswith("/api/v1"):
         candidates.add(norm("/api/v1" + n))
         candidates.update(norm(m + n) for m in mounts)
+    return candidates
+
+
+def classify(claim: str, method: str, mounts: list[str],
+             live: dict[str, set[str]], suffixes: set[str]) -> str:
+    n = norm(claim)
+    candidates = claim_candidates(claim, mounts)
     if any(c in live.get(method, ()) for c in candidates):
         return "exact" if n in live.get(method, ()) else "via mount"
     if n in suffixes:
@@ -309,7 +316,7 @@ def main() -> int:
             total += 1
             kind = classify(claim, method, pm, live, suffixes)
             counts[kind] += 1
-            claimed.add(norm(claim))
+            claimed.update(claim_candidates(claim, pm))
             if kind == "FALSE":
                 false_rows.append(f"  [{rel}] {method} {claim}")
             elif kind == "suffix":
@@ -341,9 +348,12 @@ def main() -> int:
             if len(unverified) > 20:
                 print(f"  … {len(unverified) - 20} more")
         if omissions:
-            print("\nPAGES THAT OMIT LIVE ENDPOINTS (report only):")
+            print(f"\nPAGES THAT OMIT LIVE ENDPOINTS (report only) — "
+                  f"{sum(n for n, _ in omissions)} route(s) over {len(omissions)} page(s):")
             for n, rel in sorted(omissions, reverse=True)[:15]:
                 print(f"  {rel}: {n} route(s) under its mounts are not listed")
+            if len(omissions) > 15:
+                print(f"  … {len(omissions) - 15} more page(s)")
     verdict = "ALL PASS" if counts["FALSE"] == 0 else f"{counts['FALSE']} false claim(s)"
     print(f"\n  RESULT: {verdict}")
     return 0 if counts["FALSE"] == 0 else 1
