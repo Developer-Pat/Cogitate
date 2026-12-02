@@ -3,13 +3,14 @@ title: AgentTable
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTable.tsx
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTable
 
 **Path**: `frontend/src/components/AgentProfiles/AgentTable.tsx`
-**Last Updated**: 2026-09-10
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -17,7 +18,7 @@ tags: [type/component, domain/atlas-ui]
 
 All data processing is **client-side**: the component receives the full `profiles` array and derives the provider list, the filtered/sorted rows, and the current page via `useMemo`. It makes no direct API calls — every mutation (`onSelectProfile`, `onDuplicate`, `onDelete`, `onManageTools`) is delegated to the parent page, and the team filter is parent-owned (`onTeamChange`). `AgentTable` is exported from the `components/AgentProfiles` barrel (`index.ts`) and rendered by `pages/AgentProfiles.tsx` when `viewMode === 'table'`.
 
-> Note: the `Profile` type carries a `cognitive_profile_id` field, but the table does **not** display a cognitive-profile column — the six columns are checkbox, Name, Provider, Model, Status, Actions.
+> Note: the `Profile` type carries `cognitive_profile_id`, `provider` and `model` fields, but the table displays **four columns** — checkbox, Name (thumbnail + name, description as a tip), Status, Actions. Provider and model are filter/sort keys only; the row renders neither.
 
 ## Props Interface
 
@@ -47,7 +48,7 @@ Defaults applied on destructure: `isLoading = false`, `teams = []`, `selectedTea
 
 Prop-driven behavior:
 
-- `onViewModeChange` — when provided, the header renders the list/table toggle; the table (active) button is `disabled`. Calling it with `'list'` switches the sidebar to `ProfileList`.
+- `onViewModeChange` — the list/table toggle renders **unconditionally** in the header's top-right; the table (active) button is `disabled`, and the list button calls `onViewModeChange?.('list')` (a no-op when the parent passes no handler).
 - `onTeamChange` — when provided, the "Filter by Team" select is rendered; the select is disabled while `loadingTeams`.
 - `onManageTools` — passed down to the row actions; the "Manage Tools" menu item renders only when it is defined.
 - `selectedProfileId` — drives row highlighting (`bg-primary/10` via `isRowSelected`); distinct from checkbox selection.
@@ -59,7 +60,7 @@ Prop-driven behavior:
 | `Profile` (from `services/domain/ProfileService.ts`) | type | Row data model — `name`, `description`, `provider`, `model`, `image_url` |
 | `Collection` (from `types/collections.ts`) | type | Team-filter option model — `id`, `name`, `items[]` |
 | `AgentTableHeader` (`./AgentTableHeader`) | child | Sortable column headers + select-all checkbox |
-| `AgentTableRow` (`./AgentTableRow`) | child | One row: checkbox, name + description, provider badge, model, status badge, actions |
+| `AgentTableRow` (`./AgentTableRow`) | child | One row: checkbox, the agent cell (thumbnail + name + description tip), status badge, actions |
 | `AgentTableFilters` (`./AgentTableFilters`) | child | Search input, provider multi-select, status toggle group, clear filters |
 | `AgentTablePagination` (`./AgentTablePagination`) | child | Page-size select, windowed page numbers, prev/next |
 | `AgentTableBulkActions` (`./AgentTableBulkActions`) | child | "N agents selected" bar with bulk delete (native `confirm()`) |
@@ -125,7 +126,7 @@ External state: none read directly — `viewMode`, `selectedTeamId`, `selectedPr
 4. **Selection** — row checkboxes toggle ids in `selectedAgentIds`. Select-all (`handleSelectAll`) selects only the **current page**'s rows, or deselects everything when all are already selected. When the set is non-empty, `AgentTableBulkActions` appears; bulk delete maps `onDelete` over every selected id with `Promise.all` (parallel deletes) after a native `confirm()`, then clears the selection. Two selection concepts coexist: checkbox `isSelected` (bulk ops) vs `isRowSelected` (`selectedProfileId` — highlights the row and opens the detail pane via `onSelectProfile`).
 5. **Team filter** — parent-owned: `onTeamChange` writes `selectedTeamId` to the store; the parent pre-filters `filteredProfiles` by `team.items[].entity_id` before passing them in. The dropdown label shows per-team agent counts (`team.items?.length`) and an "All Agents (totalProfiles)" option.
 
-Empty states: "No agents yet" when `profiles` is empty, otherwise "No agents match your filters" (rendered in a `colSpan={6}` row matching the six columns).
+Empty states: "No agents yet" (+ "Create one to get started") when `profiles` is empty, otherwise "No agents match your filters" — both in a `colSpan={4}` row matching the four columns.
 
 > ⚠️ **Dead control found while documenting**: the row-level "Delete" item in `AgentTableActions` has no `onClick` handler (it does not receive an `onDelete` prop at all) — only the bulk-delete path actually deletes. Backlog candidate: wire it to `onDelete(profile.id)` or remove it.
 

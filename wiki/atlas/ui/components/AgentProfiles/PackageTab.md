@@ -3,48 +3,54 @@ title: PackageTab
 type: atlas-component
 path: frontend/src/components/AgentProfiles/PackageTab.tsx
 confidence: high
-updated: 2026-08-25
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/agent-profiles]
 ---
 
 # PackageTab
 
-The agent profile's PACKAGE tab (the package's UI half,
-2026-08-25 — the proposal: local/agent-package/03-ui-half-proposal.md).
+**Path**: `frontend/src/components/AgentProfiles/PackageTab.tsx`
+**Last Updated**: 2026-12-02
 
-## The purpose
+## Purpose
 
-The agent's package (the blueprint) is invisible in the UI without
-this tab: it shows the provenance + the contents + the adopt flow.
+The agent profile's **Package** tab — the UI half of the agent package: the provenance of the agent's blueprint, the available packages, their contents previewed, and the adopt flow. The agent OWNS its copies (kit, skills, llm_spec); the package records where they came from.
 
-## The structure
+## Props Interface
 
-- **The Current package card** — the provenance (the package_id's
-  lookup; the honest 'No package — not provisioned from a
-  blueprint' fallback).
-- **The packages table** — the collections-style rows (Name /
-  Toolkit (the RESOLVED collection names — the UUIDs are
-  unreadable!) / Skills count / LLM spec summary); the row click
-  opens the detail modal; the 'current' badge on the agent's
-  package.
-- **The detail modal** — the full contents (kit + skillset +
-  llm_spec) + the Adopt this package + the Close. THE SCHEDULER
-  MODAL PATTERN (no modal-box — the 48px rule!).
-- **The confirm modal** — the Now vs After (the current kit/skills
-  vs the package's) + the explicit Adopt/Cancel — the
-  destructive-transform discipline.
+```typescript
+interface PackageTabProps {
+  profile: Profile   // supplies id (adopt target + current badge) and package_id
+}
+```
 
-## The data
+## Structure
 
-- `agentPackagesService.list()` — the packages.
-- `collectionsService.getCollection()` — the kit's name.
-- `agentPackagesService.adopt(agentId, packageId)` — the
-  POST /agents/{id}/adopt-package (the agent owns its copies; the
-  package's the blueprint).
-- The success refreshes via `profileService.loadFromBackend()`.
+- **Current package card** — the package named by `profile.package_id` with its description; the honest fallbacks "Package not found" (a stale id) and "No package — this agent was not provisioned from a blueprint".
+- **Available packages table** — Name (with a `current` badge and the truncated description), **Toolkit** (the resolved collection NAME — the raw UUID is unreadable, so the ids are resolved once into a map and the id is only the fallback), Skills (count), LLM spec (`kind · thinking · location`). Empty state: "No packages defined yet". A row click opens the detail modal.
+- **Detail modal** — the full contents via `PackageContents`: the toolkit name, the skillset chips, the LLM spec (`kind`, `thinking`, `location`, optional `min_context`), then Close and — unless this package is already current — **Adopt this package**.
+- **Confirm modal** — "Now" (the agent's `kit_id` and `tools`) beside "After" (the package's `kit_id` and `skills`), then Cancel / Adopt (`Adopting…` while in flight). The Now panel shows raw ids: only the table and the detail resolve kit names.
+- **Adopt** — `agentPackagesService.adopt(profile.id, package.id)`, a success toast, then `profileService.loadFromBackend()` so the subscribed pages repaint with the agent's new own copies.
 
-## The modals' pattern
+Both modals follow the scheduler pattern (a plain `fixed` overlay + a styled container at `min(var(--dialog-width-md), 95vw)`, `p-6`) — **never `modal-box`**, which renders 48 px wide in this Tailwind v4 setup. The procedure lives at `wiki/dev-notes/frontend/modal-dialogs.md`.
 
-THE PROCEDURE — wiki/dev-notes/frontend/modal-dialogs.md (the
-copy-paste template; the 4th/5th recurrence's lesson — never
-modal-box, the width var + p-6, the measure-verify).
+## Data
+
+| Call | Source | Purpose |
+|---|---|---|
+| `agentPackagesService.list()` | `@/services/domain/agentPackages` | The packages; reloaded on the `agent-package` domain sync |
+| `collectionsService.getCollection(id)` | `@/services/domain/CollectionsService` | Kit id → name, once per referenced kit (`kitNames` map) and again inside the detail modal |
+| `agentPackagesService.adopt(agentId, packageId)` | same service | `POST /agents/{id}/adopt-package` |
+| `profileService.loadFromBackend()` | `@/services/domain/ProfileService` | Refresh after an adopt |
+| `useDomainSync('agent-package', …)` | `@/hooks/useDomainSync` | Cross-window reload when the packages' CRUD changes elsewhere |
+
+## State Used
+
+`packages`, `loading`, `detailPkg` (the open detail modal), `kitNames`, `confirming` (the adopt confirm), `adopting` (in-flight guard that also blocks closing both modals), plus `attachKitId`-free local state inside `PackageContents` (its own `kitName`).
+
+## Related Components
+
+- `frontend/src/components/AgentProfiles/ProfileDetail.tsx` — the host; renders this tab with the profile
+- `frontend/src/services/domain/agentPackages.ts` — `AgentPackage` type and the adopt endpoint
+- `frontend/src/components/features/collections/AddToCollectionModal.tsx` — the same dialog pattern's sibling

@@ -3,7 +3,8 @@ title: CollectionsTab
 type: atlas-component
 path: frontend/src/components/AgentProfiles/CollectionsTab.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -17,6 +18,16 @@ tags: [type/component, domain/atlas-ui]
 Tab panel rendered inside the agent profile detail view (`ProfileDetail`) that manages which collections an agent belongs to. It loads the list of collections containing the agent on mount (and whenever `profileId` changes), shows a loading spinner while in flight, and renders each collection as a card with its icon, name, description, item count, and the date the agent was added. An "Add to Collection" button (in the header, or as the empty-state CTA) opens `AddToCollectionModal`, which performs the actual add via the collections API; a per-card "Remove" button deletes the membership after a native `confirm()` dialog. All mutations and failures surface as toasts through the notification store.
 
 Unlike the hybrid delegation pattern (read-direct, mutate-via-props), this component performs both its read AND its remove mutation directly through `collectionsService`; only the add mutation is delegated to the child modal.
+
+## The Toolkits card (above the collections)
+
+The tab opens with the agent's **owned toolkits** — the `agent_kits` join, which is the agent's tool surface ("the union of all its kits"):
+
+- `agentKitService.getAgentKits(Number(profileId))` lists the owned kits as chips (`icon` + name + a detach ✕). Empty copy: "No toolkits owned — the agent keeps the default tool surface".
+- The attach control lists **tool collections the agent does not already own** (`collectionsService.listCollections({ entity_type: 'tool' })` minus the owned ids); **Attach toolkit** calls `agentKitService.attachKit`, then reloads.
+- **Detach** asks a native `confirm()` and calls `agentKitService.detachKit`, then reloads.
+- Both toasts name the union policy on attach ("the agent's surface is now the union of all its kits") and the loss on detach.
+- The detach ✕ carries `data-tip` with no `tooltip` class, so the tip does not render.
 
 ## Props Interface
 
@@ -35,7 +46,8 @@ interface CollectionsTabProps {
 | Dependency | Type | Purpose |
 |---|---|---|
 | `useState`, `useEffect` (from `react`) | hook | Local state: `collections` (membership list), `loading`, `showAddModal`; `useEffect` triggers `loadCollections()` on mount and whenever `profileId` changes (with `eslint-disable-next-line react-hooks/exhaustive-deps`). |
-| `collectionsService` (from `../../services/domain/CollectionsService`) | service singleton (`basePath = '/api/v1/collections'`) | `findCollectionsContainingEntity('agent', profileId)` loads membership; `removeItemFromCollection(collectionId, profileId)` removes it. Unlike `listCollections`, `findCollectionsContainingEntity` is NOT cached — every mount/profileId change hits the backend. |
+| `collectionsService` (from `../../services/domain/CollectionsService`) | service singleton (`basePath = '/api/v1/collections'`) | `findCollectionsContainingEntity('agent', profileId)` loads membership; `removeItemFromCollection(collectionId, profileId)` removes it; `listCollections({ entity_type: 'tool' })` feeds the attach picker. Unlike `listCollections`, `findCollectionsContainingEntity` is NOT cached — every mount/profileId change hits the backend. |
+| `agentKitService` (from `../../services/domain/AgentKitService`) | service | `getAgentKits(agentId)`, `attachKit(agentId, kitId)`, `detachKit(agentId, kitId)` — the owned-toolkit card; `KitSummary` types the chips |
 | `AddToCollectionModal` (from `../features/collections/AddToCollectionModal`) | child component | Modal that lists collections of type `agent`, toggles selections, and performs the add (`POST /api/v1/collections/{id}/items`) via `collectionsService.addItemToCollection`; calls `onAdded` on success. |
 | `useNotificationStore` (from `../../stores/notificationStore`) | zustand store hook | `addNotification({ type, title, message })` selector surfaces success ("Added to collection(s)", "Removed from ...") and error ("Failed to load collections", "Failed to remove from collection") toasts. |
 | `Collection` (from `../../types/collections`) | type | Shape of each membership card: `id`, `name`, `description`, `icon`, `item_count`, `created_at`, ... |

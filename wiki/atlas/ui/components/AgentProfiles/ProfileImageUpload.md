@@ -3,14 +3,15 @@ title: ProfileImageUpload
 type: atlas-component
 path: frontend/src/components/AgentProfiles/ProfileImageUpload.tsx
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # ProfileImageUpload
 
 **Path**: `frontend/src/components/AgentProfiles/ProfileImageUpload.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 Profile image picker + uploader for agent profiles. Renders a preview thumbnail (the existing `currentImageUrl` or a locally selected file via `FileReader` data URL), a hidden native `<input type="file">` triggered by two DaisyUI buttons — **Upload** (native picker) and **Browse store** (opens `ProfileImagePicker`, the curated + uploads image store) — and an optional remove button. It validates file type (PNG/JPEG/WebP) and size (max 5 MB), shows a local preview immediately, and — when `profileId` is provided — uploads the file to the backend via `profileService.uploadProfileImage()` and reports the returned URL through `onImageUrlChange`. No cropping is performed.
@@ -24,6 +25,10 @@ interface ProfileImageUploadProps {
   onImageFileChange?: (file: File | null) => void
   isLoading?: boolean
   resetTrigger?: number  // Increment this to reset the component
+  /** The profile's provider health. The widget renders itself blank when absent. */
+  health?: Profile['health'] | null
+  /** Whether the profile's service can answer right now. Blank when nothing was checked. */
+  serviceAvailability?: Profile['service_availability']
 }
 ```
 
@@ -35,6 +40,8 @@ interface ProfileImageUploadProps {
 | `onImageFileChange` | `(file: File \| null) => void \| undefined` | Called with the selected `File` (or `null` on removal) so the parent can hold the file for a later upload. |
 | `isLoading` | `boolean` | Disables the file input, picker button, and remove button while a parent save is in flight. Defaults to `false`. |
 | `resetTrigger` | `number` | Incrementing this value clears the local file selection and the native file input (used when the parent switches profiles or clears its `selectedImageFile`). Defaults to `0`. |
+| `health` | `Profile['health'] \| null` | Passed to `ProfileHealthWidget`, which renders itself blank when there is nothing to report. |
+| `serviceAvailability` | `Profile['service_availability']` | Passed to `AgentServiceBadge` — whether the profile's service can answer right now. |
 
 ## Dependencies
 | Dependency | Type | Purpose |
@@ -42,6 +49,8 @@ interface ProfileImageUploadProps {
 | `react` (`useState`, `useRef`, `useEffect`) | hooks | Local state (`preview`, `uploading`, `error`, `localFile`), ref to the hidden file input, and mount / reset / preview-sync effects. |
 | `profileService` (`../../services/domain/ProfileService`) | domain service | `uploadProfileImage(profileId, file)` performs the actual upload and returns the image URL (kept relative). |
 | `ProfileImagePicker` (`./ProfileImagePicker`) | child component | Image-store browser opened by the **Browse store** button; `onSelect(url)` writes the picked URL into the form |
+| `ProfileHealthWidget` (`./ProfileHealthWidget`) | child component | The row's provider-health readout next to the buttons; blank when `health` is absent |
+| `AgentServiceBadge` (`./AgentServiceBadge`) | child component | The service-availability badge beside the health widget (only the exception is drawn) |
 | `frontendLoggingService` (`../../services/frontendLoggingService`) | logging service | `debug`/`info`/`error` logging for preview init, reset trigger, URL changes, and image load/error events. |
 
 ### Upload mechanics & API call

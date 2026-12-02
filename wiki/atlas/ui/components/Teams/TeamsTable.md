@@ -3,16 +3,19 @@ title: TeamsTable
 type: atlas-component
 path: frontend/src/components/Teams/TeamsTable.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # TeamsTable
 
 **Path**: `frontend/src/components/Teams/TeamsTable.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Teams listing table — team rows with open/edit/delete actions (teams are modeled as Collections with a team entity type).
+Teams listing table — one row per team (a Collection with `entity_type: 'team'`): icon, name, description, member count, updated date, and Open/Edit/Delete actions. Clicking anywhere on the row opens the team; the action cell stops propagation so its buttons do not double-fire the open.
+
+The action buttons carry `data-tip` but no `tooltip` class, so those tips never render.
 
 ## Props Interface
 ```typescript

@@ -3,13 +3,14 @@ title: HelpModal
 type: atlas-component
 path: frontend/src/components/help/HelpModal.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # HelpModal
 
 **Path**: `frontend/src/components/help/HelpModal.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -42,7 +43,7 @@ Note: `isOpen` is accepted but unused (`_controlledIsOpen`); open/close is drive
 | Dependency | Type | Purpose |
 |---|---|---|
 | `react` (`useState`, `useEffect`, `useCallback`) | hooks | Component state, event-listener lifecycle effects, memoized callbacks |
-| `react-markdown` (`ReactMarkdown`) | npm package | Renders wiki markdown content; custom `code` component swaps in Mermaid rendering (no `remark-gfm` plugin is used) |
+| `react-markdown` (`ReactMarkdown`) + `remark-gfm` | npm packages | Renders wiki markdown content, tables included; a custom `code` component swaps in Mermaid rendering |
 | `mermaid` | npm package | Renders fenced ` ```mermaid ` code blocks to SVG. Initialized module-level: `startOnLoad: false`, `theme: 'default'`, `securityLevel: 'loose'`, `fontFamily: 'inherit'` |
 | `lucide-react` | npm package | Icons: `X`, `HelpCircle`, `ChevronRight`, `ChevronDown`, `Book` |
 | `frontendLoggingService` (`../../services/frontendLoggingService`) | internal service | Error logging for failed index loads, page fetches, back-navigation, and Mermaid render failures |
@@ -143,8 +144,8 @@ Failure handling: `loadAllPages` and `loadContextPage` catch errors and log via 
 
 ### Markdown rendering
 
-- `ReactMarkdown` from `react-markdown` renders the content (no `remark-gfm` — the component is not passed any remark/rehype plugins).
-- Wikilinks are preprocessed by `processWikilinks()`: `[[foo/bar-baz]]` → `[Bar Baz](/wiki/foo/bar-baz)` (title = last path segment, dashes → spaces, Title Cased), matching wiki-viewer link behavior. Links point at `/wiki/<name>` client routes.
+- `ReactMarkdown` renders the content with `remarkPlugins={[remarkGfm]}` — the tables in `wiki/help/` depend on it.
+- Wikilinks are converted by `wikilinksToMarkdown()` from `@/utils/wikiLinks` — the SAME rule the wiki viewer uses, aliases and spaced paths included — so `[[foo/bar-baz]]` becomes a client route link rather than literal brackets.
 - Custom `code` component: fenced blocks with `language-mermaid` render via `MermaidDiagram` (calls `mermaid.render` with a random id, injects the resulting SVG via `dangerouslySetInnerHTML`; shows a spinner while rendering and a warning alert with the error message on failure). Other code renders as styled `<pre><code>` (block) or inline `<code>`.
 - Content wrapper classes: `prose prose-sm dark:prose-invert prose-a:text-primary ...` (Tailwind Typography + DaisyUI theme).
 
