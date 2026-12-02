@@ -3,16 +3,17 @@ title: SessionListItem
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/SessionListItem.tsx
 confidence: high
-updated: 2026-09-15
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # SessionListItem
 
 **Path**: `frontend/src/components/features/agentInteraction/SessionListItem.tsx`
-**Last Updated**: 2026-09-15
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Single session row in the session list — active highlight, inline rename input, delete (with optional confirm), bulk-select checkbox, loading state.
+One session row: the truncated title with its full-title hover, the eye/rename/⋮ action cluster, the inline rename editor, the bulk-select checkbox, and the delete-confirm dialog.
 
 ## Props Interface
 ```typescript
@@ -27,44 +28,42 @@ interface SessionListItemProps {
   onRenameSave: () => void
   onRenameCancel: () => void
   onRenameChange: (value: string) => void
-  requireDeleteConfirm?: boolean
-  isLoading?: boolean
-  isBulkDeleteMode?: boolean
-  isSelected?: boolean
-  onToggleSelect?: (id: string) => void
+  onSmartRename?: () => void          // the sparkle button; falls back to onRenameStart
+  requireDeleteConfirm?: boolean      // default true
+  isLoading?: boolean                 // default false
+  isBulkDeleteMode?: boolean          // default false
+  isSelected?: boolean                // default false
+  onToggleSelect?: () => void
 }
 ```
 
-## Dependencies
-| Dependency | Type | Purpose |
-|------------|------|---------|
-| getTruncatedSessionTitle | utils/agentNameUtils | Title truncation — the display stays 28 chars |
-| PortalTooltip | components/ui/PortalTooltip | The full title on hover. See the note below. |
-| useNotificationStore | Store | Toasts |
-| ConversationSession | types/agentInteraction | Data shape |
+## Behavior
 
-## Usage Example
-```tsx
-<SessionListItem session={s} isActive={s.id === current.id} isRenaming={renaming} renameValue={rv} onSelect={sel} onDelete={del} onRenameStart={rs} onRenameSave={rv} onRenameCancel={rc} onRenameChange={rc2} />
-```
+- **Title** — `getTruncatedSessionTitle(session.title, 28)`; the hover tip is `PortalTooltip`-rendered with the FULL title (a DaisyUI `::before` is clipped by the panel's scroll ancestors — see [[dev-notes/frontend/tooltip-clipping|Tooltip clipping]]).
+- **Eye** — an info toast: the full title, `Agent: <agentId | Exa>`, `Messages:` from the API's `message_count` (falling back to the loaded array), `Updated:` localised, plus a "Go to Sessions page" action linking `/sessions?session=<id>`.
+- **Rename (sparkle)** — `onSmartRename` when supplied (a title generated from the session's conversation), else the inline editor. The editor focuses and selects its input on open; Enter saves, Escape cancels.
+- **⋮ menu** — Edit name (the inline editor), Copy name (clipboard with an `execCommand` fallback, toasting the outcome), Delete. Delete goes through the confirm dialog when `requireDeleteConfirm`, otherwise deletes with a toast immediately.
+- **Bulk mode** — click and the checkbox both toggle selection; the row indents to make room for the checkbox.
+- **Loading** — a spinner overlay, the row dimmed and non-interactive.
 
 ## State Used
-- Renaming state controlled by parent (isRenaming/renameValue props)
+| State | Type | Purpose |
+|---|---|---|
+| `showRowMenu` | `boolean` | The ⋮ dropdown |
+| `showDeleteConfirm` | `boolean` | Drives `deleteModalRef.showModal()` |
+| `inputRef` / `deleteModalRef` | refs | Rename input focus; the DaisyUI `<dialog className="modal">` |
+
+The rename draft (`renameValue`) and which row is renaming belong to `SessionList`.
+
+## Dependencies
+| Dependency | Type | Purpose |
+|---|---|---|
+| `getTruncatedSessionTitle` (`@/utils/agentNameUtils`) | Util | 28-char display |
+| `PortalTooltip` (`@/components/ui/PortalTooltip`) | Component | The full-title tip |
+| `useNotificationStore` | Store | Eye toast, copy/delete toasts |
+| `ConversationSession` (`@/types/agentInteraction`) | Type | Row data |
 
 ## Related Components
-- features/agentInteraction/SessionList.tsx — parent list
-- features/agentInteraction/SessionActions.tsx — actions hosted on rows
-## Notes
-
-**The title tooltip is PortalTooltip, not a DaisyUI `data-tip`.** The panel's scroll
-containers clip a DaisyUI `::before`, so the tip renders through a portal instead. The
-display stays `getTruncatedSessionTitle` at 28 chars. Full reasoning:
-[[dev-notes/frontend/tooltip-clipping|Tooltip clipping in scroll containers]].
-
-**Deselect lives in the panel header**, not here and not in the composer's row — see
-[[atlas/ui/components/features/agentInteraction/SessionManager]].
-
-**The eye button's toast** shows the session's working title, agent, message count and
-`updatedAt`, plus a link to the Sessions page. The count reads the API's `message_count`
-(see [[atlas/ui/services/domain/SessionsService]]) — the `messages` array cannot serve it,
-being empty by design in the titles-only list payload.
+- `frontend/src/components/features/agentInteraction/SessionList.tsx` — the parent list
+- `frontend/src/components/features/agentInteraction/SessionManager.tsx` — the panel; Deselect lives in **its** header, not on this row
+- [[atlas/ui/services/domain/SessionsService]] — where `message_count` comes from

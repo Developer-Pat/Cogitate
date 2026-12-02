@@ -3,13 +3,14 @@ title: AgentMemoryTab
 type: atlas-component
 path: frontend/src/components/features/cognitive/AgentMemoryTab.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentMemoryTab
 
 **Path**: `frontend/src/components/features/cognitive/AgentMemoryTab.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -54,7 +55,8 @@ interface DeepAgent {
 | Dependency | Type | Purpose |
 |---|---|---|
 | `react` (`useEffect`, `useState`) | Hook | Load agents/statuses on mount and manage local UI state (agents, statuses, expanded, loading) |
-| `useNotificationStore` (from `frontend/src/stores/notificationStore.ts`) | Zustand store | `addSuccess`/`addError` toasts for memory actions, prune, and export results. Note: referenced in this file without an explicit import statement |
+| `useNotificationStore` (`@/stores/notificationStore`) | Zustand store | `addSuccess`/`addError` toasts for memory actions, prune and export |
+| `frontendLoggingService` (`@/services/frontendLoggingService`) | Service | A warning per failed fetch (agents, status, action, export) |
 
 ### API calls (cognitive memory endpoints, base `/api/v1`)
 
@@ -90,7 +92,9 @@ Local component state only (no external/global state besides the notification st
 | `expanded` | `string \| null` | Folder of the currently expanded card (Details/Collapse toggle) |
 | `loading` | `boolean` | True until the agents request settles; renders "Loading agents..." while true |
 
+An empty agent list renders the provisioning hint: "No deep agents provisioned — Use `POST /api/v1/agents/{name}/provision` to create one".
+
 ## Related Components
 
-- Parent page: `frontend/src/pages/CognitivePipeline.tsx` — renders `AgentMemoryTab` when the active tab is `'agent-memory'`; sibling tabs include `MemoryProfilesTab`, `CognitiveProfilesTab`, and `PipelineConfigTab` (`frontend/src/components/features/cognitive/`).
+- Parent page: `frontend/src/pages/CognitivePipeline.tsx` — renders `AgentMemoryTab` when the active tab is `'agent-memory'` (the page's four tabs are `pipeline`, `memory`, `cognitive`, `agent-memory`); the other tab bodies are `PipelineConfigTab`, `MemoryProfilesTab` and `CognitiveProfilesTab` in this directory.
 - Notification store: `frontend/src/stores/notificationStore.ts` — source of `useNotificationStore` used for action result toasts.

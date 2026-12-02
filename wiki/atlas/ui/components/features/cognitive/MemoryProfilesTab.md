@@ -3,20 +3,21 @@ title: MemoryProfilesTab
 type: atlas-component
 path: frontend/src/components/features/cognitive/MemoryProfilesTab.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # MemoryProfilesTab
 
 **Path**: `frontend/src/components/features/cognitive/MemoryProfilesTab.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
 CRUD table for memory profile configurations, rendered as the "Memory Profiles" tab of the Cognitive Pipeline page (`CognitivePipeline.tsx`). It lists all memory profiles from the API in a table (Name, Strategy, Window, Persistence, Compaction, Summary, Built-in, Actions), lets the user create new profiles via an inline "+ New Profile" form, and edit/delete user-defined profiles in place.
 
-Built-in profiles (`is_builtin === true`, e.g. the backend-seeded `conversational`, `quick-response`, `research-std`, `balanced-chat`, `code-gen`, `research-pro`, `system-admin` profiles) are displayed with a 🔒 lock in the "Built-in" column and cannot be edited or deleted — the Edit/Delete buttons are hidden for them. The component does not hardcode any profile names or part codes (e.g. `ctx-exe-fmt-mem`-style strategy identifiers); it renders whatever the API returns and the strategy select only offers `default`.
+Built-in profiles (`is_builtin === true`, e.g. the backend-seeded `conversational`, `quick-response`, `research-std`, `balanced-chat`, `code-gen`, `research-pro`, `system-admin` profiles) carry a `built-in` badge in the "Built-in" column and cannot be edited or deleted — the Edit/Delete buttons are hidden for them. The component does not hardcode any profile names or part codes; it renders whatever the API returns, and the strategy select offers only `default`.
 
 ## Props Interface
 
@@ -111,7 +112,7 @@ Behavioral details:
 
 - The create form offers: name (required, button disabled without it), description, strategy select (**only `default`**), window size number input, persistence select (`memory` | `sqlite`), compaction threshold number input (empty ⇒ `null`), and an "Enable summarization" checkbox.
 - Inline edit mode uses **uncontrolled** inputs identified by DOM ids (`edit-name-{id}`, `edit-ws-{id}`, `edit-pers-{id}`, `edit-ct-{id}`, `edit-sum-{id}`); "Save" reads them via `document.getElementById`. The update payload includes name, window_size, persistence, compaction_threshold, and summarization — **strategy is not part of the update payload**.
-- Built-in profiles (`is_builtin`) render 🔒, cannot be edited or deleted, and no Save/Edit/Delete actions are shown for them.
+- Built-in profiles (`is_builtin`) carry the `built-in` badge, cannot be edited or deleted, and no Save/Edit/Delete actions are shown for them.
 
 ## Related Components
 

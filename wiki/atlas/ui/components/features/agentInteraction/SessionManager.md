@@ -3,22 +3,25 @@ title: SessionManager
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/SessionManager.tsx
 confidence: high
-updated: 2026-09-17
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # SessionManager
 
 **Path**: `frontend/src/components/features/agentInteraction/SessionManager.tsx`
-**Last Updated**: 2026-09-17
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
-Right-sidebar session management panel for the Agent Interaction chat page (`pages/AgentInteraction.tsx`). It lists, filters, sorts, selects, renames, deletes (single and bulk), exports, and creates conversation sessions, and toggles between a **Sessions** tab (session list) and a **History** tab (the user's own past prompts — see [[atlas/ui/components/features/agentInteraction/PromptHistoryList]]).
+Session management panel for the right sidebar. It lists, filters, sorts, selects, renames, deletes (single and bulk), exports, and creates conversation sessions, and toggles between a **Sessions** tab (session list) and a **History** tab (the user's own past prompts — see [[atlas/ui/components/features/agentInteraction/PromptHistoryList]]).
 
-**Two tabs: Sessions and History.** Agent and theme settings live on the Agent Profiles and Settings pages; there is no settings surface in this panel. `QuickSettingsPanel` and the `useNavigate` import are both orphaned — kept only as `DEPRECATED(2026-09-15)` comments for a later grep.
+**Two surfaces, one widget** — `variant?: 'agent' | 'exa'`. `AgentInteraction` renders the default `agent` mount; `ExaChat` renders `variant="exa"`, which drops the agent concept: no agent filter, no History tab, and New creates directly (no agent-selected guard). Everything else is shared.
 
-The component is deliberately **presentational/controlled** for session data: it owns no session data of its own. All session data (`sessions`, `currentSession`) and all session operations (select/delete/rename/generate-title/import/new/reload/close/clear-memory) arrive as props from the parent page, which sources them from the `useAgentInteraction` hook. The only API calls made directly by this component are **bulk delete** (`POST /api/v1/sessions/bulk-delete`) and **export** (`POST /api/v1/chat/sessions/:id/export`) via `apiClient`; it does **not** import `sessionSyncService` — that service is used by the parent hook (`useAgentInteraction`), not by this component.
+Agent and theme settings live on the Agent Profiles and Settings pages; there is no settings surface in this panel.
+
+The component is deliberately **presentational/controlled** for session data: it owns no session data of its own. All session data (`sessions`, `currentSession`) and all session operations (select/delete/rename/generate-title/import/new/reload/close) arrive as props from the parent page, which sources them from the `useAgentInteraction` hook. The only API calls made directly by this component are **bulk delete** (`POST /api/v1/sessions/bulk-delete`) and **export** (`POST /api/v1/chat/sessions/:id/export`) via `apiClient`; it does **not** import `sessionSyncService` — that service is used by the parent hook (`useAgentInteraction`), not by this component.
 
 **The History tab is the exception to "no data of its own"**: it reads [[atlas/ui/stores/promptHistoryStore]] directly, because the prompt history is its own record rather than a view of a session.
 
@@ -59,17 +62,21 @@ own.
 
 ```typescript
 interface SessionManagerProps {
+  /** 'agent' (default) = full manager; 'exa' = no agent filter, no History tab. */
+  variant?: 'agent' | 'exa'
   sessions: ConversationSession[]
   currentSession: ConversationSession | null
   onSessionSelect: (session: ConversationSession) => Promise<void>
   onSessionDelete: (sessionId: string) => void
   onSessionRename?: (sessionId: string, newTitle: string) => void
+  onSessionSmartRename?: (session: ConversationSession) => void
   onGenerateTitle?: (sessionId: string) => Promise<void>
   onSessionImport?: (session: ConversationSession) => void
   onNewSession?: () => void
   onReloadSessions?: () => void
   isReloadingSessions?: boolean
   onCloseSession?: () => void
+  /** In the interface, never destructured — no caller passes it. */
   onClearMemory?: () => void
   /** The same handler ChatInterface receives. */
   onDeselectSession?: () => void
@@ -84,11 +91,16 @@ interface SessionManagerProps {
 
 Notes on prop usage:
 
-- `onNewSession` is gated on an agent being selected (`useCognitiveHubStore.activeAgent`); otherwise a warning notification is shown.
+- `onNewSession` is gated on an agent being selected **in the `agent` variant only** (`useCognitiveHubStore.activeAgent`); otherwise a warning notification is shown.
 - `onReloadSessions` is awaited after a successful bulk delete so the list refreshes before the success toast settles.
-- `onSessionImport` is destructured as `_onSessionImport` and **not used** — the Import menu item currently only closes the actions dropdown (no-op stub).
-- `onClearMemory` is destructured but **not referenced in the render** (vestigial prop).
+- `onSessionImport` is destructured as `_onSessionImport` and **not used** — the Import menu item only closes the actions dropdown (a no-op stub).
+- `onClearMemory` is declared but **not destructured** (vestigial prop).
 - `onCloseSession` powers the "Close Session" item in the actions dropdown.
+- `onSessionSmartRename` is forwarded to `SessionList` → each row's sparkle button.
+
+### The header actions menu (⋮, shown only with a session selected)
+
+Edit Title (a `window.prompt` over the current title), Rename (AI) — dimmed unless `canGenerateTitle` (≥ 2 messages and at least one assistant message) — Export, Import (stub), Close Session.
 
 ## Dependencies
 
@@ -97,13 +109,13 @@ Notes on prop usage:
 | `useState`, `useMemo` | React hooks | Local UI state (search/filters/sort/bulk-selection/tabs/expanded) and derived `filteredSessions`, `uniqueAgents`, `canGenerateTitle` |
 | ~~`useNavigate`~~ (react-router-dom) | Hook | Unused — kept as a `DEPRECATED` comment. |
 | `useNotificationStore` (`../../../stores/notificationStore`) | Zustand store | `addNotification` for success/error/warning toasts (bulk delete, export, title generation, new-session gating) |
-| `useCognitiveHubStore` (`../../../stores/cognitiveHubStore`) | Zustand store | `activeAgent` — single source of truth for the selected agent; gates "New" session creation and provides the agent name/model for settings |
+| `useCognitiveHubStore` (`../../../stores/cognitiveHubStore`) | Zustand store | `activeAgent` — single source of truth for the selected agent; gates "New" in the agent variant, and supplies the active session id for the active-session pin (read skipped in the `exa` variant) |
 | `apiClient` (`../../../services/apiClient`) | Service | Direct HTTP calls: `POST /api/v1/sessions/bulk-delete` and `POST /api/v1/chat/sessions/:id/export` |
 | `frontendLoggingService` (`../../../services/frontendLoggingService`) | Service | Structured debug/info/warning/error logging under `SessionManager:*` channels (e.g. `SessionManager:bulkDelete`, `SessionManager:selection`) |
-| `IdService` (`../../../services/domain/IdService`) | Service | `IdService.isTempId()` / `IdService.toBackend()` to filter out temp frontend IDs and map them to backend numeric IDs before bulk delete |
-| `ConversationSession` (`../../../types/agentInteraction`) | Type | Session shape (`id`, `title`, `agentId`, `messages?`, `createdAt`, `updatedAt`, `isActive`, `status?`, `cognitiveConfig?`) |
+| `IdService` (`../../../services/domain/IdService`) | Service | `isTempId` / `toBackend` (bulk delete drops temps and sends numeric ids) and `equals` (the active-session pin normalizes string vs number ids) |
+| `ConversationSession` (`../../../types/agentInteraction`) | Type | Session shape (`id`, `title`, `agentId`, `source?`, `messages?`, `createdAt`, `updatedAt`, `message_count?`, …) |
 | `SessionList` (`./SessionList`) | Child component | Renders the session rows, delete confirmation, inline rename, and bulk-selection checkboxes |
-| ~~`QuickSettingsPanel`~~ (`./QuickSettingsPanel`) | Child component | Orphaned — no mount remains. Kept, commented, as a `DEPRECATED` marker. |
+| `PromptHistoryList` (`./PromptHistoryList`) | Child component | The History tab's body |
 | `BadgeButton` (`../../ui/BadgeButton`) | Child component | "New" session button in the toolbar |
 | `PortalTooltip` (`../../ui/PortalTooltip`) | Child component | Carries the bulk-delete bar's button tips. A DaisyUI `data-tip` would be clipped here: the Delete tip is long and sits against the panel's right edge, where an absolutely-positioned `::before` runs past the boundary |
 
@@ -165,7 +177,7 @@ const {
 - `activeTab: 'sessions' | 'history'` — default `'sessions'` (the Settings tab is gone; History took the slot)
 - `showActionsMenu: boolean` — actions dropdown open state
 
-**Derived (useMemo)**: `uniqueAgents` (distinct `agentId`s across sessions), `filteredSessions` (search + agent filter + sort).
+**Derived (useMemo)**: `uniqueAgents` (distinct `agentId`s across sessions; empty in the `exa` variant), `filteredSessions`. The filter is three stages: a **surface guard** (the `agent` variant hides rows that positively declare `source === 'exa'`; the `exa` variant shows only `source === 'exa'` — an untagged row is shown, never hidden for a missing field), the title substring, and the agent filter. The sort then applies a **temp pin** (locally-created sessions pin above the committed list, newest first), a NaN-guarded time comparator (`sortTime` maps an unparseable date to 0), and an **active-session pin** (the current session renders first, matched through `IdService.equals` so a string id and a numeric id still connect).
 
 **Derived (inline)**: `canGenerateTitle` — true only when the current session has ≥ 2 messages **and** at least one `assistant` message; gates the "Rename (AI)" menu item.
 
@@ -175,10 +187,8 @@ const {
 
 ## Related Components
 
-- Parent page: `frontend/src/pages/AgentInteraction.tsx`
+- Parent pages: `frontend/src/pages/AgentInteraction.tsx` (agent variant) and `frontend/src/pages/ExaChat.tsx` (`variant="exa"`)
 - Backing hook (session ops + `sessionSyncService` usage): `frontend/src/hooks/useAgentInteraction.ts`
-- Children: `frontend/src/components/features/agentInteraction/SessionList.tsx`, `frontend/src/components/features/agentInteraction/SessionListItem.tsx` (grandchild), `frontend/src/components/features/agentInteraction/QuickSettingsPanel.tsx`, `frontend/src/components/ui/BadgeButton.tsx`
-- Services: `frontend/src/services/apiClient.ts`, `frontend/src/services/sessionSyncService.ts`, `frontend/src/services/domain/IdService.ts`, `frontend/src/services/frontendLoggingService.ts`
-- Stores: `frontend/src/stores/cognitiveHubStore.ts`, `frontend/src/stores/notificationStore.ts`
-
-> Note: a different, unrelated `SessionManager` exists at `frontend/src/components/features/monitoring/SessionManager.tsx` (monitoring feature) — this doc covers only the `features/agentInteraction` one.
+- Children: `frontend/src/components/features/agentInteraction/SessionList.tsx`, `frontend/src/components/features/agentInteraction/SessionListItem.tsx` (grandchild), `frontend/src/components/features/agentInteraction/PromptHistoryList.tsx`, `frontend/src/components/ui/BadgeButton.tsx`
+- Services: `frontend/src/services/apiClient.ts`, `frontend/src/services/sessionSyncService.ts` (via the hook), `frontend/src/services/domain/IdService.ts`, `frontend/src/services/frontendLoggingService.ts`
+- Stores: `frontend/src/stores/cognitiveHubStore.ts`, `frontend/src/stores/notificationStore.ts`, `frontend/src/stores/promptHistoryStore.ts`

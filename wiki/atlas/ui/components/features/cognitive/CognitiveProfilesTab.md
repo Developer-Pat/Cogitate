@@ -3,14 +3,15 @@ title: CognitiveProfilesTab
 type: atlas-component
 path: frontend/src/components/features/cognitive/CognitiveProfilesTab.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # CognitiveProfilesTab
 
 **Path**: `frontend/src/components/features/cognitive/CognitiveProfilesTab.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -136,6 +137,8 @@ All calls go through the `cognitiveProfileService` singleton (base path `/api/v1
 | Delete | `cognitiveProfileService.delete(id)` | `DELETE /api/v1/cognitive-profiles/:id` |
 
 Every CRUD handler re-fetches data via `fetchData()` afterward. Edit-row inputs are read directly from the DOM via `document.getElementById` using ids like `ce-name-{id}`, `ce-cb-{id}`, `ce-ex-{id}`, `ce-rf-{id}`, `ce-mp-{id}`. Create is gated on a non-empty `name` (the button is disabled otherwise).
+
+**The inline edit is narrower than the create card**: its Context Builder and Response Formatter selects list only `default`, while the create card lists the full option sets. Saving an edit therefore rewrites those two columns to `default` for any profile that was not already there.
 
 ## Related Components
 

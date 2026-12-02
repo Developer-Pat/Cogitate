@@ -3,29 +3,21 @@ title: TopicFlyoutButton
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/TopicFlyoutButton.tsx
 confidence: high
-updated: 2026-09-03
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # TopicFlyoutButton
 
 **Path**: `frontend/src/components/features/agentInteraction/TopicFlyoutButton.tsx`
-**Last Updated**: 2026-09-03
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
-Renders a bank-aware meta-topic selector: the trigger opens a flyout
-listing all available system meta-topics. **bank='f'** (default)
-selects the topic driving the macro keyboard's F/M keys
-(`selectMetaTopic`); **bank='a'** selects the ACTION-KEY source
-(`setAKeysDefault` — select IS persist, no separate default step).
-The store's ACTIVE SURFACE (agent vs exa) scopes the persisted
-localStorage key either way. The keyboard-attached selectors are
-**icon-only** with upward-opening flyouts (the chat input sits at
-the bottom of the page). The flyout supports marking a topic as the
-default and shows explicit loading and empty states. The refresh
-button was REMOVED (2026-09-03, the akeys Phase 5c) — the UI
-auto-syncs via `useMacroSync`'s event bus.
+A bank-aware meta-topic selector: the trigger opens a flyout listing every system meta-topic. **bank='f'** (default) selects the topic driving the macro keyboard's F/M keys (`selectMetaTopic`); **bank='a'** selects the ACTION-KEY source (`setAKeysDefault` — select IS persist, no separate default step). The store's ACTIVE SURFACE (agent vs exa) scopes the persisted localStorage key either way.
+
+Picking a topic = making it active **and** persisted; there is no separate star/default control in this UI (the store's stored default remains only as the no-selection fallback). The keyboard-attached selectors are **icon-only** with upward-opening flyouts (the chat input sits at the bottom of the page). Loading and empty states are explicit. There is no refresh button — `useMacroSync` reloads from the backend's publishes.
 
 ## Props Interface
 
@@ -47,7 +39,7 @@ All props are optional:
 - `size` (default `'md'`) — `'sm'` or `'md'` button sizing.
 - `label` (default `'Topic'`) — the pill's text (the non-icon form).
 - `dropdownUp` (default `false`) — the flyout opens above the trigger (the chat input's four selectors all pass `true`).
-- `namespace` — scopes the topic list (the tsc-b tail fix, 2026-08-26).
+- `namespace` — declared in the interface, **not destructured** (vestigial: the topic list is not scoped by it).
 - `bank` (default `'f'`) — `'f'` = the F/M topic (`selectMetaTopic`);
   `'a'` = the ACTION-KEY source (`setAKeysDefault`, select = persist).
 - `iconOnly` (default `false`) — the keyboard-attached tiny glyph form
@@ -58,9 +50,9 @@ All props are optional:
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `useSystemMacrosStore` (`stores/macroSetsStore`) | Zustand store | Source of `metaTopics`, `selectedMetaTopicId`, `aKeysMetaTopicId`, `defaultMetaTopicId`, `isLoadingMetaTopics` plus actions `loadMetaTopics`, `selectMetaTopic`, `setAKeysDefault`, `setAsDefaultTopic`; persists the selections surface-scoped (agent = bare keys, exa = `:exa` suffix) |
+| `useSystemMacrosStore` (`stores/macroSetsStore`) | Zustand store | Source of `metaTopics`, `selectedMetaTopicId`, `aKeysMetaTopicId`, `isLoadingMetaTopics` plus actions `loadMetaTopics`, `selectMetaTopic`, `setAKeysDefault`; persists the selections surface-scoped (agent = bare keys, exa = `:exa` suffix) |
 | `SystemMetaTopic` (`types/macros`) | Type | Shape of a meta-topic item |
-| `Layers`, `ChevronDown` (`lucide-react`) | Icon components | Trigger icon, chevron indicator (rotates 180deg when open) — the `RefreshCw` reload icon is GONE (the refresh removal, Phase 5c) |
+| `Layers`, `ChevronDown` (`lucide-react`) | Icon components | Trigger icon, chevron indicator (rotates 180deg when open) |
 | `useState`, `useEffect`, `useRef`, `useCallback` (`react`) | Hooks | Flyout open state, mount-time fetch, outside-click / Escape dismissal, memoized handlers |
 
 ## Usage Example
@@ -82,8 +74,8 @@ import { TopicFlyoutButton } from '../components/features/agentInteraction/Topic
 
 - Local `useState`: `flyoutOpen` (boolean) — controls flyout visibility.
 - Local `useRef`: `dropdownRef` — wrapper `div` ref used for outside-click detection.
-- Store state (from `useSystemMacrosStore`): `metaTopics`, `isLoadingMetaTopics`, `selectedMetaTopicId`, `defaultMetaTopicId`.
-- Store actions: `loadMetaTopics` (called on mount when `metaTopics` is empty and not already loading), `selectMetaTopic` (bank='f' option click), `setAKeysDefault` (bank='a' option click — select IS persist), `setAsDefaultTopic` (toggles default, passing `null` to clear).
+- Store state (from `useSystemMacrosStore`): `metaTopics`, `isLoadingMetaTopics`, and the bank's active id — `selectedMetaTopicId` for `'f'`, `aKeysMetaTopicId` for `'a'` (the A-bank never reads the F/M selection).
+- Store actions: `loadMetaTopics` (called on mount when `metaTopics` is empty and not already loading), `selectMetaTopic` (bank='f' option click), `setAKeysDefault` (bank='a' option click — select IS persist).
 - Persistence: the store saves the F-selection under `cogitate_selected_meta_topic` and the A-source under `cogitate_akeys_meta_topic` — bare keys for the agent surface, `:exa`-suffixed for the Exa surface (`utils/macroSurface`).
 
 ## Flyout Behavior
@@ -92,9 +84,9 @@ import { TopicFlyoutButton } from '../components/features/agentInteraction/Topic
 - On mount, fetches meta-topics from the store if none are loaded yet.
 - While `isLoadingMetaTopics`, shows a spinner + "Loading meta-topics...".
 - When loaded with zero topics, shows "No meta-topics available — create one in the Macros page".
-- Each option row shows the topic name, a two-line-clamped description, an "Active" tag when selected (with primary left-border highlight), and a ★ indicator when it is the default topic, plus a "Set as default" / "★ Default" toggle button (stopPropagation so it doesn't select the row). In bank='a' mode the F-default ★ is hidden and the header reads "Select the A-Key Source".
-- The flyout header has NO refresh button (removed 2026-09-03, Phase 5c — `useMacroSync` auto-reloads on the backend's `macro:<id>:<event>` / `meta-topic:*` publishes).
-- ARIA: trigger uses `aria-expanded` / `aria-haspopup="listbox"`; the flyout uses `role="listbox"` with `role="option"` items and `aria-selected`. The trigger's aria-label reads the state ("F topic: X" / "A source: Y"); the DaisyUI tooltip is the static bank label ("Select F-Key Macros" / "Select A-Key Macros").
+- The header is a state line: `F-Key Topic` / `A-Key Source`, then `Current: <name>` (or `none`).
+- Each option row shows the topic name, a two-line-clamped description, and — on the selected row — a primary left-border highlight plus the tag `Active` (bank `'f'`) or `Source` (bank `'a'`). There is no default-star control.
+- ARIA: the trigger carries `aria-expanded` / `aria-haspopup="listbox"` and an aria-label that reads the state (`F topic: X` / `A source: Y` / `none`); the flyout is `role="listbox"` with `role="option"` items and `aria-selected`. The DaisyUI tooltip repeats the same state readout.
 
 ## Related Components
 
