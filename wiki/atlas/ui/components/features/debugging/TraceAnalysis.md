@@ -3,14 +3,15 @@ title: TraceAnalysis
 type: atlas-component
 path: frontend/src/components/features/debugging/TraceAnalysis.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # TraceAnalysis
 
 **Path**: `frontend/src/components/features/debugging/TraceAnalysis.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -80,7 +81,7 @@ interface TraceFilters {
 | `IntersectionObserver` | Browser API | Observes `#trace-analysis-container`; gates auto-refresh when off-screen |
 | `navigator.clipboard` | Browser API | Copies trace / context JSON to the clipboard |
 
-API base URL resolution: `import.meta.env.VITE_API_URL || 'http://localhost:8000'`.
+API base URL: the shared `API_BASE_URL` from `services/apiClient` (imported at the top of the file; it no longer reads `VITE_API_URL` itself).
 
 ## Usage Example
 

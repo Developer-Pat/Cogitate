@@ -3,13 +3,14 @@ title: CognitiveTraceViewer
 type: atlas-component
 path: frontend/src/components/features/debugging/CognitiveTraceViewer.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # CognitiveTraceViewer
 
 **Path**: `frontend/src/components/features/debugging/CognitiveTraceViewer.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 

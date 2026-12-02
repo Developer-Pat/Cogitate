@@ -3,7 +3,8 @@ title: ReportsTable
 type: atlas-component
 path: frontend/src/components/features/testing/ReportsTable.tsx
 confidence: high
-updated: 2026-09-20
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ReportsTable
@@ -28,7 +29,8 @@ Counts are coloured by meaning: `failed`/`error` in `text-error`, `skipped` in
 interface ReportsTableProps {
   reports: RunSummary[]
   isLoading?: boolean
-  onDelete?: (run: RunSummary) => void
+  onDelete?: (run: RunSummary) => void   // retire ONE run — the page owns the call and the confirmation
+  onSave?: (run: RunSummary) => void     // keep a COPY of one run — the page owns the dialog and the destination
   runningRunId?: string | null
 }
 ```
