@@ -5,7 +5,8 @@ path: backend/app/api/v1/agents/router.py
 category: api-atlas
 order: 2
 confidence: medium
-updated: 2026-08-16
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/api, domain/agents, status/active]
 ---
 
@@ -14,9 +15,9 @@ tags: [type/api, domain/agents, status/active]
 > Routers: `backend/app/api/v1/agents/` — 3 modules
 > (router, templates_router, provisioning_router).
 > Status: **ACTIVE** — core facility (agent CRUD, templates,
-> provisioning). NOTE: `/agents/ab-tests/*` in the old skeleton
-> actually belongs to `/api/v1/ab-tests/*` (separate router) —
-> see [[atlas/api/routers/ab-tests|A/B Tests]].
+> provisioning). NOTE: two A/B-test surfaces exist — `/api/v1/agents/ab-tests/*`
+> is served by the agent-versioning router (documented below), while the separate
+> `/api/v1/ab-tests/*` surface is [[atlas/api/routers/ab-tests|A/B Tests]].
 
 ## Purpose
 
@@ -26,7 +27,9 @@ delete), **export/import** (JSON round-trip for sharing agents),
 apply to new agents), **system templates** (built-in starter
 configs), **provisioning** (create a full agent with memory DBs +
 registration), **health dismissal** (acknowledge provider-health
-warnings), and **cards** (compact agent summaries for selectors).
+warnings), **kits** (attach/detach an agent's toolkits),
+**package adoption** (provision from an agent package), and **cards**
+(compact agent summaries for selectors).
 
 Backing services (`backend/app/domain/agents/`): agents CRUD
 service, template service, provisioning service, health service.
@@ -58,6 +61,11 @@ service, template service, provisioning service, health service.
 | `POST` | `/agents/{agent_id}/set-default` | Mark an agent as the default for a provider/model |
 | `GET` | `/agents/{agent_id}/versions` | Agent version history |
 | `PATCH` | `/agents/{agent_id}/versions/{version}/status` | Update a version's status |
+| `POST` | `/agents/{agent_id}/adopt-package` | Adopt an agent package — copy its kit_id + skills + `llm_spec` into the agent's own fields, and record the package id as provenance |
+| `POST` | `/agents/{agent_id}/reset-memory` | Reset the agent's learned state (cognitive memory); its profile stays |
+| `GET` | `/agents/{agent_id}/kits` | The agent's toolkits (what does this agent own?) |
+| `POST` | `/agents/{agent_id}/kits` | Attach a toolkit (idempotent) |
+| `DELETE` | `/agents/{agent_id}/kits/{kit_id}` | Detach a toolkit (idempotent) |
 
 ### Health (`router.py`)
 
@@ -94,6 +102,17 @@ service, template service, provisioning service, health service.
 | `GET` | `/agents/{name}/status` | Provisioning status |
 | `DELETE` | `/agents/{name}/archive` | Archive agent |
 
+### A/B tests (`backend/app/workflows/agent_versioning/api/router.py` — `/api/v1/agents/ab-tests`)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/agents/ab-tests` | List A/B tests |
+| `POST` | `/agents/ab-tests` | Create an A/B test |
+| `GET` | `/agents/ab-tests/{test_id}` | One A/B test |
+| `POST` | `/agents/ab-tests/{test_id}/start` | Start a test |
+| `POST` | `/agents/ab-tests/{test_id}/pause` | Pause a test |
+| `POST` | `/agents/ab-tests/{test_id}/complete` | Complete a test |
+
 ## Auth
 
 All endpoints require an authenticated session. Image upload
@@ -111,8 +130,8 @@ Agents section (Profiles, Templates pages) and the agent registry
 - [[atlas/api/routers/agent-chat|Agent Chat]] — agent-to-agent chat
 - [[atlas/api/routers/chat|Chat]] — user chat
 - [[atlas/ui/components/AgentProfiles/Agent Profiles Index|Agent Profiles UI]]
-- [[atlas/api/routers/ab-tests|A/B Tests]] — the ab-tests endpoints
-  (NOT under /agents)
+- [[atlas/api/routers/ab-tests|A/B Tests]] — the separate `/api/v1/ab-tests`
+  surface
 - [[dev-notes/agents/agent-lifecycle|Agent Lifecycle (dev-notes)]]
 
 ## Repository seam (agent-lifecycle Phase A–D)
