@@ -3,16 +3,19 @@ title: AgentTableHeader
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTableHeader.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTableHeader
 
 **Path**: `frontend/src/components/AgentProfiles/AgentTableHeader.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Sortable agents-table header with select-all checkbox.
+Sortable agents-table header — select-all checkbox, Name and Status sort columns, and a fixed Actions column.
+
+Sort state is shown by a glyph that stays invisible until the header is hovered (`opacity-0 group-hover:opacity-30` when the column is not the active sort) and an `↑`/`↓` on the active column.
 
 ## Props Interface
 ```typescript
@@ -28,7 +31,7 @@ interface AgentTableHeaderProps {
 ## Dependencies
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| SortColumn, SortDirection | types | Sort state |
+| `SortColumn`, `SortDirection` (`./AgentTable`) | Types | Sort state, exported from the table that owns it |
 
 ## Usage Example
 ```tsx

@@ -3,16 +3,17 @@ title: AgentTableFilters
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTableFilters.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTableFilters
 
 **Path**: `frontend/src/components/AgentProfiles/AgentTableFilters.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Agents-table filter bar — search input, multi-select provider dropdown, and All/Active/Inactive status segmented control.
+Agents-table filter bar — search input, multi-select provider dropdown (checkbox list, with a count badge on the trigger), and an All/Active/Inactive status segmented control. A **Clear filters** button appears only while a filter is active and resets all three.
 
 ## Props Interface
 ```typescript

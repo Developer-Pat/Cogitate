@@ -3,16 +3,17 @@ title: AgentTableBulkActions
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTableBulkActions.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTableBulkActions
 
 **Path**: `frontend/src/components/AgentProfiles/AgentTableBulkActions.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Bulk-action bar for the agents table — selected count with bulk delete (confirm dialog) and clear-selection.
+Bulk-action bar for the agents table — the selected count, **Clear selection**, and **Delete N**, which asks a native `window.confirm` (not a `<dialog>`) and awaits `onBulkDelete` only on OK. The bar's own visibility is the parent's call.
 
 ## Props Interface
 ```typescript

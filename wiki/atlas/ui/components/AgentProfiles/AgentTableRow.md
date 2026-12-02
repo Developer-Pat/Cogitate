@@ -3,45 +3,52 @@ title: AgentTableRow
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTableRow.tsx
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTableRow
 
 **Path**: `frontend/src/components/AgentProfiles/AgentTableRow.tsx`
-**Last Updated**: 2026-09-10
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Single agent row — selection checkboxes (row select + profile select), name/provider/model, actions (duplicate, manage tools, more via AgentTableActions).
+One agent row: the bulk-select checkbox, the agent cell (thumbnail or 👤, name, description as a hover tip), the status cell, and the row's actions.
 
 ## Props Interface
 ```typescript
 interface AgentTableRowProps {
   profile: Profile
-  isSelected: boolean
-  isRowSelected: boolean
-  onSelect: () => void
-  onSelectProfile: () => void
+  isSelected: boolean        // the bulk-delete checkbox
+  isRowSelected: boolean     // the row's own highlight
+  onSelect: () => void       // toggles the checkbox
+  onSelectProfile: () => void // opens the profile (the agent cell is a button)
   onDuplicate: () => void
   isLoading: boolean
   onManageTools?: (agentId: string) => void
 }
 ```
 
+## Behaviour
+
+- **Agent cell** — a button carrying a 40×40 thumbnail (`profile.image_url`) or a 👤 placeholder, the truncated name, and the description as a **DaisyUI tooltip** (`data-tip`, `before:max-w-[20rem]`, `z-50` to clear the sticky header). The description is a tip rather than a line so the row stays narrow enough for Actions.
+- **Status cell** — a `badge badge-success badge-outline` reading **Active**, unconditionally: the cell does not read `profile.is_active`, so every row shows Active even though the filter bar and the sort both handle a status.
+- **Actions** — `AgentTableActions` in the last cell.
+
 ## Dependencies
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| AgentTableActions | AgentProfiles/AgentTableActions.tsx | Row action menu |
-| Profile | types | Agent data |
+| `Profile` (`@/services/domain/ProfileService`) | Type | Row data (`name`, `description`, `image_url`, `id`) |
+| `AgentTableActions` (`./AgentTableActions`) | Child | The kebab menu |
 
 ## Usage Example
 ```tsx
-<AgentTableRow profile={p} isSelected={sel} isRowSelected={rowSel} onSelect={...} onSelectProfile={open} onDuplicate={dupe} isLoading={false} onManageTools={manage} />
+<AgentTableRow profile={p} isSelected={sel} isRowSelected={rowSel} onSelect={toggle} onSelectProfile={open} onDuplicate={dupe} isLoading={false} onManageTools={manage} />
 ```
 
 ## State Used
-None — the component is stateless (no hooks); row hover styling is pure CSS.
+None — stateless; hover styling is pure CSS.
 
 ## Related Components
-- AgentProfiles/AgentTable.tsx — owner
-- AgentProfiles/AgentTableActions.tsx — action menu
+- `frontend/src/components/AgentProfiles/AgentTable.tsx` — owner
+- `frontend/src/components/AgentProfiles/AgentTableActions.tsx` — action menu

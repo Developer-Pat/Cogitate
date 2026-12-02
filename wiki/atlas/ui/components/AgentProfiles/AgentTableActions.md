@@ -3,13 +3,14 @@ title: AgentTableActions
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTableActions.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTableActions
 
 **Path**: `frontend/src/components/AgentProfiles/AgentTableActions.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 Renders the per-row actions dropdown (kebab menu) for an agent profile row in the agent table. The menu exposes "Add to Collection", "Manage Tools" (rendered only when the `onManageTools` prop is provided), "Duplicate", and "Delete" items. "Add to Collection" opens the shared AddToCollectionModal; "Duplicate" fires the row-level duplicate handler and is disabled while `isLoading`. Note: there is no "edit" action, and the "Delete" item is a static button with no `onClick` handler wired up. This component contains no confirm dialogs.

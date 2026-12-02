@@ -3,30 +3,32 @@ title: AgentToolsTab
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentToolsTab.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentToolsTab
 
 **Path**: `frontend/src/components/AgentProfiles/AgentToolsTab.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Agent tools management tab — hosts the AgentToolManager for a specific agent, with toast feedback on config updates.
+Agent tools management tab — a thin wrapper that hosts `AgentToolManager` for one agent and turns its two callbacks into frontend-log entries plus toasts: "Tool Configuration Updated" on a config save, "Tools Updated" (naming the agent) on an assignment change.
 
 ## Props Interface
 ```typescript
 interface AgentToolsTabProps {
   agentId: string    // Agent/Profile ID to manage tools for
-  agentName: string  // For display purposes
+  agentName: string  // Display name, used in the toast
 }
 ```
 
 ## Dependencies
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| AgentToolManager | features/agentTools/AgentToolManager | Tool management UI |
-| useNotificationStore | Store | Config-update toasts |
+| `AgentToolManager` (`../features/agentTools/AgentToolManager/AgentToolManager`) | Component | The tool management UI; receives `onConfigUpdate` + `onToolsChanged` |
+| `useNotificationStore` (`@/stores/notificationStore`) | Store | The two success toasts |
+| `frontendLoggingService` (`@/services/frontendLoggingService`) | Service | `AgentToolsTab` info entries for the same two events |
 
 ## Usage Example
 ```tsx
@@ -34,8 +36,8 @@ interface AgentToolsTabProps {
 ```
 
 ## State Used
-None directly (delegates to AgentToolManager).
+None — both callbacks are closures over the props.
 
 ## Related Components
-- features/agentTools/AgentToolManager/AgentToolManager.tsx — hosted manager
-- pages/AgentProfiles.tsx — tab host
+- `frontend/src/components/features/agentTools/AgentToolManager/AgentToolManager.tsx` — hosted manager
+- `frontend/src/components/AgentProfiles/ProfileDetail.tsx` — renders this tab
