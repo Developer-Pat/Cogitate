@@ -3,18 +3,19 @@ title: ProfileDetail
 type: atlas-component
 path: frontend/src/components/AgentProfiles/ProfileDetail.tsx
 confidence: high
-updated: 2026-09-25
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # ProfileDetail
 
 **Path**: `frontend/src/components/AgentProfiles/ProfileDetail.tsx`
-**Last Updated**: 2026-09-10
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
-ProfileDetail is the detail pane of the Agent Profiles master-detail page (`pages/AgentProfiles.tsx`). At 1401 lines it is the largest component in the codebase. It is a dual-mode form: `action='create'` builds a new agent profile and `action='edit'` edits an existing one, using an 8-tab layout covering identity (Basic Info), provider/model config (Provider Settings), behavior (system prompt), sampling parameters (Advanced), collections, tool assignments, the cognitive profile, and the agent package.
+ProfileDetail is the detail pane of the Agent Profiles master-detail page (`pages/AgentProfiles.tsx`) and the largest component in the frontend. It is a dual-mode form: `action='create'` builds a new agent profile and `action='edit'` edits an existing one, using an 8-tab layout covering identity (Basic Info), provider/model config (Provider Settings), behavior (system prompt), sampling parameters (Advanced), collections, tool assignments, the cognitive profile, and the agent package.
 
 It follows the **hybrid delegation pattern**: ProfileDetail performs its own READ-side calls (system prompt templates, model lists, provider list, agent export/import, cognitive-memory reset) while delegating all CRUD mutations (create/update/delete/image upload) to the parent via the `onSave` / `onDelete` / `onSaveAsTemplate` props.
 
@@ -26,8 +27,9 @@ interface ProfileDetailProps {
   action: 'create' | 'edit'
   onSave: (profileData: ProfileCreate | ProfileUpdate, imageFile?: File) => Promise<void>
   onCancel: () => void
-  onDelete?: (profileId: string) => Promise<Record<string, unknown> | null>  // the delete REPORT (bom + archived_path) — the recoverable delete (Phase D)
+  onDelete?: (profileId: string) => Promise<Record<string, unknown> | null>  // the delete REPORT (bom + archived_path) — the recoverable delete
   onSaveAsTemplate?: () => void
+  onUpdated?: () => void   // the import handler's "reload the list" callback
   isSaving?: boolean
 }
 ```
@@ -95,6 +97,11 @@ Prop-driven behavior:
 | `CollectionsTab` — `components/AgentProfiles/CollectionsTab.tsx` | Child component | Collections membership management (edit mode) |
 | `AgentToolsTab` — `components/AgentProfiles/AgentToolsTab.tsx` | Child component | Thin wrapper rendering `AgentToolManager` with toast/logging callbacks (edit mode) |
 | `CognitiveProfileSelector` — `components/features/cognitive/CognitiveProfileSelector.tsx` | Child component | Radio-card cognitive profile picker; `cognitiveProfileService.list()` → `GET /api/v1/cognitive-profiles?include_builtin=true` |
+| `PackageTab` — `components/AgentProfiles/PackageTab.tsx` | Child component | The 📦 Package tab: provenance, the package table, adopt |
+| `ToggleSwitch` — `components/ui/ToggleSwitch.tsx` | Child component | The Declare-sampling and Enable-Memory switches |
+| `fetchCuratedModels` — `services/domains/providers/curatedModelsService.ts` | Service | Tier-2 fetched curated list (beyond the static `config/curatedModels.ts`) |
+| `utils/samplingDeclaration` | Util | `SAMPLING_BOUNDS`, `SAMPLING_PRESETS`, `SAMPLING_SLIDER_REST`, `declaredSampling`, `describeSampling`, `hasDeclaredSampling` — the one definition of what a declaration is and what it means |
+| `useNavigate` / `useLocation` (react-router-dom) | Hooks | The Browse Models round-trip (navigate to `/providers/{id}/models`, rehydrate on return) |
 
 ## Usage Example
 

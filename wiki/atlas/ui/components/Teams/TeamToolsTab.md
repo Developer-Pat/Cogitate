@@ -3,16 +3,17 @@ title: TeamToolsTab
 type: atlas-component
 path: frontend/src/components/Teams/TeamToolsTab.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # TeamToolsTab
 
 **Path**: `frontend/src/components/Teams/TeamToolsTab.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Team tools tab — lists the team's tools grouped by source (direct vs. toolbox), with add-tools/add-toolboxes entry points and per-tool remove.
+The team's tools, split by how they arrived: **Direct Tools** (`source_type === 'direct'`) and **Tools from Toolboxes** (`source_type === 'toolbox'`), each a table of Tool / Priority / Status / Remove. Two entry points — **Add Tools** and **Add Toolboxes** — open the two modals.
 
 ## Props Interface
 ```typescript
@@ -24,10 +25,17 @@ interface TeamToolsTabProps {
 }
 ```
 
+## Behaviour
+- Empty team (no tools at all) → 🧰 "No tools assigned yet" with both Add buttons as the CTA.
+- Each group renders only when it has rows, headed with its count.
+- A row shows the tool's `name` — falling back to `Tool <first 8 chars of tool_id>` when the joined tool is missing — its truncated description, the `priority` badge, an Active/Inactive badge from `is_active`, and **Remove**, which calls `onRemoveTool(tool.tool_id, source_type)`.
+- The tables are presentational (`ToolsTable` in the same file); every mutation is the parent's.
+- Remove's `data-tip` has no `tooltip` class, so the tip does not render.
+
 ## Dependencies
 | Dependency | Type | Purpose |
-|------------|------|---------|
-| Team | types | Team data (tools with source_type) |
+|---|---|---|
+| `Team`, `TeamTool` (`@/types/team_tools`) | Types | `team.tools` with `source_type`, `priority`, `is_active`, and the optional joined `tool` |
 
 ## Usage Example
 ```tsx
@@ -35,9 +43,9 @@ interface TeamToolsTabProps {
 ```
 
 ## State Used
-None — controlled.
+None — fully controlled.
 
 ## Related Components
-- Teams/AddToolsModal.tsx — add-tools flow
-- Teams/AddToolboxesModal.tsx — add-toolboxes flow
-- pages/TeamDetail.tsx — tab host
+- `frontend/src/components/Teams/AddToolsModal.tsx` — the Add Tools flow
+- `frontend/src/components/Teams/AddToolboxesModal.tsx` — the Add Toolboxes flow
+- `frontend/src/pages/TeamDetail.tsx` — the tab host; owns the modals and the mutations

@@ -3,16 +3,17 @@ title: SessionFilters
 type: atlas-component
 path: frontend/src/components/sessions/SessionFilters.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # SessionFilters
 
 **Path**: `frontend/src/components/sessions/SessionFilters.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Filter bar for the sessions page — search input, "Unnamed only" toggle, agent filter dropdown, date-range dropdown (All Time / Today / This Week / This Month with live counts), and sort dropdown (date/title/message-count × asc/desc). Also renders a stats row (total/today/week/month badges) computed from a `sessionsService` subscription. Every filter change is propagated up through `onFilterChange` with the full `FilterState`, including the loaded agent list.
+Filter bar for the sessions page — search input (with a clear-search ✕), "Unnamed only" toggle, agent filter dropdown, date-range dropdown (All Time / Today / This Week / This Month with live counts), sort dropdown (date/title/message-count × asc/desc), and the stats row (Total / Today / This Week / This Month badges, plus a "Searching: ..." badge while a query is active) fed by a `sessionsService` subscription. Every filter change is propagated up through `onFilterChange` with the full `FilterState`, including the loaded agent list.
 
 ## Props Interface
 ```typescript

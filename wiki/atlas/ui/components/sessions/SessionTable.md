@@ -3,18 +3,21 @@ title: SessionTable
 type: atlas-component
 path: frontend/src/components/sessions/SessionTable.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # SessionTable
 
 **Path**: `frontend/src/components/sessions/SessionTable.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
-`SessionTable` is the primary data table for the Sessions page. It renders the list of conversation sessions as a DaisyUI table with a checkbox column (row selection), row number, title (with inline rename), agent badge, message count, relative created/updated timestamps, and a per-row actions menu (open in chat, view details, rename, delete). It is a controlled, presentational component: all session data, selection state, and mutation callbacks are passed in from the parent (`Sessions.tsx` page). It also handles the "Open in chat" fallback flow internally — when no `onOpenInChat` callback is provided, it loads the associated agent and the latest backend session, sets it as active in the Cognitive Hub store, and navigates to the chat page. It renders loading and empty states, plus a bulk-selection action bar above the table.
+The primary data table for the Sessions page: a checkbox column, row number, title (inline rename; the title text opens the details modal), agent badge, message count, relative created/updated timestamps, and a per-row **button row** — open in chat, view details, smart rename (when `onSmartRenameSession` is passed), edit name, delete. The table is controlled: session data, selection and mutation callbacks all come from the page. It also carries the Open-in-chat fallback flow (no `onOpenInChat` → load the agent, reload the session from the backend, set it active in the hub store, navigate), the loading card, the empty card (📭 "No sessions found") and the bulk-selection bar.
+
+The **Messages column reads `session.messages?.length || 0`**, so a session whose messages have not been lazily loaded shows 0 (the API's `message_count` is not read here).
 
 ## Props Interface
 
@@ -30,6 +33,8 @@ interface SessionTableProps {
   agents?: AgentInfo[];
   onDeleteSession: (sessionId: string) => void;
   onRenameSession: (sessionId: string, newTitle: string) => void;
+  onSmartRenameSession?: (sessionId: string) => void
+  renamingId?: string | null
   onViewDetails: (session: ConversationSession) => void;
   onOpenInChat?: (session: ConversationSession) => void;
   isLoading?: boolean;
