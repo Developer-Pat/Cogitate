@@ -3,13 +3,14 @@ title: ToolsTableFilters
 type: atlas-component
 path: frontend/src/components/Tools/ToolsTableFilters.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ToolsTableFilters
 
 **Path**: `frontend/src/components/Tools/ToolsTableFilters.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -81,7 +82,7 @@ No local state — fully controlled. All filter state lives in the parent's sing
 
 - **Search** — text input with placeholder "Search tools by name or description..."; `onChange` calls `onSearch(e.target.value)` on every keystroke (uncontrolled debouncing; parent filters on each render).
 - **Type filter** — DaisyUI dropdown of checkboxes over the `types` prop; `handleTypeToggle` either removes the type from `typeFilter` or appends it, then calls `onTypeFilter` with the new array. Shows a count badge when non-empty. Hidden entirely when `types.length === 0`.
-- **Tag filter** — dropdown of checkboxes over `KNOWN_TAGS` (with `TagBadge` labels); `handleTagToggle` same add/remove pattern via `onTagFilter`. Active tags are also rendered as removable chips below the bar (clicking a chip's × calls `handleTagToggle`).
+- **Tag filter** — dropdown of checkboxes over `KNOWN_TAGS` (with `TagBadge` labels); `handleTagToggle` same add/remove pattern via `onTagFilter`. Active tags are also rendered as removable chips below the bar — each chip is a `TagBadge` (`size="sm" showTooltip={false}`) beside a ✕ whose wrapper carries `data-tip="Remove tag filter"`, calling `handleTagToggle`.
 - **Status filter** — three-segment button group (All / Active / Inactive) calling `onStatusFilter` with the matching literal.
 - **Clear filters** — rendered only when `hasFilters`; calls `onSearch('')`, `onTypeFilter([])`, `onTagFilter([])`, `onStatusFilter('all')`.
 

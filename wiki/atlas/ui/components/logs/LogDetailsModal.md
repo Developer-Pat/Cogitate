@@ -3,13 +3,14 @@ title: LogDetailsModal
 type: atlas-component
 path: frontend/src/components/logs/LogDetailsModal.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # LogDetailsModal
 
 **Path**: `frontend/src/components/logs/LogDetailsModal.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 

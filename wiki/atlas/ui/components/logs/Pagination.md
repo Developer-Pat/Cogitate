@@ -3,16 +3,28 @@ title: Pagination (logs)
 type: atlas-component
 path: frontend/src/components/logs/Pagination.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # Pagination (logs)
 
 **Path**: `frontend/src/components/logs/Pagination.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 Log-table pagination — Prev/Next buttons, page-number buttons with ellipsis collapsing (max 5 visible: first, current±1, last), and an item-range display ('Showing X-Y of N logs'). Returns null when totalPages is 0.
+
+The details that distinguish it from the other two paginations:
+
+- **Prev/Next are text buttons** ("Prev" / "Next"), each wrapped in `tooltip tooltip-top` whose
+  `data-tip` states the reason when it is disabled — "Already on the first page" / "Already on the
+  last page" — and each carries an `aria-label`.
+- Page numbers carry `aria-label="Go to page N"` and mark the current page with `btn-primary`.
+- An ellipsis here is a plain `<span>`, not a disabled button (`ToolsTablePagination` does the
+  opposite).
+- With `totalItems` at 0 it still renders — the count line reads "No logs found" rather than
+  disappearing.
 
 ## Props Interface
 ```typescript

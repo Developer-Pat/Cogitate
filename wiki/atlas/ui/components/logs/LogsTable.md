@@ -3,14 +3,15 @@ title: LogsTable
 type: atlas-component
 path: frontend/src/components/logs/LogsTable.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # LogsTable
 
 **Path**: `frontend/src/components/logs/LogsTable.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -18,7 +19,7 @@ Presentational table that renders a list of log entries (`LogEntry[]`) in a Dais
 
 Key behaviors:
 - **Timestamp formatting**: `formatTimestamp` normalizes `"2026-03-20 13:20:39"` / `"2026-03-20T13:20:39"` timestamps (treated as local time) into a localized datetime string with timezone name; invalid/empty timestamps are returned as-is. A tooltip on the column header notes timestamps are shown in the local timezone.
-- **Level badges**: rows import the shared `levelBadge.ts` map (`levelBadge(level)`) — one theme-keyed level → DaisyUI semantic badge mapping used by both the table and the detail modal (critical = solid error; the old per-file drifting maps are gone).
+- **Level badges**: rows call `getLevelBadge(level)` from `frontend/src/components/logs/levelBadge.ts` — one theme-keyed level → DaisyUI semantic badge mapping used by both the table and the detail modal (critical = solid error; the old per-file drifting maps are gone).
 - **Source badge**: `getSourceBadge` distinguishes frontend logs (🖥️, tooltip "Frontend log") from backend logs (⚙️, tooltip "Backend log") by checking `log_type === 'frontend'`, source name containing `navigation`/`performance`/`error`, or a truthy `user_agent`.
 - **Context count**: when `log.context` has keys, a muted line under the message shows `{N} context fields`.
 - **Footer count**: when rows are shown, a footer strip displays "Showing N logs".

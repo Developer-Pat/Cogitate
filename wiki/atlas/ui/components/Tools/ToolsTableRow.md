@@ -3,43 +3,57 @@ title: ToolsTableRow
 type: atlas-component
 path: frontend/src/components/Tools/ToolsTableRow.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ToolsTableRow
 
 **Path**: `frontend/src/components/Tools/ToolsTableRow.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Single tool row — selection, name, category, type, tags, permission badge (currently a placeholder default badge), hover-revealed actions (duplicate + more via ToolsTableActions).
+
+One tool as a `<tr>`: checkbox, tool (name + description + tags), Type, Capability, Status,
+**Access**, and the row's action menu.
+
+Column by column:
+
+- **Checkbox** — disabled for a built-in, with the reason in a `tooltip tooltip-right`
+  ("Built-in tools cannot be deleted"); otherwise "Select for bulk actions". A built-in is refused
+  here as well as at the service, so the bulk delete can never include one.
+- **Tool** — the name, the description truncated at `max-w-md`, and the first **three** tags as
+  `TagBadge`s with "+N more" when there are more.
+- **Type** — `badge badge-ghost`, or an em dash.
+- **Capability** — `badge badge-outline font-mono`, or an em dash.
+- **Status** — `Active` (`badge-success badge-outline`) or `Inactive` (`badge-ghost`), from `is_active`.
+- **Access** — the registry tier, derived HERE from a local `KEYED_CAPABILITIES` set that mirrors
+  `capabilities.py`: `Keyed` (`badge-warning`, tip "requires a grant to execute") for the admin/write
+  family (`file-write`, `db-write`, `clipboard-io`, `agent-admin`, `workflow-admin`,
+  `provider-admin`, `macro-admin`, `doc-admin`, `todo-mgmt`), otherwise `GRAS` (`badge-success`, tip
+  "safe to execute without grants"). A tool with no capability shows an em dash.
+- **Actions** — `ToolsTableActions`.
+
+There is **no permission badge** in this row; permissions are reached through the action menu.
 
 ## Props Interface
+
 ```typescript
 interface ToolsTableRowProps {
   tool: Tool
   isSelected: boolean
   onSelect: () => void
   onDuplicate: () => void
+  onDelete: (toolId: string) => Promise<void>
   isLoading: boolean
 }
 ```
 
-## Dependencies
-| Dependency | Type | Purpose |
-|------------|------|---------|
-| ToolsTableActions | Component (local) | Row action menu |
-| PermissionBadge | Tools/PermissionBadge.tsx | Default permission display (placeholder per code comment) |
-| Tool | types/tools | Tool data |
+Stateless: selection, the delete and the duplication all belong to the page.
 
-## Usage Example
-```tsx
-<ToolsTableRow tool={t} isSelected={sel} onSelect={...} onDuplicate={dupe} isLoading={false} />
-```
+## Related
 
-## State Used
-- showActions (hover state)
-
-## Related Components
-- Tools/ToolsTable.tsx — owner
-- Tools/ToolsTableActions.tsx — action menu
+- `frontend/src/components/Tools/ToolsTable.tsx` — owner
+- `frontend/src/components/Tools/ToolsTableActions.tsx` — the row's menu
+- `frontend/src/components/Tools/TagBadge.tsx` — the tag chips
+- `backend/app/domain/tools/capabilities.py` — the keyed/GRAS list this file mirrors

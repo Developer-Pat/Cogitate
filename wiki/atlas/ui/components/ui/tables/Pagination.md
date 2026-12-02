@@ -3,13 +3,14 @@ title: Pagination
 type: atlas-component
 path: frontend/src/components/ui/tables/Pagination.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # Pagination
 
 **Path**: `frontend/src/components/ui/tables/Pagination.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -51,6 +52,11 @@ Default prop values: `className = ''`, `showPageSizeOptions = true`, `pageSizeOp
 | `React` | import | JSX rendering; `useState` in `usePagination`; `React.ChangeEvent<HTMLSelectElement>` typing |
 
 No external libraries, stores, or services are used — the component is self-contained.
+
+**Markup notes that matter when reading the rendered bar:** no control here carries a tooltip
+(`data-tip` appears nowhere in the file), the numbered buttons have no `aria-label` and mark the
+current page only by colour, and the page-size `<select>` is labelled with a fixed
+`htmlFor`/`id="page-size"` — two of these on one page would share an id.
 
 ## Usage Example
 
