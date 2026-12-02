@@ -3,106 +3,95 @@ title: AgentToolManager
 type: atlas-component
 path: frontend/src/components/features/agentTools/AgentToolManager/AgentToolManager.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # AgentToolManager
 
 **Path**: `frontend/src/components/features/agentTools/AgentToolManager/AgentToolManager.tsx`
-**Last Updated**: 2026-08-01
 
 ## Purpose
 
-Table-based management UI for agent-tool associations. Lets a user search and filter the tool catalog, assign/unassign tools to an agent, enable/disable assigned tools, edit per-tool priority, and open a JSON-Schema-driven config modal for tools that define a `config_schema`. Provides bulk enable/disable actions, tag filtering, pagination, and live count summaries. Loads both the agent's current tool associations (`agentToolService.listAgentTools`) and the full tool catalog (`toolService.listTools`) on mount and re-fetches after every mutation. This is the largest file in `agentTools` (725 lines).
+The table-based management surface for ONE agent's tools: it lists the whole tool catalog against
+that agent's associations, so a tool can be assigned, enabled, disabled, prioritised and configured
+in place. It also carries search / tag / status filters, four live counts, bulk enable and disable,
+pagination, and the `ToolConfigModal` door for tools that publish a `config_schema`.
 
-## Props Interface
+Data comes from two calls on mount and is re-fetched after every mutation:
+`agentToolService.listAgentTools(agentId)` and `toolService.listTools()`.
+
+## Header
+
+- Title `Agent Tool Manager`, subtitle `Manage tools for agent: {agentName ?? "#<agentId>"}` — the
+  name is what the user chose, the id is the fallback.
+- **Enable All (N)** — `btn-success btn-sm`, disabled when nothing is disabled; the handler loops
+  `enableToolForAgent` over the disabled associations.
+- **Disable All (N)** — `btn-error btn-outline btn-sm`, disabled when nothing is enabled; delegates
+  to `agentToolService.disableAllToolsForAgent`.
+- Both show a `loading-spinner` and "Enabling…" / "Disabling…" while `bulkOperation` matches.
+- Counts: Assigned · Enabled · Disabled · Available, each with a tooltip.
+
+## Filters and paging
+
+- Search over the catalog; a tag dropdown (`selectedTags`, `showTagDropdown`); a status filter
+  `all | assigned | available`.
+- Any filter change resets to page 1. Page sizes 5 / 10 / 20 / 50, default 10; first / previous /
+  next / last controls with "Page N of M" between them.
+
+## The row
+
+Icon (the `TOOL_ICONS` lucide map, `Wrench` for an unknown icon name), name and description, tags,
+assigned/enabled state, a priority number input (writes `updateAgentTool(..., { priority })` on
+change), the enable/disable action, and Configure — which opens
+[[atlas/ui/components/features/agentTools/AgentToolManager/ToolConfigModal|ToolConfigModal]] for the
+selected association.
+
+## Load failure
+
+An error panel with the message and a **Retry** button that calls `window.location.reload()` — the
+whole app reloads rather than re-running the fetch.
+
+## Props
 
 ```typescript
 export interface AgentToolManagerProps {
-  /** Agent ID to manage tools for */
-  agentId: string;
-  /** Callback when tool configuration is updated */
-  onConfigUpdate?: (toolId: string, config: unknown) => void;
-  /** Callback when tools are enabled/disabled */
-  onToolsChanged?: () => void;
+  agentId: string
+  /** The agent's name — the header names WHO the tools belong to. */
+  agentName?: string
+  onConfigUpdate?: (toolId: string, config: unknown) => void
+  onToolsChanged?: () => void
 }
 ```
 
-## Dependencies
+## Calls made
 
-| Dependency | Type | Purpose |
+Base path `/api/v1/tools/agents`.
+
+| Service method | Endpoint | Used for |
 |---|---|---|
-| `agentToolService` (`../../../../services/domain/AgentToolService`) | singleton service instance | All agent-tool association API calls: list, enable, disable, update (priority/config), bulk disable |
-| `toolService` (`../../../../services/domain/ToolService`) | singleton service instance | `listTools()` loads the full tool catalog (5-minute in-memory cache when unfiltered) |
-| `AgentToolResponse`, `ToolResponse` (`../../../../types/tools`) | types | State shapes for agent associations and catalog tools |
-| `ToolConfigModal` (`./ToolConfigModal`) | child component | Modal for editing a tool's config via generated JSON Schema form or raw JSON |
-| `React` (`useState`, `useEffect`, `useMemo`) | React hooks | Local state, data loading, derived filtering/pagination |
+| `listAgentTools(agentId)` | `GET /{agentId}/tools` | Initial load and refresh after every mutation |
+| `enableToolForAgent(agentId, { tool_id, priority, config })` | `POST /{agentId}/tools` | Assign, per-row enable, and the Enable All loop |
+| `disableToolForAgent(agentId, toolId)` | `POST /{agentId}/tools/{toolId}/disable` | Per-row disable (soft) |
+| `updateAgentTool(agentId, toolId, { priority })` | `PUT /{agentId}/tools/{toolId}` | Priority edits |
+| `updateAgentTool(agentId, toolId, { config })` | `PUT /{agentId}/tools/{toolId}` | Config saves from the modal |
+| `disableAllToolsForAgent(agentId)` | `GET` then one `disable` per enabled tool | Disable All |
+| `toolService.listTools()` | `GET /api/v1/tools` | The catalog (5-minute in-memory cache when unfiltered) |
 
-### API calls made by this component (via `agentToolService`)
+## Local state
 
-| Call | Endpoint (base `/api/v1/tools/agents/{agentId}`) | Used for |
-|---|---|---|
-| `listAgentTools(agentId)` | `GET /tools` | Initial load + refresh after every mutation |
-| `enableToolForAgent(agentId, { tool_id, priority, config })` | `POST /tools` | Assign or enable a tool |
-| `disableToolForAgent(agentId, toolId)` | `POST /tools/{toolId}/disable` | Disable a tool (soft) |
-| `updateAgentTool(agentId, toolId, { priority })` | `PUT /tools/{toolId}` | Priority edits (0–100) |
-| `updateAgentTool(agentId, toolId, { config })` | `PUT /tools/{toolId}` | Config saves from `ToolConfigModal` |
-| `disableAllToolsForAgent(agentId)` | loops `disableToolForAgent` over enabled tools | Bulk disable |
+`agentTools`, `allTools`, `loading`, `error`, `configModalOpen`, `selectedTool`, `bulkOperation`
+(`'enable' | 'disable' | null`), `searchQuery`, `selectedTags`, `filterStatus`, `showTagDropdown`,
+`currentPage`, `pageSize`. Filtering, the paginated rows and `allTags` are `useMemo` derivations; the
+four counts are computed inline.
 
-`toolService.listTools()` hits `GET /api/v1/tools` (cached for 5 minutes when called without filters).
+## Related
 
-## Usage Example
-
-```tsx
-import { AgentToolManager } from '../../components/features/agentTools/AgentToolManager/AgentToolManager';
-
-<AgentToolManager
-  agentId={agent.id}
-  onConfigUpdate={(toolId, config) => {
-    frontendLoggingService.info('AgentToolsTab', 'Tool configuration updated', {
-      agentId: agent.id, toolId, config,
-    });
-  }}
-  onToolsChanged={() => {
-    addNotification({
-      type: 'success',
-      title: 'Tools Updated',
-      message: `Tool assignments for "${agent.name}" have been updated`,
-    });
-  }}
-/>
-```
-
-Real consumers: `AgentToolsTab` (`frontend/src/components/AgentProfiles/AgentToolsTab.tsx`) passes all three props; the "Manage Tools" modal in `frontend/src/pages/AgentProfiles.tsx` passes only `agentId` + `onToolsChanged`.
-
-## State Used
-
-All state is local (`useState`); the component reads no global stores.
-
-| State | Type | Purpose |
-|---|---|---|
-| `agentTools` | `AgentToolResponse[]` | Agent's current tool associations |
-| `allTools` | `ToolResponse[]` | Full tool catalog |
-| `loading` | `boolean` | Initial-load spinner state |
-| `error` | `string \| null` | Load error (renders retry screen) |
-| `configModalOpen` | `boolean` | ToolConfigModal visibility |
-| `selectedTool` | `AgentToolResponse \| null` | Agent-tool being configured in the modal |
-| `bulkOperation` | `'enable' \| 'disable' \| null` | In-flight bulk action (drives button spinner/disabled state) |
-| `searchQuery` | `string` | Name/description/tag search filter |
-| `selectedTags` | `string[]` | Active tag filters |
-| `filterStatus` | `'all' \| 'assigned' \| 'available'` | Status filter |
-| `showTagDropdown` | `boolean` | Tag dropdown visibility |
-| `currentPage` | `number` | Pagination page (reset to 1 on filter change) |
-| `pageSize` | `number` | Rows per page (5/10/20/50, default 10) |
-
-Derived via `useMemo`: `allTags` (unique sorted tags across the catalog), `filteredTools` (search + tag + status filtering), `assignedTools` (paginated catalog rows augmented with `agentTool`, `is_assigned`, `is_enabled`, `priority`, `config` for table rendering). Counts derived inline: `enabledToolsCount`, `disabledToolsCount`, `assignedToolsCount`, `availableToolsCount`.
-
-## Related Components
-
-- `ToolConfigModal` — `frontend/src/components/features/agentTools/AgentToolManager/ToolConfigModal.tsx` (child; JSON-Schema config editing)
-- `ToolBrowser` — `frontend/src/components/features/agentTools/ToolBrowser/ToolBrowser.tsx` (sibling; read-only tool catalog browser)
-- `ToolCard`, `SearchBar`, `CategoryTree` — `frontend/src/components/features/agentTools/ToolBrowser/` (ToolBrowser subcomponents)
-- `AgentToolsTab` — `frontend/src/components/AgentProfiles/AgentToolsTab.tsx` (wrapper adding notifications/logging)
-- `AgentProfiles` page — `frontend/src/pages/AgentProfiles.tsx` (hosts this component in a "Manage Tools" modal)
-- `index.ts` — `frontend/src/components/features/agentTools/index.ts` (barrel re-exports `AgentToolManager` and `AgentToolManagerProps`)
+- [[atlas/ui/components/features/agentTools/AgentToolManager/ToolConfigModal|ToolConfigModal]] — the
+  config editor.
+- `components/AgentProfiles/AgentToolsTab.tsx` — the wrapper that passes `agentName` and adds the
+  "Tools Updated" toast.
+- `pages/AgentProfiles.tsx` — the "Manage Tools" modal, which passes `agentId` + `agentName` +
+  `onToolsChanged`.
+- `components/features/agentTools/index.ts` — the barrel re-export.

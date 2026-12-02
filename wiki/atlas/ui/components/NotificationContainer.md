@@ -3,66 +3,78 @@ title: NotificationContainer
 type: atlas-component
 path: frontend/src/components/NotificationContainer.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
+
 # NotificationContainer
 
 **Path**: `frontend/src/components/NotificationContainer.tsx`
-**Last Updated**: 2026-08-01
 
 ## Purpose
 
-Renders the application's toast/notification stack in the bottom-right corner of the viewport. It reads the `notifications` array from the Zustand `notificationStore`, renders each notification as a DaisyUI `alert` card (with a type-specific icon, title, message, and dismiss button), and returns `null` when there are no notifications. Notifications are auto-removed by the store after their `duration` (default 5000 ms); the container itself only surfaces the store state and dispatches `removeNotification` on manual dismissal.
+The application's toast stack, bottom-right. It reads `notifications` from the Zustand
+`notificationStore` and renders the newest **three** as DaisyUI `alert` cards; it returns `null`
+when the stack is empty. Above the toasts it owns the audio layer: the per-class sound, the sticky
+toast's repeating alert, and the banner that recovers from a blocked autoplay.
 
-## Props Interface
+No props. Mounted once in `App.tsx`, after `</Layout>` and before `HelpModal` / `AgentPanel`.
 
-The component accepts **no props** — there is no props interface to copy. It is a self-contained view that pulls all of its data from the `useNotificationStore` hook:
+## The toast
 
-```typescript
-export function NotificationContainer() {
-  // no props
-}
-```
+| Element | Behaviour |
+|---|---|
+| Icon | Inline SVG per type: success ✓-circle, error ✗-circle, warning triangle, info i-circle; nothing for an unknown type |
+| Alert class | `alert-success` / `alert-error` / `alert-warning` / `alert-info`; unknown types fall back to `alert-info` |
+| Title | Bold, truncated; a sticky toast adds a `sticky` badge beside it |
+| Message | `whitespace-pre-line` — a toast that carries line breaks renders them; empty renders nothing |
+| Sticky mute | Shown only on sticky toasts: toggles `toggleToastSound(id)`, which silences the repeating sound without dismissing |
+| Copy | Writes `[event: <id>] <title>\n<message>` to the clipboard (the bus event id, when the toast has one) and shows a check mark for 1.2 s |
+| Dismiss | `removeNotification(id)`; when the toast carries an `eventId`, it also tombstones `evt:<eventId>` in the message store so an SSE ring replay does not resurrect a sticky |
+| Action | An optional right-aligned link (when `href`) or button (when `onClick`), under a top border |
+
+`notifications.slice(-3)` is the stack cap — the trailing three, so a backlog flood cannot cover
+the page.
+
+## Sound
+
+The config comes from `notificationConfigStore` (`load()` once on mount); `sticky_mode` and
+`enabled` come from `ttsConfigService.getConfig()` once on mount.
+
+- **Gated on** `audio_enabled` plus a `sound_id`.
+- **Class level**: `info < success < warning < error` ranked; a toast sounds only when its rank
+  reaches `config.sound_level` (the store's default is `warning`), so info stays silent by default.
+- **Which wav**: `sound_success` / `sound_warning` / `sound_error`, each falling back to `sound_id`,
+  then `gentle-ping.wav`. An empty string is the class's deliberate silence and plays nothing.
+- **One play per toast id**, at `config.volume`. Sticky toasts are skipped here because the sticky
+  effect owns them.
+- **Blocked autoplay** sets `soundBlocked`, which renders a warning button; pressing it plays the
+  configured sound as the gesture and clears the flag.
+
+## The sticky repeat
+
+A sticky toast at or above the sound level repeats until the newest toast changes or the stack
+empties:
+
+- `sticky_mode === 'spoken'` — `ttsService.speak("<title>. <message>")` once, when TTS is enabled
+  and the toast is not muted.
+- otherwise (`siren`) — plays the class's sound immediately and every 2 s.
+- The per-toast mute silences either path without dismissing the toast.
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `useNotificationStore` (from `../stores/notificationStore`) | Zustand store hook | Provides the `notifications` array (rendered as toasts) and the `removeNotification(id)` action (dismiss button handler) |
+| `useNotificationStore` | store | `notifications`, `removeNotification`, `soundMutedIds`, `toggleToastSound` |
+| `useNotificationConfigStore` | store | Sound on/off, per-class wavs, `sound_level`, volume |
+| `useMessageStore` | store | `tombstoneKey('evt:<id>')` on dismiss |
+| `ttsConfigService` | service | `sticky_mode` and `enabled` |
+| `ttsService` | service | The spoken sticky alert |
+| `soundFileUrl` | service (`soundsService`) | Resolves a wav name to a playable URL |
 
-## Usage Example
+## Related
 
-The component is mounted once at the app root and rendered conditionally alongside the main layout; notifications are created imperatively from anywhere via the store's action helpers:
-
-```tsx
-// App.tsx
-import { NotificationContainer } from './components/NotificationContainer'
-import { useNotificationStore } from './stores/notificationStore'
-
-function App() {
-  return (
-    <>
-      {/* ...app layout... */}
-      <NotificationContainer />
-    </>
-  )
-}
-
-// Anywhere in the app — create a toast:
-const addSuccess = useNotificationStore((s) => s.addSuccess)
-addSuccess('Saved', 'Your changes were persisted.')
-```
-
-## State Used
-
-- `notifications: Notification[]` — from `useNotificationStore()` (destructured selector). Each item is a `Notification` with `id`, `type: 'success' | 'error' | 'warning' | 'info'`, `title`, `message`, `timestamp`, optional `duration`, and optional `action`.
-- `removeNotification(id: string)` — store action called by each toast's dismiss button (`onClick`); removes the notification by id.
-
-The component holds no local state. When `notifications.length === 0` it renders `null`. Each toast maps `type` to a DaisyUI alert class (`alert-success` / `alert-error` / `alert-warning` / `alert-info`, defaulting to `alert-info`) and to an inline SVG icon (`success`/`error`/`warning`/`info`; `null` for unknown types). The toast container uses `toast toast-bottom toast-end` with `z-50`, `max-w-[33vw]`, `min-w-[280px]`, and an `animate-in slide-in-from-right` entrance animation on each alert.
-
-## Related Components
-
-- `frontend/src/stores/notificationStore.ts` — the Zustand store this component consumes; defines `Notification`, `addNotification`, `removeNotification`, `clearNotifications`, and the `addSuccess` / `addError` / `addWarning` / `addInfo` helpers (auto-removal timer lives here).
-- `frontend/src/App.tsx` — mounts `<NotificationContainer />` at the app root (line ~430).
-- `frontend/src/components/__tests__/NotificationContainer.test.tsx` — unit tests rendering the container against a mocked/populated store.
+- [[atlas/ui/stores/notificationStore|notificationStore]] — the toast list, auto-removal timers and
+  the `addSuccess` / `addError` / `addWarning` / `addInfo` helpers.
+- `components/__tests__/NotificationContainer.test.tsx` — the unit tests.

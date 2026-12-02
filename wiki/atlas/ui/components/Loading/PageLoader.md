@@ -3,33 +3,31 @@ title: PageLoader
 type: atlas-component
 path: frontend/src/components/Loading/PageLoader.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # PageLoader
 
 **Path**: `frontend/src/components/Loading/PageLoader.tsx`
-**Last Updated**: 2026-08-01
 
 ## Purpose
-Simple page-level loading indicator — three pulsing dots plus 'Loading page...' text. Used for route-level loading states.
 
-## Props Interface
-None — no props.
+The page-level loading state: three pulsing primary dots and the line "Loading page...". It is the
+app's route-level `<Suspense fallback>` in `App.tsx`, so it is what a lazy page chunk shows while it
+downloads.
 
-## Dependencies
-None (pure JSX, default export).
+## What it renders
 
-## Usage Example
-```tsx
-import PageLoader from './Loading/PageLoader'
+`flex flex-col items-center justify-center min-h-64 p-8` holding a row of three
+`w-4 h-4 rounded-full bg-primary animate-pulse` dots with `animationDelay` `0.2s` and `0.4s`, then a
+`mt-4 text-readout` caption.
 
-<PageLoader />
-```
+## Props
 
-## State Used
-None — stateless.
+None — a fixed indicator, default export, no state.
 
-## Related Components
-- Loading/SkeletonLoader.tsx — skeleton variant
-- LoadingSkeleton.tsx (top-level) — larger page skeleton
+## Related
+
+- [[atlas/ui/components/Loading/SkeletonLoader|SkeletonLoader]] — the shape-matching variant.
+- [[atlas/ui/components/LoadingSkeleton|LoadingSkeleton]] — the top-level page skeleton.
