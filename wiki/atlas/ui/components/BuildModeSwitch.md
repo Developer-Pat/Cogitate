@@ -3,70 +3,78 @@ title: BuildModeSwitch
 type: atlas-component
 path: frontend/src/components/BuildModeSwitch.tsx
 confidence: high
-updated: 2026-09-17
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # BuildModeSwitch
 
 **Path**: `frontend/src/components/BuildModeSwitch.tsx`
-**Last Updated**: 2026-09-17
 
 ## Purpose
 
-The dashboard control that moves the frontend between its two builds. It **requests** the switch; the launcher performs it (`POST /api/v1/system/mode` → `cogitate.sh mode <mode>`), preserving the app-requests / launcher-acts contract the restart path already uses.
+The Dashboard control that moves the frontend between its two builds. The app **requests**, the
+launcher **acts**: `modeService.switchTo(target)` → `POST /api/v1/system/mode`, and `cogitate.sh
+mode <mode>` does the build/stop/start sequence, because a web request cannot outlive the server it
+is cycling.
 
-The switch keeps the **same port**. The auth token, the persisted stores and the cross-tab channel are all origin-scoped, so a second port would sign the user out and sever tab coordination — the comparison would then be measuring the wrong thing.
+The switch keeps the **same port**. The auth token, the persisted stores and the cross-tab channel
+are origin-scoped, so a second port would sign the user out and sever tab coordination. Switching
+**to** production builds first and swaps the server only if that build succeeds, so a failed build
+leaves the running app untouched.
 
-A switch **to** production builds first and swaps the server only if that build succeeds, so a failed build leaves the running app untouched.
-
-## Props Interface
-
-**No props.** The current mode comes from the service; everything else is driven by the local `phase`.
+The target is derived from the build itself: `import.meta.env.DEV ? 'production' : 'development'`.
+The button only names where it is going; the badge beside it reports where the app is.
 
 ## The four phases
 
 | Phase | UI |
 |---|---|
-| `idle` | just the button — `btn btn-xs btn-outline` |
-| `confirming` | `Switch to production?` / `Switch to development?` |
-| `switching` | `Switching to <target>…` |
-| `timeout` | `Still not back` — after `SWITCH_TIMEOUT_MS` |
+| `idle` | the button alone — `btn btn-xs btn-outline` |
+| `confirming` | `Switch to production?` / `Switch to development?`, the consequence (same address, still signed in, history kept), ~1 min for a production rebuild, Cancel / confirm |
+| `switching` | `Switching to <target>…` with a spinner; the backdrop cannot be clicked away |
+| `timeout` | `Still not back` after `SWITCH_TIMEOUT_MS`, with Close and Reload |
 
-The dialog is a DaisyUI `<dialog className="modal" open={…}>`, kept mounted and toggled by `open` rather than conditionally rendered.
+The dialog is a DaisyUI `<dialog className="modal" open={…}>` kept mounted and toggled by `open`,
+with a `modal-box` panel — not the house plain-panel shell (see the walk bank).
 
 ## How the switch is detected as landed
 
-**Not by polling the mode record.** The launcher writes the mode file **before** the new server binds, so a client that trusted it would reload straight into the OLD build.
+**Not by polling the mode record.** The launcher writes the mode file **before** the new server
+binds, so a client that trusted it would reload into the OLD build. Instead the component watches
+the **entry module the server actually serves** — `/src/main.tsx` on the dev server,
+`/assets/index.HASH.js` in production:
 
-Instead the component watches the **entry module the server actually serves** — `/src/main.tsx` on the dev server, `/assets/index.HASH.js` in production. It captures the current page's entry **before** requesting, then polls the served `index.html` until that entry changes, and only then reloads.
+1. capture the running page's entry (`entryFromDocument(document)`) before requesting;
+2. request the switch;
+3. fetch `/` with `cache: 'no-store'` every **2 s** and compare `entryFromHtml(html)` with the
+   captured entry — a fetch failure is expected while the frontend is down and is skipped;
+4. reload the page when the entry changes, or show the timeout phase at the 5-minute deadline.
+
+## Failure
+
+A rejected `switchTo` returns to `idle` and raises an error toast: "Switch failed — The launcher
+could not be asked to switch mode. Nothing changed." There is no success toast; the reload is the
+success.
+
+## Exports
 
 | Export | Type | Purpose |
 |---|---|---|
-| `BuildModeSwitch` | Component | The button + modal (also the default export) |
-| `entryFromHtml(html)` | Pure function | The module entry an `index.html` points at |
-| `entryFromDocument(doc)` | Pure function | The entry the **currently loaded** page was served with |
-| `SWITCH_TIMEOUT_MS` | Constant | `300_000` — how long to wait before showing "Still not back" |
+| `BuildModeSwitch` | Component | The button and its dialog; also the default export |
+| `entryFromHtml(html)` | pure function | The module entry an `index.html` points at |
+| `entryFromDocument(doc)` | pure function | The entry the loaded page was served with |
+| `SWITCH_TIMEOUT_MS` | constant | `300_000` |
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `modeService` (`@/services/domains/system/modeService`) | Service | `GET` the current mode; `POST` the switch |
-| `useNotificationStore` (`@/stores/notificationStore`) | Store | Success / failure toasts |
-| `Tooltip` (`./ui/Tooltip`) | Component | Names the button |
+| `modeService` (`@/services/domains/system/modeService`) | service | `GET` current mode, `POST` the switch |
+| `useNotificationStore` | store | The failure toast |
+| `Tooltip` (`./ui/Tooltip`) | component | Names the button: build cost and hot reload trade-off |
 
-## Usage Example
+## Related
 
-```tsx
-// In the dashboard header, right after the badge (see frontend/src/pages/Dashboard.tsx)
-import BuildModeSwitch from '../components/BuildModeSwitch'
-
-<BuildModeBadge />
-<BuildModeSwitch />
-```
-
-## Related Components
-
-- `frontend/src/components/BuildModeBadge.tsx` — reports the mode this control changes
-- `frontend/src/services/domains/system/modeService.ts` — the request itself
-- `frontend/src/pages/Dashboard.tsx` — the only consumer
+- [[atlas/ui/components/BuildModeBadge|BuildModeBadge]] — reports the mode this control changes.
+- `pages/Dashboard.tsx` — the only consumer.

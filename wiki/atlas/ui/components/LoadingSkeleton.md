@@ -3,36 +3,40 @@ title: LoadingSkeleton
 type: atlas-component
 path: frontend/src/components/LoadingSkeleton.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
+
 # LoadingSkeleton
 
 **Path**: `frontend/src/components/LoadingSkeleton.tsx`
-**Last Updated**: 2026-08-01
 
 ## Purpose
-Collection of animate-pulse skeleton loading placeholders — full page skeleton, table rows, cards, and stat grids. Used while async data loads.
 
-## Props Interface
+Four `animate-pulse` placeholder exports for a pending region: a full-page composition, a table, a
+card, and a stat grid. All are stateless and propless (except the two counts below).
+
+## Exports
+
 ```typescript
-// LoadingSkeleton()          — no props; full page skeleton
-// TableSkeleton({ rows })   — rows?: number (default 5)
-// CardSkeleton()            — no props
-// StatsSkeleton({ count })  — count?: number (default 4)
+LoadingSkeleton()               // the composite: card + 4 stat tiles + a 5-row table card
+TableSkeleton({ rows = 5 }: { rows?: number })
+CardSkeleton()                  // title bar, an action block, three body lines
+StatsSkeleton({ count = 4 }: { count?: number })   // a 1/2/4-column stat grid
 ```
 
-## Dependencies
-None (pure JSX with Tailwind/DaisyUI classes).
+`LoadingSkeleton` renders the same `--card-shadow` / `--card-radius` / `--card-padding` card classes
+the real cards use, so the swap does not shift the layout.
 
-## Usage Example
-```tsx
-{loading && <LoadingSkeleton />}
-{loading && <TableSkeleton rows={8} />}
-```
+## Mounted by no page
 
-## State Used
-None — stateless presentational components.
+No page or component renders these; the only consumers are
+`components/LoadingSkeleton.stories.tsx` and the unit tests. Pages that need a pending shape use
+`Loading/PageLoader` as the route fallback or their own spinner.
 
-## Related Components
-- Loading/PageLoader.tsx, Loading/SkeletonLoader.tsx — alternative loading components in the Loading/ directory
+## Related
+
+- [[atlas/ui/components/Loading/PageLoader|PageLoader]] — the route-level Suspense fallback.
+- [[atlas/ui/components/Loading/SkeletonLoader|SkeletonLoader]] — also unmounted; a second, typed
+  skeleton (`card` / `table` / `text` / `stat`).
