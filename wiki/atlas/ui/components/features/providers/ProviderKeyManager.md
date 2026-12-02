@@ -3,50 +3,59 @@ title: ProviderKeyManager
 type: atlas-component
 path: frontend/src/components/features/providers/ProviderKeyManager.tsx
 confidence: high
-updated: 2026-08-03
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # ProviderKeyManager
 
-The single place to see/set/rotate/clear provider API keys (Phase 4, mini-map item 8), hosted by
-the Setup page's **API Keys** tab — setup acts live on `/setup`, not on the cloud-providers page.
+**Path**: `frontend/src/components/features/providers/ProviderKeyManager.tsx`
+**Last Updated**: 2026-12-02
 
-## Location & integration
+## Purpose
 
-- Rendered by the Setup page's **API Keys** tab (`/setup?tab=keys`)
-- Backed by the key-management endpoints in
-  `management_router.py`:
-  - `GET /api/v1/providers/managed/keys` — all providers' key status
-    with `key_source` (env | db | none)
-  - `PUT /api/v1/providers/managed/{id}/key` — set/rotate (encrypted
-    at rest via EncryptionService)
-  - `DELETE /api/v1/providers/managed/{id}/key` — clear stored key
-- Requires the EncryptionService fix (2026-08-03) — DB-stored keys
-  were undecryptable before it
+The one place to see, set, rotate and clear provider API keys — the Setup page's **API Keys** tab.
 
-## Key-source semantics
+**There is one key store: the project's gitignored `.env`.** A key source is therefore `env` or `none`; there is no database-stored key. Setting or rotating a key rewrites its `.env` entry through `PUT /api/v1/providers/managed/{id}/key`, and the backend's `EnvKeyStore` owns the write.
 
-| Source | Meaning | UI |
+## Props
+
+```typescript
+interface ProviderKeyManagerProps {
+  loading?: boolean                    // accepted, unused (`_loading`)
+  location?: 'cloud' | 'local'         // the class seam: 'cloud' hides the keyless local rows
+}
+```
+
+## Behaviour
+
+- **Load** — `GET /api/v1/providers/managed/keys` returns every provider's key status (`provider_id`, `provider_name`, `provider_type`, `key_source: 'env' | 'none'`, `has_key`). The install's **total** is kept before the `location` filter, so a local page with no local rows is not mistaken for an install with no providers.
+- **Table** — Provider / Type / Key Source badge / Actions. `env` is `badge-info badge-outline` "Env (.env)"; `none` is `badge-ghost` "None". Each badge carries its hint via `tooltip data-tip`.
+- **Actions** — `Set Key` when there is no key, `Rotate` when there is; `Clear` only when a source exists. An `ollama` row with no key reads "No key needed (local)" instead of buttons.
+- **Set / Rotate modal** — a password input with Show/Hide (the toggle is kept out of the Tab order), a line saying the key is written to `.env` and used on the next request, plus the precedence sentence when the provider already uses a `.env` key. `Store Key` / `Rotate Key`, `Saving...` while in flight; a blank key is refused with a toast.
+- **Clear** — a native `window.confirm`, then `DELETE …/key`, a toast, and a reload.
+- **Empty install** — `total === 0` renders "No provider on this install yet…" with **Add your first provider**, which opens `ProviderConfigModal` in `add` mode; the create payload carries `api_key`, so the provider row and its key are made in one press.
+
+Every mutation emits a toast; errors go to `frontendLoggingService` and to an error toast.
+
+## Endpoints
+
+| Method | Endpoint | Purpose |
 |---|---|---|
-| env | settings (.env) key for this provider type | badge-info, Set Key |
-| db | encrypted key on the provider row (takes precedence) | badge-success, Rotate + Clear |
-| none | no key (local ollama needs none) | badge-ghost, "No key needed" |
+| GET | `/api/v1/providers/managed/keys` | Every provider's key status |
+| PUT | `/api/v1/providers/managed/{id}/key` | Write/rotate the `.env` entry (`{ api_key }`) |
+| DELETE | `/api/v1/providers/managed/{id}/key` | Remove the `.env` entry |
+| POST (via `providerConfigService.createProvider`) | the providers API | The first-provider form |
 
-## Features
+Route ordering matters on the backend: `/managed/keys` must be registered before `/managed/{provider_id}`, or FastAPI shadows it with an int-parse error.
 
-- Provider × type × source table with action buttons per row
-- Set/Rotate modal: password input with Show/Hide, precedence hint
-  when the provider currently uses .env
-- Clear with confirm; toast on every mutation
-- Keys are never shown back (only source); errors logged via
-  frontendLoggingService
+## Tests
 
-## Notes
+`frontend/src/components/features/providers/__tests__/ProviderKeyManager.test.tsx` (render, set, clear) and `ProviderKeyManager.empty.test.tsx` (the first-provider path).
 
-- Route ordering matters: `/managed/keys` must be registered before
-  `/managed/{provider_id}` or FastAPI shadows it (int-parsing error).
-- Hosted by the Setup page's API Keys tab (`/setup?tab=keys`); that page's header carries the
-  help context (`setup-keys`).
-- Tested: `__tests__/ProviderKeyManager.test.tsx` (render, set, clear)
-  — 3 tests; backend `test_provider_key_management.py` — 3 tests.
+## Related
+
+- [[atlas/ui/pages/SetupPage|SetupPage]] — hosts it on the API Keys tab; the header carries the `setup-keys` help context.
+- `frontend/src/components/features/providers/ProviderConfigModal.tsx` — the first-provider form.
+- `frontend/src/utils/providerLocation.ts` — `providerLocationOf`, the cloud/local derivation behind the `location` filter.

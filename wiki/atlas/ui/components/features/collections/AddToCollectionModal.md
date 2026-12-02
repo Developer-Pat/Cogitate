@@ -3,13 +3,14 @@ title: AddToCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/AddToCollectionModal.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToCollectionModal
 
 **Path**: `frontend/src/components/features/collections/AddToCollectionModal.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -74,12 +75,9 @@ Derived via `useMemo`:
 
 ## Related Components
 
-- `frontend/src/components/features/agentTools/ToolBrowser/ToolCard.tsx` — renders the modal for adding a tool
-- `frontend/src/components/features/providers/ProviderCard.tsx` — renders the modal for adding a provider
-- `frontend/src/components/Tools/ToolsTableActions.tsx` — tools table row action that opens the modal
-- `frontend/src/components/Tools/ToolCollectionsTab.tsx` — tool collections tab usage
-- `frontend/src/components/AgentProfiles/ProfileList.tsx` — agent profile card action that opens the modal (notification already shown by the modal)
-- `frontend/src/components/AgentProfiles/AgentTableActions.tsx` — agent table row action that opens the modal
-- `frontend/src/components/AgentProfiles/CollectionsTab.tsx` — agent collections tab usage
+- `frontend/src/components/Tools/ToolsTableActions.tsx` — a tools-table row action that opens the modal
+- `frontend/src/components/AgentProfiles/ProfileList.tsx` — the agent card list's action
+- `frontend/src/components/AgentProfiles/AgentTableActions.tsx` — the agent table row's action
+- `frontend/src/components/AgentProfiles/CollectionsTab.tsx` — the agent's Collections tab
 - `frontend/src/services/domain/CollectionsService.ts` — backing API client
 - `frontend/src/stores/notificationStore.ts` — success/error feedback

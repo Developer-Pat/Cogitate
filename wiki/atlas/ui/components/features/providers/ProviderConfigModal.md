@@ -3,17 +3,22 @@ title: ProviderConfigModal
 type: atlas-component
 path: frontend/src/components/features/providers/ProviderConfigModal.tsx
 confidence: high
-updated: 2026-08-03
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderConfigModal
 
 **Path**: `frontend/src/components/features/providers/ProviderConfigModal.tsx`
-**Last Updated**: 2026-08-03
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
-Phase 4 modal dialog for adding and editing provider configurations (API-key-managed providers such as Ollama, OpenAI, Anthropic, OpenRouter, Deepseek). Rendered as a fixed-position overlay with a centered card (max-w-4xl, scrollable body), it hosts a react-hook-form form driven by a Zod schema and delegates persistence entirely to the caller via the `onSave` callback — the modal itself makes no API calls. In `add` mode it collects a full `ProviderConfigCreate` payload; in `edit` mode it submits a partial `ProviderConfigUpdate` (name and provider_type are immutable once created). The API key field is masked with a show/hide toggle, and the modal communicates key-state to the user: on edit, the hint reflects `provider.has_api_key` — "A key is already stored — leave blank to keep it, or enter a new one to replace it" vs "No key stored yet — enter one to enable this provider"; on add, "Your API key will be encrypted". A `HelpButton` (context `providers-config`) sits in the modal header next to the close button (Phase 3, 2026-08-03).
+Add / edit a provider configuration (Ollama, OpenAI, Anthropic, OpenRouter, Deepseek, …). A fixed overlay with a centered card (max-w-4xl, scrollable body), a react-hook-form form behind a Zod schema, and **no API calls of its own** — persistence is the caller's `onSave`. In `add` mode it collects a `ProviderConfigCreate`; in `edit` mode a partial `ProviderConfigUpdate` (name and provider_type are immutable once created). The API key is masked with a Show/Hide toggle; on edit the hint follows `provider.has_api_key` ("leave blank to keep it…" vs "No key stored yet…"), and on add it reads "Your API key will be encrypted" — though the key is written to the project `.env` in plain text by `EnvKeyStore`, so that sentence overstates the protection.
+
+**The address is prefilled from the registry.** In `add` mode the modal reads `GET /api/v1/providers` once and fills `base_url` when the picked type has a registry row; a type the registry does not carry (llama.cpp — a server the user runs) fills nothing and stays manual.
+
+A `HelpButton` (context `providers-config`) sits in the header beside the close button.
 
 ## Props Interface
 
@@ -24,6 +29,8 @@ interface ProviderConfigModalProps {
   onSave: (config: ProviderConfigCreate | ProviderConfigUpdate) => Promise<void>;
   onCancel: () => void;
   loading?: boolean;
+  /** The class seam: limits the provider-type options to the page's class. */
+  location?: 'cloud' | 'local';
 }
 ```
 

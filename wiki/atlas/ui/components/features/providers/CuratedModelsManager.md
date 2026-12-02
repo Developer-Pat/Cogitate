@@ -3,15 +3,17 @@ title: CuratedModelsManager
 type: atlas-component
 path: frontend/src/components/features/providers/CuratedModelsManager.tsx
 confidence: high
-updated: 2026-08-03
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # CuratedModelsManager
 
-In-app management UI for the **curated model list** (human-owned
-recommendations). Phase 3 admin UX: the curated list is now manageable
-from the app, not just via DB/seed edits.
+**Path**: `frontend/src/components/features/providers/CuratedModelsManager.tsx`
+**Last Updated**: 2026-12-02
+
+In-app management UI for the **curated model list** (human-owned recommendations): the provider dashboard's Curated tab.
 
 ## Location & integration
 

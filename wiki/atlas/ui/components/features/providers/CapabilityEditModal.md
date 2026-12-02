@@ -3,12 +3,14 @@ title: CapabilityEditModal
 type: atlas-component
 path: frontend/src/components/features/providers/CapabilityEditModal.tsx
 confidence: high
-updated: 2026-10-09
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # CapabilityEditModal
 
 **Path**: `frontend/src/components/features/providers/CapabilityEditModal.tsx`
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
