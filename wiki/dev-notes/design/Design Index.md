@@ -1,8 +1,9 @@
 ---
 title: Dev Notes — Design
 type: atlas-index
-confidence: medium
-updated: 2026-09-06
+confidence: high
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/design]
 ---
 
@@ -18,6 +19,9 @@ feature, not just the last one.
 
 ## Pages
 
+- [[dev-notes/design/research-framework|The Research-Framework Identity]] —
+  Cogitate's purpose: the factoring hypothesis — small models do the grunt,
+  capable agents orchestrate
 - [[dev-notes/design/honesty-loop|The Honesty Loop]] — the
   verification loop: operate → verify → record → report. The
   framework insight (honesty = loop property, trust =
@@ -33,9 +37,10 @@ feature, not just the last one.
   state, Quiet Mode, the tooltip + expander + dropdown rules, the
   cascade law. Distilled from the UI-loudness passes (start here
   before any page's button/badge work).
+- [[dev-notes/design/ui-redesign-vision-reports|UI Redesign Reports via Exa's Vision]] —
+  the dual-brain howto: the main brain orchestrates, the vision model reads the
+  screenshot and writes the report
 
 ## Reading order
 
-Start with integration-boundaries — it is the most recent and the
-most complete. Other design notes join this index as they earn
-their place.
+Start with integration-boundaries — it is the most complete.

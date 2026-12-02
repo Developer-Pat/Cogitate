@@ -1,8 +1,9 @@
 ---
 title: Dev Notes
 type: atlas-index
-confidence: medium
-updated: 2026-12-01
+confidence: high
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/dev-notes]
 ---
 
@@ -70,6 +71,21 @@ is decided over time.
 - [[dev-notes/external-agent/known-issues|Exa Known Issues]] —
   the Exa-reliability issue register (the failure classes + their
   guards + current state)
+
+## Notes
+
+- [[dev-notes/messaging-system|The Messaging System]] — the pub-sub transport:
+  the backend bus, the SSE bridge, the frontend aggregator, and the
+  Boss-Batching pipeline as one consumer
+- [[dev-notes/message-center|Message Center]] — the queue behind `/messages`:
+  `notify:*` payloads, the store, the page, the unread bell
+- [[dev-notes/agent-package|The Agent Package]] — the reusable agent blueprint:
+  toolkit + skillset + the LLM capability contract, advisory metadata a
+  provisioner reads
+- [[dev-notes/exa-commands|Exa Commands]] — quick reference for the Exa page:
+  Exa, Hermes, and the commands it takes
+- [[dev-notes/scripts-core-sweep|The Scripts-Core Sweep]] — the code-quality
+  sweep beside the runtime sweep: what it scans and how it runs
 
 ## Conventions
 

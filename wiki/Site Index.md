@@ -2,12 +2,20 @@
 title: Site Index
 type: wiki-index
 confidence: high
+verified: 2026-12-02
 created: 2026-07-27
-updated: 2026-08-07
+updated: 2026-12-02
 tags: [type/index]
 ---
 
 # Site Index
+
+## Corpus
+
+| Page | Type | Description |
+|------|------|-------------|
+| [[SCHEMA|Wiki Schema]] | schema | The corpus contract: directory layout, frontmatter, confidence and verification policy |
+| [[log|Wiki Change Log]] | log | The change log of page actions |
 
 ## Navigation
 
@@ -31,7 +39,7 @@ tags: [type/index]
 | Section | Type | Description |
 |---------|------|-------------|
 | [[atlas/ui/UI Atlas|UI Atlas]] | index | Master index of developer docs |
-| [[atlas/ui/pages|Pages]] | atlas-index | All 28 page components |
+| [[atlas/ui/pages|Pages]] | atlas-index | All 45 page components |
 | [[atlas/ui/components|Components]] | atlas-index | Reusable components by feature area |
 | [[atlas/ui/hooks|Hooks]] | atlas-index | Custom React hooks |
 | [[atlas/ui/services|Services]] | atlas-index | API and domain services |
@@ -75,11 +83,6 @@ it. Read while working, not filed away.
 [[issues|Issues]] — the section: how a page is written, and why this is the history surface. **Open
 pages sit at the top of it; resolved ones move under `resolved/<arc>/`.** The section index carries
 each page's status; it is the only place a status is repeated, so it is not repeated here.
-
-## Orphaned Pages
-
-Pages that exist but aren't linked from here yet — will be integrated as the wiki grows.
-
 
 ## Diagrams
 
