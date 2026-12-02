@@ -3,19 +3,22 @@ title: ChatInterface
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/ChatInterface.tsx
 confidence: high
-updated: 2026-09-15
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ChatInterface
 
 **Path**: `frontend/src/components/features/agentInteraction/ChatInterface.tsx`
-**Last Updated**: 2026-09-15
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
-The main chat input container of the agent interaction page (rendered below the message stream). It is a **presentational** component: it owns the textarea draft state, attachments, macro insertion, and the send/stop controls, but delegates the actual message sending to the `onSendMessage` callback and the streaming lifecycle to the `isStreaming` / `onStopStreaming` props. It makes **no direct API or SSE calls** — streaming is orchestrated by the parent page via the `useAgentInteraction` -> `useChatStreaming` -> `StreamingService` -> `apiClient.stream()` chain.
+The chat composer: the textarea, attachments, macro keyboard, and the send/stop/clear controls that sit under the message stream on both the agent chat page and the Exa page. It is **presentational** — it owns the draft text, the attached files and their progress mirrors, and nothing else. Sending is delegated to `onSendMessage`; the streaming lifecycle belongs to the parent through `isStreaming` / `onStopStreaming`. It makes no API or SSE calls itself: the agent page wires streaming through `useAgentInteraction` → `useChatStreaming` → `StreamingService` → `apiClient.stream()`.
 
-The component composes: `MacroKeyboard` (with the bank selectors + the Exa ACP-trio slot), `LoadingIndicator`, `AttachmentPreview`, and `BadgeButton` (the under-Send controls). The standalone `TopicFlyoutButton` pill was REMOVED from the input row (2026-09-03, Phase 5b — the selectors live on the keyboard). Note that `ResponseStream` and `SessionManager` are **not** composed here — they are siblings rendered by the parent page (`pages/AgentInteraction.tsx`). The component is wrapped in `memo` with a custom comparator so parent re-renders caused by message updates during streaming do not re-render the input (it keeps its draft in local state).
+Composed children: `MacroKeyboard` (bank selectors; its `afterAKeys` slot carries the Exa toolbar), `LoadingIndicator`, `AttachmentPreview`, `BadgeButton` (clear, collapse-all, layout, attach). `ResponseStream` and `SessionManager` are **not** composed here — they are siblings the parent page renders.
+
+The whole input widget is a page-level surface: a transparent band with a top hairline, the rounded box inside carrying `--chat-input-bg`. Both pages share it.
 
 ## Props Interface
 
@@ -27,108 +30,120 @@ interface ChatInterfaceProps {
   placeholder?: string
   onStopStreaming?: () => void
   onToggleRightPanel?: () => void
+  /** DEPRECATED(2026-09-15) — accepted, not destructured; the Deselect button moved to SessionManager's header. */
+  onDeselectSession?: () => void
+  onTossSession?: () => void
   agentId?: string
   sessionId?: string
+  exaConnected?: boolean
+  onExaAction?: (prompt: string) => void
+  exaPromptHistory?: string[]
+  pendingPrompt?: string | null
+  onPendingPromptConsumed?: () => void
 }
 ```
 
-Defaults: `disabled = false`, `placeholder = "Type your message..."`. The Send/Stop swap, the `Generating...` indicator, and textarea disabling are all driven by `isStreaming`. The attachment button is only rendered when `sessionId` is truthy.
+Defaults: `disabled = false`, `placeholder = "Type your message..."`.
+
+- `isStreaming` drives the Send/Stop swap, the `Generating...` row and the textarea's `disabled`.
+- `agentId` selects the macro **surface** (`'exa'` when `agentId === 'exa'`, else `'agent'`), pushed into the macro store on mount/change.
+- `sessionId` gates the attach button — it renders only when truthy, and **the agent page passes none**, so attaching is an Exa-page capability in practice.
+- `onTossSession` and `onToggleRightPanel` hide their controls when absent; the agent page passes both, the Exa page neither.
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `react` (`useState`, `useRef`, `useEffect`, `memo`) | React hooks | Local draft/attachment/tool state, textarea auto-resize + focus management, memoized export with custom comparator |
-| `useUIStore` (`stores/uiStore`) | Zustand store | `toggleSidebar` — wired to the Layout flyout's "Toggle navigation" item (the under-Send Layout controls, not a standalone button) |
-| `useSystemMacrosStore` (`stores/macroSetsStore`) | Zustand store | `metaTopics`, `selectedMetaTopicId`, `selectMetaTopic`, `macroSets` (aliased `macros`), `loadMetaTopics`, `isLoadingMetaTopics`, `loadAllMacros` — feeds `MacroKeyboard`; on mount auto-loads meta topics and macros, and auto-selects the first topic with `namespace === 'agent'` |
-| `MacroKeyboard` (`./MacroKeyboard`) | Child component | Macro/topic quick-insert + the bank selectors; `onMacroSelect` appends the macro text to the draft; receives `aKeysMetaTopicId` + `afterAKeys` (the Exa ACP trio, `agentId === 'exa'` only) |
-| `TopicFlyoutButton` (`./TopicFlyoutButton`) | Child (via MacroKeyboard) | The bank selectors — no longer a direct ChatInterface child; the standalone pill row is gone |
-| `LoadingIndicator` (`./LoadingIndicator`) | Child component | Spinner shown next to `Generating...` while `isStreaming` |
-
-| `AttachmentPreview` (`./AttachmentPreview`) | Child component | Renders attached files with per-file `uploadProgress`, `onRemove`, `onSummarize` |
-| `BadgeButton` (`../ui/BadgeButton`) | Child component (UI) | Icon buttons: the under-Send Collapse-long-responses control + the Layout control |
-| `attachmentService` (`services/domain/AttachmentService`) | Domain service | `validateFile(file)` on selection — rejects files over 10 MB or outside the allow-list (`.md .txt .py .json .csv .yaml .yml .pdf .docx .xlsx .png .jpg .jpeg .gif .svg`); errors surface via `console.error` + `alert` |
-| `Paperclip` (`lucide-react`) | Icon | Attach-file button icon |
+| `react` (`useState`, `useRef`, `useEffect`, `memo`) | Hooks | Draft/attachment/collapse state, textarea auto-resize and focus, memoized export with a custom comparator |
+| `useUIStore` (`stores/uiStore`) | Zustand store | `toggleSidebar` — the layout flyout's "Toggle navigation" item |
+| `useSystemMacrosStore` (`stores/macroSetsStore`) | Zustand store | `metaTopics`, `selectedMetaTopicId`, `selectMetaTopic`, `macroSets` (as `macros`), `aKeysMetaTopicId`, `setSurface`, `loadMetaTopics`, `isLoadingMetaTopics`, `loadAllMacros` — feeds `MacroKeyboard`; on mount loads topics + macros and auto-selects the first `namespace === 'agent'` topic |
+| `useNotificationStore` | Store | `addInfo` toasts for the collapse-all result |
+| `frontendLoggingService` | Service | Trails each collapse/expand in the frontend log |
+| `attachmentService` (`services/domain/AttachmentService`) | Service | `validateFile` — rejects files over 10 MB or outside the allow-list (`.md .txt .py .json .csv .yaml .yml .pdf .docx .xlsx .png .jpg .jpeg .gif .svg`); failures go to `console.error` + `alert` |
+| `MacroKeyboard` (`./MacroKeyboard`) | Child | Macro/bank row; `onMacroSelect` appends to the draft; `afterAKeys` receives the Exa toolbar |
+| `LoadingIndicator` (`./LoadingIndicator`) | Child | Spinner beside `Generating...` |
+| `AttachmentPreview` (`./AttachmentPreview`) | Child | Chips with per-file progress, remove and summarize |
+| `BadgeButton` (`@/components/ui/BadgeButton`) | UI child | Clear, collapse-all, layout and attach buttons |
+| `Paperclip`, `PanelLeft`, `PanelRight`, `PanelsLeftRight`, `ChevronsDownUp`, `ChevronsUpDown` (`lucide-react`) | Icons | Attach, layout flyout, collapse-all glyphs |
 
 ## Usage Example
 
 ```tsx
-// pages/AgentInteraction.tsx (the only consumer; default-imported)
+// pages/AgentInteraction.tsx
 <ChatInterface
-  onSendMessage={(msg, attachments) => handleSendMessage(msg, selectedModel, attachments)}
+  onSendMessage={(msg, attachments) => {
+    addPrompt(msg, currentSession?.id ?? null)   // the history-table copy, before the send
+    return handleSendMessage(msg, undefined, attachments)
+  }}
   isStreaming={isStreaming}
   disabled={!selectedAgent || !currentSession}
   onStopStreaming={stopStreaming}
-  placeholder={
-    !selectedAgent
-      ? "Select an agent to start chatting..."
-      : !currentSession
-      ? "Select or create a session to start chatting..."
-      : `Message ${selectedAgent.name}...`
-  }
+  onDeselectSession={handleDeselectSession}
+  onTossSession={handleTossSession}
+  placeholder={!selectedAgent ? 'Select an agent to start chatting...' : `Message ${selectedAgent.name}...`}
   onToggleRightPanel={() => setSidebarOpen(!sidebarOpen)}
   agentId={selectedAgent?.id}
-  sessionId={currentSession?.id ?? undefined}
+  pendingPrompt={pendingPrompt}
+  onPendingPromptConsumed={() => setPendingPrompt(null)}
+/>
+
+// pages/ExaChat.tsx — the other consumer: no session controls, the Exa toolbar instead
+<ChatInterface
+  onSendMessage={(msg) => exaSend(msg)}
+  isStreaming={exaBusy}
+  disabled={!exaConnected || exaActive === false}
+  onStopStreaming={exaStop}
+  agentId="exa"
+  exaConnected={exaConnected}
+  onExaAction={exaSend}
 />
 ```
 
 ## State Used
 
-Local `useState`:
-- `inputValue` — textarea draft; drives auto-resize, character count, and `canSend`
+Local `useState`: `inputValue` (draft; drives auto-resize, the character count and `canSend`), `attachedFiles`, `uploadProgress` (index-aligned with `attachedFiles`), `justSent` (0 ms deferred refocus after a send), `responsesCollapsed` (the collapse-all glyph direction).
 
-- `attachedFiles: File[]` — validated files awaiting send, shown in `AttachmentPreview`
-- `uploadProgress: number[]` — per-file progress mirrors `attachedFiles` indices
-- `justSent` — triggers a 0 ms deferred refocus of the textarea after a send clears the input
+Local `useRef`: `fileInputRef` (the hidden multiple-file input), `textareaRef` (auto-resize target and focus restoration).
 
-Local `useRef`:
-- `fileInputRef` — hidden `<input type="file">` (multiple; `accept` allow-list above), clicked by the attach button
-- `textareaRef` — target for auto-resize (height reset to `auto`, then `scrollHeight`) and focus restoration
+External: `useUIStore.toggleSidebar`; the macro store fields above.
 
-External store state: `useUIStore.toggleSidebar`; `useSystemMacrosStore` fields listed in Dependencies.
+The `memo` comparator compares `isStreaming`, `disabled`, `placeholder`, `agentId`, `sessionId`, `onSendMessage`, `onStopStreaming`, `onToggleRightPanel` — inline lambdas from the parent defeat it, which the source accepts as a trade-off.
 
-Note: the custom `memo` comparator only compares `isStreaming`, `disabled`, `placeholder`, `agentId`, `sessionId`, and the three callback props by identity — so inline lambdas for `onSendMessage`/`onToggleRightPanel` from the parent defeat memoization in practice (the comment in source acknowledges this trade-off is intentional).
+## Controls
 
-## Send-Message Flow and Streaming Integration
+| Control | Behaviour |
+|---|---|
+| Send | Visible when not streaming; enabled by `canSend` (text or attachments, not disabled, not streaming). |
+| Stop | Visible while streaming; calls `onStopStreaming`. |
+| Clear (X) | Appears with any draft or attachment; empties both and refocuses. |
+| Character count | The draft's length, shown left of Clear. |
+| Toss | `onTossSession` — deletes the session and opens a fresh one with the same agent, no confirm (the blank session is the confirmation), disabled mid-stream. |
+| Collapse long responses | DOM-driven: toggles every `.report-fold` except the last; the folds' actual open state picks the direction; a toast + a frontend-log entry report the result. |
+| Layout flyout | Opens upward: "Toggle sessions panel" (`onToggleRightPanel`, disabled without a handler) and "Toggle navigation" (`toggleSidebar`). |
+| Attach | Only with `sessionId`; opens the hidden file input; the count rides the button. |
+| Exa toolbar (`afterAKeys`, Exa page only) | The commands-doc button (opens `/wiki/dev-notes/exa-commands` in a new tab), the `⚡ ACP` dropdown of 14 curated commands (disabled while offline or streaming), and the History dropdown of past prompts; both call `onExaAction`. |
 
-1. **Compose**: user types in the textarea; `Enter` (without `Shift`) triggers `handleKeyDown` -> `e.preventDefault()` + `e.stopPropagation()` (stops bubble-up to page-level shortcuts) -> `handleSubmit`.
-2. **Guard**: submit only proceeds when `(trimmedValue || attachedFiles.length > 0) && !disabled && !isStreaming`; otherwise it is a no-op.
-3. **Send**: `onSendMessage(trimmedValue, attachedFiles.length > 0 ? attachedFiles : undefined)`; then the draft, attachments, and progress are cleared and `justSent` is set (textarea refocuses next tick).
-4. **Parent chain**: the page forwards to `handleSendMessage(msg, selectedModel, attachments)` from `useAgentInteraction`, which routes to `useChatStreaming.startStream` -> `StreamingService` -> `apiClient.stream()` — an SSE request (`Accept: text/event-stream`, 60 s timeout, `AbortSignal` support) against the chat endpoint. `StreamingService` also emits cognitive-pipeline events consumed by the cognitive overlay.
-5. **While streaming**: the parent sets `isStreaming = true`; ChatInterface disables the textarea and send button, hides Send, and shows the `Stop` button (`onStopStreaming` -> `stopStreaming` -> abort signal) plus `LoadingIndicator` + `Generating...`.
-6. **Completion**: the parent flips `isStreaming = false`; ChatInterface refocuses the textarea after 100 ms (unless `disabled`).
+## Send Flow
+
+1. **Compose**: typing updates the draft; the textarea auto-resizes.
+2. **Submit**: `Enter` without `Shift` prevents default, stops propagation (page-level shortcuts do not see it) and submits.
+3. **Guard**: submit proceeds only when there is trimmed text or an attachment, and neither `disabled` nor `isStreaming`.
+4. **Hand-off**: `onSendMessage(trimmed, attachments | undefined)`, then the draft, attachments and progress clear and the textarea refocuses next tick.
+5. **While streaming**: textarea and Send disable; Stop, `LoadingIndicator` and `Generating...` replace them.
+6. **On completion**: `isStreaming` false refocuses the textarea after 100 ms unless disabled.
 
 ## Related Components
 
-- **Parent**: `frontend/src/pages/AgentInteraction.tsx` — composes `ChatInterface` with `ResponseStream` (message display) and `SessionManager` (right sidebar); wires streaming via `useAgentInteraction`
-- **Sibling**: `frontend/src/components/features/agentInteraction/ResponseStream.tsx` — renders the streamed messages (`messages`, `isStreaming`, `cognitiveState`)
-- **Sibling**: `frontend/src/components/features/agentInteraction/SessionManager.tsx` — right-panel session list, toggled by `onToggleRightPanel`
-- **Children (same dir)**: `MacroKeyboard.tsx` (composes the bank selectors), `LoadingIndicator.tsx`, `AttachmentPreview.tsx` — `ToolPicker.tsx` + the standalone `TopicFlyoutButton.tsx` are no longer composed here
-- **UI**: `frontend/src/components/ui/BadgeButton.tsx`
-- **Stores**: `frontend/src/stores/uiStore.ts`, `frontend/src/stores/macroSetsStore.ts`
-- **Service**: `frontend/src/services/domain/AttachmentService.ts`
-- **Streaming chain (not imported by this file)**: `frontend/src/hooks/useAgentInteraction.ts` -> `frontend/src/hooks/useChatStreaming.ts` -> `frontend/src/services/domain/StreamingService.ts` -> `frontend/src/services/apiClient.ts` (`stream()`)
+- **Parents**: `frontend/src/pages/AgentInteraction.tsx` (with `ResponseStream` + `SessionManager`) and `frontend/src/pages/ExaChat.tsx` (with its own message list and Exa widgets).
+- **Siblings**: `frontend/src/components/features/agentInteraction/ResponseStream.tsx`, `frontend/src/components/features/agentInteraction/SessionManager.tsx`.
+- **Children (same dir)**: `MacroKeyboard.tsx`, `LoadingIndicator.tsx`, `AttachmentPreview.tsx`.
+- **UI**: `frontend/src/components/ui/BadgeButton.tsx`.
+- **Stores**: `frontend/src/stores/uiStore.ts`, `frontend/src/stores/macroSetsStore.ts`, `frontend/src/stores/notificationStore.ts`.
+- **Service**: `frontend/src/services/domain/AttachmentService.ts`.
+- **Streaming chain (not imported here)**: `hooks/useAgentInteraction.ts` → `hooks/useChatStreaming.ts` → `services/domain/StreamingService.ts` → `services/apiClient.ts` (`stream()`).
 
 ## Notes
 
-**The composer takes a hand-off from the History tab.** Two optional props:
+**The History tab hands a prompt over.** `pendingPrompt` plus `onPendingPromptConsumed`: an effect **appends** it to the draft (the macro-insert pattern), focuses the textarea with the caret at the end, and reports it consumed so it cannot re-append. **It never sends.** Appending rather than replacing is deliberate — a prompt is a starting point the user edits, and the composer's text state is local while the History tab lives in `SessionManager`, so the page carries the hand-off.
 
-```typescript
-pendingPrompt?: string | null
-onPendingPromptConsumed?: () => void
-```
-
-An effect **appends** `pendingPrompt` to the input (matching how `handleMacroSelect`
-inserts), focuses the textarea, and reports it consumed so the same prompt cannot
-re-append on the next render. **It never sends** — the user still presses Send.
-
-The hand-off exists because the composer's text state is **local to this component** and
-the History tab lives in a SIBLING (`SessionManager`), so the page
-([[atlas/ui/pages/AgentInteraction]]) carries it.
-
-**Appending, not replacing**, is deliberate: a prompt is a starting point the user edits,
-not a value that should silently eat a draft.
-
-**`onDeselectSession` is DEPRECATED here.** The control lives in the panel header now.
-The prop stays in the interface so the page's pass-through type-checks, but it is not
-destructured; remove it with the commented block.
+**`onDeselectSession` is DEPRECATED here.** The control lives in `SessionManager`'s header now; the prop stays in the interface so the page's pass-through type-checks, is not destructured, and the commented block is greppable.

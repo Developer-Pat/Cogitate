@@ -3,13 +3,14 @@ title: AgentSelector
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/AgentSelector.tsx
 confidence: high
-updated: 2026-09-17
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentSelector
 
 **Path**: `frontend/src/components/features/agentInteraction/AgentSelector.tsx`
-**Last Updated**: 2026-09-17
+**Last Updated**: 2026-12-02
 
 ## Purpose
 Chat header agent dropdown — shows the selected agent (avatar from `agent.profileImageUrl` with an initials fallback, context-formatted name, a **provider badge**, and an **availability ✓/✗ badge**); opens a scrollable list with per-agent avatars + status; closes on outside click/Escape; footer shows agent count + Esc hint.
@@ -49,6 +50,6 @@ export interface AgentSelectorProps {
 - lastGoodAvatarsRef (per-agent "last good avatar" map — an image, once seen for an agent, stays until a DIFFERENT url replaces it; the initials show only when the agent never had an image)
 
 ## Related Components
-- features/agentInteraction/AvatarWithFallback.tsx — avatars
-- features/agentInteraction/AgentListSelector.tsx — side-panel list variant
-- pages/AgentInteraction.tsx — owner (the page renders this selector directly)
+- `frontend/src/components/features/agentInteraction/AvatarWithFallback.tsx` — avatars
+- `frontend/src/components/features/agentInteraction/AgentListSelector.tsx` — the team selector that filters the `agents` prop (both sit in the page header)
+- `frontend/src/pages/AgentInteraction.tsx` — owner (the page renders this selector directly, with the filtered agent list)

@@ -3,13 +3,14 @@ title: CognitiveIndicator
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/CognitiveIndicator.tsx
 confidence: high
-updated: 2026-09-17
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # CognitiveIndicator
 
 **Path**: `frontend/src/components/features/agentInteraction/CognitiveIndicator.tsx`
-**Last Updated**: 2026-09-17
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -17,7 +18,7 @@ Renders a live visualization of the cognitive pipeline (context building → exe
 
 Two visual variants exist:
 - **Full variant** (default): a stacked card with a "🧠 Cognitive Pipeline" header, one row per pipeline component with icon, label, status color, and per-component duration, plus a footer of trace metrics (tokens, LLM calls, tool calls, compaction warning).
-- **Compact variant** (`compact`): a single-line row of small pill badges (one per component) with tooltip labels, total duration, token count, and a spinner while active. Used by `ResponseStream` inline next to the last message.
+- **Compact variant** (`compact`): a single-line row of small pill badges (one per component) with tooltip labels, total duration, token count, and a spinner while active. Used by `MessageBubble` inline on the last message.
 
 Renders `null` when the pipeline is neither active nor has any recorded events.
 
@@ -74,10 +75,19 @@ No stores, services, or context are used — the component is fully controlled b
 import CognitiveIndicator from './CognitiveIndicator'
 import type { CognitiveState } from '../../../services/domain/StreamingService'
 
-// In ResponseStream.tsx — compact inline variant next to the last message:
-{index === messages.length - 1 && cognitiveState && showPipelineIndicators && (
+// In MessageBubble.tsx — compact inline variant on the last message. The render
+// site settles a stuck state: when no stream is running the pipeline cannot be
+// active, so it forwards `isActive: false` rather than letting the spinner spin.
+{isLast && cognitiveState && showPipelineIndicators && (
   <div className="ml-2">
-    <CognitiveIndicator cognitiveState={cognitiveState} compact />
+    <CognitiveIndicator
+      cognitiveState={
+        isStreaming || !cognitiveState.isActive
+          ? cognitiveState
+          : { ...cognitiveState, isActive: false, executorStage: 'idle' }
+      }
+      compact
+    />
   </div>
 )}
 
@@ -97,5 +107,5 @@ No local component state and no external stores. All data is derived from the `c
 
 ## Related Components
 
-- `frontend/src/components/features/agentInteraction/ResponseStream.tsx` — primary consumer; renders the compact variant inline on the last message when `showPipelineIndicators` is enabled.
+- `frontend/src/components/features/agentInteraction/MessageBubble.tsx` — the only consumer; renders the compact variant inline on the last message when `showPipelineIndicators` is enabled, with the settle guard (no stream → not active).
 - `frontend/src/services/domain/StreamingService.ts` — source of `CognitiveState`, `CognitiveEvent` (incl. `CognitiveTraceCompleteEvent`), produced via the `onCognitiveEvent` stream callback.

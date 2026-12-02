@@ -3,55 +3,97 @@ title: AgentPanel
 type: atlas-component
 path: frontend/src/components/agentPanel/AgentPanel.tsx
 confidence: high
-updated: 2026-09-18
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/agents, status/active, feature/external-agent]
 ---
 
 # AgentPanel
 
-**Path**: `frontend/src/components/agentPanel/AgentPanel.tsx` — the external agent (Exa) chat drawer, mounted app-wide in `App.tsx`.
+**Path**: `frontend/src/components/agentPanel/AgentPanel.tsx` — the external agent (Exa) chat drawer, mounted app-wide once in `App.tsx`.
 
-Help-style right-drawer (fixed overlay, slides from the right, does NOT shrink the layout, no mask — the page stays interactive). Own chat area talking directly to the ACP subprocess (Hermes/OpenClaw) — NOT the agent-chat backend (the thin-client rule: the external agent does the thinking, Cogitate only relays text).
+Help-style right-drawer: `fixed inset-y-0 right-0`, 560 px wide capped at 90 vw, no mask and `aria-modal="false"` — the page underneath stays interactive. It talks directly to the ACP subprocess over a WebSocket (`/api/v1/external-agent/ws`) and is **not** an agent-chat client: the external agent does the thinking, the panel relays text (the thin-client rule).
 
-Opens via `window.dispatchEvent(new CustomEvent('open-agent-panel'))` (with optional `detail.context` for situation-aware hand-offs) or the **Agent** button in the `AgentInteraction` header.
+## Opening
+
+The only entry point is the global event, dispatched by `AskExaButton`:
+
+```typescript
+window.dispatchEvent(new CustomEvent('open-agent-panel', { detail: { context } }))
+```
+
+| `context` | Dispatched from | Hand-off |
+|---|---|---|
+| — (none) | — | Diagnose is the button; nothing is seeded |
+| `setup` | Setup page | Guide through the current setup state |
+| `macros` | Macros page | Generate/maintain macros, `cogitate-macro-management` embedded |
+| `execution` | Workflow Execution page | Investigate the failed run's logs/traces |
+| `workflow` | Workflow Templates page | Create/maintain a template, `cogitate-create-workflow` embedded |
+| `agents` | — (template exists, no caller) | Create/configure agents, `cogitate-create-agent` embedded |
+
+A context hand-off never fires on its own: the panel surfaces it as a pending message with **Send** / **Discard**, and the next typed prompt supersedes (and discards) it.
+
+Opening also marks Exa's messages read (`useMessageStore.markAllRead()`) and reads `/api/v1/external-agent/config` for the persisted fix-mode grant.
 
 ## Header
 
-- Title + connected/offline badge + fix-mode badge (read-only vs fix granted)
-- **Diagnose** (primary button) — **situation-aware (2026-08-13)**: renders ONLY on a plain (no-context) open, i.e. from the Chat page — it is the Chat-situation button (hands the ACTIVE session to Exa). Hidden when the panel opens with a context hand-off (Macros/Setup/Execution) so no one presses a button meant for a situation they don't know about. The keyboard-takeover hand-off: reads the ACTIVE session + agent from `cognitiveHubStore`, fetches the Cogitate skills (`cogitate-orientation` + `analyze-logs`) and **embeds their full text in the prompt** (consult-tool-injected delivery), then streams the consultant's investigation live
-- **Copy** — copies the FULL transcript (user messages, assistant text, AND every tool-activity line, including scrolled-off ones; activity is captured in full, not truncated). Clipboard write with ✓ feedback + textarea fallback
-- **Save** (2026-08-13, Option B) — persists the LAST assistant report into the workflow-product flow (`POST /external-agent/report`): it shows on the Workflow Products page with the report-viewer modal and survives the ephemeral panel chat. Deliberately saves the deliverable (the report), not the whole transcript; skips the "⏹ Stopped." marker
-- **Clear** — clears the panel thread
-- **✕** — closes
+- **Title** `Exa`, a connected/offline badge (tooltip says which) and the **mode indicator** — a pulsing amber dot + `fix granted`, or a muted dot + `read-only`, tipped with what the consultant may do.
+- **Diagnose** (primary, tooltip "Hand the active session to Exa — read-only diagnosis") — rendered only on a plain open (`!openContext`). It reads `activeSession`/`activeAgent` from `cognitiveHubStore`, fetches `cogitate-orientation` and `cogitate-analyze-logs` and embeds both SKILL.md bodies in the prompt (consult-tool-injected delivery — the external agent's loader cannot see repo skills), then streams a read-only investigation.
+- **⋮ menu** — Copy (full transcript: user text, assistant text and every tool-activity line, clipboard with a `✓ Copied` state and a textarea `execCommand` fallback), Save (POSTs the last assistant message — skipping the `⏹ Stopped.` marker — to `/api/v1/external-agent/report`, so it appears in Workflow Products; button states `Saving… / ✓ Saved / ✗ Failed`), Clear (empties the panel thread).
+- **✕** — closes the drawer, closes the socket and clears the reconnect timer.
 
 ## Messages
 
-- User bubbles (primary, right) / assistant bubbles (left)
-- **Markdown rendering** — assistant text renders via the shared `MarkdownText` (`components/ui/`), so tables/headings/code display properly (Exa's status reports used to show raw pipes). It splits the text at block boundaries with each block memoized, so a growing reply does not re-parse its finished half.
-- **The message row is memoized** — `MessageRow` is a `memo` component taking `(m, onConfirm, onDiscard)`. This panel re-renders per stream chunk *and* once a second (the elapsed timer), so an unmemoized row would re-render on every tick; untouched messages keep their object identity through the `prev` spread, so the memo bails on them. The two handlers must stay `useCallback`, or a fresh function prop each render defeats the memo.
-- **Tool activity** — live `tool_call` events render inside the assistant bubble as plain text lines (e.g. `terminal: grep -nE "ERROR|WARNING" backend/logs/app.log`); **static ▸ markers** after the turn ends. NO per-line spinners (the single "thinking…" indicator conveys activity — user, 2026-08-13)
-- Single "thinking…" indicator while the consultant works
+- User bubbles right (`bg-primary`), assistant left; assistant text renders through the shared `MarkdownText`, which splits at block boundaries and memoizes each block so a growing reply does not re-parse its finished half.
+- `MessageRow` is `memo` on `(m, onConfirm, onDiscard)`; `setMessages` always spreads `prev`, so untouched rows keep identity and bail. Both handlers are `useCallback` — a fresh function prop would defeat the memo.
+- Tool activity renders as plain monospace lines inside the assistant bubble; a static `▸` appears once the turn ends. No per-line spinners — one `thinking…` row carries activity, with an elapsed timer (`thinking… · 0m 07s`).
+- Pending hand-offs render **Send** / **Discard** under the bubble.
+- **Empty state**: "Exa — the external consulting agent." with a line about checking logs, traces and system state.
 
-## Halt path (2026-08-13, incident exa-runaway)
+## Connection
 
-- **Stop** (red, replaces Send while busy) — gentle `session/cancel` interrupt (ACP-standard Ctrl+C-equivalent); auto-escalates to kill-by-PID after the grace window if the agent ignores it. Never disabled by busy/input-freeze
-- **⚠ Force Kill** (nuke, bottom-right danger row, always available while connected) — process-group SIGKILL (kills Exa AND its tool children, never the backend/CLI), two-click confirm. The only reliable way to clear a queued Hermes prompt (fresh session = empty queue)
-- Both report exactly one "⏹ Stopped." (dedup flag) — the double-stop bug was a receiver re-queue, fixed 2026-08-13
+- **Lazy**: `open()` creates the socket if none is open or the old one is closing; `close()` and unmount close it. The connection lives with the drawer's visibility.
+- **Reconnect**: `ws.onclose` schedules an exponential backoff (`backoffDelay`, 1 s doubling, 15 s cap) while the drawer is open; the counter resets on the server's `ready`, not on open (open runs for scheduled reconnects too, so resetting there pinned the delay at 1 s).
+- **The inactive latch**: an `inactive` status means Exa is switched off; it reports once (`addError('Exa', …)`), stops the spinner and **refuses reconnects** so the gate cannot repeat its sentence every second. A user open lifts the latch.
+- **Silent recovery**: `onerror` only flips the badge — the offline badge is the honest state signal, a toast per blip was noise.
+- No `useEffect` writes state during render; the reconnect callback reaches `open` through `openRef` to break the dependency cycle.
 
-## Behavior
+### WS message handling
 
-- Lazily connects on open (`/api/v1/external-agent/ws`); the server spawns the subprocess with the persisted config from the Agent Integration page
-- **Auto-reconnect (2026-08-13)** — WS death (backend reload, network blip) no longer leaves the panel offline; reconnects with exponential backoff (1s→2s→4s…15s cap), timer cleared on close/unmount
-- **No auto-fire** — pending hand-offs surface with Send/Discard, never execute on their own (incident fix)
-- **No double-send (2026-08-13)** — a synchronous `busyRef` guard (set before the WS write) blocks a second prompt in the same tick; a typed prompt or Diagnose supersedes/discards any pending hand-off. Without this, two prompts reach Hermes and one gets queued ("Queued for the next turn.") — see the prompt-queue dev note
-- **Context hand-offs** — `macros` embeds the `cogitate-macro-management` skill (fetched via `/skills/{name}` and appended to the pending prompt); the panel thread is ephemeral (cleared on page reload); Hermes' session memory persists
+| Type / status | Effect |
+|---|---|
+| `status: ready` | Connected; backoff + latch reset; a pending context is surfaced (never auto-fired) |
+| `status: cancelled` | Clears busy, marks activity done, appends one `⏹ Stopped.` |
+| `status: time_limit` | Clears busy, explains the whole-turn cap and the remedy |
+| `status: tool_call_limit` | Clears busy, explains the tool-call cap |
+| `status: working` | A `⏳ <message>` beacon replaces the previous one on the current assistant row |
+| `status: inactive` | The gate above |
+| `status: error` | `addError('Agent Panel', message)`, clears busy |
+| `tool_call` | Appends the tool title to the current assistant row (last 200 kept) |
+| `message` | Appends text to the current assistant row, or starts one |
+| `done` | Clears busy, seals the row, then **reconciles from the DB**: re-loads the session named in `sessionId` and replaces the view — the conversation cannot vanish through a stream hiccup |
+
+### Halt path
+
+- **Stop** (red, replaces Send while busy) sends `{type:'cancel'}` — the gentle interrupt; the backend escalates to kill-by-PID after its grace window. It is never disabled by a busy or input-freeze state.
+- **⚠ Force Kill** (danger row, present whenever connected) sends `{type:'nuke'}` — process-group SIGKILL of the agent and its children after a two-click confirm. The only reliable way to clear a queued prompt (a fresh session has an empty queue).
+- A synchronous `busyRef` (set before the WS write) blocks a second prompt in the same tick; typed prompts and Diagnose both supersede a pending hand-off.
+
+## Thread History
+
+On mount the panel loads the newest session with no `agentId` (the external surface) and its messages as the initial bubbles — sorted by `updatedAt`, falling back to the numeric id when the backend's timestamp arrives as a non-Date. The merge is `prev.length ? prev : history`, so a load that resolves after the user's first send never clobbers it.
+
+## Timer Pickups
+
+The panel subscribes to the event bus's `timer:*` topics. A fired timer surfaces as a pending message (`⏰ The timer fired — <context>`) whose prompt asks Exa to read the results, give the digest and clean up; the user sends or discards it (no auto-fire).
 
 ## Related
 
+- `frontend/src/components/agentPanel/AskExaButton.tsx` — the opener; dispatches the event with its `context`.
+- `frontend/src/App.tsx` — mounts `<AgentPanel />` once.
 - [[atlas/ui/pages/AgentIntegration|Exa Agent]] — the config page (command/cwd/restart/fix-mode grant)
-- [[atlas/ui/pages/Macros|Macros]] — the Ask Exa builder hand-off (macro generation)
-- `externalAgentService` (REST config/status)
-- `app/domain/external_agent` (backend: AcpClient, WS bridge)
+- [[atlas/ui/pages/Macros|Macros]] — an Ask Exa hand-off surface
 - [[dev-notes/agents/consulting-agent|Consulting Agent (dev-notes)]] — the keyboard-takeover design
-- [[dev-notes/agents/hermes|Hermes (vendor note)]] — protocol quirks + edit-approval gate + HALT PATH + the prompt queue
-- [[atlas/api/routers/external-agent|External Agent API]] — the WS protocol (prompt/cancel/nuke) + skills endpoint
+- [[dev-notes/agents/hermes|Hermes (vendor note)]] — protocol quirks, the edit-approval gate, the halt path and the prompt queue
+- [[atlas/api/routers/external-agent|External Agent API]] — the WS protocol (`prompt`/`cancel`/`nuke`) and the skills endpoint
+- `backend/app/domain/external_agent/` — AcpClient and the WS bridge

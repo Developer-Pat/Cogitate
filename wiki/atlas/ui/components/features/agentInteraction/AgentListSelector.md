@@ -3,13 +3,14 @@ title: AgentListSelector
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/AgentListSelector.tsx
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentListSelector
 
 **Path**: `frontend/src/components/features/agentInteraction/AgentListSelector.tsx`
-**Last Updated**: 2026-09-10
+**Last Updated**: 2026-12-02
 
 ## Purpose
 The team (collection) selector on the Agent Chat page — a dropdown
@@ -34,6 +35,7 @@ interface AgentListSelectorProps {
   treats `''`/null as NO filter (the full pool).
 - The button shows the selected team's icon/name/count, or
   "All Agents" when nothing is pinned.
+- Closes on outside click only — the footer's `Esc` chip is a hint with no key handler.
 
 ## Dependencies
 | Dependency | Type | Purpose |
@@ -51,5 +53,7 @@ interface AgentListSelectorProps {
 Local `useState`: `teams`, `loading`, `isOpen`; `useRef`: `dropdownRef` (outside-click detection). The selected list id itself is controlled via the `selectedListId` prop.
 
 ## Related Components
-- features/agentInteraction/AgentSelector.tsx — dropdown variant
-- features/agentInteraction/SessionManager.tsx — side-panel layout sibling
+
+- `frontend/src/pages/AgentInteraction.tsx` — owner; sits beside `AgentSelector` in the page header, each wrapped in a `tooltip-bottom` ("Select agent team" / "Select an agent").
+- `frontend/src/components/features/agentInteraction/AgentSelector.tsx` — the agent dropdown that consumes the filter this control sets.
+- `frontend/src/components/features/agentInteraction/SessionManager.tsx` — side-panel layout sibling.

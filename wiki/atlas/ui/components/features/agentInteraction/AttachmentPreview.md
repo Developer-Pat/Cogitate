@@ -3,16 +3,20 @@ title: AttachmentPreview
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/AttachmentPreview.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # AttachmentPreview
 
 **Path**: `frontend/src/components/features/agentInteraction/AttachmentPreview.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 Chat-input attachment previews — file chips with extension-mapped icons (image/code/doc/default), name, formatted size, per-file remove (X), optional 'summarize' action (Sparkles), and upload progress bars.
+
+- **Remove is gated on upload**: the X renders only when `uploadProgress[index]` is `100` or absent; a file mid-upload can be summarized but not removed.
+- **Summarize carries a tip** (`tooltip-top`, "Summarize this file") and only appears when `onSummarize` is passed.
 
 ## Props Interface
 ```typescript

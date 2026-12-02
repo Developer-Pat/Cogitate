@@ -3,14 +3,15 @@ title: CognitiveTraceDebugOverlay
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/CognitiveTraceDebugOverlay.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # CognitiveTraceDebugOverlay
 
 **Path**: `frontend/src/components/features/agentInteraction/CognitiveTraceDebugOverlay.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -24,7 +25,7 @@ The overlay displays:
 
 The header shows a 🐛 Debug title, a spinner while the pipeline is active, a status pill (`executorStage` or `idle`), and a ✕ close button (tooltip "Close (Ctrl+Shift+D)"). The header is draggable: mousedown on the header starts a drag (tracked via `dragRef`), mousemove updates `position`, mouseup ends it. The footer shows "Ctrl+Shift+D to toggle" and an event-count/activity summary.
 
-The overlay is a pure presentational consumer: it holds no pipeline logic and does not subscribe to the streaming service — it only renders the `CognitiveState` passed in via props. Note: the file header comment claims rows show "timestamps", but the rendered rows actually show index + label + duration; the `formatTimestamp()` helper exists but is currently unused (dead code) — nothing timestamp-related is rendered.
+The overlay is a pure presentational consumer: it holds no pipeline logic and does not subscribe to the streaming service — it only renders the `CognitiveState` passed in via props. The file's header comment promises "timestamps" on the event rows; the rows actually render index, label and duration, and no timestamp helper exists.
 
 ## Props Interface
 
@@ -63,7 +64,7 @@ The component does **not** use any store, context, or service hook — it is a p
 
 ## Usage Example
 
-Mounted unconditionally in the AgentInteraction page (`frontend/src/pages/AgentInteraction.tsx`) after the main chat layout; it stays invisible until Ctrl+Shift+D is pressed:
+Mounted unconditionally on both streaming pages — `frontend/src/pages/AgentInteraction.tsx` and `frontend/src/pages/ExaChat.tsx` — after the main chat layout; it stays invisible until Ctrl+Shift+D is pressed.
 
 ```tsx
 import CognitiveTraceDebugOverlay from '../components/features/agentInteraction/CognitiveTraceDebugOverlay'
@@ -104,6 +105,6 @@ Event payload shapes (from `StreamingService.ts`) include: `CognitiveContextBuil
 
 ## Related Components
 
-- `frontend/src/pages/AgentInteraction.tsx` — the page that owns the streaming state and mounts the overlay (imports and renders `<CognitiveTraceDebugOverlay cognitiveState={...} getCognitiveState={...} />`).
+- `frontend/src/pages/AgentInteraction.tsx` and `frontend/src/pages/ExaChat.tsx` — the pages that own the streaming state and mount the overlay (`cognitiveState` + `getCognitiveState`).
 - `frontend/src/services/domain/StreamingService.ts` — defines `CognitiveEvent`, `CognitiveState`, `CognitiveTraceCompleteEvent`, `CognitiveComponentData`, and emits the cognitive pipeline events the overlay displays.
 - Sibling UI in the same directory: `frontend/src/components/features/agentInteraction/` (chat/message components that share the page's streaming state).
