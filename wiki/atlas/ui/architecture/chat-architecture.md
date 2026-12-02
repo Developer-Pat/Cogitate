@@ -3,7 +3,8 @@ title: Chat Architecture
 type: atlas-architecture
 path: frontend/src/components/features/agentInteraction + services/domain/StreamingService.ts
 confidence: high
-updated: 2026-08-01
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/architecture, domain/atlas-ui]
 ---
 
@@ -24,13 +25,12 @@ flowchart TD
     P[pages/AgentInteraction.tsx] --> CI[ChatInterface]
     CI --> SM[SessionManager]
     CI --> RS[ResponseStream]
-    CI --> TP[ToolPicker]
     CI --> CG[CognitiveIndicator]
     CI --> H[hooks/useChatStreaming]
     SM --> ST[cognitiveHubStore]
     H --> SS[services/domain/StreamingService]
     SS --> SSE[services/sseClient]
-    SSE --> BE[backend /agent-chat SSE]
+    SSE --> BE[backend /chat/stream SSE]
 ```
 
 ## The SSE Contract
@@ -54,6 +54,16 @@ The backend streams events with named event types. The frontend
 | `done` | Stream complete |
 | `error` | Stream terminated with an error |
 
+### Replacing an answer
+
+A turn can be answered twice: the deep pass REPLACES the answer server-side.
+The wire says so with a `replace` flag on the delta
+(`choices[0].delta.replace`), emitted lazily immediately before the superseding
+pass's first content chunk. `StreamingService` resets its accumulator on that
+flag and clears the throttle's pending text, which would otherwise flush the
+pre-replace answer back over the reset. A pass that comes back empty emits
+nothing, so the first answer survives exactly when the server keeps it.
+
 > **Cognitive events** (`cognitive_*`) power the `CognitiveIndicator` UI
 > component — a 4-phase pipeline visualization
 > (context-built → executor → memory → response-formatted). The
@@ -62,17 +72,17 @@ The backend streams events with named event types. The frontend
 
 ## Component Flow
 
-### ChatInterface (386L)
-Composition root for the chat experience. Owns the message list, input area,
-tool picker, and cognitive indicator. Coordinates the session manager and
+### ChatInterface (721L)
+Composition root for the chat experience. Owns the message list, the input area,
+and the cognitive indicator. Coordinates the session manager and
 stream lifecycle.
 
-### SessionManager (550L)
+### SessionManager (811L)
 Session CRUD + store wiring: creates/loads sessions, persists via
 `sessionSyncService`, and keeps the active session in the `cognitiveHubStore`
 agent/stream slices.
 
-### ResponseStream (408L)
+### ResponseStream (216L)
 Renders the streamed message with:
 - markdown + GFM (via `react-markdown` + `remark-gfm`)
 - Mermaid diagram blocks (rendered by the wiki-style mermaid renderer)
@@ -84,9 +94,10 @@ Renders the streamed message with:
 Subscribes to `StreamingService.getCognitiveState()` (polled/event-driven)
 and renders the 4-phase pipeline indicator with stage transitions.
 
-### ToolPicker (402L)
-Optimistic enable/disable of tools with revert-on-error. Persists tool
-selections per session/agent.
+### ToolPicker — REMOVED
+
+No `ToolPicker.tsx` exists. Tools are enabled per agent on the profiles /
+tools pages; the chat carries tool RESULT badges (see ResponseStream).
 
 ## Streaming Lifecycle
 
@@ -101,7 +112,7 @@ sequenceDiagram
     U->>CI: send message
     CI->>H: startStream(content, opts)
     H->>SS: startStream(content, callbacks)
-    SS->>BE: POST /agent-chat (SSE)
+    SS->>BE: POST /chat/stream (SSE)
     BE-->>SS: event: cognitive_context_built
     BE-->>SS: event: cognitive_executor_started
     BE-->>SS: event: cognitive_executor_progress
@@ -121,7 +132,7 @@ sequenceDiagram
 - `StreamingService` throttles UI updates to ~100ms (`lastUpdateTime` +
   `pendingUpdate` + `updateTimer`) so rapid SSE chunks batch into smooth
   renders.
-- `useChatStreaming` (188L) is a thin hook wrapper: it exposes
+- `useChatStreaming` (230L) is a thin hook wrapper: it exposes
   `startStream`/`stopStream`/`getState` and syncs `cognitiveState` into the
   `cognitiveHubStore` stream slice at the same 100ms cadence.
 - `AbortController` manages cancellation — `stopStream()` aborts the fetch
@@ -152,7 +163,7 @@ and `useChatMacros` are deleted.
 - `pages/AgentInteraction.tsx` — the page hosting the chat
 - `services/domain/StreamingService.ts` — SSE engine (this doc's subject)
 - `services/sseClient.ts` — SSEClient + SSEClientFactory (low-level SSE)
-- `hooks/useChatStreaming.ts`, `hooks/useAgentInteraction.ts` (854L)
+- `hooks/useChatStreaming.ts`, `hooks/useAgentInteraction.ts` (951L)
 - `components/features/agentInteraction/*` — ChatInterface, SessionManager,
-  ResponseStream, ToolPicker, CognitiveIndicator, CognitiveTraceDebugOverlay
+  ResponseStream, CognitiveIndicator, CognitiveTraceDebugOverlay
 - `stores/cognitiveHubStore.ts` — stream slice holds live chat state

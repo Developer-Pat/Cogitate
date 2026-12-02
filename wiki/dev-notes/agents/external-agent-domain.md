@@ -3,7 +3,8 @@ title: External Agent Domain (ACP Client)
 type: atlas-note
 path: backend/app/domain/external_agent
 confidence: high
-updated: 2026-09-10
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/note, domain/agents, status/active, feature/external-agent]
 ---
 
@@ -16,7 +17,9 @@ The thin ACP client backing the Agent Panel — anti-reimplementation by constru
 ## Files
 
 - `services.py` — `AcpClient` (subprocess lifecycle, JSON-RPC 2.0 protocol, event streaming), `AcpEvent`, `get_acp_client()` singleton, `get_config`/`save_config` (UserSettings JSON blob, key `external_agent`), `command_parts` (shlex)
+- `activation.py` — the enable/disable decision: provisioning the home, merging the provider key into Exa's `.env`, and the model offer (never inherited)
 - `schemas.py` — `ExternalAgentConfig {command, cwd, permission_tier, max_turn_seconds, image, max_tool_calls_per_turn, tool_call_checkin_every}`, `ExternalAgentConfigUpdate`, `ExternalAgentStatus`. `permission_tier` (`chat | fix | yolo`, 2026-08-21) is the field of truth; `fix_mode` is now a computed `@property` compat view (`permission_tier == "fix"`), not a field
+- `timer_service.py` — the whole-turn timer behind `max_turn_seconds`
 - `__init__.py` — re-exports
 
 ## Protocol facts (pydantic-gated — the spike's discoveries)
@@ -35,6 +38,17 @@ ACP allows ONE active prompt per session. `stream_prompt` is an async generator:
 ## The startup race (live-caught)
 
 Hermes emits `available_commands` + a startup `usage_update` AFTER `session/new`'s result. A prompt sent before those finish is **silently lost** — `start()` waits for the startup usage event as the session-ready signal. **The same rule applies to any early protocol call** — `_set_edit_approval_policy` must run AFTER the ready-wait or Hermes never answers it (observed 10s timeout, 2026-08-13).
+
+**A turn ends on the prompt's RESPONSE, never on a usage reading.** Hermes emits a `usage_update` after EVERY model call, so a stream that ended on `usage` closed a tool-using turn after its FIRST API call: the router sent `done` with an empty reply while the agent kept working for another 30–70 s, streaming hundreds of `agent_message_chunk` frames into a queue nobody was reading — single-call turns looked fine, which is why it read as an intermittent hang. `stream_prompt` now ends on the JSON-RPC response to `session/prompt` (the `done` sentinel) or the agent's death (`closed`); `usage` is kept as what it is, and the last reading rides the done frame for the bubble's context/time display.
+
+## Activation — the decision, the model, the keys
+
+`activation.py` owns the switch and everything Exa needs to answer:
+
+- **Exa ships switched OFF.** `enabled` is the user's decision, made on the Exa page; it is the only thing that lets a prompt reach the runtime.
+- **The home is provisioned on activation** — structure, `config.yaml`, the seed skills (see THE LOCAL HOME below). A provider key is merged into Exa's own `.env` and never echoed.
+- **The model is OFFERED, never inherited.** This install's chat model rides the activation answer as `offer`; `needs_model` says Exa has none of its own and **cannot answer until one is chosen** (an unconfigured runtime fails its first prompt as an opaque `RequestError: Internal error`). `modelAskFrom()` reads that once for both doors — the integrations page and the Exa chat page.
+- **The ladder names what it searched.** The answer says which PATH was searched for a key or a model, and a credential is judged by its SHAPE — the offer carries the provider's key/type, not the row's display name.
 
 ## FIX-MODE GATE (2026-08-13) — the tool-level enforcement
 

@@ -3,7 +3,8 @@ title: Cognitive Pipeline
 type: atlas-architecture
 path: backend/app/services/cognitive_pipeline/
 confidence: high
-updated: 2026-08-01
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/architecture, domain/atlas-ui]
 ---
 
@@ -51,10 +52,32 @@ same orchestration serves two output adapters:
 | `response_formatter.py` | `ResponseFormatter` ABC + 3 strategies + registry + `run_response_formatter()` |
 | `vector_store.py` | `VectorStore` ABC + `TurnVectorStore` (sqlite-vec + Ollama embeddings) + registry |
 | `trace_store.py` | Persists per-request traces to a dedicated `pipeline_traces.db` (30-day TTL) |
-| `conduit.py` | `conduit_route()` shallow/hybrid/delegate route decision (the HYBRID deep pass itself is inline in `chat/router.py`) |
+| `conduit.py` | `conduit_route()` shallow/hybrid/delegate route decision — the deep pass fires on INTENT (`DEEP_KEYWORDS`) or a measured shortfall, never on brevity (the HYBRID pass itself is inline in `chat/router.py`) |
 | `conversation_compactor.py` | Rolling LLM summarization when history exceeds token thresholds |
 | `preset_service.py` | CRUD for named pipeline-config presets |
 | `cognitive_profile_service.py` / `memory_profile_service.py` | Agent-level pipeline configuration |
+| `chat_chain.py` | The chat chain — the resolver's answer, threaded where the executor can read it |
+| `output_budget.py` | What a call may SPEND, decided in one place (per class, per agent, overridable per session) |
+| `limits.py` | The judged quantities — a limit carries the sentence it tells the user |
+| `turn_config.py` | The numbers judged by nothing: the tool loop's rounds, and (as the later stages land) timeouts and retry policy |
+| `turn_state.py` | A turn's spending in one account |
+| `prompt_accounting.py` | What a real turn sends, per contributor, measured |
+| `reasoning_support.py` | Reasoning-model handling for the executors |
+
+**The deep pass is earned, not guessed.** `conduit_route()` sends a turn to the
+deep pass on INTENT (a `DEEP_KEYWORDS` match) or a MEASURED shortfall (the answer
+was cut at the output budget, `finish_reason == "length"`). Brevity alone does not
+trigger it: a short answer that answers is a complete answer. Because the second
+pass REPLACES the answer server-side, the SSE path emits a `replace` delta
+immediately before the superseding pass's first content chunk; `StreamingService`
+resets its accumulator on it. A pass that comes back empty emits nothing, so the
+first answer survives exactly when the server keeps it.
+
+**The turn's numbers have one home each.** `output_budget.py` decides what a call
+may spend, `limits.py` judges a quantity and carries the sentence the user is
+told, `turn_config.py` holds the numbers nothing is judged against, and
+`turn_state.py` keeps the turn's spending in one account. A number is not
+duplicated between them.
 
 ## Phase model
 
