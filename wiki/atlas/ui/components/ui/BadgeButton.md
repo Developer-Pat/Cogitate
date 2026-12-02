@@ -3,14 +3,15 @@ title: BadgeButton
 type: atlas-component
 path: frontend/src/components/ui/BadgeButton.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # BadgeButton
 
 **Path**: `frontend/src/components/ui/BadgeButton.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -62,8 +63,10 @@ None. BadgeButton is stateless — it does not call `useState`, `useReducer`, or
 
 ## Related Components
 
-- `frontend/src/components/features/agentInteraction/ChatInterface.tsx` — uses BadgeButton for in-chat actions
-- `frontend/src/components/features/agentInteraction/SessionActions.tsx` — uses BadgeButton for session action buttons
-- `frontend/src/components/features/agentInteraction/SessionManager.tsx` — uses BadgeButton for session management controls
-- `frontend/src/pages/AgentInteraction.tsx` — page-level usage (Help/Create/Sessions/Tools buttons)
-- `frontend/src/components/ui/` — sibling UI primitives sharing the same design-token styling conventions
+Three modules import it:
+
+- `frontend/src/components/features/agentInteraction/ChatInterface.tsx` — in-chat actions
+- `frontend/src/components/features/agentInteraction/SessionManager.tsx` — session controls
+- `frontend/src/components/features/agentInteraction/ConsultComposer.tsx` — the consult composer's buttons
+
+`frontend/src/components/ui/` — sibling UI primitives sharing the same design-token conventions.

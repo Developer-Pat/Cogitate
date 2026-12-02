@@ -3,70 +3,66 @@ title: Tooltip
 type: atlas-component
 path: frontend/src/components/ui/Tooltip.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # Tooltip
 
 **Path**: `frontend/src/components/ui/Tooltip.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-A lightweight, dependency-free tooltip primitive. It wraps arbitrary `children` in a relative-positioned container and renders an absolutely positioned tooltip bubble (with a small rotated-square arrow) that appears on hover or focus, after a configurable delay, and disappears on mouse leave or blur. Styled with Tailwind utility classes (DaisyUI theme tokens `base-content` / `base-300`) and exposed to assistive tech via `role="tooltip"`.
+
+The house wrapper for a DaisyUI tooltip — and nothing more. It is a `<div className="tooltip
+tooltip-<side>" data-tip={content}>` around its children, which is the whole implementation: DaisyUI's
+CSS does the showing, so there is no state, no timer, no portal, no `role`.
+
+It replaced a hand-rolled JS tooltip (state + show timer + absolutely-positioned bubble) on
+2026-09-06; the API survived the swap, the machinery did not. Consequence worth knowing: there is
+**no delay** and no way to pass one — a `delay` prop does not exist, and adding it would do nothing.
+
+Most controls in the app do not use this wrapper at all; they put `tooltip tooltip-<side>` +
+`data-tip` on the element directly. The wrapper exists for the cases where the trigger is a custom
+component rather than a plain element.
 
 ## Props Interface
+
 ```typescript
 interface TooltipProps {
-  content: string
+  content: string                                        // becomes data-tip
   children: React.ReactNode
-  position?: 'top' | 'bottom' | 'left' | 'right'
-  delay?: number
+  position?: 'top' | 'bottom' | 'left' | 'right'         // default 'top' → tooltip-top
 }
 ```
 
-Defaults (from the function signature):
-- `position = 'top'`
-- `delay = 300` (ms)
-
-`content` is rendered as the tooltip text; `children` is the trigger element the tooltip is anchored to. The tooltip bubble has `pointer-events-none` and `z-50`, so it never intercepts pointer events and always floats above surrounding content.
-
 ## Dependencies
-| Dependency | Type | Purpose |
-|---|---|---|
-| `React` (`useState`) | library hook | Local state for visibility and the pending show-timeout id |
-| `window.setTimeout` / `window.clearTimeout` | browser API | Implements the show `delay`; cancels the pending timer on hide |
-| Tailwind CSS + DaisyUI theme tokens | styling | Positioning classes per `position`; `bg-base-300` bubble, `text-base-content` text |
 
-No stores, services, or context are used.
+DaisyUI's `tooltip` / `tooltip-top|bottom|left|right` classes and `data-tip` attribute. No React
+hooks, no services, no stores.
 
-## Usage Example
+## Usage
+
 ```tsx
-import Tooltip from '../ui/Tooltip'
+import Tooltip from '@/components/ui/Tooltip'
 
-<Tooltip content="Refresh the dashboard" position="top" delay={500}>
+<Tooltip content="Refresh the dashboard" position="top">
   <button onClick={handleRefresh} className="btn btn-sm">↻</button>
 </Tooltip>
 ```
 
-## State Used
-Local component state only (no global/store state):
-- `isVisible: boolean` — whether the tooltip bubble is currently rendered. Set `true` by a `setTimeout` callback fired `delay` ms after mouse-enter/focus; set `false` immediately on mouse-leave/blur.
-- `timeoutId: number | null` — handle of the pending show timer, so `hideTooltip` can `clearTimeout` it before it fires (prevents the tooltip from appearing after the pointer has already left).
+## Consumers
 
-Show triggers: `onMouseEnter` and `onFocus`. Hide triggers: `onMouseLeave` and `onBlur`.
+Seven modules import it directly:
 
-## Related Components
-- Consumers (all render `<Tooltip>`):
-  - `frontend/src/components/ui/BackendStatusIndicator.tsx`
-  - `frontend/src/components/features/agentInteraction/SessionListItem.tsx`
-  - `frontend/src/components/features/providers/UsageDashboard.tsx`
-  - `frontend/src/components/Tools/PermissionBadge.tsx`
-  - `frontend/src/components/Tools/TagBadge.tsx`
-  - `frontend/src/components/Tools/ToolsTableFilters.tsx`
-  - `frontend/src/components/Tools/ToolsTableRow.tsx`
-  - `frontend/src/components/help/HelpButton.tsx`
-  - `frontend/src/components/CacheBuster.tsx`
-  - `frontend/src/pages/Analytics.tsx`
-  - `frontend/src/pages/Dashboard.tsx`
-  - `frontend/src/pages/ProviderDashboard.tsx`
-- Sibling primitives in the same directory: `frontend/src/components/ui/` (e.g. `BackendStatusIndicator.tsx`)
+`components/BuildModeBadge.tsx`, `components/BuildModeSwitch.tsx`, `components/CacheBuster.tsx`,
+`components/features/providers/UsageDashboard.tsx`, `pages/LocalProviders.tsx`,
+`pages/ProviderDashboard.tsx`, `pages/WikiViewer.tsx`.
+
+Everything else that shows a tip is using the classes inline — a `data-tip` without the `tooltip`
+class renders no tip at all (see `todo/banks/atlas-components-walk.md`, entry 17).
+
+## Related
+
+- `frontend/src/components/ui/PortalTooltip.tsx` — the one that DOES need a portal (it must escape
+  clipping ancestors), and therefore does carry state

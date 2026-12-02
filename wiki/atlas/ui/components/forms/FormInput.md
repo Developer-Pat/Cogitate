@@ -3,18 +3,32 @@ title: FormInput
 type: atlas-component
 path: frontend/src/components/forms/FormInput.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # FormInput
 
 **Path**: `frontend/src/components/forms/FormInput.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-React Hook Form text input field — supports text/email/password/number/url types, placeholder, required marker, error styling, disabled state, help text.
+
+A labelled `<input>` bound to react-hook-form: full-width `input input-bordered`, a required
+asterisk, `input-error` when the field errors, `input-disabled` when disabled, and design-token
+styling (`--form-input-bg/border/text/radius/padding`, `--form-label-color`,
+`--form-help-text-alt-color`, `--form-error-color`) rather than fixed colours.
+
+Behaviour worth knowing:
+
+- Required is enforced through `register(name, { required: required && \`${label} is required\` })`, so
+  clearing the field produces a message naming the label.
+- **`helpText` is hidden while an error is showing** — the two never appear together.
+- The label is `htmlFor={name}` and the input carries `id={name}`, so the association works; two
+  FormInputs sharing a `name` on one page would collide.
 
 ## Props Interface
+
 ```typescript
 export interface FormInputProps {
   label: string
@@ -31,18 +45,18 @@ export interface FormInputProps {
 ```
 
 ## Dependencies
-| Dependency | Type | Purpose |
-|------------|------|---------|
-| UseFormRegister, FieldError | react-hook-form | Registration + validation errors |
 
-## Usage Example
+| Dependency | Type | Purpose |
+|---|---|---|
+| `UseFormRegister`, `FieldError` | react-hook-form | Registration + validation errors |
+
+## Usage
+
 ```tsx
 <FormInput label="Provider API key" name="apiKey" type="password" register={register} error={errors.apiKey} required />
 ```
 
-## State Used
-None — controlled by react-hook-form via register.
+## Related
 
-## Related Components
-- forms/FormCheckbox.tsx, forms/FormSelect.tsx — sibling field components
-- ui/settings/SettingsForm.tsx — form wrapper
+- `frontend/src/components/forms/FormCheckbox.tsx`, `FormSelect.tsx` — sibling fields
+- `frontend/src/components/ui/settings/SettingsForm.tsx` — the form wrapper that injects register/errors

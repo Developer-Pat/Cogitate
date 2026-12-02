@@ -3,13 +3,14 @@ title: PageContainer
 type: atlas-component
 path: frontend/src/components/ui/PageContainer.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # PageContainer
 
 **Path**: `frontend/src/components/ui/PageContainer.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 Standard page layout wrapper — padding + optional centered max-width constraint. Used as the outer container for page content.
