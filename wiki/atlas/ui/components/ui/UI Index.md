@@ -2,8 +2,9 @@
 title: Components — ui
 type: atlas-index
 path: frontend/src/components/ui
-confidence: medium
-updated: 2026-08-01
+confidence: high
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -18,6 +19,7 @@ The UI-kit components — the shared primitives: badges, buttons, page banners, 
 - [[atlas/ui/components/ui/BadgeButton|BadgeButton]]
 - [[atlas/ui/components/ui/PageBanner|PageBanner]]
 - [[atlas/ui/components/ui/PageContainer|PageContainer]]
+- [[atlas/ui/components/ui/PortalTooltip|PortalTooltip]]
 - [[atlas/ui/components/ui/ToggleSwitch|ToggleSwitch]]
 - [[atlas/ui/components/ui/Tooltip|Tooltip]]
 - **search/** — directory

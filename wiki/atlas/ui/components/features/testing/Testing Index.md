@@ -2,8 +2,9 @@
 title: Components — features/testing
 type: atlas-index
 path: frontend/src/components/features/testing
-confidence: medium
-updated: 2026-09-20
+confidence: high
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -23,9 +24,14 @@ is DERIVED from the test tree and the reports are READ from disk.
 
 ## Removed
 
-The simulation-era components — `TestSuiteManager`, `TestRunner`, `ResultViewer`,
-`BenchmarkTool`. They rendered hardcoded suite data and an animated progress bar over
-it, so the page FABRICATED its results. Their pages are kept as removal records.
+The simulation-era components rendered hardcoded suite data and an animated progress
+bar over it, so the page FABRICATED its results. Their pages are kept as removal
+records:
+
+- [[atlas/ui/components/features/testing/TestSuiteManager|TestSuiteManager]]
+- [[atlas/ui/components/features/testing/TestRunner|TestRunner]]
+- [[atlas/ui/components/features/testing/ResultViewer|ResultViewer]]
+- [[atlas/ui/components/features/testing/BenchmarkTool|BenchmarkTool]]
 
 **The trash view** — `TrashView` and `EmptyTrashModal` — lived here while this page
 owned the runs shelf. Both retired with `/testing/trash*`: the shelf view became

@@ -2,8 +2,9 @@
 title: Components — features/agentInteraction
 type: atlas-index
 path: frontend/src/components/features/agentInteraction
-confidence: medium
-updated: 2026-09-15
+confidence: high
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -27,6 +28,7 @@ The agent-interaction components — the agent list selector, the chat panel, at
 - [[atlas/ui/components/features/agentInteraction/MacroKeyboard|MacroKeyboard]]
 - [[atlas/ui/components/features/agentInteraction/NavSearchHotkey|NavSearchHotkey]]
 - [[atlas/ui/components/features/agentInteraction/NavSearchSection|NavSearchSection]]
+- [[atlas/ui/components/features/agentInteraction/PromptHistoryList|PromptHistoryList]]
 - [[atlas/ui/components/features/agentInteraction/QuickSettingsPanel|QuickSettingsPanel]]
 - [[atlas/ui/components/features/agentInteraction/ResponseStream|ResponseStream]]
 - [[atlas/ui/components/features/agentInteraction/SessionList|SessionList]]

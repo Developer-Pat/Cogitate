@@ -2,8 +2,9 @@
 title: Services — domains/providers
 type: atlas-index
 path: frontend/src/services/domains/providers
-confidence: medium
-updated: 2026-08-01
+confidence: high
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -19,5 +20,6 @@ The provider services — model browsing, defaults, and provider configuration c
 - [[atlas/ui/services/domains/providers/providerConfigService|providerConfigService]]
 - [[atlas/ui/services/domains/providers/schedulerService|schedulerService]]
 - [[atlas/ui/services/domains/providers/usageService|usageService]]
-- [[atlas/ui/services/domains/providers/curatedModelsService|curatedModelsService]] — curated model list API client (NEW 2026-08-03)
-- [[atlas/ui/services/domains/providers/ollama_cloud_browser|ollamaCloudModelBrowser]] — Ollama Cloud model discovery (NEW 2026-08-03)
+- [[atlas/ui/services/domains/providers/curatedModelsService|curatedModelsService]] — curated model list API client
+- [[atlas/ui/services/domains/providers/ollama_cloud_browser|ollamaCloudModelBrowser]] — Ollama Cloud model discovery
+- [[atlas/ui/services/domains/providers/providerDiscoveryService|providerDiscoveryService]] — per-provider model discovery into `provider_model_cache`

@@ -2,8 +2,9 @@
 title: Stores Index
 type: atlas-index
 path: frontend/src/stores
-confidence: medium
-updated: 2026-08-01
+confidence: high
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -18,7 +19,9 @@ The Zustand stores — the client-side state for agents, chat, workflows, and UI
 - [[atlas/ui/stores/agentStore|agentStore]]
 - [[atlas/ui/stores/cognitiveHubStore|cognitiveHubStore]]
 - [[atlas/ui/stores/macroSetsStore|macroSetsStore]]
+- [[atlas/ui/stores/messageStore|messageStore]] — the system message queue behind the bell and the Message Center
 - [[atlas/ui/stores/notificationStore|notificationStore]]
+- [[atlas/ui/stores/promptHistoryStore|promptHistoryStore]] — the record of prompts the user has sent
 - [[atlas/ui/stores/settingsStore|settingsStore]]
 - [[atlas/ui/stores/streamStore|streamStore]]
 - [[atlas/ui/stores/syncQueueStore|syncQueueStore]]
