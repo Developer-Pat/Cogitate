@@ -3,7 +3,8 @@ title: SetupTiles
 type: atlas-component
 path: frontend/src/components/features/providers/SetupTiles.tsx
 confidence: high
-updated: 2026-11-22
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 

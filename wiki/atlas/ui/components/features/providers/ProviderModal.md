@@ -3,12 +3,14 @@ title: ProviderModal
 type: atlas-component
 path: frontend/src/components/features/providers/ProviderModal.tsx
 confidence: high
-updated: 2026-09-29
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderModal
 
 **Path**: `frontend/src/components/features/providers/ProviderModal.tsx`
+**Last Updated**: 2026-12-02
 
 ## Purpose
 

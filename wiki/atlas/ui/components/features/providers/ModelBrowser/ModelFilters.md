@@ -3,13 +3,14 @@ title: ModelFilters
 type: atlas-component
 path: frontend/src/components/features/providers/ModelBrowser/ModelFilters.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ModelFilters
 
 **Path**: `frontend/src/components/features/providers/ModelBrowser/ModelFilters.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 Search + filter bar for the model browser — search input (applied live; parent debounces), sort dropdown (name/context_length/pricing_prompt/provider with asc/desc toggle), 'Free models only' checkbox, capability chips (fetched per provider), and Clear Filters.

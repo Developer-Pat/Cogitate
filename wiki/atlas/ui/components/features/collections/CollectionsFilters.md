@@ -3,16 +3,19 @@ title: CollectionsFilters
 type: atlas-component
 path: frontend/src/components/features/collections/CollectionsFilters.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # CollectionsFilters
 
 **Path**: `frontend/src/components/features/collections/CollectionsFilters.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Collections filter bar — entity-type dropdown (None/All/Tools/Providers/Macro Sets/Templates), search input, and sort select (name/itemCount/createdAt/updatedAt).
+Collections filter bar — the entity-type dropdown (None (Select a type) / All Types / Tools / Providers / Macro Sets / Templates), a search input with a clear ✕, and the sort select (Name / Item Count / Newest First / Recently Updated). Fully controlled.
+
+Every control carries `data-tip` and none carries the `tooltip` class, so none of those tips render; the type select's handler also casts its value `as EntityType | 'all'`, dropping `'none'` from the type it hands back.
 
 ## Props Interface
 ```typescript
