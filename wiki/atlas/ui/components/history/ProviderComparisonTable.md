@@ -3,19 +3,25 @@ title: ProviderComparisonTable
 type: atlas-component
 path: frontend/src/components/history/ProviderComparisonTable.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderComparisonTable
 
 **Path**: `frontend/src/components/history/ProviderComparisonTable.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
 Renders a comparison table of provider/model performance metrics on the History page (System History). Each row groups message statistics by provider and model, showing usage volume (message count) and performance (average tokens, average duration, tokens/sec). The table auto-highlights the fastest entry (⚡ badge, highest `avgTokensPerSecond`) and the most-used entry (★ badge, highest `messageCount`), with a legend in the footer. It handles three states: a skeleton loading state, an empty state ("No provider/model data available"), and the populated table.
 
 Note: the component compares *usage and performance* (messages, tokens, latency, throughput) — it does not display cost data.
+
+Columns are Provider, Model, Messages, Avg Tokens, Avg Time, Tokens/Sec; the ⚡/★ markers are lucide
+`Zap`/`Star` inside a small badge, each wrapped in a `tooltip tooltip-top` with `data-tip` "Fastest"
+/"Most used", and the footer repeats them as a legend. The highlight is a reduce over the array, so
+in a table where every `avgTokensPerSecond` is 0 the first row still carries the Fastest badge.
 
 ## Props Interface
 

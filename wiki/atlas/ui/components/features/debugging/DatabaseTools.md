@@ -3,13 +3,14 @@ title: DatabaseTools
 type: atlas-component
 path: frontend/src/components/features/debugging/DatabaseTools.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # DatabaseTools
 
 **Path**: `frontend/src/components/features/debugging/DatabaseTools.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -36,7 +37,7 @@ interface DeleteAllResponse {
 | Dependency | Type | Purpose |
 | --- | --- | --- |
 | `useState` (from `react`) | React hook | Only import in the file; drives the clear-session flow state (`isClearing`, `result`, `error`) |
-| `fetch` (browser built-in) | Web API | Direct raw `DELETE` to `http://localhost:8000/api/v1/sessions/all` — the base URL is **hardcoded to localhost:8000**, no configured API base is used |
+| `fetch` (browser built-in) | Web API | `DELETE ${API_BASE_URL}/api/v1/sessions/all` — the base comes from the shared `API_BASE_URL` exported by `frontend/src/services/apiClient.ts` (imported on line 1); the component bypasses `apiClient` itself, calling `fetch` directly, so it gets no interception, timeout or error normalisation |
 | `DeleteAllResponse` | Local interface | Typed shape of the DELETE response body, used for the `result` state |
 | `traceService` | Referenced in comments only | `traceService.trace(...)` calls appear commented out (lines 35, 52-55, 59-61); the module is **not imported** — dead/commented code |
 | DaisyUI + Tailwind classes | Styling | `card bg-base-100 shadow-xl`, `alert-warning` / `alert-error` / `alert-success`, `btn btn-error`, `loading loading-spinner` |
@@ -68,7 +69,7 @@ All state is local `useState` — no stores, no context, no external selectors:
 
 1. User clicks the "🗑️ Clear All Sessions" button.
 2. A `confirm()` dialog warns: "WARNING: This will delete ALL sessions and messages. This cannot be undone. Continue?" — the operation is aborted if the user dismisses it.
-3. On confirm, the component fires a raw `fetch('http://localhost:8000/api/v1/sessions/all', { method: 'DELETE', headers: { 'Content-Type': 'application/json' } })`.
+3. On confirm, the component fires `fetch(\`${API_BASE_URL}/api/v1/sessions/all\`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' } })` — the base is `API_BASE_URL` from `services/apiClient`, not a hardcoded host.
 4. A non-OK response throws `HTTP <status>: <statusText>`, caught and stored in `error`.
 5. On success the JSON body is parsed as `DeleteAllResponse` and stored in `result`; the success alert shows deleted/failed counts.
 6. `finally` resets `isClearing` to `false`.

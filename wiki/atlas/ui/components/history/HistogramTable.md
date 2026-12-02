@@ -3,14 +3,15 @@ title: HistogramTable
 type: atlas-component
 path: frontend/src/components/history/HistogramTable.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # HistogramTable
 
 **Path**: `frontend/src/components/history/HistogramTable.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -29,6 +30,11 @@ interface HistogramTableProps {
 - `data` — array of histogram entries (grouped log messages with counts).
 - `isLoading` — when `true`, renders a spinner card instead of the table.
 - `maxRows` — maximum number of rows to render (default `100`). When `data` is longer, a footer reads "Showing {maxRows} of {data.length} messages".
+
+Columns: **Count** (right-aligned, `w-20`), **Message** (the grouping text, truncating), **Sources**
+(`badge badge-sm badge-outline` per source), **Levels** (`badge badge-xs` coloured per level —
+`debug` ghost, `info` info-outline, `warning` warning-outline, `error`/`critical` error-outline,
+unknown falls back to ghost), **Time Range** (first seen → last seen, `w-48`).
 
 ## Dependencies
 
