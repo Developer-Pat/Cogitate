@@ -3,7 +3,8 @@ title: BenchmarkTool
 type: atlas-component
 path: frontend/src/components/features/testing/BenchmarkTool.tsx
 confidence: high
-updated: 2026-09-14
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # BenchmarkTool
@@ -22,6 +23,9 @@ tags: [type/component, domain/atlas-ui]
 > **Successors:** `frontend/src/components/features/testing/CatalogTable.tsx`,
 > `ReportsTable.tsx`, `TestDetailsModal.tsx`, over
 > `backend/app/domain/testing/catalog.py` and `reports.py`.
+>
+> Everything below records the component **as it was when removed** — its props, state and
+> behaviour. None of it is a current path; the successors above are where that surface lives.
 
 
 **Path**: `frontend/src/components/features/testing/BenchmarkTool.tsx`

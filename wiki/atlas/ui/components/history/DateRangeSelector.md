@@ -3,18 +3,35 @@ title: DateRangeSelector
 type: atlas-component
 path: frontend/src/components/history/DateRangeSelector.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # DateRangeSelector
 
 **Path**: `frontend/src/components/history/DateRangeSelector.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Time-range selector — quick-range buttons (Last 1h/6h/12h/24h/7d/30d) plus custom from/to date inputs.
+
+The time window for everything the history page reads: six quick buttons — **Last 1h / 6h / 12h /
+24h / 7d / 30d** — plus a **From** / **To** pair of `datetime-local` inputs for an explicit window.
+
+Each quick button computes `to = now` and `from = now − N hours|days` and calls `onChange`
+immediately; a date input change keeps the other end of the window.
+
+Two presentation facts to know before reading the page:
+
+- **No quick button shows as selected.** All six are `btn btn-sm btn-ghost` always — the only
+  visible evidence of the current window is the text in the two inputs.
+- **The inputs are UTC, the buttons are local.** `formatDate` is `toISOString().slice(0, 16)`, so a
+  cursor-time user sees the window shifted by their offset, while `handleQuickRange` computes
+  `from` with local `setHours`/`setDate`.
+
+Exports the `TimeRange` type (`{ from: Date; to: Date }`), imported by the page and the service.
 
 ## Props Interface
+
 ```typescript
 interface TimeRange { from: Date; to: Date }
 
@@ -24,17 +41,10 @@ interface DateRangeSelectorProps {
 }
 ```
 
-## Dependencies
-None (pure JSX).
-
-## Usage Example
-```tsx
-<DateRangeSelector value={range} onChange={setRange} />
-```
-
-## State Used
-None — controlled.
+No internal state — fully controlled; no service calls.
 
 ## Related Components
-- pages/SystemHistory.tsx — owner page
-- history/SessionAnalysisControls.tsx — sibling controls
+
+- `frontend/src/pages/SystemHistory.tsx` — owner; owns the range and re-queries on change
+- `frontend/src/components/history/SessionAnalysisControls.tsx` — the sibling control bar
+- `frontend/src/services/domain/HistoryService.ts` — consumes the range
