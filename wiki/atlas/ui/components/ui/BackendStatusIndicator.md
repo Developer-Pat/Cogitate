@@ -3,26 +3,56 @@ title: BackendStatusIndicator
 type: atlas-component
 path: frontend/src/components/ui/BackendStatusIndicator.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # BackendStatusIndicator
 
 **Path**: `frontend/src/components/ui/BackendStatusIndicator.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
-Displays the current backend connection status as a color-coded indicator (🟢🟡🔴) with an optional label, tooltip, and retry button. Status is derived from the `useSystemHealth` hook, which polls the backend health endpoint via React Query (refetch every 30s). The component also emits user notifications on status transitions: an error notification on failure (rate-limited to 1 per 10 seconds, on first failure or every 3rd consecutive failure), and a success notification when the backend recovers. It is used in the Dashboard header.
+The backend's state as one dot: 🟢 Backend Online, 🟡 Backend Degraded, 🔴 Backend Offline,
+⏳ Checking…, ❓ Unknown — read from `useSystemHealth` (React Query polling `/api/v1/health` every
+30s). The compact variant is the dot alone in a 6×6 circle; the full variant adds the label and, while
+unhealthy or degraded, a **Retry** button that calls `refetch()` and posts an info toast.
+
+Accessibility: both variants carry `role="status"`, `aria-live="polite"` and
+`aria-label="Backend status: <label>"`, with the glyph `aria-hidden` — the house rule that the state
+lives in the label. The tooltip is DaisyUI's inline `tooltip` + `data-tip` (the label in compact mode,
+the sentence in full mode), not the `ui/Tooltip` wrapper.
+
+## The two gates on notifying
+
+Notifications are the delicate part, and both gates exist because of a real incident:
+
+1. **Transition-only.** The effect fires only when `status` CHANGES — the counters live in refs
+   (`consecutiveFailuresRef`, `lastNotificationTimeRef`, `wasUnhealthyRef`, `lastStatusRef`) precisely
+   so a tick cannot re-trigger the effect. The earlier useState version re-ran itself on every
+   unhealthy poll and produced an unbounded notification loop.
+2. **A confirmed outage only.** The FIRST unhealthy transition does not toast — it arms a **40 s**
+   timer (two health polls). The toast fires only if the status is still `unhealthy` when the timer
+   elapses, so a single dropped poll never claims "Backend Unavailable". Any healthy transition
+   clears the timer. Recurring reminders go out every 3rd consecutive failure, rate-limited to one
+   per 10 s.
+
+Both paths also pass through **`outageGate`** (`services/outageGate`): `markDown()` decides which
+surface announces an outage going down and `markUp()` which announces the recovery, so several
+mounted indicators — or other outage-aware surfaces — do not each raise the same toast.
+
+Recovery: on the healthy transition after an unhealthy episode, a success toast
+("Backend Connection Restored") is raised, again through the gate and the 10 s rate limit.
 
 ## Props Interface
 
 ```typescript
 interface BackendStatusIndicatorProps {
-  showLabel?: boolean;
-  className?: string;
-  compact?: boolean;
-  tooltipPosition?: 'top' | 'bottom' | 'left' | 'right';
+  showLabel?: boolean                                     // default true — full variant only
+  className?: string
+  compact?: boolean                                       // default false — dot only
+  tooltipPosition?: 'top' | 'bottom' | 'left' | 'right'   // default 'top'
 }
 ```
 
@@ -30,33 +60,12 @@ interface BackendStatusIndicatorProps {
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `useSystemHealth` (`../../hooks/useSystemHealth`) | Custom hook | Provides `isHealthy`, `isDegraded`, `isUnhealthy`, `isLoading`, `error`, and `refetch` from the `system-health` React Query; polls `/api/v1/health` every 30s |
-| `useNotificationStore` (`../../stores/notificationStore`) | Zustand store | `addError` / `addSuccess` / `addInfo` actions for surfacing connection and recovery notifications |
-| `Tooltip` (`./Tooltip`) | UI component | Wraps the indicator to show a status-specific tooltip on hover |
+| `useSystemHealth` (`hooks/useSystemHealth`) | hook | `isHealthy` / `isDegraded` / `isUnhealthy` / `isLoading` / `error` / `refetch` from the `system-health` query |
+| `useNotificationStore` (`stores/notificationStore`) | store | `addError` for the outage toast; `getState().addSuccess` / `addInfo` for recovery and retry |
+| `outageGate` (`services/outageGate`) | service | Decides which surface announces a down/up transition |
 
-## Usage Example
+## Related
 
-```tsx
-// Dashboard header (compact variant, no label)
-import { BackendStatusIndicator } from '../components/ui/BackendStatusIndicator'
-
-<BackendStatusIndicator compact={true} className="ml-2" tooltipPosition="bottom" />
-
-// Default variant with label and retry button (shown when unhealthy/degraded)
-<BackendStatusIndicator showLabel tooltipPosition="top" />
-```
-
-## State Used
-
-- `lastNotificationTime` (`useState<number>`): timestamp of the last notification, used to rate-limit to max 1 notification per 10 seconds.
-- `consecutiveFailures` (`useState<number>`): running count of unhealthy polls; a notification fires on the first failure and then every 3rd consecutive failure.
-- `wasUnhealthy` (`useState<boolean>`): tracks whether the backend was previously unhealthy so a recovery notification can be shown on the healthy transition.
-- Status is computed locally from `useSystemHealth` data: `loading` → `unhealthy` (error or `isUnhealthy`) → `degraded` → `healthy` → `unknown`.
-
-## Related Components
-
-- `frontend/src/pages/Dashboard.tsx` — renders `<BackendStatusIndicator compact tooltipPosition="bottom" />` in the page header.
-- `frontend/src/components/ui/Tooltip.tsx` — wrapper component for the hover tooltip.
-- `frontend/src/components/ui/CacheBuster.tsx` / `HelpButton.tsx` — sibling header controls on the Dashboard.
-- `frontend/src/hooks/useSystemHealth.ts` — data source hook (also exports `useServiceStatus`, `useSystemMetrics`, `useUptime`, `useHealthCheck`).
-- `frontend/src/stores/notificationStore.ts` — notification actions consumed by the component.
+- `frontend/src/pages/Dashboard.tsx` — renders the compact form in the page header
+- `frontend/src/hooks/useSystemHealth.ts` — the poll behind every state
+- `frontend/src/services/outageGate.ts` — the announce-once gate

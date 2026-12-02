@@ -3,14 +3,15 @@ title: Tool Permissions Manager
 type: atlas-component
 path: frontend/src/components/Tools/ToolPermissionsManager.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # Tool Permissions Manager
 
 **Path**: `frontend/src/components/Tools/ToolPermissionsManager.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -33,6 +34,11 @@ the full snapshot (default access + collection list) and notifies the parent.
 
 Exported both as a named export (`export const ToolPermissionsManager`) and as the
 default export.
+
+**Markup:** the fixed-overlay pattern (`fixed inset-0 … z-[9999]` with a centred card), not DaisyUI's
+`modal-box` — the same template the other modals use. It installs **no Escape handler** and no
+`role="dialog"`, so dismissal is the close button or the backdrop only, and a screen reader is not
+told a dialog opened.
 
 ## Props Interface
 

@@ -3,14 +3,15 @@ title: LogFilters
 type: atlas-component
 path: frontend/src/components/logs/LogFilters.tsx
 confidence: high
-updated: 2026-09-06
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # LogFilters
 
 **Path**: `frontend/src/components/logs/LogFilters.tsx`
-**Last Updated**: 2026-09-06
+**Last Updated**: 2026-12-02
 
 ## Purpose
 

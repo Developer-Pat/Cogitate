@@ -3,13 +3,14 @@ title: Tools Table
 type: atlas-component
 path: frontend/src/components/Tools/ToolsTable.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # Tools Table
 
 **Path**: `frontend/src/components/Tools/ToolsTable.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -39,7 +40,7 @@ interface ToolsTableProps {
   isLoading?: boolean
 }
 
-export type SortColumn = 'name' | 'type' | 'status'
+export type SortColumn = 'name' | 'type' | 'status' | 'capability'
 export type SortDirection = 'asc' | 'desc'
 ```
 
@@ -108,7 +109,7 @@ Internal (via `useState<ToolsTableState>`, initialized from `DEFAULT_STATE`):
 
 ```typescript
 interface ToolsTableState {
-  sortColumn: SortColumn        // 'name' (default) | 'type' | 'status'
+  sortColumn: SortColumn        // 'name' (default) | 'type' | 'capability' | 'status'
   sortDirection: SortDirection  // 'asc' (default) | 'desc'
   searchQuery: string           // '' — matches name or description (case-insensitive)
   typeFilter: string[]          // [] — multi-select, OR semantics
@@ -123,8 +124,10 @@ Notes:
 
 - Any change to search/filters resets `currentPage` to 1; sorting and page-size changes also reset to page 1.
 - **Selection is NOT local state** — it is controlled by the `selectedToolIds` prop and lifted to the parent via `onSelectionChange`. The internal state object only covers sort/filter/pagination.
-- `ToolsTableRow` maintains its own tiny local state (`showActions` hover flag) — not part of this component's state.
-- Empty states: "No tools yet" when `tools` is empty, "No tools match your filters" when filtering produces zero rows (empty row uses `colSpan={5}`).
+- `ToolsTableActions` keeps a `showActions` flag that nothing reads (dead state, not a live hover mode).
+- Empty states: "No tools yet" when `tools` is empty, "No tools match your filters" when filtering
+  produces zero rows. Both use `colSpan={5}` while the table renders **seven** columns (checkbox, Tool,
+  Type, Capability, Status, Access, Actions) — the empty row does not span the table.
 
 ## Related Components
 
