@@ -4,6 +4,7 @@ type: atlas-index
 path: frontend/src/components/features/trash
 confidence: high
 updated: 2026-10-06
+verified: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---
 
