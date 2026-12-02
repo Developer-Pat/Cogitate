@@ -3,16 +3,23 @@ title: DefaultProviderConfig
 type: atlas-component
 path: frontend/src/components/features/providers/DefaultProviderConfig.tsx
 confidence: high
-updated: 2026-08-03
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # DefaultProviderConfig
 
 **Path**: `frontend/src/components/features/providers/DefaultProviderConfig.tsx`
-**Last Updated**: 2026-08-03
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Controlled provider + model selector panel used to configure the default provider for chat. Renders a provider dropdown and a **searchable model picker** (filter input + select), loading the list of managed providers and the models for the selected provider from the backend. Selections are reported upward via the `onProviderChange` / `onModelChange` callbacks — the component does **not** persist anything itself; the parent (`ProviderDashboard`) collects the pending changes and saves them with `PUT /api/v1/providers/default`. Named export (`export const DefaultProviderConfig`), no default export.
+Controlled provider + model selector panel used to configure the install's default provider. Renders a provider dropdown and a **searchable model picker** (filter input + select), loading the managed providers and the selected provider's models from the backend. Selections are reported upward via `onProviderChange` / `onModelChange` — the component persists nothing; the parent saves with `PUT /api/v1/providers/default`. Named export, no default.
+
+**Defaults are empty, not guesses.** Every `current*` prop defaults to `''` and the select starts at 0. When the providers arrive and the current selection is not among them — a fresh install, with no default yet — the **first provider** is selected and reported upward. It never seeds `1` / `llama3.2:latest`.
+
+**The stored model is always an option.** If the current model is not in the provider's catalogue (`deepseek-v4-flash` against a list carrying `deepseek-flash`), it is offered explicitly as `<name> (current)`; a select with no matching option renders blank and the first Save would silently replace a working model string.
+
+Provider labels print the type only when it differs from the name, and a `• Current Default` marker rides the provider that carries the flag.
 
 ## Intuitiveness changes (2026-08-03, Phase 3)
 - **Provider labels** no longer show the type parenthetically when it equals the name (`ollama` instead of `ollama (ollama)`); the type is shown only when it differs (`openrouter (openrouter)` → `openrouter`).
@@ -48,7 +55,7 @@ interface ModelInfo {
 }
 ```
 
-Destructuring defaults: `currentProviderName = 'ollama'`, `currentProviderType = 'ollama'` (captured as `_currentProviderType`, unused), `currentModel = 'llama3.2:latest'`, `className = ''`.
+Destructuring defaults: every `current*` prop defaults to `''`; `currentProviderType` is captured as `_currentProviderType` and unused; `className = ''`.
 
 ## Dependencies
 | Dependency | Type | Purpose |
@@ -80,7 +87,7 @@ Save behavior: saving is **not** performed here. The parent page persists the se
 | `providers` | `ProviderInfo[]` | Loaded once on mount from `/api/v1/providers/managed`; empty until fetch completes |
 | `models` | `ModelInfo[]` | Reloaded whenever `selectedProviderId` changes; cleared on fetch failure |
 | `loadingProviders` / `loadingModels` | `boolean` | Drive the `disabled` attribute and "Loading..." placeholder options |
-| `selectedProviderId` | `number` | Initialized to `currentProviderId || 1`; re-synced from props on change |
+| `selectedProviderId` | `number` | Initialized to `currentProviderId ?? 0`; re-synced from props; falls to the first provider when the current one is absent |
 | `selectedModel` | `string` | Initialized to `currentModel`; reset to `''` when the provider changes |
 | `modelSearch` | `string` | Filter text for the model picker; reset to `''` when the provider changes |
 | `selectedProviderName` | `string` | Set via `setSelectedProviderName` but never read (write-only) |

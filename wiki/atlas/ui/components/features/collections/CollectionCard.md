@@ -3,16 +3,19 @@ title: CollectionCard
 type: atlas-component
 path: frontend/src/components/features/collections/CollectionCard.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # CollectionCard
 
 **Path**: `frontend/src/components/features/collections/CollectionCard.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Displays a single collection in grid or list view with entity-type label (Agents/Tools/Providers/Macro Sets/Templates), item count, and Open/Edit/Delete actions.
+One collection, in grid or list form: icon, name, entity-type label (`agent` → Agents, `tool` → Tools, `provider` → Providers, `macro_set` → Macro Sets, `template` → Templates; anything else prints raw), `item_count`, the description, the owning agents (`owners`, toolkit view only — "Owned by …"), the grid's updated date, and Open/Edit/Delete.
+
+The grid card's whole surface opens the collection; its three buttons stop propagation. Every action button carries `data-tip` and no `tooltip` class, so none of those tips render.
 
 ## Props Interface
 ```typescript
@@ -22,13 +25,15 @@ interface CollectionCardProps {
   onOpen: () => void
   onEdit: () => void
   onDelete: () => void
+  owners?: AgentOwnerSummary[]   // the agent_kits join — who owns this toolkit
 }
 ```
 
 ## Dependencies
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| Collection | types/collections | Data shape |
+| `Collection` (`@/types/collections`) | Type | Data shape |
+| `AgentOwnerSummary` (`@/services/domain/AgentKitService`) | Type | The owning agents rendered as "Owned by …" |
 
 ## Usage Example
 ```tsx

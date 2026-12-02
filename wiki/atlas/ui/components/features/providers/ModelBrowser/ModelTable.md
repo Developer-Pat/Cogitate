@@ -3,16 +3,19 @@ title: ModelTable
 type: atlas-component
 path: frontend/src/components/features/providers/ModelBrowser/ModelTable.tsx
 confidence: high
-updated: 2026-10-09
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ModelTable
 
 **Path**: `frontend/src/components/features/providers/ModelBrowser/ModelTable.tsx`
-**Last Updated**: 2026-10-09
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Paginated model table with expandable rows — name/provider/context length (K/M formatted)/pricing columns, capability badge chips (color-mapped), expand-to-details, loading/error states, and Pagination footer.
+Paginated model table with expandable rows — expand chevron, name (with the curated ✓ Verified badge and the description), **Top provider**, Context (K/M formatted, tinted by `context_category`: ultra_long success, very_long info, else ghost), Pricing (prompt and completion, per 1M), Capability chips (up to 3 + a `+N` overflow, colour-mapped, with a title), and a **Select** action. The expanded row carries the ID, architecture, modality, the full capability list with labels, the description and a second Select. Loading (spinner), error (alert) and empty ("No models found") states replace the table; the `Pagination` footer renders only when `totalPages > 1`.
+
+Order of precedence in the render: `error` → `loading` → empty → table.
 
 ## The Pricing column (2026-10-09)
 The stored figure is **per token**; the column renders it **per million** with the unit spelled out

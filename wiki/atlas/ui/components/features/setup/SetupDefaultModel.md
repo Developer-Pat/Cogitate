@@ -3,11 +3,21 @@ title: SetupDefaultModel
 type: atlas-component
 path: frontend/src/components/features/setup/SetupDefaultModel.tsx
 confidence: high
-updated: 2026-11-22
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # SetupDefaultModel
+
+**Path**: `frontend/src/components/features/setup/SetupDefaultModel.tsx`
+**Last Updated**: 2026-12-02
+
+## Props
+
+```typescript
+{ onApplied?: () => void }   // called after a successful save (the page refreshes its verdict)
+```
 
 The Setup page's **Default Model** step: choose the provider and model the install falls back to, save
 once, done. It replaced a stub that merely linked to the cloud-providers page's Default tab — a tab that

@@ -3,16 +3,19 @@ title: EditCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/EditCollectionModal.tsx
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # EditCollectionModal
 
 **Path**: `frontend/src/components/features/collections/EditCollectionModal.tsx`
-**Last Updated**: 2026-09-10
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Modal dialog for editing an existing collection. Pre-fills a form from the passed `collection` (name, description, entity type, color, icon), lets the user update the editable fields, and reports changes back to the parent via `onSave` so the parent can persist them through the collections API. The modal itself performs no direct API calls — the parent owns the `collectionsService.updateCollection` call. It also shows read-only stats (item count and creation date) and disables the Save button until the form actually differs from the original collection.
+Edits an existing collection: a form seeded from the `collection` prop (name, description, entity type, colour, icon), the read-only Items/Created stats, and Save Changes. No API call of its own — the parent persists through `onSave`.
+
+**The type picker is decorative.** `entityType` seeds the picker but is not in the `CollectionUpdate` payload, and the Save-disabled check compares only name/description/color/icon — so changing the type alone leaves Save disabled and would never be sent.
 
 ## Props Interface
 ```typescript

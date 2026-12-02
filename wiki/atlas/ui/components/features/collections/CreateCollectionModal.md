@@ -3,13 +3,14 @@ title: CreateCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/CreateCollectionModal.tsx
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # CreateCollectionModal
 
 **Path**: `frontend/src/components/features/collections/CreateCollectionModal.tsx`
-**Last Updated**: 2026-09-10
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
