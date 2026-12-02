@@ -3,33 +3,49 @@ title: ToggleSwitch
 type: atlas-component
 path: frontend/src/components/ui/ToggleSwitch.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ToggleSwitch
 
 **Path**: `frontend/src/components/ui/ToggleSwitch.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Modern toggle switch with smooth animations — label + description + sliding knob in three sizes.
+
+A hand-built sliding switch — not DaisyUI's `toggle`: a `sr-only` checkbox, a rounded track and an
+absolutely-positioned knob that translates on `checked`, wrapped with an optional label and
+description in a `<label>` (so clicking the text toggles it).
+
+Colours: the track is `bg-success` when on and `bg-base-300` when off — green means "on" here, not
+the theme's primary. The disabled state dims the whole label (`opacity-50 cursor-not-allowed`) and
+the label text switches to `text-disabled`.
+
+Two consequences of the markup:
+
+- The checkbox is `sr-only`, and nothing in the component styles `:focus-visible` on the track, so a
+  keyboard user gets no visible focus indication.
+- `onChange` is additionally guarded by `!disabled` inside the handler, on top of the `disabled`
+  attribute — belt and braces, same result.
 
 ## Props Interface
+
 ```typescript
 interface ToggleSwitchProps {
   checked: boolean
   onChange: (checked: boolean) => void
   label?: string
   description?: string
-  disabled?: boolean   // default false
-  size?: 'sm' | 'md' | 'lg'  // default 'md'
+  disabled?: boolean            // default false
+  size?: 'sm' | 'md' | 'lg'     // default 'md'
 }
 ```
 
-## Dependencies
-None (pure JSX, controlled component).
+Sizes: `sm` `w-10 h-5` / `md` `w-14 h-8` / `lg` `w-16 h-9`, each with its own knob and travel.
 
-## Usage Example
+## Usage
+
 ```tsx
 <ToggleSwitch
   checked={compactMode}
@@ -39,8 +55,8 @@ None (pure JSX, controlled component).
 />
 ```
 
-## State Used
-None — fully controlled via `checked`/`onChange`.
+Controlled — no internal state.
 
-## Related Components
-- ui/settings/PreferenceToggle.tsx — settings-specific toggle wrapper
+## Related
+
+- `frontend/src/components/ui/settings/PreferenceToggle.tsx` — the settings wrapper

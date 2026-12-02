@@ -3,13 +3,14 @@ title: PortalTooltip
 type: atlas-component
 path: frontend/src/components/ui/PortalTooltip.tsx
 confidence: high
-updated: 2026-09-15
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # PortalTooltip
 
 **Path**: `frontend/src/components/ui/PortalTooltip.tsx`
-**Last Updated**: 2026-09-15
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -42,9 +43,9 @@ it is opt-in: nothing that lives in unclipped space goes through it.
 interface PortalTooltipProps {
   content: string
   children: React.ReactNode
-  side?: 'top' | 'bottom'   // a preference; flips when there is no room
+  side?: 'top' | 'bottom'   // a preference, default 'bottom'; flips when there is no room
   maxWidth?: number         // default 420
-  disabled?: boolean
+  disabled?: boolean        // suppress the tip without unmounting the child
 }
 ```
 

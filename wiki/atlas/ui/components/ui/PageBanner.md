@@ -3,13 +3,14 @@ title: PageBanner
 type: atlas-component
 path: frontend/src/components/ui/PageBanner.tsx
 confidence: high
-updated: 2026-09-15
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # PageBanner
 
 **Path**: `frontend/src/components/ui/PageBanner.tsx`
-**Last Updated**: 2026-09-15
+**Last Updated**: 2026-12-02
 
 ## Purpose
 Reusable page banner for consistent page headers across the app (matches sidebar styling). Exports `PageBanner` (left-aligned) and `CenteredPageBanner` (centered layout). Supports icon, title, description, optional info tooltip, children slot, an `action` slot (puts a control on the title row itself instead of wasting a row below), and `hideCommand`.
@@ -18,6 +19,7 @@ Reusable page banner for consistent page headers across the app (matches sidebar
 ```typescript
 interface PageBannerProps {
   title: string
+  subtitle?: string    // DECLARED BUT UNUSED — never destructured, never rendered
   description?: string
   icon?: string        // emoji/char rendered at 3xl
   className?: string
@@ -27,6 +29,10 @@ interface PageBannerProps {
   hideCommand?: boolean  // suppress the app-wide ask-Exa widget on this banner
 }
 ```
+
+`subtitle` is in the props type and in no markup — passing it renders nothing. `CenteredPageBanner`
+shares the type but reads only `title`, `description`, `icon`, `className` and `children`: it has no
+icon-row, no tooltip button, no action slot and no command widget.
 
 ## The ask-Exa widget (`hideCommand`)
 
