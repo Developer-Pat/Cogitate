@@ -3,13 +3,14 @@ title: NavSearchHotkey
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/NavSearchHotkey.tsx
 confidence: high
-updated: 2026-09-19
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui, domain/navigation]
 ---
 # NavSearchHotkey
 
 **Path**: `frontend/src/components/features/agentInteraction/NavSearchHotkey.tsx`
-**Last Updated**: 2026-09-19
+**Last Updated**: 2026-12-02
 
 ## Purpose
 

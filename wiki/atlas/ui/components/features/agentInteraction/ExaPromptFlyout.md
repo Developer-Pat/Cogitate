@@ -3,24 +3,21 @@ title: ExaPromptFlyout
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/ExaPromptFlyout.tsx
 confidence: high
-updated: 2026-09-19
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui, domain/navigation]
 ---
 # ExaPromptFlyout
 
 **Path**: `frontend/src/components/features/agentInteraction/ExaPromptFlyout.tsx`
-**Last Updated**: 2026-09-19
+**Last Updated**: 2026-12-02
 
 ## Purpose
 The app's **Ask-Exa box**: a trigger reading *Exa* (on the same
 `pill-button` tokens as its neighbours) and a flyout that takes a prompt and
 answers with a **message** or a **destination**.
 
-The command verbs (`nav` / `exa` / `list` / `search` / `info` / `dev` / `atlas`)
-are resolved in the browser. All but `exa` **never reach the LLM** — `nav` opens
-no socket at all, which is the determinism the feature rests on. Anything that is
-not a verb is sent to Exa over the `/api/v1/external-agent/ws` bridge, and the
-answer streams in.
+The command verbs — `nav` (`goto`), `open` (`show`), `config`, `list`, `help`, `back`, `search` (`find`), `info`, `dev`, `atlas` and `exa`, defined as `COMMAND_VERBS` in `appNavigation` — are resolved in the browser. All but `exa` **never reach the LLM** — `nav` opens no socket at all, which is the determinism the feature rests on. Anything that is not a verb is sent to Exa over the `/api/v1/external-agent/ws` bridge (this mount passes `exaFallthrough: true`; the sidebar's does not), and the answer streams in.
 
 `exa` is the exception and the reason it exists: it is the **escape hatch**. A
 question that opens with a verb word ("search is broken on the tools page") is
@@ -34,11 +31,11 @@ inside the key "session list", so the fuzzy stage matched it at distance 0 and
 opened Sessions — the plausible-wrong-jump this module refuses to make.
 
 Mounted **once per page, never in a bar of its own**: `PageBanner` carries it on
-the title row's right side (26 of 45 pages), and the Agent Chat page carries it
-in its own header cluster as the right-most control. A page with its own
-right-hand button group seats it there instead and passes `hideCommand` — in a
-`justify-between` header row a banner-seated pill lands at the page's left edge
-and its leftward-opening panel is clipped by the nav panel (the Logs and Message Center pages). See
+the title row's right side unless the page passes `hideCommand`, and a page with its own
+right-hand button group seats it there instead — in a `justify-between` header row a
+banner-seated pill lands at the page's left edge and its leftward-opening panel is
+clipped by the nav panel (the Logs and Message Center pages). The Agent Chat page mounts
+it directly in its own header cluster, as the right-most control. See
 [[dev-notes/frontend/command-box|The Command Box]].
 
 ## Props Interface
@@ -57,8 +54,11 @@ fetch.
   LOUD failures on `status: error / cancelled / time_limit`
 - the `OPEN: <path>` marker (answer-form 2): stripped from the reader's view,
   then resolved and validated before anything opens
-- the shortcut list (`Frequent` / `All` / `Clear`) fed by `navHistory`
-- Cmd/Ctrl+K (open from anywhere), Escape, click-outside
+- the shortcut list (`Frequent` / `All N` → `Fewer` / `Clear`) fed by `navHistory`
+- Escape (closes the list first, then the box), click-outside, and the
+  `appearance.keepCommandBoxOpen` preference — ON keeps the box across a navigate.
+  Cmd/Ctrl+K is **not** armed here: the shell's `NavSearchHotkey` owns the one listener
+  and its home is the sidebar box.
 
 The flyout is **one of three ways a destination opens**, and the only one that
 rides this component: the `nav` verb is local, the marker is Exa answering, and

@@ -3,13 +3,14 @@ title: PromptHistoryList
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/PromptHistoryList.tsx
 confidence: high
-updated: 2026-09-17
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # PromptHistoryList
 
 **Path**: `frontend/src/components/features/agentInteraction/PromptHistoryList.tsx`
-**Last Updated**: 2026-09-17
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -80,18 +81,20 @@ to wonder whether the conversation changed underneath them.
 
 ## Empty states
 
-- No prompts recorded: *"No prompts in the history yet."* + *"Prompts are recorded as you
-  send them."* — the second line matters, because the history does not reach back into
-  sessions, so someone looking for last week's prompts should learn that here.
-- Everything deleted: *"Nothing left in this history."* — a different statement, because
-  saying "no prompts yet" about a list the user just emptied would be false.
+One state, and it is the truth for both cases: *"No prompts in the history yet."* + *"Prompts
+are recorded as you send them."* The second line matters, because the history does not reach
+back into sessions, so someone looking for last week's prompts should learn that here. An
+emptied list says the same thing — the store keeps the record, so a list the user just
+cleared is genuinely empty, not filtered.
 
 ## Footer
 
-`N prompts` plus **Clear history** behind a confirmation
-(`<dialog className="modal">`, the project's DaisyUI v5 convention). The label is *Clear
-history*, not *Clear all*: the message center has a *Clear all* and the collision caused
-real confusion — see [[dev-notes/message-center|Message Center]] .
+`N prompts` — with `(showing 100)` when the record is longer than `MAX_DISPLAYED` — plus
+**Clear history** behind a confirmation
+(`<dialog className="modal">`, the project's DaisyUI v5 convention). Only the first hundred
+entries alphabetically are drawn; the rest stay recorded. The label is *Clear history*, not
+*Clear all*: the message center has a *Clear all* and the collision caused real confusion —
+see [[dev-notes/message-center|Message Center]] .
 
 ## Related
 

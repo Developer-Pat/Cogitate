@@ -3,7 +3,8 @@ title: QuickSettingsPanel (REMOVED)
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/QuickSettingsPanel.tsx (DELETED)
 confidence: high
-updated: 2026-09-25
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # QuickSettingsPanel — REMOVED

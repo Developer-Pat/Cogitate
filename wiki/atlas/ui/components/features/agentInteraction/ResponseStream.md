@@ -3,60 +3,86 @@ title: ResponseStream
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/ResponseStream.tsx
 confidence: high
-updated: 2026-09-17
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ResponseStream
 
 **Path**: `frontend/src/components/features/agentInteraction/ResponseStream.tsx`
-**Last Updated**: 2026-09-17
+**Last Updated**: 2026-12-02
 
 ## Purpose
-Main chat message stream — renders the conversation as DaisyUI chat bubbles (user/assistant/system/tool roles), with markdown (react-markdown + remark-gfm + rehype-highlight), mermaid diagram rendering, auto-scroll with user-scroll override, copy-to-clipboard, message delete, tool-result display (badge + execution time + success state), and optional cognitive pipeline indicators.
 
-**Streaming markdown is rendered block-wise.** While a response streams, the growing text is split into markdown blocks and each finished block is memoized on its own string, so only the block still being written re-renders. The splitter is `streamingMarkdown.ts` and the memoized block component lives in `MessageBubble.tsx`. The splitter is **conservative**: it declines to split where a boundary is not provably safe — loose lists, nested lists, and any document carrying a reference definition — because splitting those changes the rendered output. **Only the streaming branch splits**; a completed message renders whole, so the optimisation cannot alter final output. Design, contract and pitfalls: [[dev-notes/frontend/streaming-render|Streaming Render]].
+The message **list**: the scrolling container, the auto-scroll, the mermaid pass, the fold-hover delegation and the empty state. The per-message markup — markdown, code highlighting, the copy/delete controls, tool results, the approval card and the pipeline indicator — lives in `MessageBubble`; this component keeps only what is genuinely list-level.
+
+What it owns:
+
+- **Auto-scroll** — follows the bottom while `autoScroll` is true; the scroll handler turns it off once the reader is more than 50 px above the bottom, and back on when they return.
+- **The TTS subscription** — one subscription for the whole page, handed to every bubble as `speakState` + `activeKey`; unmount cancels the queue (no zombie voices).
+- **The mermaid pass** — after streaming stops and on message change, `mermaid.run()` over any unrendered `.mermaid` blocks, 100 ms after paint.
+- **The fold-hover expand** — delegated at the container: hovering a collapsed `.report-fold`'s summary for 1500 ms opens it; the timer is cleared on leave, on unmount, and re-armed only for a different fold.
+- **The cognitiveState hand-off** — passed to the **last** bubble only, so every other bubble's props stay referentially stable while a stream repaints the state.
+- **The empty state** — 💬 "No messages yet. Start a conversation!".
+
+Streaming markdown is rendered block-wise inside `MessageBubble` (`streamingMarkdown.ts` splits; each finished block is memoized). The splitter is conservative — loose lists, nested lists and any document carrying a reference definition are left whole — and only the streaming branch splits, so final output is unchanged. Design: [[dev-notes/frontend/streaming-render|Streaming Render]].
 
 ## Props Interface
+
 ```typescript
-// Base type from types/agentInteraction
+// types/agentInteraction
 export interface ResponseStreamProps {
   messages: ConversationMessage[]
   isStreaming: boolean
+  /** Chat authorization: the Approve/Deny card's resolution. */
+  onExaApproval?: (requestId: string, optionId: string) => void
+  /** Accepted by the type; MessageBubble renders the delete control. */
   onDeleteMessage?: (messageId: string) => void
 }
 
-// Extended in component
-const ResponseStream = ({
-  messages,
-  isStreaming,
-  onDeleteMessage,
-  theaterMode = false,
-  cognitiveState,   // CognitiveState from StreamingService
-}: ResponseStreamProps & { theaterMode?: boolean; cognitiveState?: CognitiveState })
+// the component adds two
+const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = false, cognitiveState }: ...)
 ```
 
 ## Dependencies
+
 | Dependency | Type | Purpose |
-|------------|------|---------|
-| ReactMarkdown + remark-gfm | Library | Markdown rendering (GFM) |
-| streamingMarkdown (`./streamingMarkdown`) | Module (local) | The conservative block splitter used on the streaming branch |
-| rehype-highlight + atom-one-dark.css | Library | Code syntax highlighting |
-| mermaid | Library | `mermaid.run()` after streaming completes / new messages |
-| CognitiveIndicator | Component (local) | Pipeline state indicators when enabled |
-| useSettingsStore | Store | `settings.general.showPipelineIndicators` gate |
-| useNotificationStore | Store | Copy/delete success toasts |
-| frontendLoggingService | Service | mermaid + clipboard logging |
+|---|---|---|
+| `react` (`useState`, `useEffect`, `useRef`, `memo`) | Hooks | autoScroll + speak state, the mermaid effects, the hover timer and the memo comparator |
+| `mermaid` | Library | `mermaid.initialize({ startOnLoad: false, theme: 'dark' })`, then `run()` after streaming |
+| `ttsService` | Service | `state`, `subscribe`, `activeKey`, `cancel()` — the page-wide speak controls |
+| `useSettingsStore` | Store | `general.showPipelineIndicators` and `appearance.chatBubbleGhost`, both handed to the bubbles |
+| `frontendLoggingService` | Service | Trails both mermaid passes |
+| `MessageBubble` (`./MessageBubble`) | Child | Every row; receives the message, the flags and (last row only) the cognitive state |
+| `CognitiveState` | Type | `services/domain/StreamingService` — the prop's shape |
 
 ## Usage Example
+
 ```tsx
-<ResponseStream messages={messages} isStreaming={streaming} onDeleteMessage={del} theaterMode={theater} cognitiveState={state} />
+// pages/AgentInteraction.tsx (ExaChat renders the same component)
+<ResponseStream
+  messages={messages}
+  isStreaming={isStreaming}
+  onExaApproval={handleApproval}
+  theaterMode={theaterMode}
+  cognitiveState={cognitiveState}
+/>
 ```
 
 ## State Used
-- autoScroll (bool — disables when user scrolls up), messagesEndRef
-- mermaid re-render effects keyed on isStreaming/messages (100ms delay)
+
+| State | Type | Purpose |
+|---|---|---|
+| `autoScroll` | `boolean` | Follow the bottom; false once the reader scrolls up past 50 px |
+| `speakState` | `ttsService.state` | Mirrored from the service's subscription |
+| `messagesEndRef` | ref | The scroll sentinel; scrolls its nearest `.overflow-y-auto` ancestor |
+| `foldHoverTimer` / `hoveredFoldRef` | refs | The 1500 ms hover-expand, one timer for the list |
+
+The `memo` comparator compares `messages`, `isStreaming`, `theaterMode` and `cognitiveState` — the cognitive state is compared deliberately, because a late `trace_complete` that settles the indicator must still repaint.
 
 ## Related Components
-- features/agentInteraction/CognitiveIndicator.tsx — pipeline indicators
-- features/agentInteraction/ChatInterface.tsx — owner container
-- features/agentInteraction/MessageMetadata.tsx — per-message metadata
+
+- `frontend/src/components/features/agentInteraction/MessageBubble.tsx` — the row: markdown, tool results, approval card, speak and copy/delete controls, and the compact `CognitiveIndicator` on the last message.
+- `frontend/src/components/features/agentInteraction/streamingMarkdown.ts` — the block splitter used on the streaming branch.
+- `frontend/src/pages/AgentInteraction.tsx` and `frontend/src/pages/ExaChat.tsx` — the parents; both own the streaming state and pass it down.
+- `frontend/src/components/features/agentInteraction/ChatInterface.tsx` — the sibling composer, not a parent.

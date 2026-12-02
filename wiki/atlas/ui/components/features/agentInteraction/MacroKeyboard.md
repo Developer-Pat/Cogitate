@@ -3,13 +3,14 @@ title: MacroKeyboard
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/MacroKeyboard.tsx
 confidence: high
-updated: 2026-09-03
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # MacroKeyboard
 
 **Path**: `frontend/src/components/features/agentInteraction/MacroKeyboard.tsx`
-**Last Updated**: 2026-09-03
+**Last Updated**: 2026-12-02
 
 ## Purpose
 

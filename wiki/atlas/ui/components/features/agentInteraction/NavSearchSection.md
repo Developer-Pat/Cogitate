@@ -3,13 +3,14 @@ title: NavSearchSection
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/NavSearchSection.tsx
 confidence: high
-updated: 2026-09-19
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui, domain/navigation]
 ---
 # NavSearchSection
 
 **Path**: `frontend/src/components/features/agentInteraction/NavSearchSection.tsx`
-**Last Updated**: 2026-09-19
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -21,13 +22,14 @@ The section is mounted **once by the shell** (`App.tsx`), inside the sidebar col
 
 ## What the mount decides
 
-`useCommandBox({ hotkey: false, exaFallthrough: false, staysOpen: true })` — the three options, and the reason each is set here:
+`useCommandBox({ hotkey: false, exaFallthrough: false, staysOpen: true, initiallyOpen, onClose })` — the options, and the reason each is set here:
 
 | Option | Reason |
 |---|---|
 | `hotkey: false` | The app-wide Cmd/Ctrl+K is **one** listener, and it is the shell's (`NavSearchHotkey`). A second armed mount here would open this box while the header's flyout opened too: two boxes, one keystroke. |
 | `exaFallthrough: false` | This mount has **no Exa path**. Measured: the column is 16rem against the flyout's 440px, and a streamed answer plus a stop control do not fit — the first thing to go below the fold would be the input the reader came for. An input the parser cannot read is therefore answered locally in one line (`noCommandAnswer`) and never becomes a model turn. `exa <question>` still opens the Exa chat tab, which owns the call, its own Stop and its own session. |
 | `staysOpen: true` | The section is a standing region of the page, so a resolved navigation must not take it away and must leave the input ready for the next command. The header's mount asks for the same thing only when `appearance.keepCommandBoxOpen` grants it. |
+| `initiallyOpen` / `onClose` | The open flag is the store's, not the hook's: the mount starts the hook at the store's value and reports every hook close back through `onClose` → `closeNavSearch`. |
 
 The visible half of `exaFallthrough: false` is drawn by the panel, not here: the `sidebar` variant has no "Full page" control and no streamed-answer area.
 
@@ -35,9 +37,9 @@ The visible half of `exaFallthrough: false` is drawn by the panel, not here: the
 
 The section renders from the **store's** `navSearchOpen` (`useUIStore`), not from the hook's own `open` flag. The store outlives a navigation and the local flag does not, so the store is what makes the section come back the way it was left. `useUIStore` persists this field alone (localStorage `cogitate-ui`), so the section is also closed-or-open the same way on a new tab.
 
-The panel's **✕** is wired as *collapse the section*: it closes the hook's box and toggles the store flag.
+The panel's **✕**, Escape and a click outside are **one close path**: the hook runs the close, reports it through `onClose`, and the section writes `closeNavSearch` into the store — the flag it renders from — so the panel actually goes away. A mirror effect keeps the two flags in step in the other direction: whenever the store and the hook disagree, the store is the truth and the hook is set to it (a fresh load with a persisted open flag, or the toggle, which writes the store only). Closing never comes through that effect, or Escape would be immediately undone.
 
-Escape and a click outside do **not** put this mount's box away: those are the hook's own handlers, and they clear the hook's `open` flag — the one this section does not render from. The panel stays on screen. The ✕ and the toggle are the two ways out of this mount.
+The wrapper attaches the hook's `wrapRef`, so the click-away has a boundary to measure; the toggle sits **inside** that region, because a close runs on `mousedown` and a toggle left outside would close the box and then flip it back on.
 
 ## Answering the focus signal
 
@@ -58,7 +60,7 @@ None. The component takes no props — a bare `<NavSearchSection />` is complete
 | Dependency | Type | Purpose |
 |---|---|---|
 | `useCallback`, `useEffect` (react) | Hooks | The focus-signal effect, the caret-on-arrival effect, and the memoised collapse callback |
-| `useNavSearchOpen`, `useUIStore` (`../../../stores/uiStore`) | Zustand store | `navSearchOpen` (the open flag) + `toggleNavSearch`, `navSearchFocusPending`, `navSearchFocusSettled` |
+| `useNavSearchOpen`, `useUIStore` (`../../../stores/uiStore`) | Zustand store | `navSearchOpen` (the open flag) + `toggleNavSearch`, `closeNavSearch`, `navSearchFocusPending`, `navSearchFocusSettled` |
 | `useCommandBox` (`./useCommandBox`) | Hook | The box's state, verbs and actions — shared with the header flyout |
 | `CommandBoxPanel` (`./CommandBoxPanel`) | Child component | The panel itself, drawn with `variant="sidebar"` (its copy and control set are keyed on that variant) |
 | `declaredPrimaryInput` (`../../../services/focusContract`) | Service | The page-level claim on the caret, which this section yields to |
@@ -76,9 +78,9 @@ None. The component takes no props — a bare `<NavSearchSection />` is complete
 
 ## State Used
 
-- **Store (read)**: `navSearchOpen`; `navSearchFocusPending`. **Store (write)**: `toggleNavSearch` (the toggle and the ✕), `navSearchFocusSettled` (consume the signal).
+- **Store (read)**: `navSearchOpen`; `navSearchFocusPending`. **Store (write)**: `toggleNavSearch` (the toggle), `closeNavSearch` (every hook close — ✕, Escape, click-away), `navSearchFocusSettled` (consume the signal).
 - **Local state**: none — the input, the results, the outcome line and the shortcut list all live in `useCommandBox`.
-- **Refs**: none of its own; it uses the hook's `inputRef`.
+- **Refs**: none of its own; it uses the hook's `inputRef` and `wrapRef`.
 
 The section's wrapper is `sticky bottom-0` with an opaque `bg-base-200`, and carries `aria-label="Search"`: the nav list is long enough to scroll on most screens, and the opaque background is what keeps the scrolling list from painting through it.
 
