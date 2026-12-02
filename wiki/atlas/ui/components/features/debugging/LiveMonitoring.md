@@ -3,20 +3,21 @@ title: LiveMonitoring
 type: atlas-component
 path: frontend/src/components/features/debugging/LiveMonitoring.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
 # LiveMonitoring
 
 **Path**: `frontend/src/components/features/debugging/LiveMonitoring.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
 Real-time activity monitoring panel for the Debugging page's "Live Monitoring" tab. Shows a live status header (Live/Stopped badge, event count, active session count), a metrics overview (requests/sec, errors/sec, active connections, avg response time), a mock list of agent sessions that can be selected and terminated, and a live event feed.
 
-Data flow: on mount it starts the singleton `liveMonitoringService` (WebSocket connection to the backend monitoring stream plus 5-second metrics polling) and subscribes to its event/metrics push channels; on unmount it unsubscribes and stops the service. The session list itself is **hard-coded mock data** initialized once on mount — it is not fetched. Activity events and metrics come from the **real backend when available** (WebSocket at `ws://<VITE_API_URL host>/api/v1/monitoring/stream`, REST fallbacks `/api/v1/monitoring/events` and `/api/v1/monitoring/metrics`), with mock fallback values injected by the service only if the backend is unreachable. See the service doc note: `LiveMonitoringService.ts` uses `import.meta.env.VITE_API_URL || 'http://localhost:8000'` as its base URL.
+Data flow: on mount it starts the singleton `liveMonitoringService` (WebSocket connection to the backend monitoring stream plus 5-second metrics polling) and subscribes to its event/metrics push channels; on unmount it unsubscribes and stops the service. The session list itself is **hard-coded mock data** initialized once on mount — it is not fetched. Activity events and metrics come from the **real backend when available** (WebSocket at `ws(s)://<API_BASE_URL host>/api/v1/monitoring/stream`, REST fallbacks `/api/v1/monitoring/events` and `/api/v1/monitoring/metrics`, plus `/api/v1/monitoring/stats`), with mock fallback values injected by the service only if the backend is unreachable. The service's base is the shared `API_BASE_URL` from `services/apiClient` (it used to read `VITE_API_URL` directly).
 
 ## Props Interface
 

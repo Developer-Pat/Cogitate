@@ -3,7 +3,8 @@ title: CatalogTable
 type: atlas-component
 path: frontend/src/components/features/testing/CatalogTable.tsx
 confidence: high
-updated: 2026-09-20
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # CatalogTable
@@ -31,6 +32,11 @@ The two badge maps are the column's whole vocabulary:
 | `runnable` | none (the default state needs no decoration) |
 | `conditional` | `badge-warning` |
 | `quarantine` | `badge-ghost` |
+| `selftest` | `badge-info` |
+
+Columns: a select-all checkbox (`w-10`), **Test** (`w-full` — the module path with its derived
+description beneath), **Tier** (`w-28`, the time-class badge), **Tests** (`w-24`, right-aligned count)
+and a narrow actions column holding View and Run.
 
 ## Props Interface
 

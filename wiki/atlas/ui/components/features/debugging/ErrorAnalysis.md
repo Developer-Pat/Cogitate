@@ -3,13 +3,14 @@ title: ErrorAnalysis
 type: atlas-component
 path: frontend/src/components/features/debugging/ErrorAnalysis.tsx
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # ErrorAnalysis
 
 **Path**: `frontend/src/components/features/debugging/ErrorAnalysis.tsx`
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -81,6 +82,8 @@ Derived values computed inline each render: `filteredErrors` (client-side AND of
 ## Data Source & API Endpoints
 
 Real backend data via `errorTrackingService` (base path `/api/v1/debug/errors`, called through `apiClient`). The component itself makes no direct `fetch`/SSE calls — all transport lives in the service:
+
+**The endpoint is a stub today.** `GET /api/v1/debug/errors` exists in `backend/app/api/v1/debug/router.py` and returns a hardcoded empty `{"errors": []}`, so the panel loads successfully and then shows "No errors found. System is healthy!" — not because the system is clean, but because nothing is being tracked yet. The same is true of the sibling `debug/actions` list.
 
 | Method | Endpoint | When |
 |---|---|---|

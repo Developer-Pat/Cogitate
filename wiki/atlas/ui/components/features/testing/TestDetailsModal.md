@@ -3,7 +3,8 @@ title: TestDetailsModal
 type: atlas-component
 path: frontend/src/components/features/testing/TestDetailsModal.tsx
 confidence: high
-updated: 2026-09-14
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 # TestDetailsModal
@@ -20,8 +21,8 @@ The time class is carried with its explanation — "short" alone invites the rea
 on my machine", which is the claim the tier model exists to avoid. The tiers describe
 DEPENDENCY, so the modal states the dependency.
 
-Uses the supported `modal-box` size (`max-w-2xl`–`6xl`); the smaller `max-w-*` sizes
-render at 8px, see the modal dialogs dev note.
+**Markup**: the modal-dialog template — fixed overlay, width var, `p-6` — and **never** DaisyUI's
+`modal-box`, which renders 48px wide in this Tailwind v4 setup (`wiki/dev-notes/frontend/modal-dialogs.md`).
 
 ## Props Interface
 

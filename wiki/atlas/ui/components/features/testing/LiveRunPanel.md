@@ -3,7 +3,8 @@ title: LiveRunPanel
 type: atlas-component
 path: frontend/src/components/features/testing/LiveRunPanel.tsx
 confidence: high
-updated: 2026-09-20
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [type/component, domain/atlas-ui]
 ---
 
