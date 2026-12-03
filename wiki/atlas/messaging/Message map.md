@@ -2,8 +2,9 @@
 title: Message Map
 type: atlas-messaging
 path: backend/app/domain/messaging/
-updated: 2026-08-25
 confidence: high
+verified: 2026-12-02
+updated: 2026-12-02
 tags: [type/atlas, domain/messaging]
 ---
 
@@ -30,9 +31,9 @@ tags: [type/atlas, domain/messaging]
 - **The frontend eventBus** (`services/eventBus`): the in-page
   dispatch — the SSE payloads land here; the hooks subscribe by
   pattern.
-- **The ring replay**: on the SSE (re)connect, the backend sends
-  the recent buffered events first — the late subscriber catches
-  up (why a message "appears after a refresh").
+- **The ring replay**: on the SSE (re)connect, the backend sends the last
+  20 matching events per pattern first — the late subscriber catches up
+  (why a message "appears after a refresh").
 
 ## The topics' catalog
 
@@ -55,7 +56,10 @@ shape).
 | `agent-package:*` | the agent_packages' router | the `useDomainSync('agent-package')` -> the AgentProfiles + the PackageTab | `{id, name?, event}` |
 | `tool-permission:*` | the tool_permissions' router | the `useDomainSync('tool-permission')` -> the AgentProfiles | `{id, event}` |
 | `workflow-list:*` | the workflow_lists' router | the `useDomainSync('workflow-list')` -> the Collections page | `{id, event}` |
-| `debug:*` / `diagnostic:*` / `log:*` / `provider:*` / `runtime-config:*` / `setting:*` | the Phase-7 routers (2026-08-25) | **THE GAP — no frontend consumers yet** (the system-internal pages; the announces are the wire, the consumption's the TODO) | `{id, event}` |
+| `trash:<shelf>:<event>` | the trash router (restored / purged / emptied) | the `useDomainSync('trash')` -> the trash page's re-read | `{id, name?, event}` |
+| `timer:<id>:fired` | the external agent's timer service | the panel's confirmable pickup (no auto-fire) | the timer's context |
+| `the_boss:proposed` | the Boss node | **no frontend consumer yet** | the consolidation proposals |
+| `debug:*` / `diagnostic:*` / `log:*` / `provider:*` / `runtime-config:*` / `setting:*` | the system-internal routers | **THE GAP — no frontend consumers yet** (the announces are the wire, the consumption's the TODO) | `{id, event}` |
 | `chat:<session>:<event>` | the chat's events (the messages' lifecycle) | the chat's live surfaces | the chat payloads |
 
 ## The wire-flows (the end-to-end chains)
@@ -77,5 +81,4 @@ The DELETE `/api/v1/agents/{id}` → `agent:{id}:deleted` → the `useAgentSync`
 
 ## The related
 
-- The dev-note: the cross-window sync's pattern (wiki/dev-notes/agents/cross-window-sync.md)
-- The roadmap: local/cross-window-sync/01-roadmap.md
+- The dev-note: the cross-window sync's pattern ([[dev-notes/agents/cross-window-sync|Cross-window sync]])

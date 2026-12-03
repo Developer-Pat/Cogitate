@@ -2,7 +2,8 @@
 title: Wiki Schema
 confidence: high
 created: 2026-07-27
-updated: 2026-11-28
+updated: 2026-12-02
+verified: 2026-12-02
 tags: [domain/root]
 ---
 
@@ -12,14 +13,13 @@ tags: [domain/root]
 
 ```
 wiki/
-├── atlas/           # The living map — api/, services/, ui/, workflows/
+├── atlas/           # The living map — api/, services/, ui/, workflows/, messaging/
 │                    # (the atlas pages: current-state, navigable)
 ├── dev-notes/       # The engineering notes — agents/, api/, design/,
 │                    # frontend/, macros/ + the cross-cutting notes
 ├── entities/        # Concrete components — services, classes, files
 ├── concepts/        # Abstract ideas — patterns, protocols, principles
-├── comparisons/     # Side-by-side comparisons of related components
-├── raw/             # Immutable snapshots of design docs/decisions
+├── issues/          # Issue pages — one per investigated problem
 ├── references/      # External references, links, glossaries
 ├── diagrams/        # The visual diagrams (SVG sources)
 ├── display-tests/   # The render-test pages (the UI atlas's fixtures)
@@ -28,6 +28,7 @@ wiki/
 ├── scripts/         # The wiki tooling scripts
 ├── _archive/        # Deprecated or replaced pages
 ├── SCHEMA.md        # This file
+├── Site Index.md    # The corpus index (type: wiki-index)
 └── log.md           # Timestamped audit trail of every action
 ```
 
@@ -38,7 +39,9 @@ Every page starts with YAML frontmatter:
 ```yaml
 ---
 title: Page Title
-confidence: high|medium|low
+type: atlas-api | atlas-index | wiki-index | dev-note | ...
+# path: the file or directory this page describes (code-unit types only)
+confidence: high|medium|low|stub
 verified: YYYY-MM-DD
 created: YYYY-MM-DD
 updated: YYYY-MM-DD
@@ -51,6 +54,8 @@ tags: [type/howto, domain/workflows]
 | Field | Required | Description |
 |-------|----------|-------------|
 | `title` | Yes | Human-readable page title |
+| `type` | Yes | The page's doc type. Code-unit types (`atlas-api`, `atlas-architecture`, `atlas-component`, `atlas-hook`, `atlas-page`, `atlas-service`, `atlas-store`, `atlas-messaging`, `atlas-entity`) require a `path:`. A type ending in `-index` marks an index page (`atlas-index`, `wiki-index`) |
+| `path` | For code-unit types | The file or directory the page describes. It must exist in the repo, and it never names a wiki page — `path:` is the page's subject, not a link |
 | `confidence` | Yes | `high` = well-established and checked · `medium` = partially verified or not yet checked · `low` = speculative · `stub` = an unfinished **leaf** page (never an index — see the Confidence Policy) |
 | `verified` | When `confidence: high` | Date the page was checked against the code or the running surface. `updated:` means "last edited"; `verified:` means "checked" |
 | `created` | Yes | Date first written |
@@ -61,10 +66,18 @@ tags: [type/howto, domain/workflows]
 
 Reference other wiki pages with double-bracket syntax:
 
-- `[[entity-name]]` — links to `entities/entity-name.md`
-- `[[concept-name]]` — links to `concepts/concept-name.md`
+```
+[[path/to/page]]        → link labelled with the last path segment
+[[path/to/page|label]]  → link labelled `label`
+[[path/to/page#heading]]→ link to the page, fragment appended
+```
 
-The file path is derived from the title (lowercase, hyphens). The index.md maps titles to paths.
+The destination is `/wiki/<path>` (percent-encoded per segment, so a filename with a space
+works). The viewer resolves it in this order: `<path>.md` → `<path>/index.md` →
+`<path>/README.md` → the directory's `*-index` typed page → a recursive search for a file whose
+stem matches the last segment → `.html`. The recursive step is why `[[agent-orchestration]]`
+reaches `entities/agent-orchestration.md`; a full path is still the cheaper, unambiguous form.
+The converter is `frontend/src/utils/wikiLinks.ts`, shared by the viewer and the help modal.
 
 ## Confidence Policy
 

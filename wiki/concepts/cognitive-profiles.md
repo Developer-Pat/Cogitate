@@ -1,40 +1,48 @@
 ---
 title: Cognitive Profiles
 confidence: high
+verified: 2026-12-02
 created: 2026-07-27
-tags: []
+updated: 2026-12-02
+tags: [type/concept, domain/agents]
 ---
 
 # Cognitive Profiles
 
 ## Overview
 
-Cognitive profiles define how an agent processes messages — context building, execution strategy, memory, and output format.
+A cognitive profile is the four-part recipe an agent's chat pipeline runs: **context builder**,
+**executor**, **response formatter**, and the **memory profile**. The row lives in
+`cognitive_profiles`; the memory profile it points at lives in `memory_profiles`.
 
-## Part Code System
+## The part code
 
-Each profile has a part code: `{context}-{executor}-{format}-{memory}`
+Each profile has a code: `{context}-{executor}-{formatter}-{memory}`.
 
-| Code | Context | Executor | Format | Memory |
-|------|---------|----------|--------|--------|
-| d | default | default | default | in-memory |
-| m | minimal | fast | direct_yield | none |
-| a | augmented | hybrid | structured | — |
-| s | skill_aware | structured | — | kv_store (sqlite) |
+| Slot | Letters |
+|---|---|
+| context | `d` default · `m` minimal · `a` augmented · `s` skill_aware |
+| executor | `d` default · `f` fast · `h` hybrid |
+| formatter | `d` default · `y` direct_yield · `s` structured |
+| memory | `d` default (in-memory, sliding window) · `n` stateless · `k` kv_store (sqlite, LLM compaction + fact extraction) |
 
-## Profile Catalogue
+## Profile catalogue
 
-| Name | Code | Context | Executor | Memory | Persistence |
-|------|------|---------|----------|--------|-------------|
-| conversational | d-d-d-d | default | default | in-memory | memory |
-| quick-response | m-f-y-n | minimal | fast | none | none |
-| research-std | a-h-s-d | augmented | hybrid | in-memory | memory |
-| balanced-chat | d-h-d-d | default | hybrid | in-memory | memory |
-| code-gen | m-h-d-n | minimal | hybrid | none | none |
-| research-pro | s-h-d-k | skill_aware | hybrid | kv_store | sqlite |
-| system-admin | s-h-d-k | skill_aware | hybrid | kv_store | sqlite |
+| Name | Code | Context | Executor | Formatter | Memory | Persistence |
+|---|---|---|---|---|---|---|
+| conversational | d-d-d-d | default | default | default | default | memory |
+| quick-response | m-f-y-n | minimal | fast | direct_yield | stateless | none |
+| research-std | a-h-s-d | augmented | hybrid | structured | default | memory |
+| balanced-chat | d-h-d-d | default | hybrid | default | default | memory |
+| code-gen | m-h-d-n | minimal | hybrid | default | stateless | none |
+| research-pro | s-h-d-k | skill_aware | hybrid | default | kv_store | sqlite |
+| system-admin | s-h-d-k | skill_aware | hybrid | default | kv_store | sqlite |
+| chat-skill | s-h-y-n | skill_aware | hybrid | direct_yield | stateless | none |
 
-## Naming Convention
+`chat-skill` is the shallow skill-aware chat profile: the skill-aware builder, the hybrid
+executor, direct output, no memory — the agent's skills are loaded into the context instead.
+
+## Naming convention
 
 Profiles describe **capabilities**, not agent roles.
 - `research-pro` not `deep-researcher`
