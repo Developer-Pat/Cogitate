@@ -1,4 +1,9 @@
 ---
+title: Wiki Change Log
+type: dev-note
+confidence: medium
+created: 2026-11-18
+updated: 2026-12-03
 tags: [type/dev-notes]
 ---
 

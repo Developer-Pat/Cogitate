@@ -1,3 +1,12 @@
+---
+title: Navigating the app — the three channels
+type: dev-note
+confidence: medium
+created: 2026-11-18
+updated: 2026-12-03
+tags: [type/dev-notes, domain/frontend]
+---
+
 # Navigating the app — the three channels
 
 How a destination gets opened, and which channel to use. Three mechanisms
