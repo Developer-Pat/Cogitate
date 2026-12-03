@@ -16,7 +16,7 @@
  * state sync, and the backdrop click. Promoting this into `components/ui/` and converting the other
  * hand-rolled overlays is a separate, user-called move — not a drive-by.
  *
- * THE BACKDROP comes from `dialog.modal::backdrop` in `styles/index.css` — the browser default is
+ * THE BACKDROP comes from `dialog.modal::backdrop` in `frontend/src/index.css` — the browser default is
  * `rgba(0,0,0,.1)`, too light to separate a confirm from the page behind it.
  *
  * VERIFY a new instance by MEASURING the panel, never by looking:

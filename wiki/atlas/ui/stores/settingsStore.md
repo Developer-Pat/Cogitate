@@ -56,7 +56,7 @@ interface SettingsState {
 
 ## Persistence
 
-No `persist` middleware: nothing is kept in localStorage/sessionStorage, and a reload refetches from the backend. `devtools` is named `settings-store` and enabled in every build (no `import.meta.env.DEV` gate).
+No `persist` middleware: nothing is kept in localStorage/sessionStorage, and a reload refetches from the backend. `devtools` is named `settings-store` and enabled only when `import.meta.env.DEV`, like the other stores.
 
 ## Selectors / Exports
 

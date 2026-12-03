@@ -59,7 +59,7 @@ interface SystemMacrosState {
 | `setAKeysDefault(id)` | Saves the A-source under the surface's key and sets `aKeysMetaTopicId`. |
 | `loadAllMacros()` | Fetches `/api/v1/macros?all=true` into `macroSets`. |
 | `reloadMacros()` | Refetches topics, bindings and macro sets together, preserving the current selection when it still exists; the event-driven refresh path (`useMacroSync`). |
-| `clearErrors()`, `clearData()` | No-ops in the current implementation. |
+| `clearErrors()`, `clearData()` | `clearErrors` sets `error: null`; `clearData` empties `macroSets` and `metaTopics` and clears `hasNoTopics`. |
 
 The **A-source cascade** (`resolveAKeysSource`, `utils/aKeysSource.ts`): explicit saved A-default → the shipped pack's A binding for the surface → the seeded `'A-Key Macros'` topic → `null` (deactivated). The A source never reads the F selection, and the F paths never write the A keys.
 

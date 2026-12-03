@@ -188,8 +188,8 @@ export const useSystemMacrosStore = create<SystemMacrosState>((set, get) => ({
   hasNoTopics: false,
   macros: [],
   error: null,
-  clearErrors: () => {},
-  clearData: () => {},
+  clearErrors: () => set({ error: null }),
+  clearData: () => set({ macroSets: [], metaTopics: [], hasNoTopics: false }),
 
   loadMetaTopics: async () => {
     set({ isLoadingMetaTopics: true });

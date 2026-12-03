@@ -314,7 +314,6 @@ export default function MacroKeyboard({
                 <button
                   type="button"
                   onClick={() => {
-                    console.log('F-key clicked', { i, macroValue })
                     if (macroValue) onMacroSelect(macroValue)
                   }}
                   disabled={disabled || !macroValue}

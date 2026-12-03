@@ -3,8 +3,8 @@ title: TrashModal
 type: atlas-component
 path: frontend/src/components/features/trash/TrashModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -35,8 +35,7 @@ The recipe is the working one from `components/features/providers/ProviderModal.
 - **A backdrop click closes it** — a native dialog does not do that on its own; the click handler
   compares `event.target` with the dialog element, so a click inside the panel never closes.
 - The **backdrop dim** comes from `dialog.modal::backdrop` in `frontend/src/index.css`; the browser
-  default is too light to separate a confirm from the page behind it. (The source comment names
-  `styles/index.css`, which does not exist — see the walk bank.)
+  default is too light to separate a confirm from the page behind it.
 
 Promoting this shell into `components/ui/` and converting the other hand-rolled overlays is a
 separate, user-called move — not a drive-by.

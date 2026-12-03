@@ -9,7 +9,6 @@
  *
  * - [`agentStore.ts`](agentStore.ts) — Agent list, active agent, sessions, lifecycle
  * - [`streamStore.ts`](streamStore.ts) — Streaming status flags
- * - [`providerHealthStore.ts`](providerHealthStore.ts) — Provider health map
  * - [`syncQueueStore.ts`](syncQueueStore.ts) — Offline sync queue
  *
  * Features:
@@ -17,7 +16,7 @@
  * - Configurable persistence (localStorage/sessionStorage/none)
  * - DevTools integration for debugging
  *
- * @see docs/hub/PHASED-IMPLEMENTATION-PLAN.md
+ * @see _archive/docs/2026-04-11-hub-consolidation/PHASED-IMPLEMENTATION-PLAN.md
  */
 
 import { create } from 'zustand'

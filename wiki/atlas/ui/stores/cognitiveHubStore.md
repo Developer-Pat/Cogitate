@@ -272,7 +272,6 @@ function AgentSwitcher() {
 - **`useAgentSelection` as single source of truth**: its code comment reads "Use cognitive hub store for shared state (single source of truth)". `agents`, `isLoadingAgents`, `agentError`, and `activeAgent` are all read from and written through this store. The restored selection is read back from the raw persisted `activeAgentId`, and `handleSelectAgent` additionally refreshes the selected agent from the backend in the background.
 - **DevTools**: `devtools` middleware named `CognitiveHubStore`, enabled only when `import.meta.env.DEV`.
 - **Gotcha**: the `onRehydrateStorage` comment claims Zustand "reconstructs activeAgent from the agents list during rehydration", but `partialize` only persists `activeAgentId` — the ID→object resolution is actually performed by consumers (`CognitiveHubProvider` and `useAgentSelection`), which explicitly handle the case where `activeAgent` is not yet set.
-- **Stale references in code**: the header `@see docs/hub/PHASED-IMPLEMENTATION-PLAN.md` points at a plan that lives under `_archive/docs/2026-04-11-hub-consolidation/`, and the header's slice list names a `providerHealthStore.ts` that is not composed (the store spreads three slices).
 
 ## Related
 
@@ -289,6 +288,6 @@ Consumers (16 modules import `useCognitiveHubStore`; five test files do too):
 
 - No `@deprecated`, `legacy`, "no longer used", or `unused` markers in `cognitiveHubStore.ts` or any of the three slice files.
 - `hydrateFromPersistedIds()` is an intentional no-op placeholder (docstring: "This will be implemented in Phase 3 with CognitiveHubProvider") — not deprecated, but non-functional; real restore is handled by the persist middleware plus provider/hook logic documented above.
-- The header doc comment's `docs/hub/PHASED-IMPLEMENTATION-PLAN.md` reference points at a plan that lives under `_archive/docs/2026-04-11-hub-consolidation/`.
+- The header doc comment's `@see` points at the plan's `_archive/docs/2026-04-11-hub-consolidation/` location.
 - The stream slice (`isStreaming`, `streamingFor`, `setIsStreaming`) has no consumer: every stream flag in the app is local state or a service field, not this slice. It is composed and persisted-free but unused.
 - The store is imported by 16 modules in `frontend/src` — in active use, not obsolete.

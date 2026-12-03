@@ -3,8 +3,8 @@ title: Provider Dashboard
 type: atlas-page
 path: frontend/src/pages/ProviderDashboard.tsx
 confidence: high
-updated: 2026-11-30
-verified: 2026-11-30
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/page, domain/atlas-ui]
 ---
 # Provider Dashboard
@@ -79,7 +79,7 @@ Every modal on this page renders through
 `<dialog className="modal">` opened with `showModal()`, holding the house PLAIN panel
 (`--dialog-width-*` + `p-6`) and **never** `modal-box`. Native supplies Escape, focus containment,
 focus return and the top layer; the panel takes the caret on open; `dialog.modal::backdrop` in
-`styles/index.css` supplies the house dim. The model browser takes the `xl` token (1000px), the health
+`frontend/src/index.css` supplies the house dim. The model browser takes the `xl` token (1000px), the health
 modal the `md` token (600px).
 
 ## Model browser

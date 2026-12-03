@@ -201,6 +201,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'settings-store',
+      enabled: import.meta.env.DEV,
     }
   )
 )

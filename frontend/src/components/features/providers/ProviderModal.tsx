@@ -12,7 +12,7 @@
  * WHY NOT `modal-box`: the project's procedure (`wiki/dev-notes/frontend/modal-dialogs.md`) forbids
  * it after five recurrences. The plain panel here keeps the token widths that procedure prescribes.
  *
- * THE BACKDROP comes from `dialog.modal::backdrop` in `styles/index.css` — the browser default is
+ * THE BACKDROP comes from `dialog.modal::backdrop` in `frontend/src/index.css` — the browser default is
  * `rgba(0,0,0,.1)`, too light to separate a data panel from the page behind it.
  *
  * VERIFY a new instance by MEASURING the panel, never by looking:
