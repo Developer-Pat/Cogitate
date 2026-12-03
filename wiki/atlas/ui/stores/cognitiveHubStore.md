@@ -3,14 +3,14 @@ title: Cognitive Hub Store
 type: atlas-store
 path: frontend/src/stores/cognitiveHubStore.ts
 confidence: high
-updated: 2026-08-01
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/store, domain/atlas-ui]
 ---
 # Cognitive Hub Store
 
 **Path**: `frontend/src/stores/cognitiveHubStore.ts`
 **Type**: store (Zustand)
-**Last Updated**: 2026-08-01
 
 ## Purpose
 
@@ -100,7 +100,7 @@ export interface AgentSlice {
   addSessionMessage: (sessionId: string, message: ConversationMessage) => void
 
   /** Update message content in a session */
-  updateSessionMessage: (sessionId: string, messageId: string, content: string, metadata?: unknown) => void
+  updateSessionMessage: (sessionId: string, messageId: string, content?: string, metadata?: unknown) => void
 
   /** Set pending session flag */
   setPendingSession: (pending: boolean) => void
@@ -194,7 +194,7 @@ Exact signatures, grouped by slice.
 - `replaceSessionById: (oldId: string, newSession: ConversationSession) => void` — merges messages from the old session
 - `renameSessionById: (sessionId: string, title: string) => void` — atomic, stale-closure safe
 - `addSessionMessage: (sessionId: string, message: ConversationMessage) => void` — dedupes by message id
-- `updateSessionMessage: (sessionId: string, messageId: string, content: string, metadata?: unknown) => void`
+- `updateSessionMessage: (sessionId: string, messageId: string, content?: string, metadata?: unknown) => void` — an undefined `content` is the metadata-only update
 - `setPendingSession: (pending: boolean) => void`
 - `hydrateFromPersistedIds: () => Promise<void>` — no-op placeholder (see Deprecation notes)
 - `updateSessionStatus: (sessionId: string, status: 'active' | 'inactive' | 'unloaded') => void`
@@ -225,7 +225,7 @@ Exact signatures, grouped by slice.
 | Dependency | Type | Purpose |
 |---|---|---|
 | `zustand` (`create`) | npm | Store factory |
-| `zustand/middleware` (`devtools`, `persist`, `PersistStorage`) | npm | Redux-DevTools integration + state persistence |
+| `zustand/middleware` (`devtools`, `persist`, `createJSONStorage`) | npm | Redux-DevTools integration, state persistence, JSON bridging for the custom storage |
 | `./agentStore` (`createAgentSlice`, `AgentSlice`) | local slice | Agents, active agent, sessions, session lifecycle |
 | `./streamStore` (`createStreamSlice`, `StreamSlice`) | local slice | Streaming status flags |
 | `./syncQueueStore` (`createSyncQueueSlice`, `SyncQueueSlice`) | local slice | Offline sync queue |
@@ -264,22 +264,22 @@ function AgentSwitcher() {
 
 - **Singleton**: module-level store, not mounted in the React tree — survives navigation. `CognitiveHubProvider` mounts once at app root (a plain component, NOT a context provider; "the Zustand store is the source of truth") to run boot hydration and the offline retry processor.
 - **Persistence**: wrapped in `persist` middleware under storage key `cogitate-hub-storage`. `partialize` persists `agents`, `activeAgentId` (`activeAgent?.id ?? null` — only the ID, not the full object, to avoid stale data), `activeSessionId`, `activeSession`, `persistenceScope`, and `sessions`.
-- **Scoped storage**: custom `createScopedStorage()` routes get/set/remove to `localStorage`, `sessionStorage`, or nowhere based on `persistenceScope` (`'local' | 'session' | 'none'`). `onRehydrateStorage` re-applies the persisted scope and logs a rehydration summary (agent/session counts, active agent name).
+- **Scoped storage, default per-tab**: `persistenceScope` starts as `'session'` (sessionStorage), so the volatile context belongs to the tab and two tabs cannot overwrite each other's active agent/session. `createScopedStorage()` routes get/set/remove to `localStorage` (`'local'`), `sessionStorage` (`'session'`) or nowhere (`'none'`), and `createJSONStorage` bridges zustand v5's serialized `StorageValue` to that plain string storage. `setPersistenceScope` is the only writer. `onRehydrateStorage` re-applies the persisted scope and logs a rehydration summary (agent/session counts, active agent name).
 - **Restore flow** — there is no single `restore` action in the store; restore is distributed:
   1. Zustand `persist` rehydrates persisted state automatically; `onRehydrateStorage` logs the result.
-  2. `CognitiveHubProvider.hydrate()` reads `localStorage['cogitate-hub-storage']` on boot, calls `setAgents` + `setActiveAgent`, then refreshes the active agent from `/api/v1/agents/:id` (or `/api/v1/agents` if the list was not persisted) so the model is never stale; corrupted storage JSON is cleared.
+  2. `CognitiveHubProvider.hydrate()` reads `sessionStorage['cogitate-hub-storage']` (the same storage the store writes; it does not read localStorage) on boot, calls `setAgents` + `setActiveAgent`, then refreshes the active agent from `/api/v1/agents/:id` (or `/api/v1/agents` if the list was not persisted) so the model is never stale; corrupted storage JSON is cleared. It also starts the offline retry processor.
   3. `useAgentSelection.restoreAgentSelection()` validates the persisted `activeAgentId` still exists in `agents` (clears it if not), falls back to `AgentService.getSelectedAgent(agents)`, then auto-selects `agents[0]`.
-- **`useAgentSelection` as single source of truth**: its code comment reads "Use cognitive hub store for shared state (single source of truth)". `agents`, `isLoadingAgents`, `agentError`, and `activeAgent` are all read from and written through this store. `activeAgentId` persistence via localStorage (`cogitate-hub-storage`) is observed in its restore logic (`hubState.activeAgent?.id` / raw `activeAgentId`), and `handleSelectAgent` additionally refreshes the selected agent from the backend in the background.
+- **`useAgentSelection` as single source of truth**: its code comment reads "Use cognitive hub store for shared state (single source of truth)". `agents`, `isLoadingAgents`, `agentError`, and `activeAgent` are all read from and written through this store. The restored selection is read back from the raw persisted `activeAgentId`, and `handleSelectAgent` additionally refreshes the selected agent from the backend in the background.
 - **DevTools**: `devtools` middleware named `CognitiveHubStore`, enabled only when `import.meta.env.DEV`.
 - **Gotcha**: the `onRehydrateStorage` comment claims Zustand "reconstructs activeAgent from the agents list during rehydration", but `partialize` only persists `activeAgentId` — the ID→object resolution is actually performed by consumers (`CognitiveHubProvider` and `useAgentSelection`), which explicitly handle the case where `activeAgent` is not yet set.
-- **Stale doc reference**: the header `@see docs/hub/PHASED-IMPLEMENTATION-PLAN.md` points at a plan that has moved to `_archive/docs/2026-04-11-hub-consolidation/`.
+- **Stale references in code**: the header `@see docs/hub/PHASED-IMPLEMENTATION-PLAN.md` points at a plan that lives under `_archive/docs/2026-04-11-hub-consolidation/`, and the header's slice list names a `providerHealthStore.ts` that is not composed (the store spreads three slices).
 
 ## Related
 
-Consumers (18 files in `frontend/src` import `useCognitiveHubStore`):
+Consumers (16 modules import `useCognitiveHubStore`; five test files do too):
 
-- **Hooks**: `useAgentSelection` (single source of truth for agent selection), `useAIHub`, `useAgentInteraction`, `useSessionManagement`, `useUIStateBridge`
-- **Components**: `SessionManager` (agentInteraction feature), `SessionTable`, `SessionDetailsModal` (sessions)
+- **Hooks**: `useAgentSelection` (single source of truth for agent selection), `useAgentInteraction`, `useSessionManagement`, `useSessionSync`, `useAgentSync`, `useUIStateBridge`
+- **Components**: `AgentPanel`, `SessionManager` (agentInteraction feature), `SessionTable`, `SessionDetailsModal` (sessions)
 - **Pages**: `Sessions`
 - **Services**: `TitleService`, `SessionsService`, `StreamingService`, `offlineSyncQueue` (plus `SessionsService.test.ts`, `StreamingService.test.ts`)
 - **Providers**: `CognitiveHubProvider` (boot hydration)
@@ -287,8 +287,8 @@ Consumers (18 files in `frontend/src` import `useCognitiveHubStore`):
 
 ## Deprecation / Obsolete Notes
 
-- No `@deprecated`, `legacy`, "no longer used", or `unused` markers in `cognitiveHubStore.ts` or any of the three slice files (grep-verified).
+- No `@deprecated`, `legacy`, "no longer used", or `unused` markers in `cognitiveHubStore.ts` or any of the three slice files.
 - `hydrateFromPersistedIds()` is an intentional no-op placeholder (docstring: "This will be implemented in Phase 3 with CognitiveHubProvider") — not deprecated, but non-functional; real restore is handled by the persist middleware plus provider/hook logic documented above.
-- The header doc comment's reference to `docs/hub/PHASED-IMPLEMENTATION-PLAN.md` is stale (plan now lives under `_archive/docs/2026-04-11-hub-consolidation/`).
-- The store is actively consumed by 18 files in `frontend/src` — in active use, not obsolete.
-- No references to removed/archived features appear in this store or its consumers (grep-verified). The atlas's documented log-source exception does not apply here — no such API fields or log sources are connected to this store.
+- The header doc comment's `docs/hub/PHASED-IMPLEMENTATION-PLAN.md` reference points at a plan that lives under `_archive/docs/2026-04-11-hub-consolidation/`.
+- The stream slice (`isStreaming`, `streamingFor`, `setIsStreaming`) has no consumer: every stream flag in the app is local state or a service field, not this slice. It is composed and persisted-free but unused.
+- The store is imported by 16 modules in `frontend/src` — in active use, not obsolete.

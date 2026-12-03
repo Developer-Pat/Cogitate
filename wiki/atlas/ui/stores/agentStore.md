@@ -3,7 +3,8 @@ title: Agent Store
 type: atlas-store
 path: frontend/src/stores/agentStore.ts
 confidence: high
-updated: 2026-08-01
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/store, domain/atlas-ui]
 ---
 # Agent Store
@@ -13,7 +14,7 @@ tags: [type/store, domain/atlas-ui]
 
 ## Purpose
 
-The **agent slice** of the combined Cognitive Hub store. It owns the agent list, the currently selected agent, conversation sessions (list + active session), and session lifecycle (active / inactive / unloaded). Extracted from `cognitiveHubStore.ts` during the Phase C1 refactoring into a focused `StateCreator` slice; this file exports the `AgentSlice` interface and the `createAgentSlice` slice factory.
+The **agent slice** of the combined Cognitive Hub store. It owns the agent list, the currently selected agent, conversation sessions (list + active session), and session lifecycle (active / inactive / unloaded). This file exports the `AgentSlice` interface and the `createAgentSlice` slice factory; `cognitiveHubStore.ts` composes it.
 
 This is a `create()` slice pattern, not a standalone store: `createAgentSlice(set, get, store)` is spread — alongside `createStreamSlice` and `createSyncQueueSlice` — into the singleton `useCognitiveHubStore` in `cognitiveHubStore.ts`, wrapped in `devtools` + `persist` middleware. There is no separate `useAgentStore` hook; consumers access this slice through `useCognitiveHubStore` (see [Selectors / Exports](#selectors--exports)).
 
@@ -88,7 +89,7 @@ export interface AgentSlice {
   addSessionMessage: (sessionId: string, message: ConversationMessage) => void
 
   /** Update message content in a session */
-  updateSessionMessage: (sessionId: string, messageId: string, content: string, metadata?: unknown) => void
+  updateSessionMessage: (sessionId: string, messageId: string, content?: string, metadata?: unknown) => void
 
   /** Set pending session flag */
   setPendingSession: (pending: boolean) => void
@@ -124,6 +125,9 @@ export interface Agent {
   parameters: AgentParameters;
   isAvailable: boolean;
   profileImageUrl?: string;  // Optional profile image URL
+  health?: AgentHealth;          // Provider health (from usage_logs)
+  fallbackEnabled?: boolean;     // opt-in provider failover
+  preferredProviders?: string[]; // fallback chain order
   // Freshness metadata - tracks data freshness to prevent stale data bugs
   loadedFrom?: 'localStorage' | 'backend';
   lastRefreshed?: string;  // ISO 8601 timestamp
@@ -135,10 +139,12 @@ export interface ConversationSession {
   title: string
   agentId: string
   messages?: ConversationMessage[]  // Optional for lazy loading
+  message_count?: number            // Real count from the API (the list is titles-only)
   createdAt: Date
   updatedAt: Date
   isActive: boolean
   status?: 'active' | 'inactive' | 'unloaded'  // Session lifecycle status
+  source?: string                               // 'agent' | 'exa'
   /** Per-session cognitive pipeline configuration */
   cognitiveConfig?: CognitiveSessionConfig
 }
@@ -154,6 +160,8 @@ export interface ConversationMessage {
   tool_call_id?: string;
   tool_name?: string;
   tool_result?: unknown;
+  activity?: string[];      // live tool-call titles (the thinking fold)
+  activityDone?: boolean;
 }
 ```
 
@@ -174,9 +182,9 @@ Exact signatures (from the `AgentSlice` interface) with implementation notes:
 | `upsertSession` | `(session: ConversationSession) => void` | Prepends the session and filters out any existing session with the same id (add-or-update). |
 | `removeSession` | `(sessionId: string) => void` | Filters the session out of `sessions`. Does not touch `activeSession`. |
 | `replaceSessionById` | `(oldId: string, newSession: ConversationSession) => void` | Replaces a temp session by old id. Looks in `sessions` first, then `activeSession`; if the new session has no messages, merges the old session's messages (preserves messages added during the pending-session phase); updates `activeSession` to the new session object. If not found anywhere, prepends (shouldn't happen). |
-| `renameSessionById` | `(sessionId: string, title: string) => void` | Atomic update using fresh store state (stale-closure safe). Deep-copies `messages`; sets `title` + `updatedAt`; assigns the **same object reference** to the sessions list and `activeSession` to avoid sync divergence. |
-| `addSessionMessage` | `(sessionId: string, message: ConversationMessage) => void` | Appends a message (deep-copied array). Skips duplicates by message id (logs a warning via `frontendLoggingService`). If the session only exists as `activeSession`, it is prepended to the list; `activeSession` gets the same updated reference. |
-| `updateSessionMessage` | `(sessionId: string, messageId: string, content: string, metadata?: unknown) => void` | Maps over the session's messages, replacing `content` and conditionally `metadata` on the matching id; bumps `updatedAt`; keeps list + `activeSession` on the same reference. |
+| `renameSessionById` | `(sessionId: string, title: string) => void` | Atomic update using fresh store state (stale-closure safe). Copies the **messages array** into the new session object while every message object keeps its identity (the list memoizes on that identity); sets `title` + `updatedAt`; assigns the **same object reference** to the sessions list and `activeSession` to avoid sync divergence. |
+| `addSessionMessage` | `(sessionId: string, message: ConversationMessage) => void` | Appends the message to a new `messages` array; existing message objects keep their identity. Skips duplicates by message id (logs a warning via `frontendLoggingService`). If the session only exists as `activeSession`, it is prepended to the list; `activeSession` gets the same updated reference. |
+| `updateSessionMessage` | `(sessionId: string, messageId: string, content?: string, metadata?: unknown) => void` | Replaces only the matching message with a new object; **an undefined `content` keeps the existing text** (the metadata-only update — a tool-call chip update must not blank the bubble), and `metadata` is merged when given. Bumps `updatedAt`; keeps list + `activeSession` on the same reference. |
 | `setPendingSession` | `(pending: boolean) => void` | Sets the lazy-session flag. |
 | `hydrateFromPersistedIds` | `() => Promise<void>` | **No-op placeholder** — comment: "will be implemented in Phase 3 with CognitiveHubProvider". |
 
@@ -251,28 +259,30 @@ function AgentSwitcher() {
 
 ## Related
 
-Consumers (all via `useCognitiveHubStore` from `cognitiveHubStore.ts`):
+Consumers (every one through `useCognitiveHubStore` from `cognitiveHubStore.ts`; 16 modules import it, plus five test files):
 
 | Consumer | Usage |
 |---|---|
 | `hooks/useAgentInteraction.ts` | Main chat flow: reads/writes `activeSession`, `sessions`, `setPendingSession`; heavy `getState()` use. |
 | `hooks/useSessionManagement.ts` | Session create/select/delete/rename orchestration over `sessions` + `activeSession`. |
+| `hooks/useSessionSync.ts` | Applies cross-window `session:<id>:<event>` bus events to the shared session state. |
 | `hooks/useAgentSelection.ts` | `agents`, `activeAgent`, `isLoadingAgents`, `agentError` + `setAgents` / `setActiveAgent` / `setLoadingAgents` / `setAgentError`; loads agents via `AgentService`. |
-| `hooks/useAIHub.ts` | Accesses the whole store. |
-| `hooks/useUIStateBridge.ts` | Bridges `activeAgent` / `activeSession` into legacy UI state. |
-| `providers/CognitiveHubProvider.tsx` | Provides the full store to the component tree. |
+| `hooks/useAgentSync.ts` | Invalidates the agent queries on `agent:<id>:updated` bus events. |
+| `hooks/useUIStateBridge.ts` | Bridges `activeAgent` / `activeSession` into the legacy UI state. |
+| `providers/CognitiveHubProvider.tsx` | Boot hydration: reads persisted ids, refreshes the active agent, restores the session. |
+| `components/agentPanel/AgentPanel.tsx` | Reads the active agent and session state for the panel. |
 | `components/features/agentInteraction/SessionManager.tsx` | Reads `activeAgent`. |
 | `components/sessions/SessionTable.tsx`, `SessionDetailsModal.tsx` | Imperative `getState().setActiveSession(...)`. |
 | `pages/Sessions.tsx` | `sessions` list + `renameSessionById`. |
 | `services/domain/SessionsService.ts` | Session CRUD: `setSessions`, `upsertSession`, `removeSession`, reads `sessions`. |
 | `services/domain/TitleService.ts` | Auto-title: `renameSessionById` + session lookup. |
-| `services/domain/StreamingService.ts`, `services/offlineSyncQueue.ts` | Streaming/offline-sync flows reading hub state (incl. sync-queue slice). |
-| `utils/cogitateDevTools.ts` | Dev-tools snapshot/subscribe; imports `AgentSlice` type. |
+| `services/domain/StreamingService.ts` | Streaming writes plus the sync-queue slice on offline failure. |
+| `services/offlineSyncQueue.ts` | Drains the sync-queue slice. |
+| `utils/cogitateDevTools.ts` | Dev-tools snapshot/subscribe; imports the `AgentSlice` type. |
 
 ## Deprecation / Obsolete Notes
 
-- **No `@deprecated` / "legacy" markers** anywhere in `agentStore.ts`, and the slice is actively consumed by hooks, services, pages, and components — nothing here is obsolete.
-- **`hydrateFromPersistedIds` is a documented no-op placeholder** — comment says "will be implemented in Phase 3 with CognitiveHubProvider. For now, it's a no-op placeholder." It exists in the interface and initial state but performs no work.
-- **Commented-out `traceService` diagnostics**: large blocks of commented-out tracing calls remain in `setActiveAgent`, `setSessions`, `removeSession`, `replaceSessionById`, `renameSessionById`, `addSessionMessage`, `updateSessionMessage`. Dead code, not executed.
-- **Removed-feature check**: this store contains no references to any of the removed features previously documented in the old atlas (verified by grep during documentation; the grep-based check passes with zero matches).
-- **Notable gaps** (not deprecations, but scope facts): agent CRUD actions do not exist in this slice (only `setAgents` bulk set + `setActiveAgent` selection); agent-profile UI state lives in `agentProfilesStore.ts`; agent fetching lives in `AgentService` via `useAgentSelection`.
+- **No `@deprecated` / "legacy" markers** anywhere in `agentStore.ts`, and the slice is consumed by hooks, services, pages, and components — nothing here is obsolete.
+- **`hydrateFromPersistedIds` is a documented no-op placeholder** — the comment says "will be implemented in Phase 3 with CognitiveHubProvider. For now, it's a no-op placeholder." It exists in the interface and initial state but performs no work; real restore is done by `CognitiveHubProvider` plus `useAgentSelection`.
+- **Commented-out `traceService` diagnostics**: large blocks of commented-out tracing calls remain throughout the actions. Dead code, not executed.
+- **Notable scope facts**: agent CRUD actions do not exist in this slice (only the bulk `setAgents` + selection); agent-profile UI state lives in `agentProfilesStore.ts`; agent fetching lives in `AgentService` via `useAgentSelection`.

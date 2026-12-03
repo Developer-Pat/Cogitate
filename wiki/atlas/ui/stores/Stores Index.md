@@ -3,8 +3,8 @@ title: Stores Index
 type: atlas-index
 path: frontend/src/stores
 confidence: high
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -12,6 +12,10 @@ tags: [type/index, domain/atlas-ui]
 
 The Zustand stores — the client-side state for agents, chat, workflows, and UI preferences.
 
+Three modules in `frontend/src/stores/` have no page of their own:
+`notificationConfigStore.ts` (notification preferences read by the toast gate),
+`testingSavePreference.ts` (the Testing Dashboard's save destination) and
+`workflowToastPreference.ts` (the workflow-toast on/off switch).
 
 ## Inventory
 
