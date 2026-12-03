@@ -171,6 +171,8 @@ export default function CognitiveProfilesTab() {
                       <td>
                         <select className="select select-bordered select-xs" defaultValue={p.context_builder} id={'ce-cb-' + p.id}>
                           <option value="default">default</option>
+                          <option value="minimal">minimal</option>
+                          <option value="augmented">augmented</option>
                         </select>
                       </td>
                       <td>
@@ -184,6 +186,8 @@ export default function CognitiveProfilesTab() {
                       <td>
                         <select className="select select-bordered select-xs" defaultValue={p.response_formatter} id={'ce-rf-' + p.id}>
                           <option value="default">default</option>
+                          <option value="direct_yield">direct_yield</option>
+                          <option value="structured">structured</option>
                         </select>
                       </td>
                       <td>
