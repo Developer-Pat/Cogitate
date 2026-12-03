@@ -40,7 +40,7 @@ ATLAS_ROOT = WIKI_ROOT / "atlas"
 # tuple below once a batch has visited every page in them; until then the gap is
 # reported as a warning, because absence is the honest "never checked".
 VERIFIED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-VERIFIED_ENFORCED_AREAS: tuple[str, ...] = ("wiki/help/",)
+VERIFIED_ENFORCED_AREAS: tuple[str, ...] = ("wiki/help/", "wiki/atlas/ui/stores/")
 
 # Doc types whose subject is a code unit — `path:` must name it. Index types
 # (atlas-index, wiki-index) index wiki pages and carry none; prose types
