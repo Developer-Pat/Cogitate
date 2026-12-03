@@ -42,8 +42,13 @@ BACKEND = REPO_ROOT / "backend"
 ATLAS_API = REPO_ROOT / "wiki" / "atlas" / "api"
 ROUTER_FILE = BACKEND / "app" / "api" / "v1" / "router.py"
 
-ROW_RE = re.compile(r"^\|\s*`?(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)`?\s*\|")
-PATH_CELL_RE = re.compile(r"^\|\s*`?(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)`?\s*\|\s*`?([^|`]+?)`?\s*\|")
+_METHODS = "GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|WS|WEBSOCKET"
+ROW_RE = re.compile(rf"^\|\s*`?({_METHODS})`?\s*\|")
+PATH_CELL_RE = re.compile(rf"^\|\s*`?({_METHODS})`?\s*\|\s*`?([^|`]+?)`?\s*\|")
+# The other shape the atlas uses: `### GET /api/v1/...` heading rows. A page
+# that states endpoints only this way used to yield zero claims, and a page
+# with zero claims was skipped by the omission pass — "0 omitted" was silence.
+HEADING_RE = re.compile(rf"^#{{2,6}}\s*`?({_METHODS})`?\s+`?(/[^\s`|]+)")
 IMPORT_RE = re.compile(r"^from\s+([\w.]+)\s+import\s+(\w+)(?:\s+as\s+(\w+))?", re.MULTILINE)
 INCLUDE_RE = re.compile(r"router\.include_router\(\s*(\w+)\s*(?:,\s*prefix\s*=\s*\"([^\"]*)\")?")
 PREFIX_RE = re.compile(r"^\s*(\w+)\s*=\s*APIRouter\((.*?)\)", re.MULTILINE | re.DOTALL)
@@ -52,8 +57,14 @@ INCLUDE_PREFIX_RE = re.compile(r"prefix\s*=\s*\"([^\"]*)\"")
 DUMP_CODE = (
     "import json\n"
     "from app.main import app\n"
-    "out = sorted({(m, r.path) for r in app.routes if getattr(r, 'methods', None)"
-    " for m in r.methods})\n"
+    "out = []\n"
+    "for r in app.routes:\n"
+    "    methods = getattr(r, 'methods', None)\n"
+    "    if methods:\n"
+    "        out.extend((m, r.path) for m in methods)\n"
+    "    elif 'WebSocket' in type(r).__name__:\n"
+    "        out.append(('WS', r.path))\n"
+    "out = sorted(set(out))\n"
     "print('ROUTES:' + json.dumps(out))\n"
 )
 
@@ -215,16 +226,20 @@ def page_mounts(path_value: str, mounts: dict[str, str],
 
 # --------------------------------------------------------------------- claims
 def page_claims(text: str) -> list[tuple[str, str]]:
-    """(method, path) rows from the endpoint tables."""
+    """(method, path) rows from the endpoint tables and heading rows."""
     out = []
     for line in text.splitlines():
+        hm = HEADING_RE.match(line)
+        if hm:
+            out.append((hm.group(1), hm.group(2).rstrip(",")))
+            continue
         rm = ROW_RE.match(line)
         if not rm:
             continue
         m = PATH_CELL_RE.match(line)
         if not m:
             continue
-        path = m.group(1).strip()
+        path = m.group(2).strip()
         if not path.startswith("/"):
             continue
         method = rm.group(1)

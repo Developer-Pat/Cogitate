@@ -5,8 +5,8 @@ path: backend/app/api/v1/agent_chat/router.py
 category: api-atlas
 order: 7
 confidence: medium
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/api, domain/agent-chat, status/active]
 ---
 
@@ -20,9 +20,9 @@ tags: [type/api, domain/agent-chat, status/active]
 
 Agent-to-agent conversation: the primary channel is a **WebSocket**
 (`/api/v1/agent-chat/ws`) for live agent chat (SSE-style message
-streams, UI state bridge). HTTP surface: **presets** CRUD +
-export/import (named agent-chat configurations), plus a UI-state
-WebSocket.
+streams) and the UI-state bridge (state pushes and navigation requests)
+— one socket, both jobs. HTTP surface: **presets** CRUD +
+export/import (named agent-chat configurations).
 
 ## Endpoints (HTTP)
 
@@ -69,8 +69,9 @@ three channels a destination can open through.
 
 ## WebSockets
 
-- `/api/v1/agent-chat/ws` — agent chat stream (messages, events)
-- `/api/v1/agent-chat/ws/ui` — UI state bridge (frontend sync)
+| Method | Path | Purpose |
+|--------|------|---------|
+| `WS` | `/agent-chat/ws` | Live agent chat stream **and** the UI-state bridge (state pushes, `navigation_request` from clients) |
 
 ## Auth
 

@@ -49,6 +49,35 @@ Prose mentioning `/api/v1/agents` is not a claim.
     assert len(rows) == 2
 
 
+def test_heading_rows_are_claims_too():
+    """A page that states endpoints as `### GET /path` headings used to yield
+    zero claims — and a claim-less page was skipped by the omission pass."""
+    m = _load()
+    text = """## Endpoints
+
+### GET /agents
+
+### POST /agents/{agent_id}/card
+"""
+    assert m.page_claims(text) == [
+        ("GET", "/agents"),
+        ("POST", "/agents/{agent_id}/card"),
+    ]
+
+
+def test_websocket_rows_are_claims():
+    m = _load()
+    text = """
+| Method | Path | Purpose |
+|---|---|---|
+| `WS` | `/agent-chat/ws` | Chat stream |
+| `WEBSOCKET` | `/agent-chat/ws/ui` | UI bridge |
+"""
+    rows = m.page_claims(text)
+    assert ("WS", "/agent-chat/ws") in rows
+    assert ("WEBSOCKET", "/agent-chat/ws/ui") in rows
+
+
 def test_mounts_resolve_router_includes_and_their_sub_routers():
     m = _load()
     mounts = m.build_mounts()
