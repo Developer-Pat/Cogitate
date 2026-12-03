@@ -3,8 +3,8 @@ title: WorkflowImport
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowImport.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -29,9 +29,9 @@ export interface WorkflowImportProps {
 
 ## Import behaviour
 
-- **Accepted names** — `.json`, `.yaml`, `.yml` pass the extension check; anything else shows "Please select a JSON or YAML file".
+- **Accepted names** — `.json` only; anything else shows "Please select a JSON file".
 - **JSON** — parsed with `JSON.parse` after `FileReader.readAsText`. A parse failure shows "Failed to parse file. Please check the file format."
-- **YAML** — rejected with "YAML import is not yet supported. Please use JSON format." No YAML parser is wired, so the dropzone's "Supported formats: JSON, YAML" line promises more than the code delivers.
+- **JSON only** — no YAML parser is wired, so the input accepts `.json` and the dropzone reads "Supported format: JSON"; a YAML file is refused by the extension check rather than promised and then rejected.
 - **Structure check** — a `name` and an array `steps` are required; otherwise "Invalid workflow template format. Missing required fields."
 - **Submit** — imports `overwriteExisting` and `includeExecutions` from the form (both default false) beside the parsed template. Errors thrown by `onImport` land in the error line; the button reads "Importing..." while pending and is disabled until a file parses.
 

@@ -162,10 +162,10 @@ export const DebugControls: React.FC<DebugControlsProps> = ({
         <div className="card-body gap-[var(--card-gap)]">
           <div className="flex items-center justify-between">
             <h2 className="card-title">Debug Controls</h2>
-            <span className="badge badge-warning badge-outline">Mock Actions - Coming Soon</span>
+            <span className="badge badge-outline">No actions registered</span>
           </div>
-          <div className="alert alert-warning py-2">
-            <span className="text-xs">⚠️ Actions execute with simulated results. Real backend integration planned.</span>
+          <div className="alert py-2">
+            <span className="text-xs">The debug-actions endpoint returns an empty list: nothing is registered on the backend yet.</span>
           </div>
 
           {/* Breakpoint Controls */}

@@ -289,7 +289,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
             <div className="text-center py-8">
               <p className="text-readout">
                 {errors.length === 0 
-                  ? 'No errors found. System is healthy!' 
+                  ? 'No errors recorded in the selected range.' 
                   : 'No errors found matching the current filters.'}
               </p>
             </div>

@@ -327,12 +327,12 @@ export default function PackageTab({ profile }: PackageTabProps) {
                 <div className="mt-3 space-y-2 text-xs">
                   <div className="card bg-base-200/60 rounded-lg p-3">
                     <div className="font-semibold mb-1">Now</div>
-                    <div>kit: {profile.kit_id ?? 'none'}</div>
-                    <div>skills: {profile.tools?.length ? profile.tools.join(', ') : 'none'}</div>
+                    <div>kit: {profile.kit_id ? kitNameOf(profile.kit_id) : 'none'}</div>
+                    <div>tools: {profile.tools?.length ? profile.tools.join(', ') : 'none'}</div>
                   </div>
                   <div className="card bg-primary/10 rounded-lg p-3">
                     <div className="font-semibold mb-1">After</div>
-                    <div>kit: {confirming.kit_id ?? 'none'}</div>
+                    <div>kit: {confirming.kit_id ? kitNameOf(confirming.kit_id) : 'none'}</div>
                     <div>skills: {confirming.skills.length ? confirming.skills.join(', ') : 'none'}</div>
                   </div>
                 </div>

@@ -3,8 +3,8 @@ title: PackageTab
 type: atlas-component
 path: frontend/src/components/AgentProfiles/PackageTab.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/agent-profiles]
 ---
 
@@ -30,7 +30,7 @@ interface PackageTabProps {
 - **Current package card** — the package named by `profile.package_id` with its description; the honest fallbacks "Package not found" (a stale id) and "No package — this agent was not provisioned from a blueprint".
 - **Available packages table** — Name (with a `current` badge and the truncated description), **Toolkit** (the resolved collection NAME — the raw UUID is unreadable, so the ids are resolved once into a map and the id is only the fallback), Skills (count), LLM spec (`kind · thinking · location`). Empty state: "No packages defined yet". A row click opens the detail modal.
 - **Detail modal** — the full contents via `PackageContents`: the toolkit name, the skillset chips, the LLM spec (`kind`, `thinking`, `location`, optional `min_context`), then Close and — unless this package is already current — **Adopt this package**.
-- **Confirm modal** — "Now" (the agent's `kit_id` and `tools`) beside "After" (the package's `kit_id` and `skills`), then Cancel / Adopt (`Adopting…` while in flight). The Now panel shows raw ids: only the table and the detail resolve kit names.
+- **Confirm modal** — "Now" (the agent's `kit_id` and `tools`) beside "After" (the package's `kit_id` and `skills`), then Cancel / Adopt (`Adopting…` while in flight). Both kit ids resolve to their collection names through the same `kitNames` map the table uses.
 - **Adopt** — `agentPackagesService.adopt(profile.id, package.id)`, a success toast, then `profileService.loadFromBackend()` so the subscribed pages repaint with the agent's new own copies.
 
 Both modals follow the scheduler pattern (a plain `fixed` overlay + a styled container at `min(var(--dialog-width-md), 95vw)`, `p-6`) — **never `modal-box`**, which renders 48 px wide in this Tailwind v4 setup. The procedure lives at `wiki/dev-notes/frontend/modal-dialogs.md`.

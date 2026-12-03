@@ -60,8 +60,8 @@ const WorkflowImport: React.FC<WorkflowImportProps> = ({
     setImportedTemplate(null);
 
     // Validate file type
-    if (!file.name.endsWith('.json') && !file.name.endsWith('.yaml') && !file.name.endsWith('.yml')) {
-      setImportError('Please select a JSON or YAML file');
+    if (!file.name.endsWith('.json')) {
+      setImportError('Please select a JSON file');
       return;
     }
 
@@ -70,16 +70,7 @@ const WorkflowImport: React.FC<WorkflowImportProps> = ({
     reader.onload = (event) => {
       try {
         const content = event.target?.result as string;
-        let templateData: Record<string, unknown>;
-
-        if (file.name.endsWith('.json')) {
-          templateData = JSON.parse(content);
-        } else {
-          // For YAML files, we'd need a YAML parser
-          // For now, we'll show an error since we don't have YAML parsing
-          setImportError('YAML import is not yet supported. Please use JSON format.');
-          return;
-        }
+        const templateData: Record<string, unknown> = JSON.parse(content);
 
         // Validate basic template structure
         if (!templateData.name || !templateData.steps || !Array.isArray(templateData.steps)) {
@@ -171,7 +162,7 @@ const WorkflowImport: React.FC<WorkflowImportProps> = ({
               type="file"
               ref={fileInputRef}
               onChange={handleFileChange}
-              accept=".json,.yaml,.yml"
+              accept=".json"
               className="hidden"
             />
             
@@ -196,7 +187,7 @@ const WorkflowImport: React.FC<WorkflowImportProps> = ({
               <p className="text-sm text-readout">
                 {importedTemplate 
                   ? `Template loaded: ${importedTemplate.steps?.length || 0} steps`
-                  : 'Supported formats: JSON, YAML'
+                  : 'Supported format: JSON'
                 }
               </p>
             </div>

@@ -3,8 +3,8 @@ title: DebugControls
 type: atlas-component
 path: frontend/src/components/features/debugging/DebugControls.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # DebugControls
@@ -22,15 +22,13 @@ Key behaviors:
 - Subscribes to action-list and status updates from the service (unsubscribes on unmount).
 - Renders a confirmation modal before executing actions that `requiresConfirmation` (with extra warning copy for `dangerous` actions).
 - Shows a "Quick Actions Summary" counting actions per status (`idle`/`running`/`completed`/`failed`/`cancelled`).
-- Displays a "Mock Actions - Coming Soon" badge and a "⚠️ Actions execute with simulated results. Real backend integration planned." alert.
+- Displays a "No actions registered" badge and a note that the endpoint returns an empty list — nothing is registered on the backend yet.
 - Named export (`export const DebugControls`), not a default export.
 
-**The mock badge is out of date, and the panel is empty for a different reason.** Both the panel and
+**The panel is empty because nothing is registered, not because it is simulated.** Both the panel and
 its service are wired to the real endpoint — `GET /api/v1/debug/actions` exists in
 `backend/app/api/v1/debug/router.py` — but that handler returns a hardcoded `{"actions": []}` (its own
-comment: "Can be extended with actual debug actions in the future"). So the panel renders no actions
-and the badge still blames a simulation that was removed; the honest sentence is that no debug actions
-are registered.
+comment: "Can be extended with actual debug actions in the future"). The badge and the note say so.
 
 ## Props Interface
 

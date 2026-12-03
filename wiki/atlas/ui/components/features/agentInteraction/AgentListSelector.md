@@ -3,8 +3,8 @@ title: AgentListSelector
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/AgentListSelector.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentListSelector
@@ -35,7 +35,7 @@ interface AgentListSelectorProps {
   treats `''`/null as NO filter (the full pool).
 - The button shows the selected team's icon/name/count, or
   "All Agents" when nothing is pinned.
-- Closes on outside click only — the footer's `Esc` chip is a hint with no key handler.
+- Closes on outside click or Escape (a document keydown listener while mounted).
 
 ## Dependencies
 | Dependency | Type | Purpose |

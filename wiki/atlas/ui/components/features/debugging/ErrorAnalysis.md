@@ -3,8 +3,8 @@ title: ErrorAnalysis
 type: atlas-component
 path: frontend/src/components/features/debugging/ErrorAnalysis.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # ErrorAnalysis
@@ -83,7 +83,7 @@ Derived values computed inline each render: `filteredErrors` (client-side AND of
 
 Real backend data via `errorTrackingService` (base path `/api/v1/debug/errors`, called through `apiClient`). The component itself makes no direct `fetch`/SSE calls — all transport lives in the service:
 
-**The endpoint is a stub today.** `GET /api/v1/debug/errors` exists in `backend/app/api/v1/debug/router.py` and returns a hardcoded empty `{"errors": []}`, so the panel loads successfully and then shows "No errors found. System is healthy!" — not because the system is clean, but because nothing is being tracked yet. The same is true of the sibling `debug/actions` list.
+**The endpoint is a stub today.** `GET /api/v1/debug/errors` exists in `backend/app/api/v1/debug/router.py` and returns a hardcoded empty `{"errors": []}`, so the panel loads successfully and then shows "No errors recorded in the selected range." — not because the system is clean, but because nothing is being tracked yet. The same is true of the sibling `debug/actions` list.
 
 | Method | Endpoint | When |
 |---|---|---|
@@ -91,7 +91,7 @@ Real backend data via `errorTrackingService` (base path `/api/v1/debug/errors`, 
 | POST | `/api/v1/debug/errors/{id}/resolve` | Resolve button (list) / "Mark as Resolved" (modal) → `handleResolve` → `resolveError(errorId)` |
 | DELETE | `/api/v1/debug/errors/{id}` | Ignore button → `handleIgnore` → `ignoreError(errorId)` |
 
-On mount the component subscribes to `errorTrackingService.subscribe()` (and unsubscribes on unmount) so the list always mirrors the service cache. The list UI shows each entry's type/severity/status badges, message, source, relative timestamp, and a collapsible "Context Details" JSON block; active entries get Resolve/Ignore buttons. Empty states: "No errors found. System is healthy!" (no errors at all) or "No errors found matching the current filters."
+On mount the component subscribes to `errorTrackingService.subscribe()` (and unsubscribes on unmount) so the list always mirrors the service cache. The list UI shows each entry's type/severity/status badges, message, source, relative timestamp, and a collapsible "Context Details" JSON block; active entries get Resolve/Ignore buttons. Empty states: "No errors recorded in the selected range." (no errors at all) or "No errors found matching the current filters."
 
 ## Related Components
 
