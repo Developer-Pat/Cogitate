@@ -23,18 +23,19 @@ const QUICK_RANGES = [
   { label: 'Last 30d', days: 30 }
 ]
 
+/** The from date a quick range would produce for this `to` — same arithmetic
+ *  as `handleQuickRange` (calendar days, so a DST day stays a day). */
+const rangeFrom = (to: Date, range: { hours?: number; days?: number }): Date => {
+  const from = new Date(to)
+  if (range.hours) from.setHours(from.getHours() - range.hours)
+  else if (range.days) from.setDate(from.getDate() - range.days)
+  return from
+}
+
 export default function DateRangeSelector({ value, onChange }: DateRangeSelectorProps) {
   const handleQuickRange = (hours?: number, days?: number) => {
     const now = new Date()
-    const from = new Date()
-
-    if (hours) {
-      from.setHours(now.getHours() - hours)
-    } else if (days) {
-      from.setDate(now.getDate() - days)
-    }
-
-    onChange({ from, to: now })
+    onChange({ from: rangeFrom(now, { hours, days }), to: now })
   }
 
   const handleFromChange = (dateString: string) => {
@@ -47,9 +48,18 @@ export default function DateRangeSelector({ value, onChange }: DateRangeSelector
     onChange({ from: value.from, to })
   }
 
+  /** `datetime-local` reads and writes LOCAL time; toISOString() rendered the
+   *  window in UTC, disagreeing with the buttons by the offset. */
   const formatDate = (date: Date) => {
-    return date.toISOString().slice(0, 16) // YYYY-MM-DDTHH:mm
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
   }
+
+  /** The quick range the current window matches, so the picked one is visible.
+   *  A minute's tolerance absorbs the click-to-now drift. */
+  const activeQuickRange = QUICK_RANGES.find((range) =>
+    Math.abs(rangeFrom(value.to, range).getTime() - value.from.getTime()) < 60_000,
+  )
 
   return (
     <div className="card bg-base-200 shadow-sm">
@@ -61,7 +71,8 @@ export default function DateRangeSelector({ value, onChange }: DateRangeSelector
               <button
                 key={range.label}
                 onClick={() => handleQuickRange(range.hours, range.days)}
-                className="btn btn-sm btn-ghost"
+                aria-pressed={activeQuickRange?.label === range.label}
+                className={`btn btn-sm ${activeQuickRange?.label === range.label ? 'btn-active btn-selected' : 'btn-ghost'}`}
               >
                 {range.label}
               </button>

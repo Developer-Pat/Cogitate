@@ -92,10 +92,10 @@ export default function ProfileList({
       if (onDuplicate) {
         await onDuplicate(profile)
       } else {
-        // Default behavior: duplicate via API
+        // Default behavior: duplicate via API. The service prepends the new
+        // profile and notifies subscribers; a page reload would throw away
+        // scroll, filters, the open pane and any unsaved edits.
         await profileService.duplicateAgent(profile.id)
-        // Reload profiles after duplication
-        window.location.reload()
       }
     } catch (error) {
       frontendLoggingService.error('ProfileList', 'Failed to duplicate profile', error as Error)

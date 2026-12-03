@@ -12,7 +12,7 @@ interface IssueAlertsProps {
 export default function IssueAlerts({ issueReport }: IssueAlertsProps) {
   const [expanded, setExpanded] = useState(false)
 
-  if (!issueReport || (issueReport.frequentErrors.length === 0 && issueReport.spikes.length === 0)) {
+  if (!issueReport) {
     return null
   }
 

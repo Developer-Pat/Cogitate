@@ -11,7 +11,7 @@ interface StatsCardsProps {
   warningCount?: number
 }
 
-export default function StatsCards({ histogram, totalLogs, errorCount = 0, warningCount = 0 }: StatsCardsProps) {
+export default function StatsCards({ histogram, totalLogs, errorCount, warningCount }: StatsCardsProps) {
   const totalMessages = histogram.length
 
   // Count errors and warnings from histogram
@@ -23,8 +23,10 @@ export default function StatsCards({ histogram, totalLogs, errorCount = 0, warni
     h.levels.includes('warning')
   ).reduce((sum, h) => sum + h.count, 0)
 
-  const displayErrorCount = errorCount || calculatedErrorCount
-  const displayWarningCount = warningCount || calculatedWarningCount
+  // An explicit 0 is a measurement, not an absent value — `||` used to fall
+  // back to the histogram's count and turn a genuine zero into a number.
+  const displayErrorCount = errorCount ?? calculatedErrorCount
+  const displayWarningCount = warningCount ?? calculatedWarningCount
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -32,7 +34,7 @@ export default function StatsCards({ histogram, totalLogs, errorCount = 0, warni
       <div className="card bg-base-200 shadow-sm">
         <div className="card-body py-4">
           <div className="text-sm text-readout">Total Logs</div>
-          <div className="text-3xl font-bold text-primary">{totalLogs || 'N/A'}</div>
+          <div className="text-3xl font-bold text-primary">{totalLogs ?? 'N/A'}</div>
         </div>
       </div>
 

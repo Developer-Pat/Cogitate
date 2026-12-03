@@ -3,8 +3,8 @@ title: StatsCards
 type: atlas-component
 path: frontend/src/components/history/StatsCards.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # StatsCards
@@ -24,10 +24,10 @@ Two of the four are computed here rather than passed in:
 - **Errors** and **Warnings** sum `count` over the rows whose `levels` array contains
   `error`/`critical` and `warning` respectively.
 
-A passed `errorCount`/`warningCount` wins over the computed value via `errorCount || calculated`,
-so an explicit **0** falls back to the histogram's count — a caller cannot force zero.
+A passed `errorCount`/`warningCount` wins over the computed value via `errorCount ?? calculated`,
+so an explicit **0** is honoured — the caller can state "there are none".
 
-`totalLogs` renders as the string `'N/A'` when falsy, so an unloaded page reads "N/A" rather than 0.
+`totalLogs` renders as the string `'N/A'` only when it is absent (`??`), so a genuine 0 reads "0".
 Colour: Errors `text-error` when > 0 else `text-success`; Warnings `text-warning` when > 0 else
 `text-success`.
 
@@ -37,8 +37,8 @@ Colour: Errors `text-error` when > 0 else `text-success`; Warnings `text-warning
 interface StatsCardsProps {
   histogram: LogHistogram[]          // from @/services/domain/HistoryService
   totalLogs?: number
-  errorCount?: number                // default 0 — but 0 is treated as "not supplied"
-  warningCount?: number              // default 0
+  errorCount?: number                // absent → the histogram's count; 0 is honoured
+  warningCount?: number              // absent → the histogram's count
 }
 ```
 

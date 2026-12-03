@@ -3,8 +3,8 @@ title: DateRangeSelector
 type: atlas-component
 path: frontend/src/components/history/DateRangeSelector.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # DateRangeSelector
@@ -22,11 +22,12 @@ immediately; a date input change keeps the other end of the window.
 
 Two presentation facts to know before reading the page:
 
-- **No quick button shows as selected.** All six are `btn btn-sm btn-ghost` always — the only
-  visible evidence of the current window is the text in the two inputs.
-- **The inputs are UTC, the buttons are local.** `formatDate` is `toISOString().slice(0, 16)`, so a
-  cursor-time user sees the window shifted by their offset, while `handleQuickRange` computes
-  `from` with local `setHours`/`setDate`.
+- **The active quick range is highlighted.** The button whose `from` matches the current window
+  (recomputed from `value.to`, within a minute's tolerance) carries `btn-active btn-selected` and
+  `aria-pressed="true"`; the rest stay `btn-ghost`.
+- **The inputs and the buttons share LOCAL time.** `formatDate` builds `YYYY-MM-DDTHH:mm` from the
+  date's local fields — `datetime-local` reads and writes local time — and `handleQuickRange` uses
+  local `setHours`/`setDate`.
 
 Exports the `TimeRange` type (`{ from: Date; to: Date }`), imported by the page and the service.
 
