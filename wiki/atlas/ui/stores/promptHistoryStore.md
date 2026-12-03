@@ -3,13 +3,13 @@ title: promptHistoryStore
 type: atlas-store
 path: frontend/src/stores/promptHistoryStore.ts
 confidence: high
-updated: 2026-09-17
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/store, domain/atlas-ui]
 ---
 # promptHistoryStore
 
 **Path**: `frontend/src/stores/promptHistoryStore.ts`
-**Last Updated**: 2026-09-17
 
 ## Purpose
 
@@ -24,6 +24,7 @@ interface HistoryPrompt {
   text: string        // trimmed
   sessionId: string | null   // recorded, NOT filtered on
   createdAt: number
+  seq?: number        // insertion order — the tie-break when createdAt collides
 }
 
 interface PromptHistoryState {
@@ -62,8 +63,8 @@ than an oversight:
 |---|---|
 | Blank text is ignored | attachments-only sends carry empty text; a blank row is noise the user cannot explain |
 | Text is trimmed | trailing whitespace is not content |
-| `id` is `` `${Date.now()}-${seq++}` `` | two identical sends in the same millisecond must not collide, or React renders one row for two |
-| `MAX_HISTORY` = 200, **oldest dropped by timestamp** | the cap must drop the oldest — and under alphabetical order the array's tail is not the oldest, so entries are compared on `createdAt` |
+| `id` is `` `${Date.now()}-${seq}` `` with a module-level counter | two sends in the same millisecond must not collide, or React renders one row for two |
+| `MAX_HISTORY` = 200, **oldest dropped by time, then by `seq`** | the cap must drop the oldest — and under alphabetical order the array's tail is not the oldest, so entries are compared on `createdAt`, with `seq` breaking same-millisecond ties (a burst of sends can land inside one millisecond) |
 | `MAX_DISPLAYED` = 100 | how many the panel draws; older entries stay stored |
 | **A prompt already in the list is NOT added again** | the list is a **library of distinct prompts**, not a log. Re-sending on purpose (a retry) is a real event, but it does not become a second identical row. Matching is on a case-insensitive, whitespace-collapsed key, and a duplicate **keeps its existing place** rather than jumping |
 
@@ -85,9 +86,9 @@ small filter rather than a rewrite. Nothing filters on it today.
 
 ## Tests
 
-`frontend/src/stores/__tests__/promptHistoryStore.test.ts` — 18 tests covering ordering
+`frontend/src/stores/__tests__/promptHistoryStore.test.ts` — 19 tests covering ordering
 (alphabetical, case-insensitive), deduplication and its match key, trimming, blank rejection,
-id uniqueness, per-entry removal, `clearAll`, the oldest-by-timestamp cap, and the
+id uniqueness, per-entry removal, `clearAll`, the oldest-by-time cap and its `seq` tie-break, and the
 **version-1 migration** (seeded with genuine old-format data and asserted to come back
 normalised).
 

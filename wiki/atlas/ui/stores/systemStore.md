@@ -3,52 +3,84 @@ title: systemStore
 type: atlas-store
 path: frontend/src/stores/systemStore.ts
 confidence: high
-updated: 2026-08-01
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/store, domain/atlas-ui]
 ---
 # systemStore
 
 **Path**: `frontend/src/stores/systemStore.ts`
-**Type**: store (Zustand, multi-export)
+**Type**: store (Zustand, `devtools`; no `persist`)
 
 ## Purpose
-System state — health, active sessions, agent configurations + system actions.
+
+System status state — the health snapshot, the active-session list and the agent configurations — plus the hooks the system pages consume. It holds what the API returned; fetching lives in the hooks (`useSystemHealth`, `useAgents`).
 
 ## State Shape
+
 ```typescript
-interface SystemState {
-  health, activeSessions, agentConfigurations,
-  // + actions
+interface SystemStore {
+  systemHealth: SystemHealth
+  activeSessions: ActiveSession[]
+  agentConfigurations: AgentConfig[]
+
+  updateSystemHealth: (health: SystemHealth) => void
+  setActiveSessions: (sessions: ActiveSession[]) => void
+  addActiveSession: (session: ActiveSession) => void
+  removeActiveSession: (sessionId: string) => void
+  setAgentConfigurations: (configs: AgentConfig[]) => void
+  updateAgentConfiguration: (config: AgentConfig) => void
 }
 ```
 
+`SystemHealth` (from `../types`) starts as a **placeholder with `status: 'unhealthy'`**, empty `services`, zeroed metrics (`cpu`, `memory`, `disk`, `network`), `uptime: 0`, `version: 'unknown'` — the first real fetch replaces it.
+
 ## Actions
-- System actions (refresh health, sessions, configs) — exact from source
+
+| Action | Behavior |
+|---|---|
+| `updateSystemHealth(health)` | Replaces the snapshot. |
+| `setActiveSessions(sessions)` | Replaces the list. |
+| `addActiveSession(session)` | Appends one session. |
+| `removeActiveSession(sessionId)` | Filters by `session.id`. |
+| `setAgentConfigurations(configs)` | Replaces the list. |
+| `updateAgentConfiguration(config)` | Replaces the entry whose `id` matches. |
 
 ## Selectors / Exports
-```typescript
-export const useSystemStore = create<SystemState>(...)
-export const useSystemHealth = () => useSystemStore(s => s.health)
-export const useActiveSessions = () => useSystemStore(s => s.activeSessions)
-export const useAgentConfigurations = () => useSystemStore(s => s.agentConfigurations)
-export const useSystemActions = () => useSystemStore(s => s.actions)
-```
+
+- `useSystemStore` — the store.
+- `useSystemHealth()` — `state.systemHealth`.
+- `useActiveSessions()` — `state.activeSessions`.
+- `useAgentConfigurations()` — `state.agentConfigurations`.
+- `useSystemActions()` — an object of all six actions, selected from the store.
+
+`devtools` is named `system-store`, enabled only when `import.meta.env.DEV`.
 
 ## Dependencies
+
 | Dependency | Type | Purpose |
-|------------|------|---------|
-| healthService | services | Health data (trace) |
+|---|---|---|
+| `zustand` (`create`) | lib | Store factory |
+| `zustand/middleware` (`devtools`) | lib | Devtools integration |
+| `../types` (`SystemHealth`, `ActiveSession`, `AgentConfig`) | types | State shapes |
+
+No service imports: the hooks call the API and write into this store.
 
 ## Usage Example
+
 ```tsx
 const health = useSystemHealth()
+const { updateSystemHealth } = useSystemActions()
 ```
 
 ## Data Flow / Notes
-- useSystemHealth hook + useAgents hook consume
+
+- `hooks/useSystemHealth.ts` polls health and calls `updateSystemHealth`.
+- `hooks/useAgents.ts` writes `setAgentConfigurations` / `updateAgentConfiguration` from the agent queries.
+- Nothing persists: a reload starts from the placeholder and refetches.
 
 ## Related
-- hooks/useSystemHealth.ts, useAgents.ts — consumers
 
-## Deprecation / Obsolete Notes
-Active (2 hook consumers). No deprecation markers.
+- `hooks/useSystemHealth.ts` — health polling consumer
+- `hooks/useAgents.ts` — agent-config consumer
+- [[atlas/ui/pages/SystemConfigs]], [[atlas/ui/pages/SystemHistory]] — system surfaces

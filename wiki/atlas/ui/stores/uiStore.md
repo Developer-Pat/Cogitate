@@ -3,49 +3,83 @@ title: uiStore
 type: atlas-store
 path: frontend/src/stores/uiStore.ts
 confidence: high
-updated: 2026-08-01
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/store, domain/atlas-ui]
 ---
 # uiStore
 
 **Path**: `frontend/src/stores/uiStore.ts`
-**Type**: store (Zustand)
+**Type**: store (Zustand, `persist`)
 
 ## Purpose
-UI state — sidebar collapsed flag + toggle (useSidebarCollapsed selector).
+
+Window-level UI state: the sidebar's collapsed flag, theater mode, and the nav search box (whether it is unrolled and whether the caret has been requested). It is layout state, not preferences — the preference equivalents (`keepCommandBoxOpen`) live in the settings store.
 
 ## State Shape
+
 ```typescript
-interface UIState {
-  sidebarCollapsed: boolean;
-  toggleSidebar(): void; setSidebarCollapsed(v: boolean): void;
+interface UIStore {
+  sidebarCollapsed: boolean
+  theaterModeActive: boolean
+  navSearchOpen: boolean
+  navSearchFocusPending: boolean
+
+  toggleSidebar: () => void
+  setTheaterMode: (active: boolean) => void
+  toggleNavSearch: () => void
+  openNavSearch: () => void
+  closeNavSearch: () => void
+  navSearchFocusSettled: () => void
 }
 ```
 
+Initial state: all four booleans `false`.
+
 ## Actions
-- toggleSidebar, setSidebarCollapsed
+
+| Action | Behavior |
+|---|---|
+| `toggleSidebar()` | Flips `sidebarCollapsed`. Logs before/after to the console. |
+| `setTheaterMode(active)` | Sets `theaterModeActive`. |
+| `toggleNavSearch()` | Flips `navSearchOpen` (the expander's own control). |
+| `openNavSearch()` | One write: `sidebarCollapsed: false` **and** `navSearchOpen: true` and `navSearchFocusPending: true`. The app-wide Cmd/Ctrl+K hotkey calls this — a collapsed sidebar does not render the search section, so opening the box means expanding the rail in the same write. |
+| `closeNavSearch()` | Sets `navSearchOpen: false`. Deliberately not the toggle: closing must not open a box whose flags are out of step. |
+| `navSearchFocusSettled()` | Clears `navSearchFocusPending` after the section has focused its input. |
+
+The focus signal is a **consumed flag**, not a counter: the section is unmounted while the sidebar is collapsed, so a fresh mount must see a pending request, and an old request must not re-fire.
+
+## Persistence
+
+`persist` under the key `cogitate-ui`, `createJSONStorage(() => localStorage)`.
+
+`partialize` persists **only** `navSearchOpen`. `sidebarCollapsed` and `theaterModeActive` describe the current window's layout, and `navSearchFocusPending` is a one-shot signal that must not outlive the moment it was raised. localStorage (not sessionStorage) because the box's open state has to survive a new tab.
 
 ## Selectors / Exports
-```typescript
-export const useUIStore = create<UIState>(...)
-export const useSidebarCollapsed = () => useUIStore(s => s.sidebarCollapsed)
-```
+
+- `useUIStore` — the store.
+- `useSidebarCollapsed()` — `state.sidebarCollapsed`.
+- `useNavSearchOpen()` — `state.navSearchOpen`.
+
+There is no `setSidebarCollapsed`; the only sidebar writer is `toggleSidebar`.
 
 ## Dependencies
-None (state only).
+
+| Dependency | Type | Purpose |
+|---|---|---|
+| `zustand` (`create`) | lib | Store factory |
+| `zustand/middleware` (`persist`, `createJSONStorage`) | lib | localStorage persistence |
 
 ## Usage Example
+
 ```tsx
 const collapsed = useSidebarCollapsed()
+const openNavSearch = useUIStore((s) => s.openNavSearch)
 ```
 
-## Data Flow / Notes
-- Backs sidebar collapse; syncs via uiStateBridge
-
 ## Related
-- App.tsx, ChatInterface.tsx — consumers
-- hooks/useUIStateBridge.ts — persistence bridge
-- services/uiStateBridge.ts — persistence
 
-## Deprecation / Obsolete Notes
-Active (3 consumers). No deprecation markers.
+- `App.tsx` — mounts the hotkey listener and reads the sidebar flag
+- `hooks/useUIStateBridge.ts` — bridges UI state
+- `components/features/agentInteraction/NavSearchHotkey.tsx`, `NavSearchSection.tsx` — the app-wide open path and the section that answers the focus signal
+- [[atlas/ui/components/features/agentInteraction/ChatInterface]] — reads sidebar/theater state

@@ -3,83 +3,106 @@ title: macroSetsStore
 type: atlas-store
 path: frontend/src/stores/macroSetsStore.ts
 confidence: high
-updated: 2026-09-03
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/store, domain/atlas-ui]
 ---
 # macroSetsStore
 
 **Path**: `frontend/src/stores/macroSetsStore.ts`
-**Type**: store (Zustand)
+**Type**: store (Zustand; no `persist` middleware — the selections are written to localStorage by hand)
 
 ## Purpose
-System macros store — macro sets + meta-topics state (SystemMacrosState), the F-topic + A-source selections, the ACTIVE SURFACE (agent vs exa), load/reload. Uses RAW fetch for meta-topics (bypasses metaTopicsService).
+
+Macro sets and meta-topics for the F/M topic flyout and the A1–A5 action keys. The store holds the fetched lists, the active **surface** (`agent` or `exa`), and four independent selections: the F selection, the F fallback default, the A-key source, and the shipped pack bindings that supply the out-of-box answer.
+
+Every fetch is a raw `fetch` with an 8 s `AbortController` timeout and no `apiClient`; failures go to the message center through `notificationStore.addError`, throttled to one per 10 s.
 
 ## State Shape
+
 ```typescript
 interface SystemMacrosState {
-  macroSets: any[];
-  metaTopics: any[];
-  surface: MacroSurface;            // 'agent' | 'exa' — set on mount (Phase 5a)
-  selectedMetaTopicId: number | null;  // the F/M topic (surface-scoped)
-  defaultMetaTopicId: number | null;   // the F fallback (surface-scoped)
-  aKeysMetaTopicId: number | null;     // the A-KEY source (its OWN key, Phase 1)
-  isLoading: boolean;
-  isLoadingMetaTopics: boolean;
-  hasNoTopics: boolean;
-  macros: Record<string, string>[];
-  error: string | null;
-  setSurface: (surface: MacroSurface) => void;
-  loadMetaTopics: () => void;
-  selectMetaTopic: (id: number | null) => void;
-  setAsDefaultTopic: (id: number | null) => void;
-  setAKeysDefault: (id: number | null) => void;
-  loadAllMacros: () => void;
-  reloadMacros: () => void;
-  clearErrors: () => void;
-  clearData: () => void;
+  macroSets: any[]
+  metaTopics: any[]
+  surface: MacroSurface                 // 'agent' | 'exa' — set on mount
+  setSurface: (surface: MacroSurface) => void
+  selectedMetaTopicId: number | null    // the F/M topic (surface-scoped)
+  defaultMetaTopicId: number | null     // the F fallback (GLOBAL, not surface-scoped)
+  aKeysMetaTopicId: number | null       // the A-key source (surface-scoped)
+  packBindings: PackBindings            // the shipped pack's F/A ids per surface
+  isLoading: boolean
+  isLoadingMetaTopics: boolean
+  hasNoTopics: boolean
+  loadMetaTopics: () => void
+  selectMetaTopic: (id: number | null) => void
+  setAsDefaultTopic: (id: number | null) => void
+  setAKeysDefault: (id: number | null) => void
+  loadAllMacros: () => void
+  reloadMacros: () => void
+  macros: Record<string, string>[]
+  error: string | null
+  clearErrors: () => void
+  clearData: () => void
 }
 ```
 
+`PackBindings` is `{ agent: { f, a }, exa: { f, a } }`, fetched from `GET /api/v1/macros/macro-packs` alongside the topic list.
+
 ## Actions
-- setSurface — flips the active surface + re-resolves the F-selection and the A-source from that surface's keys (no refetch; the topic list is surface-independent)
-- loadMetaTopics (raw fetch /api/v1/macros/meta-topics) — resolves the F-selection (saved → default → first agent topic) AND the A-source cascade (explicit → seeded 'A-Key Macros' → null) surface-scoped
-- selectMetaTopic (F selection — saves to `cogitate_selected_meta_topic`), setAsDefaultTopic (the F fallback — `cogitate_default_meta_topic`), setAKeysDefault (the A-source — `cogitate_akeys_meta_topic`)
-- loadAllMacros, reloadMacros — `reloadMacros` is now the EVENT-BUS reload (called by `useMacroSync` on the backend's `macro:<id>:<event>` / `meta-topic:*` publishes — the visible refresh button was removed, Phase 5c)
 
-## Selectors / Exports
-```typescript
-export const useSystemMacrosStore = create<SystemMacrosState>(...)
-```
+| Action | Behavior |
+|---|---|
+| `setSurface(surface)` | Flips the active surface, then re-resolves the F-selection and the A-source from that surface's saved keys against the current `metaTopics` (no refetch — the list is surface-independent). Saves the resolved F id. |
+| `loadMetaTopics()` | Fetches `/api/v1/macros/meta-topics` and the pack bindings in parallel. Resolves the F selection (saved → pack's F binding → `'System Guide'` → first topic → null), warns when the list is empty, and runs the A-source cascade. |
+| `selectMetaTopic(id)` | Saves the F selection under the surface's key and sets it. |
+| `setAsDefaultTopic(id)` | Saves the **global** F fallback (`cogitate_default_meta_topic`) and sets `defaultMetaTopicId`. |
+| `setAKeysDefault(id)` | Saves the A-source under the surface's key and sets `aKeysMetaTopicId`. |
+| `loadAllMacros()` | Fetches `/api/v1/macros?all=true` into `macroSets`. |
+| `reloadMacros()` | Refetches topics, bindings and macro sets together, preserving the current selection when it still exists; the event-driven refresh path (`useMacroSync`). |
+| `clearErrors()`, `clearData()` | No-ops in the current implementation. |
 
-## Persistence (the SURFACE SPLIT, Phase 5a — `utils/macroSurface`)
+The **A-source cascade** (`resolveAKeysSource`, `utils/aKeysSource.ts`): explicit saved A-default → the shipped pack's A binding for the surface → the seeded `'A-Key Macros'` topic → `null` (deactivated). The A source never reads the F selection, and the F paths never write the A keys.
+
+## Persistence (the surface split)
+
 | key | agent surface | exa surface |
 |---|---|---|
 | F selection | `cogitate_selected_meta_topic` (bare — legacy) | `cogitate_selected_meta_topic:exa` |
 | A source | `cogitate_akeys_meta_topic` (bare) | `cogitate_akeys_meta_topic:exa` |
+| F fallback default | `cogitate_default_meta_topic` — **one global key, shared by both surfaces** | same key |
 
-The four states (agent/exa × F/A) never read each other; agent keeps the legacy bare keys (no migration).
+Four selections never read each other; the agent surface keeps the legacy bare keys (no migration).
+
+## Selectors / Exports
+
+- `useSystemMacrosStore` — the only export.
+- `PackBindings` — the binding interface.
 
 ## Dependencies
+
 | Dependency | Type | Purpose |
-|------------|------|---------|
-| useNotificationStore | stores/notificationStore.ts | Notifications |
-| macroSurface (`utils/macroSurface`) | Utils | loadScopedId / saveScopedId over the base keys |
-| aKeysSource (`utils/aKeysSource`) | Utils | The A-source cascade resolver (explicit → seeded → null) |
+|---|---|---|
+| `./notificationStore` | store | Error/warning toasts on load failure and empty topic lists |
+| `../utils/macroSurface` | utils | `loadScopedId` / `saveScopedId` over the base keys; `F_DEFAULT_KEY` |
+| `../utils/aKeysSource` | utils | The A-source cascade resolver |
+| `zustand` (`create`) | lib | Store factory |
 
 ## Usage Example
+
 ```tsx
 const { metaTopics, selectedMetaTopicId, aKeysMetaTopicId, selectMetaTopic, setSurface } = useSystemMacrosStore()
 // ChatInterface sets the surface on mount: setSurface(agentId === 'exa' ? 'exa' : 'agent')
 ```
 
 ## Data Flow / Notes
-- loadMetaTopics uses raw fetch — metaTopicsService is bypassed (see its obsolete flag)
-- The F-side and the A-side are INDEPENDENT: the A-source never reads the F selection (the conflation guard)
+
+- Raw `fetch`, deliberately: `services/metaTopicsService.ts` is bypassed.
+- The F side and the A side are independent (the conflation guard); only the global F default is shared across surfaces.
+- `useMacroSync` calls `reloadMacros` on the backend's `macro:<id>:<event>` / `meta-topic:*` publishes, so there is no visible refresh button.
 
 ## Related
-- pages/Macros.tsx, ChatInterface.tsx, TopicFlyoutButton.tsx (via MacroKeyboard) — consumers
-- hooks/useModeMacros.ts, hooks/useMacroSync.ts — consumers
-- services/metaTopicsService.ts — bypassed (dead-code candidate)
 
-## Deprecation / Obsolete Notes
-Active (5 consumers). No deprecation markers. Note: state interface named SystemMacrosState (legacy naming).
+- [[atlas/ui/pages/Macros]] — topic and macro-set management
+- [[atlas/ui/pages/AgentInteraction]] — mounts the chat that sets the surface
+- `components/features/agentInteraction/TopicFlyoutButton.tsx` — the F flyout
+- `hooks/useModeMacros.ts`, `hooks/useMacroSync.ts` — readers and the event-driven reload

@@ -3,13 +3,13 @@ title: messageStore
 type: atlas-store
 path: frontend/src/stores/messageStore.ts
 confidence: high
-updated: 2026-09-15
+verified: 2026-12-03
+updated: 2026-12-03
 tags: [type/store, domain/atlas-ui]
 ---
 # messageStore
 
 **Path**: `frontend/src/stores/messageStore.ts`
-**Last Updated**: 2026-09-15
 
 ## Purpose
 
@@ -74,7 +74,9 @@ once silently ate every future occurrence.
 | `markAllRead` | every message `read: true` |
 | `deleteMessages(ids)` | removes those, tombstoning their content keys |
 | `clearAll` | empties the list **and tombstones every key** |
-| `tombstoneKey` | tombstones one key |
+| `tombstoneKey` | tombstones one key (the toast ✕ path) |
+
+`_key(message)` is the content key: `evt:<eventId>` when the message carries an event id, otherwise `type|source|title|message`. `selectUnreadCount` (exported) is the derived unread count the indicators use.
 
 ### The tombstone count is a diagnostic
 
@@ -86,21 +88,24 @@ once silently ate every future occurrence.
 That distinction is how a "the count is stuck" report is told apart from "the button
 you pressed clears something else". It is worth checking before assuming a bug.
 
-## Persistence
+## Persistence and cross-tab sync
 
 `persist` under the key `cogitate-messages` (localStorage).
 
-**No storage-event listener is wired.** Each tab holds its own in-memory copy, so a tab
-opened before messages accumulated can disagree with a freshly opened one until
-something writes. `crossTabNotifyReceiver` keeps *new notifications* in sync across
-tabs; the existing store state is not re-synced.
+The store listens to the `storage` event on that key: when another tab writes, the
+receiving tab calls `useMessageStore.persist.rehydrate()`, so the badge and the table
+converge without polling. The writing tab never receives its own event, so there is no
+echo to suppress.
 
 ## Consumers
 
 - [[atlas/ui/pages/AgentInteraction]] — `selectUnreadCount` → the bell and its tooltip
 - [[atlas/ui/pages/Messages]] — the table, filters, mark-read, clear
 - `components/dashboard/MessagePreviewCard.tsx` — the dashboard card
+- `components/NotificationContainer.tsx` and `components/agentPanel/AgentPanel.tsx` — unread badge / panel entry
+- `hooks/useNotifyBridge.ts` — the bus bridge that records `notify:*` payloads
 - `services/crossTab/crossTabNotifyReceiver.ts` — the cross-tab write path
+- [[atlas/ui/stores/notificationStore]] — every toast also lands here (the choke point)
 
 ## Related
 
