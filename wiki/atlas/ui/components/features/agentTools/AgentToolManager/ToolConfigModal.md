@@ -20,17 +20,16 @@ The per-tool configuration editor. The form is generated from the tool's JSON Sc
 hands `onSave(toolId, config)` to the parent, which persists through
 `agentToolService.updateAgentTool` → `PUT /api/v1/tools/agents/{agentId}/tools/{toolId}`.
 
-`isOpen === false` renders `null`.
+The editor is a body: the modal is rendered through the house shell
+([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg`, so Escape, focus containment and
+the `dialog` role come from the native element. **Mounted is open** — the parent
+(AgentToolManager) renders it only while `configModalOpen` is set, and a backdrop click, Cancel, ✕
+or Escape all end in `onClose`.
 
-## The shell
-
-A hand-rolled fixed overlay (`fixed inset-0 z-50`, `bg-black bg-opacity-50`) with a
-`sm:max-w-2xl` panel — not the house `<dialog className="modal">`; it has no Escape handler and no
-`role="dialog"`. Clicking the overlay calls `onClose`, as do Cancel and the ✕.
-
-Header `Configure {toolName}`, tabs **Form** / **JSON Editor**, and a footer showing
-`Tool ID: {agentTool.tool_id}` with Cancel and **Save Configuration** (disabled while the JSON tab
-holds invalid JSON).
+Header `Configure {toolName}`, tabs **Form** / **JSON Editor** (`role="tablist"` / `role="tab"` with
+`aria-selected`), and a footer showing `Tool ID: {agentTool.tool_id}` with Cancel and **Save
+Configuration** (disabled while the JSON tab holds invalid JSON). Every control is a `type="button"`;
+the ✕ carries a "Close" tooltip.
 
 ## Form tab
 
@@ -52,7 +51,8 @@ A textarea over the pretty-printed config. Valid JSON replaces `config`; invalid
 
 On mount and whenever `agentTool` changes: the fields are regenerated, and the config starts as
 `agentTool.config` with any missing key filled from that field's schema `default`. A tool with no
-`schema` leaves the field list empty and the JSON textarea at its initial empty string.
+`schema` leaves the field list empty (the Form tab says there is nothing to configure) while the
+JSON textarea carries the stored config — `{}` when there is none — never an empty string.
 
 ## Saving
 
@@ -63,7 +63,6 @@ The modal does not close itself; the parent decides what happens next.
 
 ```typescript
 export interface ToolConfigModalProps {
-  isOpen: boolean
   onClose: () => void
   onSave: (toolId: string, config: unknown) => void
   agentTool: AgentToolResponse
@@ -75,6 +74,8 @@ maximum?, pattern?, format? }`.
 
 ## Related
 
+- [[atlas/ui/components/ui/Modal|Modal]] — the shared shell that supplies the dialog, its Escape and
+  its backdrop.
 - [[atlas/ui/components/features/agentTools/AgentToolManager/AgentToolManager|AgentToolManager]] —
   the parent that owns `configModalOpen` / `selectedTool` and persists the save.
 - `types/tools.ts` — `AgentToolResponse`, `AgentTool`, `ToolSummary` (the `config_schema` carrier).

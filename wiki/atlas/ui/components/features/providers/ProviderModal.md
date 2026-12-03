@@ -3,21 +3,23 @@ title: ProviderModal
 type: atlas-component
 path: frontend/src/components/features/providers/ProviderModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderModal
 
 **Path**: `frontend/src/components/features/providers/ProviderModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
 
-The providers feature's modal shell: a **native `<dialog className="modal">` opened with
-`showModal()`**, holding the house PLAIN panel — a `--dialog-width-*` token plus `p-6`. It never uses
-DaisyUI's `modal-box`, which the project's modal procedure forbids
-([[dev-notes/frontend/modal-dialogs|Modal Dialogs]]).
+The providers feature's entry point to the house modal shell
+([[atlas/ui/components/ui/Modal|Modal]]): a thin wrapper that fixes the feature's default width at
+`--dialog-width-xl` and passes everything else through. The shell is a **native
+`<dialog className="modal">` opened with `showModal()`**, holding the house PLAIN panel — a
+`--dialog-width-*` token plus `p-6`. It never uses DaisyUI's `modal-box`, which the project's modal
+procedure forbids ([[dev-notes/frontend/modal-dialogs|Modal Dialogs]]).
 
 **Mounted is open.** The parent renders it only while the surface should be up (the house
 conditional-render convention), so there is no `open` prop that could disagree with the dialog's own
@@ -44,31 +46,25 @@ Widths live in `frontend/src/styles/tokens.css`: `--dialog-width-sm` 500 · `md`
 
 ## Behaviour worth knowing
 
+All four behaviours below are the shared shell's — see
+[[atlas/ui/components/ui/Modal|Modal]]; this wrapper only supplies the feature's default width.
+
 - **The caret goes to the PANEL, one frame after `showModal()`** (`tabIndex={-1}`, never a Tab stop,
-  `focus:outline-none`). The browser's own "focus the first focusable descendant" step cannot be
-  relied on here and the first control is the wrong landing anyway: a shell whose first user checks
-  on open disables its own first button a moment later, and the browser drops the caret to `body`
-  when the focused control is disabled — measured, the caret never entered the open dialog.
-- **A click on the backdrop closes it** (`e.target === dialogRef.current`); the panel is a child, so
-  no `stopPropagation` is needed.
-- **`dialog.modal::backdrop` in `frontend/src/index.css`** supplies the house dim. The browser's own
-  default is `rgba(0,0,0,.1)`, too light to separate a data panel from the page behind it.
-
-## Verification
-
-Measure the panel, never eyeball it:
-`document.querySelector('dialog.modal[open] > div').getBoundingClientRect().width` — 1000 for `xl`,
-600 for `md`. On the live page: Escape closes, focus returns to the trigger, and the page behind dims.
+  `focus:outline-none`).
+- **A click on the backdrop closes it**; the panel is a child, so no `stopPropagation` is needed.
+- **`dialog.modal::backdrop` in `frontend/src/index.css`** supplies the house dim.
 
 ## Used by
 
+- [[atlas/ui/components/features/providers/CapabilityEditModal|CapabilityEditModal]] — the
+  capability chain editor (`xl`).
 - [[atlas/ui/components/features/providers/ProviderHealthModal|ProviderHealthModal]] — the provider
   health report (`md`).
-- [[atlas/ui/pages/ProviderDashboard|Provider Dashboard]] — the Model Browser panel (`xl`).
+- [[atlas/ui/pages/ProviderDashboard|Provider Dashboard]] — the Model Browser panel (default `xl`).
 
 ## Related
 
-- [[dev-notes/frontend/modal-dialogs|Modal Dialogs]] — the project's modal procedure this shell
-  follows (the plain panel, the token widths, the measure-to-verify step).
-- `frontend/src/index.css` — the backdrop rule and the `modal-box` width rescue that this shell
+- [[atlas/ui/components/ui/Modal|Modal]] — the shared shell this wrapper renders.
+- [[dev-notes/frontend/modal-dialogs|Modal Dialogs]] — the project's modal procedure it follows.
+- `frontend/src/index.css` — the backdrop rule and the `modal-box` width rescue that the shell
   deliberately does not use.

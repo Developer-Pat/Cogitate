@@ -775,9 +775,8 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
         )}
       </div>
 
-      {selectedTool && (
+      {configModalOpen && selectedTool && (
         <ToolConfigModal
-          isOpen={configModalOpen}
           onClose={handleCloseConfig}
           onSave={handleSaveConfig}
           agentTool={selectedTool}
