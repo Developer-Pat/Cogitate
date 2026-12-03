@@ -74,4 +74,29 @@ describe('the house modal shell', () => {
     )
     expect(panelOf(container).getAttribute('tabindex')).toBe('-1')
   })
+
+  it('THE NESTED ESCAPE RULE: one cancel closes the TOP dialog only', () => {
+    const outerClose = vi.fn()
+    const innerClose = vi.fn()
+    const { container } = render(
+      <Modal onClose={outerClose} label="Outer">
+        <p>Outer body</p>
+        <Modal onClose={innerClose} label="Inner">
+          <p>Inner body</p>
+        </Modal>
+      </Modal>
+    )
+    const [outer, inner] = [...container.querySelectorAll('dialog')] as HTMLDialogElement[]
+    // Chrome fires `cancel`/closes EVERY open modal for one Escape press; the shell routes the key
+    // itself, so the innermost dialog closes and the one under it stays put.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    expect(inner.open).toBe(false)
+    expect(innerClose).toHaveBeenCalledTimes(1)
+    expect(outer.open).toBe(true)
+    expect(outerClose).not.toHaveBeenCalled()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    expect(outer.open).toBe(false)
+    expect(outerClose).toHaveBeenCalledTimes(1)
+  })
 })

@@ -14,6 +14,8 @@ import { frontendLoggingService } from '../services/frontendLoggingService'
 import { teamToolService } from '../services/domain/TeamToolService'
 import type { Collection } from '../types/collections'
 import { useAgentProfilesStore } from '../stores/agentProfilesStore'
+import Modal from '../components/ui/Modal'
+import Tooltip from '../components/ui/Tooltip'
 
 export default function AgentProfiles() {
   usePageTitle('Agent Profiles', 'Manage and configure AI agent profiles')
@@ -192,20 +194,17 @@ export default function AgentProfiles() {
     }
   }
 
-  // the IRREVERSIBLE scrub — typed-name confirmation (2026-08-19)
+  // the IRREVERSIBLE scrub — one confirming press (no typed names)
   const [hardDeleteTarget, setHardDeleteTarget] = useState<{ id: string; name: string } | null>(null)
-  const [hardDeleteConfirm, setHardDeleteConfirm] = useState('')
   const [isHardDeleting, setIsHardDeleting] = useState(false)
 
   const handleHardDelete = async () => {
     if (!hardDeleteTarget) return
-    if (hardDeleteConfirm !== hardDeleteTarget.name) return
     try {
       setIsHardDeleting(true)
       await profileService.hardDeleteProfile(hardDeleteTarget.id)
       useNotificationStore.getState().addSuccess(`${hardDeleteTarget.name} permanently deleted — scrubbed from the system.`)
       setHardDeleteTarget(null)
-      setHardDeleteConfirm('')
       await refreshDeleted()
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to permanently delete'
@@ -563,7 +562,6 @@ export default function AgentProfiles() {
                   onRestoreAgent={handleRestore}
                   onHardDeleteAgent={(id, name) => {
                     setHardDeleteTarget({ id, name })
-                    setHardDeleteConfirm('')
                   }}
                   showArchived={showDeleted}
                   onToggleArchived={() => setShowDeleted(s => !s)}
@@ -634,10 +632,13 @@ export default function AgentProfiles() {
         </div>
       </div>
 
-      {/* Save as Template Modal */}
+      {/* Save as Template — the house shell (Escape, focus, top layer) */}
       {showSaveAsTemplateModal && selectedProfile && (
-        <div className="modal modal-open" style={{ zIndex: 9999 }}>
-          <div className="modal-box max-w-md bg-base-100 text-base-content" style={{ zIndex: 10000 }}>
+        <Modal
+          onClose={() => { setShowSaveAsTemplateModal(false); resetTemplateForm() }}
+          label="Save as template"
+          width="var(--dialog-width-md)"
+        >
             <div className="flex items-center justify-between mb-4 bg-info text-info-content p-4 rounded-t-lg -mx-6 -mt-6 pt-6">
               <h3 className="font-bold text-lg">Save as Template</h3>
               <button
@@ -740,83 +741,68 @@ export default function AgentProfiles() {
                 )}
               </button>
             </div>
-          </div>
-          <div className="modal-backdrop"></div>
-        </div>
+        </Modal>
       )}
 
-      {/* The PERMANENT-delete confirm (2026-08-19) — typed-name
-          confirmation for the irreversible scrub. The documented
-          modal pattern (plain container, NOT modal-box — the
-          48px-collapse trap). */}
+      {/* The PERMANENT-delete confirm — one confirming press in a plain
+          dialog (the standing destructive-UX rule: no typed names). The
+          panel is the house shell, never `modal-box`. */}
       {hardDeleteTarget && (
-        <div
-          className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-4"
-          onClick={() => { setHardDeleteTarget(null); setHardDeleteConfirm('') }}
+        <Modal
+          onClose={() => { setHardDeleteTarget(null) }}
+          label={`Permanently delete ${hardDeleteTarget.name}`}
+          width="var(--dialog-width-md)"
         >
-          <div
-            className="bg-base-200 rounded-lg shadow-xl p-6"
-            style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-            onClick={e => e.stopPropagation()}
-          >
             <h3 className="text-lg font-bold mb-2 text-error">Permanently delete {hardDeleteTarget.name}?</h3>
             <p className="text-sm text-readout mb-4">
               This is the IRREVERSIBLE delete — the agent row, its sessions,
               usage history, workspace, and memory are all scrubbed from the
-              system. <span className="font-semibold">Nothing can restore it.</span>{' '}
-              To confirm, type the agent's name:
+              system. <span className="font-semibold">Nothing can restore it.</span>
             </p>
-            <input
-              type="text"
-              value={hardDeleteConfirm}
-              onChange={e => setHardDeleteConfirm(e.target.value)}
-              placeholder={hardDeleteTarget.name}
-              className="input input-bordered w-full mb-4"
-              autoFocus
-            />
             <div className="flex justify-end gap-2">
               <button
                 className="btn btn-neutral btn-ghost"
-                onClick={() => { setHardDeleteTarget(null); setHardDeleteConfirm('') }}
+                onClick={() => { setHardDeleteTarget(null) }}
               >
                 Cancel
               </button>
               <button
                 className="btn btn-error"
-                disabled={hardDeleteConfirm !== hardDeleteTarget.name || isHardDeleting}
+                disabled={isHardDeleting}
                 onClick={handleHardDelete}
               >
                 {isHardDeleting ? 'Deleting…' : 'Delete permanently'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
-      {/* Manage Tools Modal */}
+      {/* Manage Tools — the house shell (Escape, focus, top layer) */}
       {toolsModalAgent && (
-        <div className="modal modal-open" style={{ zIndex: 9999 }}>
-          <div className="modal-box max-w-5xl bg-base-100 text-base-content" style={{ zIndex: 10000 }}>
+        <Modal
+          onClose={() => setToolsModalAgent(null)}
+          label={`Manage tools — ${toolsModalAgent.name}`}
+          width="var(--dialog-width-xl)"
+        >
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-bold">Manage Tools — {toolsModalAgent.name}</h3>
-              <button
-                className="btn btn-sm btn-circle"
-                onClick={() => setToolsModalAgent(null)}
-              >
-                ✕
-              </button>
+              <Tooltip content="Close" position="left">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-circle"
+                  onClick={() => setToolsModalAgent(null)}
+                  aria-label="Close"
+                >
+                  ✕
+                </button>
+              </Tooltip>
             </div>
             <AgentToolManager
               agentId={toolsModalAgent.id}
               agentName={toolsModalAgent.name}
               onToolsChanged={handleToolsChanged}
             />
-          </div>
-          <div
-            className="modal-backdrop"
-            onClick={() => setToolsModalAgent(null)}
-          ></div>
-        </div>
+        </Modal>
       )}
     </ErrorBoundary>
   )

@@ -3,8 +3,8 @@ title: Agent Profiles
 type: atlas-page
 path: frontend/src/pages/AgentProfiles.tsx
 confidence: high
-updated: 2026-11-30
-verified: 2026-11-30
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/page, domain/atlas-ui]
 ---
 # Agent Profiles
@@ -29,8 +29,9 @@ Master-detail page for managing AI agent profiles (agents). Users create, edit, 
 - **System prompt templates** — Behavior tab lists templates (`GET /api/v1/agents/system-templates`) and applies one with default variables to render the system prompt.
 - **Generation parameters** — Advanced tab sliders for temperature/top_p/max_tokens plus quick presets (Precise/Balanced/Creative/Reset).
 - **Profile image upload** — PNG/JPEG/WebP via multipart `POST /api/v1/agents/{id}/image`; the URL is kept **relative** (`/static/<name>.png`) — the browser resolves it against whatever origin serves the page (the old API-base absolutization was removed 2026-09-10).
-- **Save as Template modal** — saves the selected agent as a reusable template (`POST /api/v1/agents/templates/from-agent/{id}`) with name, description, tags, and public flag; success/failure surfaced via notifications.
-- **Manage Tools modal** — per-agent `AgentToolManager` (enable/disable/configure tools and priority); also reachable from the detail editor's Tools tab (`AgentToolsTab`).
+- **Save as Template modal** — saves the selected agent as a reusable template (`POST /api/v1/agents/templates/from-agent/{id}`) with name, description, tags, and public flag; success/failure surfaced via notifications. Rendered through the house shell ([[atlas/ui/components/ui/Modal|Modal]], `md`).
+- **Manage Tools modal** — per-agent `AgentToolManager` (enable/disable/configure tools and priority); also reachable from the detail editor's Tools tab (`AgentToolsTab`). Rendered through the house shell at `xl`.
+- **Permanent-delete confirm** — one confirming press in the shell (`md`) before `DELETE /api/v1/agents/{id}?hard=true`; never a typed name.
 - **Collections tab** — manage which collections the agent belongs to (`CollectionsTab` + `collectionsService`).
 - **Unsaved-changes persistence** — `ProfileService.saveFormState/getFormState/clearFormState` restore in-progress edits when switching profiles; form state is cleared after a successful save.
 - **Background sync** — `ProfileService` re-pulls agents from the backend every 60 seconds; page state updates reactively via subscription.

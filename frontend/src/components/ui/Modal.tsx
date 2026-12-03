@@ -45,6 +45,27 @@ const Modal: React.FC<ModalProps> = ({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
+  // THE ESCAPE ROUTER — Escape is OURS to route, not the browser's. Chrome fires `cancel` on
+  // EVERY open modal `<dialog>` for one Escape press when one is nested inside another (measured:
+  // the Manage Tools shell and the tool config inside it BOTH closed on one press), and that
+  // `cancel` cannot be cancelled — `preventDefault()` leaves `defaultPrevented` false. What DOES
+  // work is preventing the Escape at the keydown itself (measured: the dialog stays open), so the
+  // INNERMOST shell — the last `dialog[open]` in document order, a nested dialog being a
+  // descendant — prevents the key and closes itself. One Escape, one modal, always.
+  useEffect(() => {
+    const el = dialogRef.current
+    if (!el) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      const open = [...document.querySelectorAll<HTMLDialogElement>('dialog.modal[open]')]
+      if (open[open.length - 1] !== el) return
+      e.preventDefault()
+      el.close()
+    }
+    document.addEventListener('keydown', handleKeyDown, true)
+    return () => document.removeEventListener('keydown', handleKeyDown, true)
+  }, [])
+
   useEffect(() => {
     const el = dialogRef.current
     if (!el || el.open) return

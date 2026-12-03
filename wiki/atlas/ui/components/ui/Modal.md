@@ -53,6 +53,12 @@ Widths live in `frontend/src/styles/tokens.css`: `--dialog-width-sm` 500 · `md`
 - **The `close` event is the state sync.** Escape closes the dialog itself and fires `close`; the
   shell forwards it to `onClose` so the parent unmounts it. Without that listener the parent's open
   state stays true and the next render puts the dialog straight back up.
+- **Escape is routed by the shell, not the browser — one press, one modal.** Chrome fires `cancel`
+  on EVERY open shell when one is nested inside another (measured: Manage Tools and the tool config
+  inside it both closed on one press), and that `cancel` cannot be cancelled. So the shell takes
+  Escape at the keydown (capture, document-level), and the INNERMOST open shell — the last
+  `dialog.modal[open]` in document order — prevents the key and closes itself. Every other shell
+  sees `defaultPrevented` and stands down.
 - **A click on the backdrop closes it** (`e.target === dialogRef.current`); the panel is a child, so
   no `stopPropagation` is needed.
 - **`dialog.modal::backdrop` in `frontend/src/index.css`** supplies the house dim

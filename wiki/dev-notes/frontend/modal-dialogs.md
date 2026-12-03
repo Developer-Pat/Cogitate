@@ -115,6 +115,28 @@ a deliberate step rather than a drive-by.
 
 ---
 
+## Nested modals — one Escape must close ONE of them (measured 2026-12-03)
+
+Two native `<dialog className="modal">` shells can be open at once — the Manage Tools modal with a
+tool's config modal inside it. The browser does NOT give a one-level Escape there: one press fires
+`cancel` on BOTH dialogs (measured, with a listener on each), and that `cancel` cannot be cancelled —
+`preventDefault()` leaves `defaultPrevented === false`. Both closed.
+
+What works:
+
+- take Escape at the KEYDOWN, capture phase, on `document` — `preventDefault()` there DOES stop the
+  browser closing the dialog (measured: it stays open);
+- let only the INNERMOST open shell act — the last `dialog.modal[open]` in DOCUMENT order, which is
+  the nested one, because a nested dialog is a descendant;
+- and have every other shell bail on `e.defaultPrevented`: the innermost's handler runs first, and
+  the dialog it closes changes the `[open]` list for the handlers behind it.
+
+Also measured while chasing this: reparenting an open dialog (a portal to `body`) after
+`showModal()` takes it out of the top layer's close routing — Escape then closes the OTHER dialog.
+Do not reparent an open dialog.
+
+---
+
 ## The history (the recurrences)
 
 - **2026-09-15** — LifecycleCard (the shutdown confirm, Dashboard): `dialog.modal`
