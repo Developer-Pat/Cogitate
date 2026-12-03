@@ -33,56 +33,21 @@ export default function SessionList({
   const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null)
 
   const handleRenameStart = (session: ConversationSession) => {
-    // traceService.trace('RenameButton', 'handleRenameStart', {
-      // sessionId: session.id,
-      // currentTitle: session.title,
-      // renamingIdBefore: renamingId
-    // })
     setRenamingId(session.id)
     setRenameValue(session.title)
-    
-    // Verify state update
-    setTimeout(() => {
-      // traceService.trace('RenameButton', 'handleRenameStart: state updated', {
-        // sessionId: session.id,
-        // renamingIdAfter: session.id
-      // })
-    }, 0)
   }
 
   const handleRenameSave = (sessionId: string) => {
-    // traceService.trace('RenameButton', 'handleRenameSave', {
-      // sessionId,
-      // renameValue,
-      // renameValueTrimmed: renameValue.trim()
-    // })
-
     if (renameValue.trim() && onSessionRename) {
-      // traceService.trace('RenameButton', 'calling onSessionRename', {
-        // sessionId,
-        // newTitle: renameValue.trim()
-      // })
       onSessionRename(sessionId, renameValue.trim())
     }
     setRenamingId(null)
     setRenameValue('')
-    
-    // traceService.trace('RenameButton', 'handleRenameSave: complete', {
-      // sessionId,
-      // renamingIdAfter: null
-    // })
   }
 
   const handleRenameCancel = () => {
-    // traceService.trace('RenameButton', 'handleRenameCancel', {
-      // renamingIdBefore: renamingId
-    // })
     setRenamingId(null)
     setRenameValue('')
-    
-    // traceService.trace('RenameButton', 'handleRenameCancel: complete', {
-      // renamingIdAfter: null
-    // })
   }
 
   return (
