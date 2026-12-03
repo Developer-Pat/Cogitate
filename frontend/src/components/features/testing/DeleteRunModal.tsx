@@ -39,7 +39,9 @@ export const DeleteRunModal: React.FC<DeleteRunModalProps> = ({
 }) => (
   <div
     className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-    onClick={() => onClose()}
+    onClick={() => {
+      if (!pending) onClose();
+    }}
   >
     <div
       className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
