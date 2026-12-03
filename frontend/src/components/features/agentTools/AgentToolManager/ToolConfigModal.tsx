@@ -138,7 +138,7 @@ export const ToolConfigModal: React.FC<ToolConfigModalProps> = ({
                 {field.label}
                 {field.required && <span className="text-error ml-1">*</span>}
               </label>
-              <div className="tooltip tooltip-right" data-tip="Sensitive value - will be encrypted">
+              <div className="tooltip tooltip-right" data-tip="Sensitive value — stored with the tool's config">
                 <input
                   type="password"
                   value={(value as string) || ''}

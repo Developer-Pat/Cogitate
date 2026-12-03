@@ -3,8 +3,8 @@ title: ToolConfigModal
 type: atlas-component
 path: frontend/src/components/features/agentTools/AgentToolManager/ToolConfigModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -38,7 +38,7 @@ holds invalid JSON).
   from `schema.required`, and `description` renders under the control.
 - No properties → the Settings icon and "This tool has no configuration options."
 - Control by type: `string` + `format: "password"` → password input inside a
-  `tooltip tooltip-right` reading "Sensitive value - will be encrypted"; `string` + `enum` →
+  `tooltip tooltip-right` reading "Sensitive value — stored with the tool's config"; `string` + `enum` →
   `<select>` (with a "Select an option" placeholder); plain `string` → text input;
   `number` / `integer` → number input honouring `minimum` / `maximum`; `boolean` → checkbox; any
   other type → a JSON textarea that keeps the raw string when the content will not parse.

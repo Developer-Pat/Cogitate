@@ -367,7 +367,7 @@ const ProviderConfigModal: React.FC<ProviderConfigModalProps> = ({
                 ? (provider?.has_api_key
                     ? 'A key is already stored — leave blank to keep it, or enter a new one to replace it.'
                     : 'No key stored yet — enter one to enable this provider.')
-                : 'Your API key will be encrypted'}
+                : 'Your API key is stored in the project\u2019s .env (gitignored)'}
             </p>
           </div>
 

@@ -3,8 +3,8 @@ title: ProviderConfigModal
 type: atlas-component
 path: frontend/src/components/features/providers/ProviderConfigModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderConfigModal
@@ -14,7 +14,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Add / edit a provider configuration (Ollama, OpenAI, Anthropic, OpenRouter, Deepseek, …). A fixed overlay with a centered card (max-w-4xl, scrollable body), a react-hook-form form behind a Zod schema, and **no API calls of its own** — persistence is the caller's `onSave`. In `add` mode it collects a `ProviderConfigCreate`; in `edit` mode a partial `ProviderConfigUpdate` (name and provider_type are immutable once created). The API key is masked with a Show/Hide toggle; on edit the hint follows `provider.has_api_key` ("leave blank to keep it…" vs "No key stored yet…"), and on add it reads "Your API key will be encrypted" — though the key is written to the project `.env` in plain text by `EnvKeyStore`, so that sentence overstates the protection.
+Add / edit a provider configuration (Ollama, OpenAI, Anthropic, OpenRouter, Deepseek, …). A fixed overlay with a centered card (max-w-4xl, scrollable body), a react-hook-form form behind a Zod schema, and **no API calls of its own** — persistence is the caller's `onSave`. In `add` mode it collects a `ProviderConfigCreate`; in `edit` mode a partial `ProviderConfigUpdate` (name and provider_type are immutable once created). The API key is masked with a Show/Hide toggle; on edit the hint follows `provider.has_api_key` ("leave blank to keep it…" vs "No key stored yet…"), and on add it reads "Your API key is stored in the project's .env (gitignored)" — the same plaintext `EnvKeyStore` path `ProviderKeyManager` documents.
 
 **The address is prefilled from the registry.** In `add` mode the modal reads `GET /api/v1/providers` once and fills `base_url` when the picked type has a registry row; a type the registry does not carry (llama.cpp — a server the user runs) fills nothing and stays manual.
 
