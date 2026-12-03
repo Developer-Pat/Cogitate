@@ -157,7 +157,7 @@ const [isDeleting, setIsDeleting] = useState(false);
           comparison = a.title.localeCompare(b.title);
           break;
         case 'count':
-          comparison = (a.messages?.length || 0) - (b.messages?.length || 0);
+          comparison = (a.message_count ?? a.messages?.length ?? 0) - (b.message_count ?? b.messages?.length ?? 0);
           break;
       }
 

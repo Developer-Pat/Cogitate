@@ -312,7 +312,7 @@ export const SessionTable: React.FC<SessionTableProps> = ({
                   </td>
                   <td>
                     <span className="badge badge-ghost badge-sm">
-                      {session.messages?.length || 0}
+                      {session.message_count ?? session.messages?.length ?? 0}
                     </span>
                   </td>
                   <td className="text-readout">
