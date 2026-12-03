@@ -99,13 +99,11 @@ export default function AgentTable({
       )
     }
 
-    // Apply status filter (all profiles are considered active for now)
+    // Apply status filter
     if (state.statusFilter === 'active') {
-      // All profiles are active by default
-      // Could add is_active field filtering if needed
+      result = result.filter((profile) => profile.is_active !== false)
     } else if (state.statusFilter === 'inactive') {
-      // No inactive profiles for now
-      result = []
+      result = result.filter((profile) => profile.is_active === false)
     }
 
     // Apply sorting
@@ -127,9 +125,8 @@ export default function AgentTable({
           bValue = b.model.toLowerCase()
           break
         case 'status':
-          // All are active, so sort alphabetically
-          aValue = 'active'
-          bValue = 'active'
+          aValue = a.is_active === false ? 'inactive' : 'active'
+          bValue = b.is_active === false ? 'inactive' : 'active'
           break
         default:
           aValue = a.name.toLowerCase()

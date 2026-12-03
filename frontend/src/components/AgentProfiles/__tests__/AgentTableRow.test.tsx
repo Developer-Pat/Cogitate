@@ -104,4 +104,16 @@ describe('AgentTableRow', () => {
     expect(tip?.className).not.toContain('truncate');
     expect(tip?.querySelector('.truncate')).toBeTruthy();
   });
+
+  it('reads the status from is_active — active', () => {
+    const { queryByText } = renderRow(mkProfile());
+    expect(screen.getByText('Active')).toBeTruthy();
+    expect(queryByText('Inactive')).toBeNull();
+  });
+
+  it('reads the status from is_active — inactive', () => {
+    const { queryByText } = renderRow(mkProfile({ is_active: false }));
+    expect(screen.getByText('Inactive')).toBeTruthy();
+    expect(queryByText('Active')).toBeNull();
+  });
 });

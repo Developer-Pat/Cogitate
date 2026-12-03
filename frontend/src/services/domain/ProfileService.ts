@@ -92,6 +92,7 @@ export interface Profile {
   id: string
   name: string
   description: string
+  is_active?: boolean
   provider: string
   model: string
   system_prompt: string
@@ -816,6 +817,9 @@ export class ProfileService {
       id: String(agent.id),
       name: agent.name as string,
       description: (agent.description as string) || '',
+      // THE ACTIVATION FLAG: every agent row carries it; the table's status
+      // badge, filter and sort read it here rather than inventing "Active".
+      is_active: (agent.is_active as boolean) ?? true,
       provider: agent.provider as string,
       model: agent.model as string,
       system_prompt: (agent.system_prompt as string) || '',

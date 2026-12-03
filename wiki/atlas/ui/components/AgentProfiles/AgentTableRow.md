@@ -3,8 +3,8 @@ title: AgentTableRow
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTableRow.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTableRow
@@ -32,7 +32,9 @@ interface AgentTableRowProps {
 ## Behaviour
 
 - **Agent cell** — a button carrying a 40×40 thumbnail (`profile.image_url`) or a 👤 placeholder, the truncated name, and the description as a **DaisyUI tooltip** (`data-tip`, `before:max-w-[20rem]`, `z-50` to clear the sticky header). The description is a tip rather than a line so the row stays narrow enough for Actions.
-- **Status cell** — a `badge badge-success badge-outline` reading **Active**, unconditionally: the cell does not read `profile.is_active`, so every row shows Active even though the filter bar and the sort both handle a status.
+- **Status cell** — `badge badge-success badge-outline` **Active** when `profile.is_active` is not
+  false, `badge badge-neutral badge-outline` **Inactive** when it is. The flag rides through
+  `ProfileService.convertToProfile` from the agent row's `is_active`.
 - **Actions** — `AgentTableActions` in the last cell.
 
 ## Dependencies

@@ -93,9 +93,11 @@ export default function AgentTableRow({
 
       {/* Status */}
       <td>
-        <div className="badge badge-success badge-outline badge-sm">
-          Active
-        </div>
+        {profile.is_active === false ? (
+          <div className="badge badge-neutral badge-outline badge-sm">Inactive</div>
+        ) : (
+          <div className="badge badge-success badge-outline badge-sm">Active</div>
+        )}
       </td>
 
       {/* Actions */}
