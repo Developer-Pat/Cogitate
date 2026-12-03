@@ -62,6 +62,10 @@ interface WorkflowListPreviewProps {
 - `showAddModal` (local, default false).
 - Visibility comes from `isOpen`; the member list and callbacks come from props.
 
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-xl` — a list read-out. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`. Mounted is open: the parent renders it only while the surface should be up.
+
 ## Related Components
 
 - `frontend/src/components/features/workflows/WorkflowSelectionModal.tsx` — the picker it opens.

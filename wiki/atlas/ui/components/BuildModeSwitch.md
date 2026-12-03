@@ -3,8 +3,8 @@ title: BuildModeSwitch
 type: atlas-component
 path: frontend/src/components/BuildModeSwitch.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # BuildModeSwitch
@@ -35,8 +35,10 @@ The button only names where it is going; the badge beside it reports where the a
 | `switching` | `Switching to <target>…` with a spinner; the backdrop cannot be clicked away |
 | `timeout` | `Still not back` after `SWITCH_TIMEOUT_MS`, with Close and Reload |
 
-The dialog is a DaisyUI `<dialog className="modal" open={…}>` kept mounted and toggled by `open`,
-with a `modal-box` panel — not the house plain-panel shell (see the walk bank).
+The dialog is the house shell ([[atlas/ui/components/ui/Modal|Modal]]) at
+`--dialog-width-md`, rendered only while a phase other than `idle` is active — mounted is open.
+Escape and the backdrop close it, EXCEPT while `switching`: the page is mid-cycle, so `onClose` is a
+no-op in that phase.
 
 ## How the switch is detected as landed
 

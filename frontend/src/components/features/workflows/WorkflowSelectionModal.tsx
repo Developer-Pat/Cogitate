@@ -10,6 +10,7 @@ import { ClipboardList } from 'lucide-react'
 import { workflowService } from '@/services/domains/llm/workflowService'
 import type { WorkflowTemplate } from '@/types/workflows'
 import { useNotificationStore } from '@/stores/notificationStore'
+import Modal from '@/components/ui/Modal'
 
 interface WorkflowSelectionModalProps {
   listId: string
@@ -150,19 +151,18 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-        <div className="bg-base-200 rounded-lg shadow-xl p-6">
+      <Modal onClose={onClose} label="Add workflows to list" width="var(--dialog-width-md)">
+        <div className="flex justify-center py-8">
           <span className="loading loading-lg"></span>
         </div>
-      </div>
+      </Modal>
     )
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-      <div className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-md)] max-w-[var(--dialog-width-full)] mx-4 max-h-[80vh] overflow-y-auto">
+    <Modal onClose={onClose} label={`Add workflows to ${listName}`} width="var(--dialog-width-md)">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-base-300 sticky top-0 bg-base-200 z-10">
+        <div className="flex items-center justify-between pb-4 border-b border-base-300">
           <div>
             <h2 className="text-2xl font-bold text-base-content">Add Workflows to List</h2>
             <p className="text-sm text-readout mt-1">
@@ -181,7 +181,7 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
         </div>
 
         {/* Filters */}
-        <div className="p-6 border-b border-base-300 space-y-4">
+        <div className="border-b border-base-300 space-y-4 py-4">
           {/* Search */}
           <div>
             <label className="block text-sm font-medium text-base-content mb-2">
@@ -245,7 +245,7 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
         </div>
 
         {/* Workflow List */}
-        <div className="p-6 space-y-3">
+        <div className="space-y-3 py-4">
           {filteredWorkflows.length === 0 ? (
             <div className="text-center py-12">
               <div className="text-4xl mb-4 text-readout">
@@ -318,7 +318,7 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t border-base-300 flex justify-end gap-2 sticky bottom-0 bg-base-200">
+        <div className="pt-4 border-t border-base-300 flex justify-end gap-2">
           <button onClick={onClose} className="btn btn-neutral btn-ghost">
             Cancel
           </button>
@@ -330,7 +330,6 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
             Add {selectedWorkflowIds.length} Workflow{selectedWorkflowIds.length !== 1 ? 's' : ''}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

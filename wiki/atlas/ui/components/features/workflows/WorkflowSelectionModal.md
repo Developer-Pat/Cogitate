@@ -59,6 +59,10 @@ interface WorkflowSelectionModalProps {
 
 Fixed backdrop (`z-[9999]`) around a panel sized by `--dialog-width-md` / `--dialog-width-full` and capped at 80vh. Sticky header ("Add Workflows to List", the list name) and sticky footer (Cancel, "Add N Workflow(s)", disabled with an empty selection). Rows show name, description, version, category badge and up to three tags with a `+N` overflow; selected rows take the primary tint. While loading, the whole screen is the spinner panel.
 
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-md` — a template picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`. Mounted is open: the parent renders it only while the surface should be up.
+
 ## Related Components
 
 - `frontend/src/components/features/workflows/WorkflowListEditor.tsx` — composes it in edit mode.

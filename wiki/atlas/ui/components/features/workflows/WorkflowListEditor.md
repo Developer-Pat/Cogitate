@@ -69,7 +69,11 @@ interface WorkflowListEditorProps {
 - Tags render as toggle badges from `availableTags`, with "No tags available" when the prop is empty.
 - Submit calls `onSave({ name, description, tags })` and then `onClose()`. The button reads "Create List" or "Save Changes".
 - Add: `onAddWorkflows` is awaited, then the modal closes. Remove: the native confirm must pass before `onRemoveWorkflow` is awaited.
-- The markup is a daisyUI `modal modal-open` wrapper with a backdrop click handler.
+- The shell is the shared `Modal` (see above); the add-workflows picker it opens is a second shell, so a real Escape closes one dialog at a time.
+
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-xl` — a list editor with an embedded picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`. Mounted is open: the parent renders it only while the surface should be up.
 
 ## Related Components
 

@@ -67,6 +67,10 @@ The backend call is `workflowService.importTemplate()` (`POST /api/v1/workflows/
 | `importedTemplate` | `ParsedTemplate \| null` | The preview data; also gates submit |
 | `fileInputRef` | ref | Programmatic click from the dropzone |
 
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-md` — an upload form. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`. Mounted is open: the parent renders it only while the surface should be up.
+
 ## Related Components
 
 - `frontend/src/pages/WorkflowTemplates.tsx` — parent; owns `onImport` / `onCancel`.

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Tooltip from './ui/Tooltip'
+import Modal from './ui/Modal'
 import { useNotificationStore } from '@/stores/notificationStore'
 import modeService, { type FrontendMode } from '@/services/domains/system/modeService'
 import { entryFromHtml, entryFromDocument } from '@/utils/buildMode'
@@ -95,8 +96,12 @@ export const BuildModeSwitch = () => {
         </button>
       </Tooltip>
 
-      <dialog className="modal" open={phase === 'confirming' || phase === 'switching' || phase === 'timeout'}>
-        <div className="modal-box">
+      {phase !== 'idle' && (
+        <Modal
+          onClose={() => { if (phase !== 'switching') setPhase('idle') }}
+          label={label}
+          width="var(--dialog-width-md)"
+        >
           {phase === 'confirming' && (
             <>
               <h3 className="font-bold text-lg">{label}?</h3>
@@ -110,7 +115,7 @@ export const BuildModeSwitch = () => {
                   The rebuild takes about a minute. This page reloads by itself when the new build is up.
                 </p>
               )}
-              <div className="modal-action">
+              <div className="flex justify-end gap-2">
                 <button className="btn btn-ghost" onClick={() => setPhase('idle')}>
                   Cancel
                 </button>
@@ -143,7 +148,7 @@ export const BuildModeSwitch = () => {
                 The frontend has not come back after five minutes. The switch may have failed —
                 check the launcher's output, or reload this page to see what is serving.
               </p>
-              <div className="modal-action">
+              <div className="flex justify-end gap-2">
                 <button className="btn btn-ghost" onClick={() => setPhase('idle')}>
                   Close
                 </button>
@@ -153,14 +158,8 @@ export const BuildModeSwitch = () => {
               </div>
             </>
           )}
-        </div>
-        {/* No backdrop dismissal while switching — the page is mid-cycle. */}
-        {phase !== 'switching' && (
-          <form method="dialog" className="modal-backdrop">
-            <button onClick={() => setPhase('idle')}>close</button>
-          </form>
-        )}
-      </dialog>
+        </Modal>
+      )}
     </>
   )
 }

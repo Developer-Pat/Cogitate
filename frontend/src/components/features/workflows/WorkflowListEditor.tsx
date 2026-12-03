@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import type { WorkflowList, WorkflowInList } from '@/types/workflows';
 import { WorkflowSelectionModal } from './WorkflowSelectionModal';
+import Modal from '@/components/ui/Modal';
 
 interface WorkflowListEditorProps {
   isOpen: boolean;
@@ -75,8 +76,11 @@ const WorkflowListEditor: React.FC<WorkflowListEditorProps> = ({
 
   return (
     <>
-      <div className="modal modal-open" role="dialog">
-        <div className="modal-box max-w-4xl max-h-[90vh] overflow-y-auto">
+      <Modal
+        onClose={onClose}
+        label={list ? 'Edit workflow list' : 'Create workflow list'}
+        width="var(--dialog-width-xl)"
+      >
           <form onSubmit={handleSubmit}>
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
@@ -248,9 +252,7 @@ const WorkflowListEditor: React.FC<WorkflowListEditorProps> = ({
               </button>
             </div>
           </form>
-        </div>
-        <div className="modal-backdrop" onClick={onClose}></div>
-      </div>
+      </Modal>
 
       {/* Add Workflow Modal */}
       {list && showAddModal && (

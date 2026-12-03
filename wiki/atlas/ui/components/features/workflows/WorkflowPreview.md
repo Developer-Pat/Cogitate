@@ -56,6 +56,10 @@ No hooks, stores, services or API calls.
 
 None. Badge colours, the duration format and the other derived values are computed inline.
 
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-xl` — a template preview is a data panel. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`. Mounted is open: the parent renders it only while the surface should be up.
+
 ## Related Components
 
 - `frontend/src/pages/WorkflowTemplates.tsx` — the page that owns the selection and renders the modal.

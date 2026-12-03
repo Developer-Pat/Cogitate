@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { WorkflowEditorProps, WorkflowTemplateFormData } from '@/types/workflows';
 import { workflowTemplateFormSchema } from '@/types/workflows';
+import Modal from '@/components/ui/Modal';
 
 /**
  * WorkflowEditor Component
@@ -113,25 +114,15 @@ const WorkflowEditor: React.FC<WorkflowEditorProps> = ({
   const currentTags = watch('tags') || [];
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        {/* Background overlay */}
-        <div
-          className="fixed inset-0 transition-opacity bg-black bg-opacity-50"
-          onClick={onCancel}
-          aria-hidden="true"
-        ></div>
-
-        {/* Modal panel */}
-        <div className="inline-block align-bottom bg-base-100 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-3xl sm:w-full">
+    <Modal onClose={onCancel} label="Edit workflow template" width="var(--dialog-width-lg)">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-base-content/20">
+          <div className="pb-4 mb-4 border-b border-base-content/20">
             <h2 className="text-lg font-semibold text-base-content">Edit Workflow Template</h2>
             <p className="text-sm text-readout">Modify basic metadata (name, description, category, tags)</p>
           </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit(onSubmit as unknown as (data: WorkflowTemplateFormData) => Promise<void>)} className="p-6 space-y-6">
+      <form onSubmit={handleSubmit(onSubmit as unknown as (data: WorkflowTemplateFormData) => Promise<void>)} className="space-y-6">
         {/* Basic Information */}
         <div>
           <h3 className="text-md font-medium text-base-content mb-4">Basic Information</h3>
@@ -300,9 +291,7 @@ const WorkflowEditor: React.FC<WorkflowEditorProps> = ({
           </button>
         </div>
       </form>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

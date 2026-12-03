@@ -66,12 +66,13 @@ describe('BuildModeSwitch', () => {
 
   it('asks before switching — it cycles the app and rebuilds', () => {
     render(<BuildModeSwitch />)
-    // nothing is confirmed until the user says so
-    expect(document.querySelector('dialog')?.hasAttribute('open')).toBe(false)
+    // MOUNTED IS OPEN: nothing is on screen, and nothing is confirmed, until the user says so
+    expect(document.querySelector('dialog')).toBeNull()
 
     fireEvent.click(screen.getByText('Switch to production'))
     const dialog = document.querySelector('dialog')
-    expect(dialog?.hasAttribute('open')).toBe(true)
+    expect(dialog).not.toBeNull()
+    expect(dialog!.open).toBe(true)
     // the modal states the consequence rather than just asking "are you sure"
     expect(screen.getByText(/stay signed in/i)).toBeTruthy()
   })
@@ -80,6 +81,6 @@ describe('BuildModeSwitch', () => {
     render(<BuildModeSwitch />)
     fireEvent.click(screen.getByText('Switch to production'))
     fireEvent.click(screen.getByText('Cancel'))
-    expect(document.querySelector('dialog')?.hasAttribute('open')).toBe(false)
+    expect(document.querySelector('dialog')).toBeNull()
   })
 })

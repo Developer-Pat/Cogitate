@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import type { WorkflowList, WorkflowInList } from '@/types/workflows';
 import { WorkflowSelectionModal } from './WorkflowSelectionModal';
+import Modal from '@/components/ui/Modal';
 
 interface WorkflowListPreviewProps {
   isOpen: boolean;
@@ -71,8 +72,7 @@ const WorkflowListPreview: React.FC<WorkflowListPreviewProps> = ({
 
   return (
     <>
-      <div className="modal modal-open" role="dialog">
-        <div className="modal-box max-w-4xl max-h-[90vh] overflow-y-auto">
+      <Modal onClose={onClose} label={`Workflow list — ${list.name}`} width="var(--dialog-width-xl)">
           {/* Header */}
           <div className="flex items-start justify-between mb-6">
             <div>
@@ -231,9 +231,7 @@ const WorkflowListPreview: React.FC<WorkflowListPreviewProps> = ({
               Edit List
             </button>
           </div>
-        </div>
-        <div className="modal-backdrop" onClick={onClose}></div>
-      </div>
+      </Modal>
 
       {/* Add Workflow Modal */}
       {showAddModal && (

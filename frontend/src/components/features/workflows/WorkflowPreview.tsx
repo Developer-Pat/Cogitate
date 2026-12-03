@@ -6,6 +6,7 @@
 
 import React from 'react';
 import type { WorkflowPreviewProps } from '@/types/workflows';
+import Modal from '@/components/ui/Modal';
 
 /**
  * WorkflowPreview Component
@@ -79,19 +80,13 @@ const WorkflowPreview: React.FC<WorkflowPreviewProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        {/* Background overlay */}
-        <div
-          className="fixed inset-0 transition-opacity bg-black bg-opacity-50"
-          onClick={onClose}
-          aria-hidden="true"
-        ></div>
-
-        {/* Modal panel */}
-        <div className="inline-block align-bottom bg-base-100 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full">
+    <Modal
+      onClose={onClose}
+      label={`Workflow template — ${template.name}`}
+      width="var(--dialog-width-xl)"
+    >
           {/* Header */}
-          <div className="px-6 py-4 border-b border-base-content/20">
+          <div className="pb-4 mb-4 border-b border-base-content/20">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-semibold text-base-content">{template.name}</h2>
@@ -110,7 +105,7 @@ const WorkflowPreview: React.FC<WorkflowPreviewProps> = ({
           </div>
 
       {/* Content */}
-      <div className="p-6 space-y-6 max-h-96 overflow-y-auto">
+      <div className="space-y-6">
         {/* Template Information */}
         <div>
           <h3 className="text-lg font-medium text-base-content mb-4">Template Information</h3>
@@ -277,7 +272,7 @@ const WorkflowPreview: React.FC<WorkflowPreviewProps> = ({
       </div>
 
       {/* Footer */}
-      <div className="px-6 py-4 border-t border-base-content/20 bg-base-200 rounded-b-lg">
+      <div className="mt-4 pt-4 border-t border-base-content/20">
         <div className="flex justify-between items-center">
           <div className="text-sm text-readout">
             Created {new Date(template.createdAt).toLocaleDateString()} • 
@@ -300,9 +295,7 @@ const WorkflowPreview: React.FC<WorkflowPreviewProps> = ({
           </div>
         </div>
           </div>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

@@ -68,6 +68,10 @@ No stores or API calls — persistence and validation belong to the parent.
 
 Tags are added with Enter in the tag input (duplicates ignored) and removed from their chips; both mark the form dirty.
 
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a metadata form. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`. Mounted is open: the parent renders it only while the surface should be up.
+
 ## Related Components
 
 - `frontend/src/pages/WorkflowTemplates.tsx` — the page that renders it and wires `onSave` / `onValidate`.
