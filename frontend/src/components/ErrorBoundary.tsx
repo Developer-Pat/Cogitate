@@ -97,7 +97,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </h2>
               
               <p className="text-readout mb-4">
-                We encountered an unexpected error. This has been logged and our team has been notified.
+                We encountered an unexpected error. It has been written to the local log.
               </p>
 
               {import.meta.env.DEV && this.state.error && (
@@ -144,88 +144,6 @@ export class ErrorBoundary extends Component<Props, State> {
 
     return this.props.children;
   }
-}
-
-/**
- * Specific error boundary for API errors
- */
-export class ApiErrorBoundary extends Component<Props, State> {
-  public state: State = {
-    hasError: false,
-  };
-
-  public static getDerivedStateFromError(error: Error): State {
-    // Only handle API-related errors
-    if (error.message.includes('HTTP') || error.message.includes('Network')) {
-      return {
-        hasError: true,
-        error,
-      };
-    }
-    // Re-throw non-API errors
-    throw error;
-  }
-
-  public render() {
-    if (this.state.hasError) {
-      return (
-        <div className="alert alert-error shadow-lg">
-          <div>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="stroke-current flex-shrink-0 h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <div>
-              <h3 className="font-bold">Connection Error</h3>
-              <div className="text-xs">
-                Unable to connect to the server. Please check your connection and try again.
-              </div>
-            </div>
-          </div>
-          <div className="flex-none">
-            <button
-              onClick={() => window.location.reload()}
-              className="btn btn-sm rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)] btn-ghost rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
-            >
-              Retry
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
-}
-
-/**
- * Hook for using error boundaries in functional components
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export function useErrorHandler() {
-  const handleError = (error: Error, context?: string) => {
-    frontendLoggingService.error('ErrorHandler', `Error in ${context || 'unknown context'}`, error);
-
-    // You can add error reporting service calls here
-    // reportError(error, { context });
-
-    // Show user-friendly notification
-    // This would integrate with your notification system
-    frontendLoggingService.warning('ErrorHandler', `Error occurred: ${error.message}`);
-  };
-
-  return {
-    handleError,
-  };
 }
 
 export default ErrorBoundary;
