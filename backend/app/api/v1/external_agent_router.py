@@ -456,10 +456,11 @@ async def set_fix_mode(body: dict, db=Depends(_db)):
     if tier not in ("chat", "fix", "yolo"):
         tier = "fix" if on else "chat"
     cfg = await get_config(db)
-    new = ExternalAgentConfig(
-        command=cfg.command, cwd=cfg.cwd,
-        permission_tier=tier, max_turn_seconds=cfg.max_turn_seconds,
-    )
+    # Carry the whole current config; only the tier changes. Rebuilding the
+    # model from four fields reset everything else to defaults — enabled to
+    # false, the caps, the face and the brain list (the PUT /config handler
+    # avoids the same trap).
+    new = cfg.model_copy(update={"permission_tier": tier})
     await save_config(db, new)
     # config changed → the running subprocess may need a fresh
     # start; close the current one so the next spawn honors the gate

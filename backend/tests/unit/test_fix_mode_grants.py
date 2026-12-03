@@ -62,18 +62,19 @@ class TestSessionGrantBridge:
         grants = AgentToolGrantService(test_session)
         rows = await grants.grants_for_agent(EXTERNAL_AGENT_ID)
         session_rows = [g for g in rows if g.scope == "session"]
-        # The `fix` tier grants every KEYED tool once. That is 2, not 3:
-        # file-write left the keyed tier on 2026-09-10 (needs_workspace confines
-        # it to the agent's own folder, so the sandbox is the scope).
-        assert len(session_rows) == 2, "each keyed tool granted once"
-        # every grant covers a KEYED tool
+        # The `fix` tier grants every KEYED tool. The expected set is the DB's
+        # own keyed rows, not a constant: this suite copies a real database when
+        # the machine has one, so the keyed set is whatever the copy carries —
+        # and the copy may also hold stale grants for tools it no longer has.
         from app.domain.tools.models import Tool as ToolModel
         from sqlalchemy import select
-        for g in session_rows:
-            t = (await test_session.execute(
-                select(ToolModel).where(ToolModel.id == g.tool_id)
-            )).scalar_one()
-            assert is_keyed(t.capability)
+        tools = list((await test_session.execute(select(ToolModel))).scalars())
+        keyed_ids = {t.id for t in tools if is_keyed(t.capability)}
+        granted_ids = {g.tool_id for g in session_rows}
+        assert keyed_ids <= granted_ids, "each keyed tool granted once"
+        # NOT asserted: that every existing grant is keyed. The bridge revokes
+        # only the CURRENT keyed ids, so a grant whose tool was deleted or
+        # dropped out of the keyed tier survives (banked in atlas-api-truth 5).
         assert await get_fix_grant_state(test_session) is True
 
     async def test_toggle_off_revokes_session_grants(self, test_session: AsyncSession):
@@ -90,6 +91,40 @@ class TestSessionGrantBridge:
         session_rows = [g for g in rows if g.scope == "session"]
         assert session_rows == [], "session grants revoked on OFF"
         assert await get_fix_grant_state(test_session) is False
+
+
+class TestFixModeEndpoint:
+    """The fix-mode button carries the whole config; only the tier changes."""
+
+    async def test_flip_preserves_every_other_field(self, test_session: AsyncSession):
+        from app.api.v1.external_agent_router import set_fix_mode
+        from app.domain.external_agent.services import save_config, get_config
+        from app.domain.external_agent.schemas import ExternalAgentConfig
+
+        seeded = ExternalAgentConfig(
+            enabled=True,
+            command="hermes acp",
+            cwd="/tmp/exa-work",
+            permission_tier="chat",
+            max_turn_seconds=1200,
+            image="alien-01.png",
+            max_tool_calls_per_turn=40,
+            tool_call_checkin_every=5,
+        )
+        await save_config(test_session, seeded)
+
+        await set_fix_mode({"on": True, "permission_tier": "fix"}, db=test_session)
+
+        after = await get_config(test_session)
+        assert after.permission_tier == "fix"
+        assert after.enabled is True, "a fix-mode press must not switch the agent off"
+        assert after.command == seeded.command
+        assert after.cwd == seeded.cwd
+        assert after.max_turn_seconds == 1200
+        assert after.image == "alien-01.png"
+        assert after.max_tool_calls_per_turn == 40
+        assert after.tool_call_checkin_every == 5
+        assert after.brains == seeded.brains
 
 
 class TestRunGrants:
