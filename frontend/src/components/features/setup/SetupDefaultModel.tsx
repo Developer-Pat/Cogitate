@@ -129,7 +129,7 @@ export default function SetupDefaultModel({ onApplied }: { onApplied?: () => voi
         <button
           onClick={() => void handleSave()}
           disabled={saving || !changed}
-          className={`btn btn-sm rounded-[var(--button-radius)] ${changed ? 'btn-primary' : 'btn-disabled'}`}
+          className={`tooltip tooltip-top btn btn-sm rounded-[var(--button-radius)] ${changed ? 'btn-primary' : 'btn-disabled'}`}
           data-tip={
             changed ? 'Save this provider and model as the install-default' : 'Nothing has changed yet'
           }

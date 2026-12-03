@@ -37,7 +37,7 @@ const WindowField: React.FC<{
     <label className="label">
       <span className="label-text font-medium">{label}</span>
       {defaultValue !== undefined && defaultValue !== value && (
-        <span className="label-text-alt text-readout" data-tip={`Shipped default: ${defaultValue}`}>
+        <span className="tooltip tooltip-top label-text-alt text-readout" data-tip={`Shipped default: ${defaultValue}`}>
           default {defaultValue}
         </span>
       )}

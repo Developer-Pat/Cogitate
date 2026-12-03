@@ -18,14 +18,32 @@ export default function ToolsTableHeader({
 }: ToolsTableHeaderProps) {
   const renderSortIcon = (column: SortColumn) => {
     if (sortColumn !== column) {
-      return <span className="opacity-0 group-hover:opacity-30">↕</span>
+      return <span className="text-xs text-readout">↕</span>
     }
-    return sortDirection === 'asc' ? <span>↑</span> : <span>↓</span>
+    return <span className="text-xs">{sortDirection === 'asc' ? '↑' : '↓'}</span>
   }
 
-  const handleSortClick = (column: SortColumn) => {
-    onSort(column)
-  }
+  const sortHeader = (column: SortColumn, label: string, className = '') => (
+    <th
+      className={className}
+      aria-sort={
+        sortColumn === column
+          ? sortDirection === 'asc'
+            ? 'ascending'
+            : 'descending'
+          : 'none'
+      }
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className="flex w-full items-center gap-2 text-left hover:text-primary transition-colors"
+      >
+        {label}
+        {renderSortIcon(column)}
+      </button>
+    </th>
+  )
 
   return (
     <tr>
@@ -42,48 +60,16 @@ export default function ToolsTableHeader({
       </th>
 
       {/* Name Column */}
-      <th
-        className="cursor-pointer group hover:bg-base-300 transition-colors"
-        onClick={() => handleSortClick('name')}
-      >
-        <div className="flex items-center gap-2">
-          Name
-          <span className="text-xs">{renderSortIcon('name')}</span>
-        </div>
-      </th>
+      {sortHeader('name', 'Name')}
 
       {/* Type Column */}
-      <th
-        className="cursor-pointer group hover:bg-base-300 transition-colors"
-        onClick={() => handleSortClick('type')}
-      >
-        <div className="flex items-center gap-2">
-          Type
-          <span className="text-xs">{renderSortIcon('type')}</span>
-        </div>
-      </th>
+      {sortHeader('type', 'Type')}
 
       {/* Capability Column (Phase A) */}
-      <th
-        className="cursor-pointer group hover:bg-base-300 transition-colors"
-        onClick={() => handleSortClick('capability')}
-      >
-        <div className="flex items-center gap-2">
-          Capability
-          <span className="text-xs">{renderSortIcon('capability')}</span>
-        </div>
-      </th>
+      {sortHeader('capability', 'Capability')}
 
       {/* Status Column */}
-      <th
-        className="cursor-pointer group hover:bg-base-300 transition-colors"
-        onClick={() => handleSortClick('status')}
-      >
-        <div className="flex items-center gap-2">
-          Status
-          <span className="text-xs">{renderSortIcon('status')}</span>
-        </div>
-      </th>
+      {sortHeader('status', 'Status')}
 
       {/* Access Column — the tool's registry tier (keyed vs GRAS) */}
       <th>

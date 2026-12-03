@@ -217,7 +217,7 @@ export default function LocalServicesPage() {
                 <span className="label-text font-semibold">Title Generation Model</span>
               </label>
               <select
-                className="select select-bordered w-full"
+                className="tooltip tooltip-top select select-bordered w-full"
                 data-tip="Sent with the rename request as an override — it picks who answers FIRST for that request"
                 value={titlePref}
                 onChange={(e) => setTitlePref('titleModelPreference', e.target.value as 'agent' | 'backend_default' | 'custom')}

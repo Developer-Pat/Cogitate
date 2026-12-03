@@ -75,7 +75,7 @@ export default function ProfileHealthWidget({ health }: ProfileHealthWidgetProps
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="btn btn-xs"
+              className="tooltip tooltip-top btn btn-xs"
               onClick={copy}
               data-tip="Copy the full raw error"
             >

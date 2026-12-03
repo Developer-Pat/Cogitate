@@ -133,14 +133,14 @@ function CandidateRow({
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
       <span
-        className="w-28 shrink-0 opacity-60"
+        className="tooltip tooltip-top w-28 shrink-0 opacity-60"
         data-tip={position === 0 ? 'Tried first' : 'Tried if every attempt before it fails'}
       >
         {role}
         {stored}
       </span>
       <span
-        className={position === 0 ? 'font-medium text-success' : 'font-medium'}
+        className={`tooltip tooltip-top ${position === 0 ? 'font-medium text-success' : 'font-medium'}`}
         data-tip={position === 0 ? 'The service that answers when nothing fails' : 'A backup, in the order it is tried'}
       >
         {candidateName(candidate)}
@@ -150,7 +150,7 @@ function CandidateRow({
           state to paint, and a service nobody probed must not be made to look broken. */}
       {candidate.available === true && (
         <span
-          className="badge badge-success badge-xs"
+          className="tooltip tooltip-top badge badge-success badge-xs"
           data-tip={candidate.availability_reason || 'it answers'}
           aria-label={`Available — ${candidate.availability_reason || 'it answers'}${candidate.checked_at ? ` (checked ${candidate.checked_at})` : ''}`}
         >
@@ -159,7 +159,7 @@ function CandidateRow({
       )}
       {candidate.available === false && (
         <span
-          className="badge badge-error badge-xs"
+          className="tooltip tooltip-top badge badge-error badge-xs"
           data-tip={candidate.availability_reason || 'it did not answer'}
           aria-label={`Not available — ${candidate.availability_reason || 'it did not answer'}${candidate.checked_at ? ` (checked ${candidate.checked_at})` : ''}`}
         >
@@ -207,13 +207,13 @@ function CapabilityCard({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="card-title text-sm">{title}</h2>
           <span
-            className="badge badge-ghost badge-sm"
+            className="tooltip tooltip-top badge badge-ghost badge-sm"
             data-tip={KIND_TIPS[capability.kind] || capability.kind}
           >
             {KIND_LABELS[capability.kind] || capability.kind}
           </span>
           <span
-            className={`badge badge-sm ${capability.enabled ? 'badge-outline' : 'badge-error'}`}
+            className={`tooltip tooltip-top badge badge-sm ${capability.enabled ? 'badge-outline' : 'badge-error'}`}
             data-tip={REASON_TIPS[capability.reason] || 'The rung that answered'}
           >
             {capability.enabled ? capability.reason : 'disabled'}
@@ -229,7 +229,7 @@ function CapabilityCard({
           {!editing && (
             <button
               type="button"
-              className="btn btn-xs btn-outline"
+              className="tooltip tooltip-top btn btn-xs btn-outline"
               data-tip="Change which service this capability uses"
               onClick={() => setEditing(true)}
             >
@@ -401,7 +401,7 @@ export default function ProviderCapabilities() {
         <label className="form-control">
           <span className="label-text text-xs opacity-60">Resolve for</span>
           <select
-            className="select select-bordered select-sm w-64"
+            className="tooltip tooltip-top select select-bordered select-sm w-64"
             value={selectedAgentId ?? ''}
             data-tip="Show what the capabilities resolve to for one agent — its own declared service is in play only where a live turn asks for it"
             aria-label="Resolve the capabilities for an agent"
@@ -438,7 +438,7 @@ export default function ProviderCapabilities() {
           <span className="text-sm">{error}</span>
           <button
             type="button"
-            className="btn btn-xs"
+            className="tooltip tooltip-top btn btn-xs"
             data-tip="Read the capabilities again"
             onClick={() => void load()}
           >

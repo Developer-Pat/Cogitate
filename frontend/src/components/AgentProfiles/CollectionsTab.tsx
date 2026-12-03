@@ -185,7 +185,7 @@ export default function CollectionsTab({ profileId, profileName }: CollectionsTa
                   <span className="text-base">{kit.icon || '📦'}</span>
                   <span className="font-medium">{kit.name}</span>
                   <button
-                    className="btn btn-ghost btn-xs btn-circle hover:bg-error/10 hover:text-error"
+                    className="tooltip tooltip-top btn btn-ghost btn-xs btn-circle hover:bg-error/10 hover:text-error"
                     onClick={() => handleDetachKit(kit)}
                     disabled={busyKit === kit.id}
                     data-tip="Detach toolkit"

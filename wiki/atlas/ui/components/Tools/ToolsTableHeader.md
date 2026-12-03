@@ -3,8 +3,8 @@ title: ToolsTableHeader
 type: atlas-component
 path: frontend/src/components/Tools/ToolsTableHeader.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # ToolsTableHeader
@@ -20,11 +20,10 @@ GRAS) and **Actions**.
 
 Two presentational facts that matter to anyone reading the table:
 
-- **The sort affordance is hover-only.** An unsorted column renders `↕` at `opacity-0` and shows it
-  at `opacity-30` on `group-hover`; only the active column's `↑`/`↓` is visible unattended. A reader
-  cannot see from a static view that the columns are sortable at all.
-- **Sorting is mouse-only.** The sortable `<th>`s carry `onClick` with no `tabIndex`, no `role` and no
-  key handler, so the sort columns are unreachable from the keyboard.
+- **The sort affordance is always visible.** An unsorted column renders `↕` in `text-readout`; the
+  active column renders `↑`/`↓`.
+- **Sorting is reachable from the keyboard.** Each sortable `<th>` holds a `<button type="button">`
+  that raises `onSort(column)`, and the `<th>` carries `aria-sort` (`ascending`/`descending`/`none`).
 
 Sorting itself is the parent's: this component only raises `onSort(column)`.
 

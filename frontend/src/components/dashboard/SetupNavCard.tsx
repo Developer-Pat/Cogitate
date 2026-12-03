@@ -32,7 +32,7 @@ export default function SetupNavCard() {
   const ready = remaining === 0
   const badge = remaining === null ? null : (
     <span
-      className={`badge ${ready ? 'badge-success' : 'badge-warning'} badge-sm`}
+      className={`tooltip tooltip-top badge ${ready ? 'badge-success' : 'badge-warning'} badge-sm`}
       data-tip={ready ? 'Every setup step is done.' : `${remaining} setup step(s) still need you.`}
     >
       {ready ? 'ready' : `${remaining} left`}

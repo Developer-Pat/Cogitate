@@ -27,6 +27,7 @@ export function Pagination({
   showTotalItems = true,
   showQuickJumper = false,
 }: PaginationProps) {
+  const selectId = React.useId();
   const canGoPrevious = currentPage > 1;
   const canGoNext = currentPage < totalPages;
 
@@ -100,7 +101,11 @@ export function Pagination({
       <button
         key={pageNum}
         onClick={() => onPageChange(pageNum)}
+        aria-label={`Page ${pageNum}`}
+        aria-current={isActive ? 'page' : undefined}
+        data-tip={`Page ${pageNum}`}
         className={`
+          tooltip tooltip-top
           px-3 py-2 text-sm font-medium border border-base-content/20 dark:border-base-content/20
           ${isActive
             ? 'bg-primary text-base-content border-primary'
@@ -123,13 +128,14 @@ export function Pagination({
       <div className="flex items-center space-x-4">
         {showPageSizeOptions && onPageSizeChange && (
           <div className="flex items-center space-x-2">
-            <label htmlFor="page-size" className="text-sm text-readout ">
+            <label htmlFor={selectId} className="text-sm text-readout tooltip tooltip-top" data-tip="Rows per page">
               Show:
             </label>
             <select
-              id="page-size"
+              id={selectId}
               value={pageSize}
               onChange={handlePageSizeChange}
+              aria-label="Rows per page"
               className="px-2 py-1 text-sm border border-base-content/20 dark:border-base-content/20 rounded bg-base-100 dark:bg-base-200 text-readout "
             >
               {pageSizeOptions.map(size => (
@@ -154,7 +160,10 @@ export function Pagination({
         <button
           onClick={handlePrevious}
           disabled={!canGoPrevious}
+          aria-label="Previous page"
+          data-tip="Previous page"
           className={`
+            tooltip tooltip-top
             px-3 py-2 text-sm font-medium border border-base-content/20 dark:border-base-content/20 rounded-l
             ${canGoPrevious
               ? 'bg-base-100 dark:bg-base-200 text-readout  hover:bg-base-200 dark:hover:bg-base-200'
@@ -173,7 +182,10 @@ export function Pagination({
         <button
           onClick={handleNext}
           disabled={!canGoNext}
+          aria-label="Next page"
+          data-tip="Next page"
           className={`
+            tooltip tooltip-top
             px-3 py-2 text-sm font-medium border border-base-content/20 dark:border-base-content/20 rounded-r
             ${canGoNext
               ? 'bg-base-100 dark:bg-base-200 text-readout  hover:bg-base-200 dark:hover:bg-base-200'

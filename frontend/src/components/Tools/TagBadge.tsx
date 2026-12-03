@@ -44,23 +44,26 @@ export const TagBadge: React.FC<TagBadgeProps> = ({
     }
   }
 
-  const badge = (
-    <div
-      className={`badge ${badgeClass} ${sizeClasses[size]} ${clickable ? 'cursor-pointer hover:opacity-80' : ''} ${className}`}
+  const badge = clickable ? (
+    <button
+      type="button"
       onClick={handleClick}
+      className={`badge ${badgeClass} ${sizeClasses[size]} cursor-pointer hover:opacity-80 ${className}`}
     >
       {label}
-    </div>
+    </button>
+  ) : (
+    <span className={`badge ${badgeClass} ${sizeClasses[size]} ${className}`}>{label}</span>
   )
 
-  if (!showTooltip || clickable) {
+  if (!showTooltip) {
     return badge
   }
 
   return (
-    <div className="tooltip tooltip-top" data-tip={description}>
+    <span className="tooltip tooltip-top" data-tip={description}>
       {badge}
-    </div>
+    </span>
   )
 }
 

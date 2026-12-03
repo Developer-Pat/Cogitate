@@ -232,7 +232,7 @@ export default function CollectionsManagement() {
                   Type: {filterType.replace('_', ' ')}
                   <button
                     onClick={() => setFilterType('none')}
-                    className="ml-1 hover:text-base-content"
+                    className="tooltip tooltip-top ml-1 hover:text-base-content"
                     data-tip="Clear type filter"
                   >
                     ×
@@ -244,7 +244,7 @@ export default function CollectionsManagement() {
                   All Types
                   <button
                     onClick={() => setFilterType('none')}
-                    className="ml-1 hover:text-base-content"
+                    className="tooltip tooltip-top ml-1 hover:text-base-content"
                     data-tip="Clear type filter"
                   >
                     ×
@@ -256,7 +256,7 @@ export default function CollectionsManagement() {
                   Search: "{searchQuery}"
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="ml-1 hover:text-base-content"
+                    className="tooltip tooltip-top ml-1 hover:text-base-content"
                     data-tip="Clear search"
                   >
                     ×

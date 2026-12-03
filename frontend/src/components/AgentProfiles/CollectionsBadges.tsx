@@ -41,7 +41,7 @@ export default function CollectionsBadges({ profileId }: { profileId: string }) 
       {collections.slice(0, 3).map(collection => (
         <span
           key={collection.id}
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-primary/10 text-primary border border-primary/20"
+          className="tooltip tooltip-top inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-primary/10 text-primary border border-primary/20"
           data-tip={collection.name}
         >
           <span>{collection.icon}</span>

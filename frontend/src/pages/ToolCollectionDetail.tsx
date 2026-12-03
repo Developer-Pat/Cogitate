@@ -188,7 +188,7 @@ export default function ToolCollectionDetail() {
             </button>
             <button
               onClick={handleEdit}
-              className="btn btn-ghost gap-2"
+              className="tooltip tooltip-top btn btn-ghost gap-2"
               data-tip="Edit collection"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -198,7 +198,7 @@ export default function ToolCollectionDetail() {
             </button>
             <button
               onClick={handleDelete}
-              className="btn btn-ghost text-error gap-2"
+              className="tooltip tooltip-top btn btn-ghost text-error gap-2"
               data-tip="Delete collection"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -308,7 +308,7 @@ const ToolItemCard: React.FC<ToolItemCardProps> = ({
           </div>
           <button
             onClick={onRemove}
-            className="btn btn-ghost btn-xs text-base-content/40 hover:text-error"
+            className="tooltip tooltip-top btn btn-ghost btn-xs text-base-content/40 hover:text-error"
             data-tip="Remove from collection"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

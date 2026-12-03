@@ -157,7 +157,7 @@ export default function ExpressSetup({ onApplied }: ExpressSetupProps) {
                       href={pick.needs_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="link link-primary"
+                      className="tooltip tooltip-top link link-primary"
                       data-tip="Opens the provider's key page in a new tab"
                     >
                       get one here
@@ -175,7 +175,7 @@ export default function ExpressSetup({ onApplied }: ExpressSetupProps) {
                 placeholder="paste the key"
                 aria-label={pick.needs_env ? `${pick.needs_env} value` : 'provider key'}
                 data-tip={pick.needs_env || undefined}
-                className="input input-bordered input-sm flex-1 font-mono"
+                className="tooltip tooltip-top input input-bordered input-sm flex-1 font-mono"
               />
               <button
                 type="button"
@@ -217,7 +217,7 @@ export default function ExpressSetup({ onApplied }: ExpressSetupProps) {
               'Use this model'
             )}
           </button>
-          <a href="/setup?tab=model" className="link link-primary text-sm" data-tip="Choose any provider and model yourself, without the shortlist">
+          <a href="/setup?tab=model" className="tooltip tooltip-top link link-primary text-sm" data-tip="Choose any provider and model yourself, without the shortlist">
             or choose your own model
           </a>
         </div>

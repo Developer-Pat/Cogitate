@@ -260,7 +260,7 @@ export default function ToolsTable({
           <tbody>
             {paginatedTools.length === 0 ? (
               <tr>
-                <td colSpan={5} className="text-center py-8 text-readout">
+                <td colSpan={7} className="text-center py-8 text-readout">
                   {tools.length === 0 ? (
                     <div>
                       <p className="text-sm">No tools yet</p>

@@ -134,7 +134,7 @@ const ToolsTable: React.FC<ToolsTableProps> = ({ tools, onRemove }) => {
                 <td className="text-right">
                   <button
                     onClick={() => onRemove(tool.tool_id, tool.source_type)}
-                    className="btn btn-ghost btn-xs text-error"
+                    className="tooltip tooltip-top btn btn-ghost btn-xs text-error"
                     data-tip="Remove from team"
                   >
                     Remove

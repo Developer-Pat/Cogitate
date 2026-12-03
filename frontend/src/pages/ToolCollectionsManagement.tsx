@@ -229,7 +229,7 @@ export default function ToolCollectionsManagement() {
                   Search: "{searchQuery}"
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="ml-1 hover:text-base-content"
+                    className="tooltip tooltip-top ml-1 hover:text-base-content"
                     data-tip="Clear search"
                   >
                     ×

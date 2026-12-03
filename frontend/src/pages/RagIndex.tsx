@@ -323,7 +323,7 @@ const RagIndex: React.FC = () => {
                     </span>
                     {ingestJobStatus.status === 'running' && (
                       <button
-                        className="btn btn-sm btn-outline btn-error"
+                        className="tooltip tooltip-top btn btn-sm btn-outline btn-error"
                         onClick={() => void handleCancelIngest()}
                         data-tip="Stop the running job — the process is signalled, the record follows"
                       >

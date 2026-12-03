@@ -142,7 +142,7 @@ export const TeamMembersTab: React.FC<TeamMembersTabProps> = ({
                 <td className="text-right">
                   <button
                     onClick={() => onRemoveMember(member.id)}
-                    className="btn btn-ghost btn-xs text-error"
+                    className="tooltip tooltip-top btn btn-ghost btn-xs text-error"
                     data-tip="Remove from team"
                   >
                     Remove

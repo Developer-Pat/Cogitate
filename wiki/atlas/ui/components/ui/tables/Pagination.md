@@ -3,8 +3,8 @@ title: Pagination
 type: atlas-component
 path: frontend/src/components/ui/tables/Pagination.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # Pagination
@@ -53,10 +53,10 @@ Default prop values: `className = ''`, `showPageSizeOptions = true`, `pageSizeOp
 
 No external libraries, stores, or services are used — the component is self-contained.
 
-**Markup notes that matter when reading the rendered bar:** no control here carries a tooltip
-(`data-tip` appears nowhere in the file), the numbered buttons have no `aria-label` and mark the
-current page only by colour, and the page-size `<select>` is labelled with a fixed
-`htmlFor`/`id="page-size"` — two of these on one page would share an id.
+**Markup notes that matter when reading the rendered bar:** every control carries a short tip
+(`data-tip` with the DaisyUI `tooltip tooltip-top` class), the numbered buttons carry `aria-label`
+and `aria-current="page"` on the active one, and the page-size `<select>` is labelled through
+`React.useId()` — two instances on one page keep distinct ids.
 
 ## Usage Example
 

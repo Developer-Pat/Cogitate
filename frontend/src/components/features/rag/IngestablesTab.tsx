@@ -166,7 +166,7 @@ export default function IngestablesTab({
                       <td>
                         <input
                           type="checkbox"
-                          className="checkbox checkbox-sm"
+                          className="tooltip tooltip-top checkbox checkbox-sm"
                           checked={isOn}
                           onChange={() => toggleRoot(root)}
                           aria-label={`Include ${root}`}
@@ -229,7 +229,7 @@ export default function IngestablesTab({
             </label>
 
             <button
-              className="btn btn-primary"
+              className="tooltip tooltip-top btn btn-primary"
               onClick={() => void start()}
               disabled={busy || running || selected.length === 0}
               data-tip={
@@ -259,7 +259,7 @@ export default function IngestablesTab({
           </p>
           <div>
             <button
-              className="btn btn-error btn-outline"
+              className="tooltip tooltip-top btn btn-error btn-outline"
               onClick={() => clearDialog.current?.showModal()}
               disabled={busy || running}
               data-tip={running ? 'Cancel the running job before clearing' : 'Empty the index'}

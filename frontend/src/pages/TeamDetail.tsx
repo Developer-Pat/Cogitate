@@ -243,7 +243,7 @@ export default function TeamDetail() {
           <div className="flex gap-2 flex-shrink-0">
             <button
               onClick={handleEdit}
-              className="btn btn-ghost gap-2"
+              className="tooltip tooltip-top btn btn-ghost gap-2"
               data-tip="Edit team"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -253,7 +253,7 @@ export default function TeamDetail() {
             </button>
             <button
               onClick={handleDelete}
-              className="btn btn-ghost text-error gap-2"
+              className="tooltip tooltip-top btn btn-ghost text-error gap-2"
               data-tip="Delete team"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

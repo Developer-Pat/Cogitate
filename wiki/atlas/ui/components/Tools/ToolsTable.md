@@ -3,8 +3,8 @@ title: Tools Table
 type: atlas-component
 path: frontend/src/components/Tools/ToolsTable.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # Tools Table
@@ -126,8 +126,8 @@ Notes:
 - **Selection is NOT local state** — it is controlled by the `selectedToolIds` prop and lifted to the parent via `onSelectionChange`. The internal state object only covers sort/filter/pagination.
 - `ToolsTableActions` keeps a `showActions` flag that nothing reads (dead state, not a live hover mode).
 - Empty states: "No tools yet" when `tools` is empty, "No tools match your filters" when filtering
-  produces zero rows. Both use `colSpan={5}` while the table renders **seven** columns (checkbox, Tool,
-  Type, Capability, Status, Access, Actions) — the empty row does not span the table.
+  produces zero rows. Both use `colSpan={7}`, the table's full column count (checkbox, Tool, Type,
+  Capability, Status, Access, Actions).
 
 ## Related Components
 

@@ -325,7 +325,7 @@ export default function AgentIntegration() {
                 </span>
                 <button
                   type="button"
-                  className="btn btn-primary btn-xs ml-auto"
+                  className="tooltip tooltip-top btn btn-primary btn-xs ml-auto"
                   data-tip="Write this install's chat model into Exa — one model, one key, one place"
                   disabled={savingModel}
                   onClick={() => {

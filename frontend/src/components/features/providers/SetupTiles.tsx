@@ -37,7 +37,7 @@ function SetupTile({ item }: { item: ReadinessItem }) {
       to={item.href}
       data-tip={badge.tip}
       aria-label={`${item.label} — ${badge.word}. ${item.detail}`}
-      className="card bg-base-100 border border-base-300 rounded-[var(--card-radius)] p-3 hover:border-primary transition-colors duration-[var(--button-transition)]"
+      className="tooltip tooltip-top card bg-base-100 border border-base-300 rounded-[var(--card-radius)] p-3 hover:border-primary transition-colors duration-[var(--button-transition)]"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold">{item.label}</span>

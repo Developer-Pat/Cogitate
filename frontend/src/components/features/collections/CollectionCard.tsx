@@ -60,14 +60,14 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
           <div className="flex gap-2">
             <button
               onClick={onOpen}
-              className="btn btn-primary btn-outline btn-sm"
+              className="tooltip tooltip-top btn btn-primary btn-outline btn-sm"
               data-tip="Open collection"
             >
               Open
             </button>
             <button
               onClick={onEdit}
-              className="btn btn-ghost btn-sm"
+              className="tooltip tooltip-top btn btn-ghost btn-sm"
               data-tip="Edit collection"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,7 +76,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
             </button>
             <button
               onClick={onDelete}
-              className="btn btn-error btn-outline btn-sm"
+              className="tooltip tooltip-top btn btn-error btn-outline btn-sm"
               data-tip="Delete collection"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -121,7 +121,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
               e.stopPropagation()
               onOpen()
             }}
-            className="btn btn-primary btn-outline btn-sm flex-1"
+            className="tooltip tooltip-top btn btn-primary btn-outline btn-sm flex-1"
             data-tip="Open collection"
           >
             Open
@@ -131,7 +131,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
               e.stopPropagation()
               onEdit()
             }}
-            className="btn btn-ghost btn-sm"
+            className="tooltip tooltip-top btn btn-ghost btn-sm"
             data-tip="Edit collection"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -143,7 +143,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
               e.stopPropagation()
               onDelete()
             }}
-            className="btn btn-error btn-outline btn-sm"
+            className="tooltip tooltip-top btn btn-error btn-outline btn-sm"
             data-tip="Delete collection"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

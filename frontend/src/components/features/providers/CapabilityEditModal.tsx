@@ -116,7 +116,7 @@ function MoveButton({
     return (
       <button
         type="button"
-        className="btn btn-xs btn-ghost"
+        className="tooltip tooltip-top btn btn-xs btn-ghost"
         data-tip={tip}
         aria-label={label}
         onClick={onClick}
@@ -203,7 +203,7 @@ function ModelField({
         <span className="label-text text-[11px] opacity-60">Model</span>
         <input
           type="text"
-          className="input input-bordered input-xs w-40"
+          className="tooltip tooltip-top input input-bordered input-xs w-40"
           placeholder="the row’s default"
           value={row.model}
           data-tip="The model to run; empty means the provider row's own default"
@@ -220,7 +220,7 @@ function ModelField({
     <label className="form-control">
       <span className="label-text text-[11px] opacity-60">Model</span>
       <select
-        className="select select-bordered select-xs w-52"
+        className="tooltip tooltip-top select select-bordered select-xs w-52"
         value={row.model}
         data-tip={`Pick from ${providerName}’s curated models; empty means the provider row's own default`}
         aria-label={label}
@@ -305,7 +305,7 @@ export default function CapabilityEditModal({
         </div>
         <button
           type="button"
-          className="btn btn-sm btn-ghost"
+          className="tooltip tooltip-top btn btn-sm btn-ghost"
           onClick={onClose}
           aria-label="Close"
           data-tip="Close without saving"
@@ -335,7 +335,7 @@ export default function CapabilityEditModal({
             <label className="form-control">
               <span className="label-text text-[11px] opacity-60">Names its service by</span>
               <select
-                className="select select-bordered select-xs w-36"
+                className="tooltip tooltip-top select select-bordered select-xs w-36"
                 value={row.form}
                 data-tip="A provider row, a class of provider, or a named engine"
                 aria-label={`Attempt ${index + 1}: how it names its service`}
@@ -353,7 +353,7 @@ export default function CapabilityEditModal({
               <label className="form-control">
                 <span className="label-text text-[11px] opacity-60">Provider</span>
                 <select
-                  className="select select-bordered select-xs w-44"
+                  className="tooltip tooltip-top select select-bordered select-xs w-44"
                   value={row.provider_id ?? ''}
                   data-tip="The provider row to try"
                   aria-label={`Attempt ${index + 1}: provider`}
@@ -375,7 +375,7 @@ export default function CapabilityEditModal({
               <label className="form-control">
                 <span className="label-text text-[11px] opacity-60">Class</span>
                 <select
-                  className="select select-bordered select-xs w-28"
+                  className="tooltip tooltip-top select select-bordered select-xs w-28"
                   value={row.require_location}
                   data-tip="Every provider of this class, best first — 'prefer local' as configuration"
                   aria-label={`Attempt ${index + 1}: class`}
@@ -394,7 +394,7 @@ export default function CapabilityEditModal({
                 <span className="label-text text-[11px] opacity-60">Engine or process</span>
                 <input
                   type="text"
-                  className="input input-bordered input-xs w-40"
+                  className="tooltip tooltip-top input input-bordered input-xs w-40"
                   placeholder="edge, whisper, exa…"
                   value={row.service_name}
                   data-tip="A named engine, as its own registry lists it"
@@ -415,7 +415,7 @@ export default function CapabilityEditModal({
             <label className="form-control">
               <span className="label-text text-[11px] opacity-60">Thinking</span>
               <select
-                className="select select-bordered select-xs w-28"
+                className="tooltip tooltip-top select select-bordered select-xs w-28"
                 value={row.thinking}
                 data-tip="The thinking level this attempt is for; empty means any"
                 aria-label={`Attempt ${index + 1}: thinking`}
@@ -454,7 +454,7 @@ export default function CapabilityEditModal({
               </MoveButton>
               <button
                 type="button"
-                className="btn btn-xs btn-ghost text-error"
+                className="tooltip tooltip-top btn btn-xs btn-ghost text-error"
                 data-tip="Remove this attempt from the chain"
                 aria-label={`Remove attempt ${index + 1}`}
                 onClick={() => setRows((current) => current.filter((_, i) => i !== index))}
@@ -471,7 +471,7 @@ export default function CapabilityEditModal({
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-base-300 pt-4">
         <button
           type="button"
-          className="btn btn-xs btn-outline"
+          className="tooltip tooltip-top btn btn-xs btn-outline"
           data-tip="Add another attempt at the end of the chain"
           onClick={() => setRows((current) => [...current, { ...EMPTY_ROW }])}
         >
@@ -481,7 +481,7 @@ export default function CapabilityEditModal({
         <label className="label cursor-pointer gap-2 py-0">
           <input
             type="checkbox"
-            className="toggle toggle-sm"
+            className="tooltip tooltip-top toggle toggle-sm"
             checked={!enabled}
             data-tip="Off: nothing resolves for this capability, and a consumer refuses instead of falling back"
             aria-label="Off"
@@ -493,7 +493,7 @@ export default function CapabilityEditModal({
         <div className="ml-auto flex gap-2">
           <button
             type="button"
-            className="btn btn-sm"
+            className="tooltip tooltip-top btn btn-sm"
             data-tip="Leave the stored chain as it is"
             onClick={onClose}
           >
@@ -501,7 +501,7 @@ export default function CapabilityEditModal({
           </button>
           <button
             type="button"
-            className="btn btn-sm btn-primary"
+            className="tooltip tooltip-top btn btn-sm btn-primary"
             disabled={saving}
             data-tip="Replace this capability's whole chain"
             onClick={() => void save()}

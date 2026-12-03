@@ -37,7 +37,7 @@ export const CollectionsHeader: React.FC<CollectionsHeaderProps> = ({
         <div className="btn-group flex border border-base-300 rounded-lg overflow-hidden">
           <button
             onClick={() => onViewModeChange('grid')}
-            className={`btn btn-sm ${
+            className={`tooltip tooltip-top btn btn-sm ${
               viewMode === 'grid' ? 'btn-active btn-selected' : 'btn-outline'
             }`}
             data-tip="Grid view"
@@ -48,7 +48,7 @@ export const CollectionsHeader: React.FC<CollectionsHeaderProps> = ({
           </button>
           <button
             onClick={() => onViewModeChange('list')}
-            className={`btn btn-sm ${
+            className={`tooltip tooltip-top btn btn-sm ${
               viewMode === 'list' ? 'btn-active btn-selected' : 'btn-outline'
             }`}
             data-tip="List view"

@@ -3,8 +3,8 @@ title: TagBadge
 type: atlas-component
 path: frontend/src/components/Tools/TagBadge.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # TagBadge
@@ -20,10 +20,9 @@ renders (with the helpers' fallback styling) rather than vanishing.
 
 Two behaviours to know:
 
-- **`clickable` wins over `showTooltip`.** The tooltip is skipped when `clickable` is true regardless
-  of `showTooltip`, so a filter chip — the one place a reader might want to know what the tag means —
-  is the one place the description is not shown. Clicking is also the only affordance: the chip is a
-  `div` with `onClick`, not a button, so it carries no keyboard path.
+- **The tooltip applies whether or not the chip is clickable.** `showTooltip` (default true) governs
+  it alone, so a filter chip carries the tag's description. A `clickable` chip is a
+  `<button type="button">` (keyboard-activatable); a non-clickable one is a `<span>`.
 - `onClick` only fires when BOTH `clickable` and `onClick` are supplied.
 
 ## Props Interface
@@ -31,7 +30,7 @@ Two behaviours to know:
 ```typescript
 interface TagBadgeProps {
   tag: string
-  showTooltip?: boolean        // default true — ignored when clickable
+  showTooltip?: boolean        // default true — independent of clickable
   size?: 'sm' | 'md' | 'lg'    // default 'sm'
   clickable?: boolean          // default false — adds cursor-pointer + hover:opacity-80
   onClick?: (tag: string) => void

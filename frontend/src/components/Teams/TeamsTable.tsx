@@ -59,14 +59,14 @@ export const TeamsTable: React.FC<TeamsTableProps> = ({
                 <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                   <button
                     onClick={() => onOpen(team.id)}
-                    className="btn btn-ghost btn-xs"
+                    className="tooltip tooltip-top btn btn-ghost btn-xs"
                     data-tip="Open"
                   >
                     Open
                   </button>
                   <button
                     onClick={() => onEdit(team)}
-                    className="btn btn-ghost btn-xs"
+                    className="tooltip tooltip-top btn btn-ghost btn-xs"
                     data-tip="Edit"
                   >
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -75,7 +75,7 @@ export const TeamsTable: React.FC<TeamsTableProps> = ({
                   </button>
                   <button
                     onClick={() => onDelete(team)}
-                    className="btn btn-ghost btn-xs text-error"
+                    className="tooltip tooltip-top btn btn-ghost btn-xs text-error"
                     data-tip="Delete"
                   >
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

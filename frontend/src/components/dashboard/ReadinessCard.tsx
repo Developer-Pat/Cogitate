@@ -59,7 +59,7 @@ export default function ReadinessCard() {
           <button
             type="button"
             onClick={() => void load()}
-            className="btn btn-ghost btn-xs ml-auto"
+            className="tooltip tooltip-top btn btn-ghost btn-xs ml-auto"
             data-tip="Measure the checks again"
             aria-label="Re-check system readiness"
           >
@@ -117,7 +117,7 @@ export default function ReadinessCard() {
         <div className="card-actions justify-end">
           <Link
             to="/setup"
-            className={`btn btn-sm ${report && !report.ready ? 'btn-primary' : 'btn-ghost'}`}
+            className={`tooltip tooltip-top btn btn-sm ${report && !report.ready ? 'btn-primary' : 'btn-ghost'}`}
             data-tip="The Setup page takes these in order"
           >
             {report && !report.ready ? 'Open Setup' : 'Review setup'}

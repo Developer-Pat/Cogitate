@@ -228,12 +228,12 @@ export default function SetupPage() {
           </p>
           <Link
             to="/agent-profiles"
-            className="btn btn-primary btn-sm rounded-[var(--button-radius)]"
+            className="tooltip tooltip-top btn btn-primary btn-sm rounded-[var(--button-radius)]"
             data-tip="Open the agents page"
           >
             Open Agents
           </Link>
-          <Link to="/agent-interaction" className="btn btn-ghost btn-sm ml-2" data-tip="Open chat">
+          <Link to="/agent-interaction" className="tooltip tooltip-top btn btn-ghost btn-sm ml-2" data-tip="Open chat">
             Go to Chat
           </Link>
         </div>

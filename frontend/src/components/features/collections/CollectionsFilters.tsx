@@ -50,7 +50,7 @@ export const CollectionsFilters: React.FC<CollectionsFiltersProps> = ({
         <select
           value={filterType}
           onChange={(e) => onFilterTypeChange(e.target.value as EntityType | 'all')}
-          className="select select-bordered select-sm"
+          className="tooltip tooltip-top select select-bordered select-sm"
           data-tip="Filter by entity type"
         >
           {ENTITY_TYPE_OPTIONS.map(option => (
@@ -69,13 +69,13 @@ export const CollectionsFilters: React.FC<CollectionsFiltersProps> = ({
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
             placeholder="Search collections..."
-            className="input input-bordered join-item w-full text-sm"
+            className="tooltip tooltip-top input input-bordered join-item w-full text-sm"
             data-tip="Search by name or description"
           />
           {searchQuery && (
             <button
               onClick={() => onSearchQueryChange('')}
-              className="btn btn-square btn-sm join-item"
+              className="tooltip tooltip-top btn btn-square btn-sm join-item"
               data-tip="Clear search"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -92,7 +92,7 @@ export const CollectionsFilters: React.FC<CollectionsFiltersProps> = ({
         <select
           value={sortOption}
           onChange={(e) => onSortOptionChange(e.target.value as SortOption)}
-          className="select select-bordered select-sm"
+          className="tooltip tooltip-top select select-bordered select-sm"
           data-tip="Sort collections"
         >
           {SORT_OPTIONS.map(option => (
