@@ -3,8 +3,8 @@ title: AddToCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/AddToCollectionModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToCollectionModal
@@ -61,7 +61,7 @@ Local component state (via `useState`), no external store state:
 | State | Type | Purpose |
 | --- | --- | --- |
 | `collections` | `Collection[]` | Collections fetched for the current `entityType` |
-| `isLoading` | `boolean` | True while the collection list is being fetched; renders a full-screen spinner overlay |
+| `isLoading` | `boolean` | True while the collection list is being fetched; the shell renders a spinner panel |
 | `selectedCollectionIds` | `string[]` | Checkbox selections among `availableCollections`; drives the footer button label/count and the `disabled` state |
 | `showCreateForm` | `boolean` | Toggles the inline "create new collection" input form |
 | `newCollectionName` | `string` | Text of the new-collection name input |
@@ -72,6 +72,11 @@ Derived via `useMemo`:
 | --- | --- |
 | `collectionsWithEntity` | Collections whose `items` contain an entry with `entity_id === entityId && entity_type === entityType` (displayed read-only) |
 | `availableCollections` | Collections *not* containing the entity (displayed with checkboxes) |
+
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-md` — Escape, the
+backdrop click, focus containment and the `dialog` role come from the native element.
 
 ## Related Components
 

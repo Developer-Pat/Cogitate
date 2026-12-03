@@ -3,8 +3,8 @@ title: Tool Permissions Manager
 type: atlas-component
 path: frontend/src/components/Tools/ToolPermissionsManager.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -35,10 +35,10 @@ the full snapshot (default access + collection list) and notifies the parent.
 Exported both as a named export (`export const ToolPermissionsManager`) and as the
 default export.
 
-**Markup:** the fixed-overlay pattern (`fixed inset-0 … z-[9999]` with a centred card), not DaisyUI's
-`modal-box` — the same template the other modals use. It installs **no Escape handler** and no
-`role="dialog"`, so dismissal is the close button or the backdrop only, and a screen reader is not
-told a dialog opened.
+**Markup:** the house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-md`, so
+Escape, the backdrop click, focus containment and the `dialog` role come from the native element.
+The Default Access select is a fixed `w-56`; it used to carry `max-w-xs`, which resolves against the
+spacing namespace here — the live control measured ~32px and the hint text ran through it.
 
 ## Props Interface
 

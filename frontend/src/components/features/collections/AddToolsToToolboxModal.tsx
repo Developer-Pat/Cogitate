@@ -10,6 +10,7 @@ import type { Tool, ToolListResponse } from '@/types/tools'
 import { collectionsService } from '@/services/domain/CollectionsService'
 import { ToolService } from '@/services/domain/ToolService'
 import { useNotificationStore } from '@/stores/notificationStore'
+import Modal from '@/components/ui/Modal'
 
 interface AddToolsToToolboxModalProps {
   toolbox: Collection
@@ -120,8 +121,7 @@ export const AddToolsToToolboxModal: React.FC<AddToolsToToolboxModalProps> = ({
   )
 
   return (
-    <div className="modal modal-open">
-      <div className="modal-box max-w-2xl">
+    <Modal onClose={onClose} label={`Add tools to ${toolbox.name}`} width="var(--dialog-width-lg)">
         <h3 className="font-bold text-lg mb-4">
           Add Tools to {toolbox.name}
         </h3>
@@ -207,8 +207,6 @@ export const AddToolsToToolboxModal: React.FC<AddToolsToToolboxModalProps> = ({
             )}
           </button>
         </div>
-      </div>
-      <div className="modal-backdrop" onClick={onClose}></div>
-    </div>
+    </Modal>
   )
 }

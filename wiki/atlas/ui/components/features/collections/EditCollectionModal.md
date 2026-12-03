@@ -3,14 +3,14 @@ title: EditCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/EditCollectionModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # EditCollectionModal
 
 **Path**: `frontend/src/components/features/collections/EditCollectionModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
 Edits an existing collection: a form seeded from the `collection` prop (name, description, entity type, colour, icon), the read-only Items/Created stats, and Save Changes. No API call of its own — the parent persists through `onSave`.
@@ -59,6 +59,10 @@ interface EditCollectionModalProps {
 - `useEffect([collection])` — resets all five fields whenever the `collection` prop identity changes, keeping the form in sync with the collection being edited.
 - Module constants (not state): `ENTITY_TYPE_OPTIONS` (agent, tool, provider, macro_set, template — note the domain type `CollectionEntityType` also allows `workflow`), `COLOR_OPTIONS` (7 swatches), `ICON_OPTIONS` (13 emoji — `📁 ⭐ 🔥 💎 🎯 🚀 💡 📚 🎨 ⚡ 🛠️ 🤖 👁️`).
 - Submit is disabled unless `name` is non-empty and at least one field differs from `collection`; button label is "Save Changes".
+
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — the same form in edit mode. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
 ## Related Components
 - `frontend/src/pages/CollectionsManagement.tsx` — primary parent; renders the modal when `editingCollection` is set and wires `onSave` to `collectionsService.updateCollection`.

@@ -9,6 +9,7 @@ import React, { useState, useMemo, useEffect } from 'react'
 import { collectionsService } from '@/services/domain/CollectionsService'
 import type { Collection, CollectionEntityType } from '@/types/collections'
 import { useNotificationStore } from '@/stores/notificationStore'
+import Modal from '@/components/ui/Modal'
 
 interface AddToCollectionModalProps {
   entityId: string
@@ -104,19 +105,18 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-        <div className="bg-base-200 rounded-lg shadow-xl p-6">
+      <Modal onClose={onClose} label="Add to collection" width="var(--dialog-width-md)">
+        <div className="flex justify-center py-8">
           <span className="loading loading-lg"></span>
         </div>
-      </div>
+      </Modal>
     )
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-      <div className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-md)] max-w-[var(--dialog-width-full)] mx-4 max-h-[80vh] overflow-y-auto">
+    <Modal onClose={onClose} label="Add to collection" width="var(--dialog-width-md)">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-base-300">
+        <div className="flex items-center justify-between pb-4 border-b border-base-300">
           <div>
             <h2 className="text-2xl font-bold text-base-content">Add to Collection</h2>
             <p className="text-sm text-readout mt-1">
@@ -134,7 +134,7 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div className="space-y-6 py-4">
           {/* Collections with entity */}
           {collectionsWithEntity.length > 0 && (
             <div>
@@ -236,7 +236,7 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t border-base-300 flex justify-end gap-2">
+        <div className="pt-4 border-t border-base-300 flex justify-end gap-2">
           <button onClick={onClose} className="btn btn-neutral btn-ghost">
             Cancel
           </button>
@@ -248,7 +248,6 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
             Add to Collections ({selectedCollectionIds.length})
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

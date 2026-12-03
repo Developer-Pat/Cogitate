@@ -6,6 +6,7 @@
 
 import React, { useState } from 'react'
 import type { CollectionEntityType } from '@/types/collections'
+import Modal from '@/components/ui/Modal'
 
 interface CreateCollectionModalProps {
   onClose: () => void
@@ -68,10 +69,9 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
   }
   
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-      <div className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-lg)] max-w-[var(--dialog-width-full)] mx-4 max-h-[90vh] overflow-y-auto">
+    <Modal onClose={onClose} label={modalTitle ?? 'Collection'} width="var(--dialog-width-lg)">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-base-300">
+        <div className="flex items-center justify-between pb-4 border-b border-base-300">
           <div>
             <h2 className="text-2xl font-bold text-base-content">{modalTitle}</h2>
             <p className="text-sm text-readout mt-1">{modalSubtitle}</p>
@@ -86,7 +86,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6 py-4">
           {/* Entity Type - hidden when locked to a specific type */}
           {!isLocked && (
             <div>
@@ -208,7 +208,6 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   )
 }

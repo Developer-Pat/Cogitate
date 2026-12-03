@@ -12,6 +12,7 @@ import { toolPermissionsService } from '@/services/domain/ToolPermissionsService
 import { useNotificationStore } from '@/stores/notificationStore'
 import { CollectionPermissionRow } from './CollectionPermissionRow'
 import { PermissionBadge } from './PermissionBadge'
+import Modal from '@/components/ui/Modal'
 
 interface ToolPermissionsManagerProps {
   toolId: string
@@ -193,19 +194,18 @@ export const ToolPermissionsManager: React.FC<ToolPermissionsManagerProps> = ({
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-        <div className="bg-base-200 rounded-lg shadow-xl p-6">
+      <Modal onClose={onClose} label="Tool permissions" width="var(--dialog-width-md)">
+        <div className="flex justify-center py-8">
           <span className="loading loading-lg"></span>
         </div>
-      </div>
+      </Modal>
     )
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-      <div className="bg-base-200 rounded-lg shadow-xl w-[600px] max-w-full mx-4 max-h-[80vh] overflow-y-auto">
+    <Modal onClose={onClose} label={`Tool permissions — ${toolName}`} width="var(--dialog-width-md)">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-base-300 sticky top-0 bg-base-200 z-10">
+        <div className="flex items-center justify-between pb-4 border-b border-base-300">
           <div>
             <h2 className="text-2xl font-bold text-base-content">Tool Permissions</h2>
             <p className="text-sm text-readout mt-1">
@@ -223,7 +223,7 @@ export const ToolPermissionsManager: React.FC<ToolPermissionsManagerProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6">
+        <div className="space-y-6 py-4">
           {/* Default Access */}
           <div className="p-4 bg-base-300 rounded-lg">
             <h3 className="text-sm font-medium text-base-content mb-3">
@@ -233,7 +233,7 @@ export const ToolPermissionsManager: React.FC<ToolPermissionsManagerProps> = ({
               <select
                 value={defaultAccess}
                 onChange={(e) => handleDefaultAccessChange(e.target.value as PermissionLevel)}
-                className="select select-bordered w-full max-w-xs"
+                className="select select-bordered w-56 shrink-0"
               >
                 {(Object.keys(PERMISSION_LEVELS) as PermissionLevel[]).map((level) => (
                   <option key={level} value={level}>
@@ -349,7 +349,7 @@ export const ToolPermissionsManager: React.FC<ToolPermissionsManagerProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t border-base-300 flex justify-end gap-2 sticky bottom-0 bg-base-200">
+        <div className="pt-4 border-t border-base-300 flex justify-end gap-2">
           <button onClick={onClose} className="btn btn-neutral btn-ghost btn-sm" disabled={isSaving}>
             Cancel
           </button>
@@ -364,8 +364,7 @@ export const ToolPermissionsManager: React.FC<ToolPermissionsManagerProps> = ({
             )}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }
 

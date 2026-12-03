@@ -3,17 +3,17 @@ title: DeleteConfirmationModal
 type: atlas-component
 path: frontend/src/components/features/collections/DeleteConfirmationModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # DeleteConfirmationModal
 
 **Path**: `frontend/src/components/features/collections/DeleteConfirmationModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
-Confirms collection deletion: a warning glyph, the collection's name, how many items the delete takes with it (`item_count`, singular/plural), and Cancel / Delete. A fixed-overlay `<div>` (`fixed inset-0 z-[9999]`, `--dialog-width-sm`), not `<dialog className="modal">`; Cancel and the Delete button are the only ways out (no backdrop click, no Escape).
+Confirms collection deletion: a warning glyph, the collection's name, how many items the delete takes with it (`item_count`, singular/plural), and Cancel / Delete. The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-sm`; Cancel, Delete, a backdrop click and Escape all dismiss it.
 
 ## Props Interface
 ```typescript

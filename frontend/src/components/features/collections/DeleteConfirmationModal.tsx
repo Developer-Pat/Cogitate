@@ -6,6 +6,7 @@
 
 import React from 'react'
 import type { Collection } from '@/types/collections'
+import Modal from '@/components/ui/Modal'
 
 interface DeleteConfirmationModalProps {
   collection: Collection
@@ -23,10 +24,9 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-      <div className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-sm)] max-w-[var(--dialog-width-full)] mx-4">
+    <Modal onClose={onClose} label={`Delete collection — ${collection.name}`} width="var(--dialog-width-sm)">
         {/* Header */}
-        <div className="p-6 border-b border-base-300">
+        <div className="pb-4 border-b border-base-300">
           <div className="flex items-center gap-4">
             <div className="flex-shrink-0 w-12 h-12 rounded-full bg-error/20 flex items-center justify-center">
               <svg className="w-6 h-6 text-error" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -43,7 +43,7 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
         </div>
 
         {/* Content */}
-        <div className="p-6">
+        <div className="py-4">
           <p className="text-base-content">
             Are you sure you want to delete <span className="font-semibold">"{collection.name}"</span>?
           </p>
@@ -53,7 +53,7 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
         </div>
 
         {/* Actions */}
-        <div className="flex gap-3 p-6 border-t border-base-300">
+        <div className="flex gap-3 pt-4 border-t border-base-300">
           <button
             type="button"
             onClick={onClose}
@@ -69,7 +69,6 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
             Delete
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

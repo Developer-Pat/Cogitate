@@ -3,14 +3,14 @@ title: AddToolsToToolboxModal
 type: atlas-component
 path: frontend/src/components/features/collections/AddToolsToToolboxModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToolsToToolboxModal
 
 **Path**: `frontend/src/components/features/collections/AddToolsToToolboxModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
 
@@ -58,6 +58,10 @@ import { AddToolsToToolboxModal } from '@/components/features/collections/AddToo
 - `searchQuery: string` — free-text filter matched case-insensitively against `tool.name` and `tool.description`
 - `isLoading: boolean` — shows a spinner while tools are being fetched
 - `isAdding: boolean` — disables the add button and shows "Adding..." while items are being persisted
+
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a tool picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
 ## Related Components
 

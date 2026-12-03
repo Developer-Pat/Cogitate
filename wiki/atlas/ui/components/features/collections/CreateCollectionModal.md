@@ -3,14 +3,14 @@ title: CreateCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/CreateCollectionModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # CreateCollectionModal
 
 **Path**: `frontend/src/components/features/collections/CreateCollectionModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
 
@@ -117,6 +117,10 @@ All state is local (`useState`); the modal is uncontrolled by its parent except 
 Derived values: `isLocked` (`lockedEntityType !== undefined`), `isTeams` (`lockedEntityType === 'agent'`), plus `modalTitle` / `modalSubtitle` / `submitLabel` which switch between "collection" and "team" copy.
 
 On submit, `handleSubmit` guards on a non-blank trimmed `name` and calls `onCreate(name.trim(), description.trim(), entityType, color, selectedIcon)`.
+
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a typed collection form. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
 ## Related Components
 

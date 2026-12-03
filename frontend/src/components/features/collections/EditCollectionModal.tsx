@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect } from 'react'
 import type { Collection, CollectionEntityType, CollectionUpdate } from '@/types/collections'
+import Modal from '@/components/ui/Modal'
 
 interface EditCollectionModalProps {
   collection: Collection
@@ -68,10 +69,9 @@ export const EditCollectionModal: React.FC<EditCollectionModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]">
-      <div className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-lg)] max-w-[var(--dialog-width-full)] mx-4 max-h-[90vh] overflow-y-auto">
+    <Modal onClose={onClose} label="Edit collection" width="var(--dialog-width-lg)">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-base-300">
+        <div className="flex items-center justify-between pb-4 border-b border-base-300">
           <div>
             <h2 className="text-2xl font-bold text-base-content">Edit Collection</h2>
             <p className="text-sm text-readout mt-1">
@@ -88,7 +88,7 @@ export const EditCollectionModal: React.FC<EditCollectionModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6 py-4">
           {/* Entity Type */}
           <div>
             <label className="block text-sm font-medium text-base-content mb-2">
@@ -225,7 +225,6 @@ export const EditCollectionModal: React.FC<EditCollectionModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   )
 }
