@@ -9,7 +9,8 @@ the sweep (scripts/core/sweep) as a docs check.
 Checks:
   1. Frontmatter completeness — every doc has title/type/path/confidence/updated
   2. Stale-name scan — no references to removed features/pages
-     (removal records exempt; they intentionally name removed identifiers)
+     (removal records exempt: the marker must be in the title or the opening
+     banner, not merely somewhere in the prose)
   3. Wikilink resolution — every [[link]] resolves (exact -> dir index ->
      recursive name search -> .html, mirroring the wiki API)
   4. Codebase sync — every doc `path:` frontmatter exists in the repo AND names
@@ -152,10 +153,26 @@ def check_frontmatter(issues, quiet):
     return count
 
 
+def _is_removal_record(content: str) -> bool:
+    """A removal record SAYS it is one, in its title or its opening banner.
+
+    The old test was `"REMOVED" in content` — any page that used the word in
+    prose silently skipped the stale-name and codebase-sync checks. The record
+    class is narrower: the marker belongs in the frontmatter title or in the
+    first lines the reader sees.
+    """
+    fm = _parse_frontmatter(content)
+    title = (fm.get("title") or "").upper()
+    if "REMOVED" in title or "DELETED" in title:
+        return True
+    head = "\n".join(content.splitlines()[:14])
+    return any(m in head for m in REMOVAL_MARKERS)
+
+
 def check_stale_names(issues, quiet):
     count = 0
     for rel, content in iter_docs():
-        if any(m in content for m in REMOVAL_MARKERS):
+        if _is_removal_record(content):
             continue  # removal record — intentional
         if re.search(r"Documented exception", content, re.IGNORECASE):
             continue
@@ -203,7 +220,7 @@ def check_sync(issues, quiet):
     """
     count = 0
     for rel, content in iter_docs():
-        if "REMOVED" in content or "DELETED" in content:
+        if _is_removal_record(content):
             continue
         m = re.search(r"^path:\s*(.+)$", content, re.MULTILINE)
         if not m:

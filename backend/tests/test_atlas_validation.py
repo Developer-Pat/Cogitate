@@ -55,6 +55,24 @@ def _page(rel: str, *, confidence: str = "high", verified: str | None = None):
     return (rel, "---\n" + "\n".join(lines) + "\n---\n\nbody\n")
 
 
+def test_a_removal_record_is_named_in_its_banner_not_its_prose():
+    """The exemption used to be a substring test: any page using the word
+    "REMOVED" in prose silently skipped the stale-name and sync checks."""
+    validator = _load_validator()
+    prose_only = (
+        "---\ntitle: X\nconfidence: high\n---\n# X\n\nNormal page.\n\n"
+        + "\n".join(f"line {i}" for i in range(20))
+        + "\n\nThe tool was REMOVED in 2026-08.\n"
+    )
+    assert validator._is_removal_record(prose_only) is False
+
+    banner = "---\ntitle: X\nconfidence: high\n---\n# X\n\n> **REMOVED.** kept as a record.\n"
+    assert validator._is_removal_record(banner) is True
+
+    titled = "---\ntitle: Old Server (REMOVED)\nconfidence: high\n---\n# Old Server\n"
+    assert validator._is_removal_record(titled) is True
+
+
 def test_a_high_claim_with_no_verification_warns():
     validator = _load_validator()
     issues: list[str] = []

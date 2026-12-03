@@ -88,6 +88,16 @@ def test_mounts_resolve_router_includes_and_their_sub_routers():
     assert "/api/v1/macros/backup" in mounts.values()
 
 
+def test_the_aggregator_page_is_mounted_at_the_api_root():
+    """`root.md` names the aggregator, which is not an included router; it used
+    to have no mount at all, so its claims were classified but never omission-
+    checked."""
+    m = _load()
+    assert m.page_mounts("backend/app/api/v1/router.py", m.build_mounts(), {}) == [
+        "/api/v1"
+    ]
+
+
 def test_a_page_naming_a_composing_router_gets_its_sub_routers_mounts():
     m = _load()
     mounts = m.build_mounts()

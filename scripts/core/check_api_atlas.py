@@ -198,9 +198,13 @@ def page_mounts(path_value: str, mounts: dict[str, str],
     A page naming a module that COMPOSES sub-routers (macros includes
     `export-import` and `backup`) describes paths under those mounts too, so the
     descendants are included — one missed sub-mount is one false alarm.
+
+    The AGGREGATOR (`app.api.v1.router`) is not an included router, so it has no
+    mount of its own; a page naming it describes the whole `/api/v1` surface.
     """
     children = children or {}
     named: list[str] = []
+    aggregates = False
     for target in [t.strip() for t in path_value.split("+")]:
         target = target.split(" (")[0].strip().rstrip("/")
         if not target:
@@ -209,6 +213,8 @@ def page_mounts(path_value: str, mounts: dict[str, str],
             mod = target.replace("backend/", "", 1)[:-3].replace("/", ".")
             if mod in mounts:
                 named.append(mod)
+            elif mod == "app.api.v1.router":
+                aggregates = True
             continue
         prefix = target.replace("backend/", "", 1) + "/"
         named.extend(mod for mod in mounts if mod.replace(".", "/").startswith(prefix))
@@ -221,7 +227,10 @@ def page_mounts(path_value: str, mounts: dict[str, str],
             continue
         seen.add(mod)
         queue.extend(children.get(mod, []))
-    return sorted({mounts[m] for m in seen if m in mounts})
+    found = {mounts[m] for m in seen if m in mounts}
+    if aggregates:
+        found.add("/api/v1")
+    return sorted(found)
 
 
 # --------------------------------------------------------------------- claims

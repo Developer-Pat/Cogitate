@@ -434,9 +434,9 @@ row → cleaned); 9 regression tests.
   (checkout/checkin tool lifecycle) was registered with ZERO
   agents linked. Both cut per the tooling study (page 08: the
   many-to-many pain). Also removed: 7 DB-only orphan tools
-  (boris-* ×2, calc_*/e2e ×4, check_schema, test-tool-1), the
+  (two retired-agent tools ×2, calc_*/e2e ×4, check_schema, test-tool-1), the
   echo handler, "checked out from tool-crib" docstrings, the
-  "Checkout X from tool-crib" skill instructions, and Boris-era
+  "Checkout X from tool-crib" skill instructions, and the retired agent's
   description prose (6 tools — the LLM-facing contract). Verified
   by 8 cruft-removal tests; 42 → 33 tools.
 - **A tuple-order bug that "succeeded" silently (2026-08-14,
