@@ -4,6 +4,7 @@ import { useCognitiveHubStore } from '@/stores/cognitiveHubStore';
 import { AgentService } from '@/services/domain/AgentService';
 import { frontendLoggingService } from '@/services/frontendLoggingService';
 import type { ConversationSession, ConversationMessage } from '@/types/agentInteraction';
+import Modal from '@/components/ui/Modal'
 
 interface AgentInfo {
   id: string | number;
@@ -142,8 +143,7 @@ export const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({
   };
 
   return (
-    <div className="modal modal-open" onClick={onClose}>
-      <div className="modal-box max-w-4xl" onClick={e => e.stopPropagation()}>
+    <Modal onClose={onClose} label={`Session — ${session.title}`} width="var(--dialog-width-xl)">
         {/* Header */}
         <div className="flex items-start justify-between mb-6">
           <div>
@@ -282,7 +282,6 @@ export const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

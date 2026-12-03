@@ -3,15 +3,15 @@ title: TeamMembersTab
 type: atlas-component
 path: frontend/src/components/Teams/TeamMembersTab.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 
 # TeamMembersTab
 
 **Path**: `frontend/src/components/Teams/TeamMembersTab.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
 
@@ -74,6 +74,10 @@ All state is local (`useState`); the component holds no global store state beyon
 
 - `AgentService.getAgents()` — the only call the component makes directly; happens inside `handleShowAddMember` when the modal opens. It loads agent profiles from the backend (through `ProfileService.loadFromBackend()`), returns cached results on repeat calls within the same service instance, and is wrapped in try/catch/finally that resets loading state.
 - `onAddMember(agentId, agentName)` / `onRemoveMember(memberId)` — membership mutations are delegated to these props; the parent (`TeamDetail.tsx`) performs the actual backend calls (e.g. team membership add/remove endpoints). Errors thrown by `onAddMember` are caught and surfaced as notifications.
+
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-md` — the add-member picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
 ## Related Components
 

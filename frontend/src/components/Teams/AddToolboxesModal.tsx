@@ -8,6 +8,7 @@ import React, { useState, useEffect } from 'react'
 import type { Team } from '@/types/team_tools'
 import type { Collection } from '@/types/collections'
 import { collectionsService } from '@/services/domain/CollectionsService'
+import Modal from '@/components/ui/Modal'
 
 interface AddToolboxesModalProps {
   team: Team
@@ -90,8 +91,7 @@ export const AddToolboxesModal: React.FC<AddToolboxesModalProps> = ({
   )
 
   return (
-    <div className="modal modal-open">
-      <div className="modal-box max-w-2xl">
+    <Modal onClose={onClose} label={`Add toolboxes to {team.name}`} width="var(--dialog-width-lg)">
         <h3 className="font-bold text-lg mb-4">
           Add Toolboxes to {team.name}
         </h3>
@@ -197,8 +197,6 @@ export const AddToolboxesModal: React.FC<AddToolboxesModalProps> = ({
             )}
           </button>
         </div>
-      </div>
-      <div className="modal-backdrop" onClick={onClose}></div>
-    </div>
+    </Modal>
   )
 }

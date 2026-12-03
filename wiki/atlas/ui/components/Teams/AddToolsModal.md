@@ -3,14 +3,14 @@ title: AddToolsModal
 type: atlas-component
 path: frontend/src/components/Teams/AddToolsModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToolsModal
 
 **Path**: `frontend/src/components/Teams/AddToolsModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
 
@@ -93,6 +93,10 @@ All local `useState` — no external store is consulted:
 2. The user toggles checkboxes or Select All, sets Priority, and clicks "Assign N Tools" (disabled while 0 tools are selected or while assigning).
 3. `handleAssign` iterates `selectedTools` and `await`s `onAssign(toolId, priority)` per tool (sequential), then calls `onClose()`. The parent's `handleAssignTool` persists via `assignToolToTeam` and also closes the modal on success; an assignment failure logs and leaves the modal open.
 4. Cancel or backdrop click → `onClose()`.
+
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a tool picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
 ## Related Components
 

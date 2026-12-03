@@ -3,15 +3,15 @@ title: SessionDetailsModal
 type: atlas-component
 path: frontend/src/components/sessions/SessionDetailsModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 
 # SessionDetailsModal
 
 **Path**: `frontend/src/components/sessions/SessionDetailsModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
 
@@ -79,4 +79,4 @@ const [isModalOpen, setIsModalOpen] = useState(false);
 - `frontend/src/stores/cognitiveHubStore` — the store whose `setActiveSession` action the modal invokes.
 - `frontend/src/services/sessionSyncService.ts` — the dynamic import that reloads the session; on failure the local session is used and a warning is logged.
 
-The dialog is a `modal modal-open` + `modal-box max-w-4xl` (the older pattern, not the scheduler one). A failed "Open in Chat" outside the reload fallback ends in a native `alert()`.
+The dialog is the house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-xl` — Escape, the backdrop click, focus containment and the `dialog` role come from the native element. A failed "Open in Chat" outside the reload fallback still ends in a native `alert()`.

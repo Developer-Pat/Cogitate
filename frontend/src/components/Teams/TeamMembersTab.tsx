@@ -10,6 +10,7 @@ import type { Agent } from '@/types/agentInteraction'
 import { AgentService } from '@/services/domain/AgentService'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
+import Modal from '@/components/ui/Modal'
 
 interface TeamMembersTabProps {
   team: Team
@@ -163,8 +164,16 @@ export const TeamMembersTab: React.FC<TeamMembersTabProps> = ({
     if (!isAddingMember) return null
 
     return (
-      <div className="modal modal-open">
-        <div className="modal-box">
+      <Modal
+        onClose={() => {
+          setIsAddingMember(false)
+          setSelectedAgentId('')
+          setAvailableAgents([])
+          setSearchQuery('')
+        }}
+        label="Add member"
+        width="var(--dialog-width-md)"
+      >
           <h3 className="font-bold text-lg mb-4">Add Member</h3>
 
           {isLoadingAgents ? (
@@ -250,14 +259,7 @@ export const TeamMembersTab: React.FC<TeamMembersTabProps> = ({
               </button>
             )}
           </div>
-        </div>
-        <div className="modal-backdrop" onClick={() => {
-          setIsAddingMember(false)
-          setSelectedAgentId('')
-          setAvailableAgents([])
-          setSearchQuery('')
-        }}></div>
-      </div>
+      </Modal>
     )
   }
 }

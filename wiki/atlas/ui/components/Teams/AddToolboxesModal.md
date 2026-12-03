@@ -3,14 +3,14 @@ title: AddToolboxesModal
 type: atlas-component
 path: frontend/src/components/Teams/AddToolboxesModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToolboxesModal
 
 **Path**: `frontend/src/components/Teams/AddToolboxesModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-03
 
 ## Purpose
 
@@ -74,6 +74,10 @@ const handleAssignToolbox = async (toolboxId: string, priority: number) => {
 | `isAssigning` | `boolean` | True while assignments are in flight (disables the Assign button) |
 
 Loading effect re-runs when `team.tools` changes, re-filtering the available list. Assign is a sequential loop over `selectedToolboxes`; the modal only closes after all assignments succeed.
+
+## Shell
+
+The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a toolbox picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
 ## Related Components
 
