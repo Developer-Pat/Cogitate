@@ -15,6 +15,8 @@ import AgentToolsTab from './AgentToolsTab'
 import CognitiveProfileSelector from '../features/cognitive/CognitiveProfileSelector'
 import PackageTab from './PackageTab'
 import ToggleSwitch from '../ui/ToggleSwitch'
+import Modal from '../ui/Modal'
+import Tooltip from '../ui/Tooltip'
 import {
   SAMPLING_BOUNDS,
   SAMPLING_PRESETS,
@@ -479,6 +481,15 @@ export default function ProfileDetail({
       setError(message)
       setDeleteDialog({ open: false, deleting: false, report: null })
     }
+  }
+
+  // The delete dialog closes from Cancel, Done, a backdrop click or Escape; never while the delete
+  // is in flight, and it clears the editor's selection once the report has been acknowledged.
+  const closeDeleteDialog = () => {
+    if (deleteDialog.deleting) return
+    const hadReport = !!deleteDialog.report
+    setDeleteDialog({ open: false, deleting: false, report: null })
+    if (hadReport) resetSelection()
   }
 
   // RESET MEMORY (2026-08-19): the deep agent's watch-it-learn
@@ -1436,26 +1447,28 @@ export default function ProfileDetail({
             </button>
           )}
           {action === 'edit' && profile && (
-            <button
-              type="button"
-              onClick={() => setResetDialog(true)}
-              disabled={isSaving}
-              className="btn btn-warning btn-outline rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
-              title="Clear the agent's memory + chat sessions (the identity stays)">
-              Reset Memory
-            </button>
+            <Tooltip content="Clear the agent's memory and chat sessions; its identity stays">
+              <button
+                type="button"
+                onClick={() => setResetDialog(true)}
+                disabled={isSaving}
+                className="btn btn-warning btn-outline rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
+              >
+                Reset Memory
+              </button>
+            </Tooltip>
           )}
         </div>
       </form>
 
-      {/* The reset-memory confirm (2026-08-19) — destructive-ish
-          (memory is lost), NOT deletion: the agent survives. */}
+      {/* The reset-memory confirm — destructive-ish (memory is lost), NOT deletion: the agent
+          survives. The house shell, so Escape and the dialog role come for free. */}
       {resetDialog && (
-        <div className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-4"
-             onClick={() => setResetDialog(false)}>
-          <div className="bg-base-200 rounded-lg shadow-xl p-6"
-               style={{ width: 'min(var(--dialog-width-sm), 95vw)' }}
-               onClick={e => e.stopPropagation()}>
+        <Modal
+          onClose={() => setResetDialog(false)}
+          label={profile ? `Reset ${profile.name}'s memory` : 'Reset memory'}
+          width="var(--dialog-width-sm)"
+        >
             <h3 className="text-lg font-bold mb-2 text-warning">Reset {profile?.name}'s memory?</h3>
             <p className="text-sm text-readout mb-4">
               The agent's learned memory and chat sessions are cleared.
@@ -1473,24 +1486,23 @@ export default function ProfileDetail({
                 {isResetting ? 'Resetting…' : 'Reset memory'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
-      {/* The delete dialog — the BOM disclosed (Phase D) */}
+      {/* The delete dialog — the BOM disclosed (Phase D), in the house shell */}
       {deleteDialog.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-             onClick={() => !deleteDialog.deleting && setDeleteDialog({ open: false, deleting: false, report: null })}>
-          <div className="card bg-base-100 w-full max-w-md shadow-2xl"
-               onClick={e => e.stopPropagation()}>
-            <div className="card-body">
+        <Modal
+          onClose={closeDeleteDialog}
+          label={deleteDialog.report ? 'Profile deleted' : `Delete ${profile?.name}`}
+          width="var(--dialog-width-md)"
+        >
               {!deleteDialog.report ? (
                 <>
-                  <h3 className="card-title">Delete {profile?.name}?</h3>
-                  <p className="text-sm text-readout">
+                  <h3 className="text-lg font-bold">Delete {profile?.name}?</h3>
+                  <p className="text-sm text-readout mt-2">
                     This removes the profile and its workspace:
                   </p>
-                  <ul className="list-disc list-inside text-sm space-y-1">
+                  <ul className="list-disc list-inside text-sm space-y-1 mt-2">
                     <li>{profile?.tools?.length ?? 0} tool link(s)</li>
                     <li>Memory {profile?.memory ? 'store' : '(none)'}</li>
                     {profile?.workspace_key ? (
@@ -1499,13 +1511,13 @@ export default function ProfileDetail({
                       <li>No workspace folder</li>
                     )}
                   </ul>
-                  <p className="text-xs text-readout mt-1">
+                  <p className="text-xs text-readout mt-3">
                     The workspace is archived (agents/.archived/) and can
                     be restored later — the profile record is recoverable.
                   </p>
-                  <div className="card-actions justify-end mt-3">
+                  <div className="flex justify-end gap-2 mt-4">
                     <button className="btn btn-ghost btn-sm"
-                            onClick={() => setDeleteDialog({ open: false, deleting: false, report: null })}>
+                            onClick={closeDeleteDialog}>
                       Cancel
                     </button>
                     <button className="btn btn-error btn-sm"
@@ -1516,8 +1528,8 @@ export default function ProfileDetail({
                 </>
               ) : (
                 <>
-                  <h3 className="card-title">Profile deleted</h3>
-                  <p className="text-sm text-readout">
+                  <h3 className="text-lg font-bold">Profile deleted</h3>
+                  <p className="text-sm text-readout mt-2">
                     Removed: {String((deleteDialog.report.bom as Record<string, number> | undefined)?.tool_links ?? 0)} tool link(s),{' '}
                     {String((deleteDialog.report.bom as Record<string, number> | undefined)?.collections ?? 0)} collection(s),{' '}
                     {String((deleteDialog.report.bom as Record<string, number> | undefined)?.chat_sessions ?? 0)} chat session(s).
@@ -1531,17 +1543,14 @@ export default function ProfileDetail({
                       No workspace to archive (the profile had none).
                     </p>
                   )}
-                  <div className="card-actions justify-end mt-3">
-                    <button className="btn btn-primary btn-sm"
-                            onClick={() => { setDeleteDialog({ open: false, deleting: false, report: null }); resetSelection() }}>
+                  <div className="flex justify-end gap-2 mt-4">
+                    <button className="btn btn-primary btn-sm" onClick={closeDeleteDialog}>
                       Done
                     </button>
                   </div>
                 </>
               )}
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

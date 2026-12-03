@@ -59,6 +59,53 @@ describe('The delete dialog (BOM disclosure)', () => {
     expect(screen.getByText(/Workspace folder/)).toBeTruthy();
   });
 
+  it('renders the BOM dialog in the house shell — a native dialog at the md token', async () => {
+    const onDelete = vi.fn().mockResolvedValue(report);
+    render(
+      <MemoryRouter><ProfileDetail
+        profile={profile as never}
+        action="edit"
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={onDelete}
+        isSaving={false}
+      /></MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByText('Delete Profile'));
+
+    const title = await screen.findByText('Delete Probe Agent?');
+    const shell = title.closest('dialog') as HTMLDialogElement;
+    expect(shell).not.toBeNull();
+    expect(shell.open).toBe(true);
+    expect(shell.getAttribute('aria-label')).toBe('Delete Probe Agent');
+    const panel = shell.firstElementChild as HTMLDivElement;
+    expect(panel.style.width).toBe('min(var(--dialog-width-md), 95vw)');
+    expect(panel.className).not.toMatch(/\bmax-w-/);
+  });
+
+  it('THE ESCAPE PATH: closing the dialog dismisses it without deleting', async () => {
+    const onDelete = vi.fn().mockResolvedValue(report);
+    render(
+      <MemoryRouter><ProfileDetail
+        profile={profile as never}
+        action="edit"
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={onDelete}
+        isSaving={false}
+      /></MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByText('Delete Profile'));
+    const title = await screen.findByText('Delete Probe Agent?');
+    // Escape on a native dialog closes it itself; jsdom has no native Escape, so the `close` event
+    // is what stands in for the key press.
+    (title.closest('dialog') as HTMLDialogElement).dispatchEvent(new Event('close'));
+    await waitFor(() => expect(screen.queryByText('Delete Probe Agent?')).toBeNull());
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
   it('confirming deletes + shows the result report (the archive)', async () => {
     const onDelete = vi.fn().mockResolvedValue(report);
     render(
@@ -73,10 +120,10 @@ describe('The delete dialog (BOM disclosure)', () => {
     );
 
     fireEvent.click(screen.getByText('Delete Profile'));
-    // the dialog's confirm — there are two "Delete Profile" buttons
-    const dialog = await screen.findByText('Delete Probe Agent?');
-    const dialogBtns = dialog.closest('.card');
-    const confirm = [...(dialogBtns?.querySelectorAll('button') ?? [])].find(
+    // the dialog's confirm — the page also carries a "Delete Profile" button
+    const title = await screen.findByText('Delete Probe Agent?');
+    const shell = title.closest('dialog') as HTMLDialogElement;
+    const confirm = [...shell.querySelectorAll('button')].find(
       b => b.textContent?.includes('Delete Profile')
     );
     fireEvent.click(confirm!);

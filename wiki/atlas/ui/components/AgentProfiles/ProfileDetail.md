@@ -3,8 +3,8 @@ title: ProfileDetail
 type: atlas-component
 path: frontend/src/components/AgentProfiles/ProfileDetail.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-03
+verified: 2026-12-03
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -173,10 +173,10 @@ Every sampling control — the sliders (`handleParametersChange`), the switch, a
 3. Browse Models button: writes `returnToProfile` + `selectedModel` to `sessionStorage` and navigates to `/providers/{providerId}/models`; on return, `location.state.modelSelected` triggers rehydration of provider/model from `sessionStorage` (the round-trip values are cleared afterward).
 4. Template select: `profileService.applyTemplate(templateId, {assistant_name, role, tone, user_name, style, focus})` renders the prompt into `system_prompt`.
 5. Save (`handleSubmit`): validates name + model; on create, generates `id` from a slugified name plus a 6-char random suffix; calls `onSave(dataToSave, selectedImageFile || undefined)`; clears form state on success.
-6. Delete: `confirm()` dialog, then `onDelete(profile.id)` (parent performs `DELETE /api/v1/agents/{id}`).
+6. Delete: opens the BOM dialog (the house shell, `md`), then `onDelete(profile.id)` (parent performs `DELETE /api/v1/agents/{id}`).
 7. Export: raw `fetch('/api/v1/agents/{id}/export')`, downloads the JSON blob as `agent-{name}.json`.
 8. Import: raw `POST /api/v1/agents/import` with the parsed JSON bundle.
-9. Reset Memory: `confirm()` dialog, then raw `DELETE /api/v1/cognitive/memory/agent/{id}` (clears stored facts, summaries, and conversation history).
+9. Reset Memory: the reset confirm (the house shell, `sm`), then raw `DELETE /api/v1/cognitive/memory/agent/{id}` (clears stored facts, summaries, and conversation history).
 
 ## API Endpoints
 
@@ -231,6 +231,11 @@ The create/update/delete rows are parent-owned: ProfileDetail only invokes the p
   deleted" + where the workspace went). Built on the recoverable
   delete: the workspace MOVES onto the trash's agents shelf
   (`trash/agents/`), the row is soft-deleted, history is kept.
+- Both lifecycle confirms render through the house shell
+  ([[atlas/ui/components/ui/Modal|Modal]]) — the delete dialog at `md`, the Reset Memory confirm at
+  `sm` — so Escape, the backdrop click and the dialog role come from the native element. The delete
+  dialog refuses to close while the request is in flight, and acknowledging the report clears the
+  editor's selection.
 - The dialog is deliberate: it opens on a confirm click, the
   confirm button shows "Deleting…" while the request runs, and
   the result reports where recovery lives (additive, explicit).
