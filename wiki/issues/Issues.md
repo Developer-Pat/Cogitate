@@ -79,17 +79,18 @@ the Site Index links this section, never its pages.
   one announced run of four jobs.
 
 - [[issues/pipeline-config-tab-sends-nothing|The Pipeline Config tab sends nothing — four selectors, and a memory row that shows the wrong profile]] —
-  **OPEN — needs a ruling.** Four strategy selects and a profile picker on `/cognitive-pipeline` write a
+  **RULED — A, staged** *(2026-12-04: "Option A looks good.")*. Four strategy selects and a profile picker
+  on `/cognitive-pipeline` write a
   `PipelineConfig` into the page's own `useState` (`CognitivePipeline.tsx:34`, `:79`); no request, save or
   agent write reads it. The memory row is the sharpest instance: picking a profile writes
   `memory_manager: 'default'` (`PipelineConfigTab.tsx:102`) while the turn it describes runs `noop` — profile 8
   (`chat-skill`) → memory profile 2 (`stateless`, strategy `noop`), carried by **Bob (19)** and **Lois (56)**.
   What does reach a turn is the profile row itself, read by both chat paths (`chat/router.py:3421`,
   `agent_chat/router.py:248`), and the tab's option lists already match the four registries exactly
-  (**4/4/3/3**) — so the banked `stateless → noop` mapping would map the profile's *name*, and the finding is
-  **P1, not P0** (nothing is lost today). Recommendation: **A, staged** — the tab becomes a read-only profile
+  (**4/4/3/3**) — so the originally proposed `stateless → noop` mapping would map the profile's *name*, and the finding is
+  **P1, not P0** (nothing is lost today). Ruling: **A, staged** — the tab becomes a read-only profile
   inspector whose memory row reads the profile's strategy, the copy stops promising configuration, the
-  indicators toggle stays; stage 2 adds `memory_profile_strategy` to the response. *D1.*
+  indicators toggle stays; stage 2 adds `memory_profile_strategy` to the response. Not yet landed.
 
 ## Resolved
 

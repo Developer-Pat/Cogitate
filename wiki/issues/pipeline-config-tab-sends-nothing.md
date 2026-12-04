@@ -11,11 +11,11 @@ tags: [type/issue, domain/cognitive-pipeline]
 
 # The Pipeline Config tab sends nothing — four selectors, and a memory row that shows the wrong profile
 
-**Status**: **OPEN — needs a ruling.** What is open: whether `/cognitive-pipeline`'s Pipeline tab is a
-READER with a writer somewhere else, or a WRITER that needs a target. What constrains it: the tab derives a
-`PipelineConfig` that no code reads, while both chat paths take memory from the agent's cognitive profile
-record — so the tab is not where the value is decided, and the value it displays is not the value a turn runs.
-**Found**: 2026-12-04, taking D1 (comp 13) from the atlas banks up for a ruling. Every line number and
+**Status**: **RULED — A, staged** *(2026-12-04: "Option A looks good.")*. Stage 1 is the memory row and the
+copy; stage 2 — `memory_profile_strategy` on the response — is optional. Not yet landed. What the ruling
+does not settle: whether the page keeps its route once it is honest (**Fig. 3**).
+**Found**: 2026-12-04, picking up the atlas component finding that `PipelineConfigTab` drops the profile's
+memory choice. Every line number and
 every count below was re-measured today against the working tree and the live `cogitate.db`, not carried over.
 **Where**: `frontend/src/components/features/cognitive/PipelineConfigTab.tsx`,
 `frontend/src/pages/CognitivePipeline.tsx`, `backend/app/api/v1/chat/router.py`,
@@ -32,7 +32,7 @@ writes `memory_manager: 'default'` (`PipelineConfigTab.tsx:102`) rather than the
 profile, which on this install is `noop` for both agents that have a profile. What actually configures memory
 is the agent's cognitive profile row, read at run time by both chat paths
 (`chat/router.py:3421`, `agent_chat/router.py:248`): agent → cognitive profile → memory profile →
-`strategy` → registry. So the tab neither carries the choice nor shows it. **The banked finding is real but
+`strategy` → registry. So the tab neither carries the choice nor shows it. **The recorded finding is real but
 mispriced:** the profile's memory choice *does* reach the pipeline — from the profile, not the tab — so
 nothing is lost today, and this is P1 (a control and its copy disagree with the app), not P0.
 
@@ -100,7 +100,7 @@ meet: the tab cannot see the memory profile, and the profile never reads the tab
 ```mermaid
 %%{init: {"theme":"base","flowchart":{"subGraphTitleMargin":{"top":12,"bottom":12}},"themeVariables":{"background":"#111726","primaryColor":"#26324a","primaryTextColor":"#ffffff","primaryBorderColor":"#7aa2f7","lineColor":"#93a1c0","textColor":"#e8ecf4","mainBkg":"#26324a","nodeBorder":"#7aa2f7","clusterBkg":"#1f242e","clusterBorder":"#5a6a8a","edgeLabelBackground":"#1f242e","labelBackground":"#1f242e","labelTextColor":"#e8ecf4"}}}%%
 flowchart TB
-  subgraph OA["A — reader (recommended)"]
+  subgraph OA["A — reader (taken)"]
     direction LR
     A1["read the profile's values"] --> A2["point at Cognitive Profiles"] --> A3["page says what it is"]
   end
@@ -130,8 +130,8 @@ flowchart TB
   style OD fill:#20242c,stroke:#6b7280,color:#d0d0d0
 ```
 
-**Fig. 2 — the options, grouped vertically with the recommendation marked.** Green: the recommendation ·
-blue: a candidate · grey: the status-quo-shaped alternative (delete).
+**Fig. 2 — the options, grouped vertically with the ruling marked.** Green: the taken option · blue: a
+candidate that lost · grey: the alternative not taken.
 
 | | A — reader | B — session override | C — save to profile | D — delete |
 |---|---|---|---|---|
@@ -141,21 +141,24 @@ blue: a candidate · grey: the status-quo-shaped alternative (delete).
 | agrees with earlier readings | yes — the profile already owns the config, on both paths | no — invents a per-session home that has no column | yes | neutral |
 | cost | a component edit + the folder's first test | a session column + migration + both paths | ~40 lines + error path | removal + a toggle to re-home |
 
-**Recommendation: A, staged — the tab becomes a profile inspector, not a configurator.** Stage 1: the four
+**The ruling: A, staged** *(2026-12-04 — the user's words: "Option A looks good.")*. Stage 1: the four
 selects turn into read-only rows showing the selected profile's resolved values, memory included (read via
 `memoryProfileService.get(profile.memory_profile_id)` — no backend change, and the strategy's own description
 stays under its row); the page's copy stops promising configuration and points at the Cognitive Profiles tab;
 the indicators toggle stays. One component edit, one test — the first in
-`frontend/src/components/features/cognitive/` (no test folder exists there today). The D1 step as written —
-map `stateless` to `noop` in the tab — is not needed: the two vocabularies already agree in the data, and
-mapping the profile's *name* would be mapping the wrong field. Stage 2, optional: add
+`frontend/src/components/features/cognitive/` (no test folder exists there today). Stage 2, optional: add
 `memory_profile_strategy` to `CognitiveProfileResponse` so the row needs no second request — and the same
 field retires the name-keyed badge map at `CognitiveProfileSelector.tsx:23`.
 
-B and C both give a page with no agent in hand a writer. B's transport is real but incomplete (no column, a
-whole-config replace), and it exists on only one of the two chat paths; C duplicates a picker the Cognitive
-Profiles tab already renders and hits the built-in wall. Neither is needed to stop the page lying, and both
-are features, not fixes.
+The step once proposed here — map `stateless` to `noop` in the tab — is not needed: the two vocabularies
+already agree in the data, and mapping would have touched the profile's *name*, not its strategy.
+
+**B** lost on its transport: `from_dict` replaces the whole config, so a memory-only override resets the
+other three and drops persistence/compaction/summarization, the session that would hold it has no column, and
+only one of the two chat paths accepts an override at all. **C** lost on its target: it would duplicate the
+memory-profile picker `CognitiveProfilesTab` already owns, and the two built-in profiles refuse to be written.
+**D** was not taken — whether the page keeps its route once it is honest is still open (**Fig. 3**), and
+stage 1 does not settle it.
 
 ## The one decision left
 
@@ -186,11 +189,12 @@ This is the ruling A does not settle by itself.
   4, executor 4, memory 3, response formatter 3 (`context_builder.py:321-324`, `executor.py:557-560`,
   `memory_manager.py:676-678`, `response_formatter.py:184-186`) against `PipelineConfigTab.tsx:31-54`'s
   4/4/3/3. There is nothing to map: memory profile **names** include `stateless`, and their **strategies**
-  are `default`/`noop`/`kv_store` — the mapping D1 proposed is already in the seed row.
+  are `default`/`noop`/`kv_store` — the mapping originally proposed here is already in the seed row.
 - **The atlas is not what needs correcting.** `wiki/atlas/ui/pages/CognitivePipeline.md:58` already says the
   draft "is not persisted to the backend from this page", and
   `wiki/atlas/ui/components/features/cognitive/PipelineConfigTab.md` says memory "is forced to `'default'`".
-  Both pages are accurate; the bank's severity and mechanism are what this page corrects.
+  Both pages are accurate; the severity and the mechanism recorded against this finding are what this page
+  corrects.
 - **Deliberately out of scope:** the tab's Tip promising a chat-header quick-toggle that does not exist —
   copy deletion, no ruling. It belongs in the same commit as stage 1.
 
@@ -210,10 +214,11 @@ This is the ruling A does not settle by itself.
   The UI cannot author a bad value only because `MemoryProfilesTab.tsx:106-108` offers `default` alone —
   which is its own defect for anyone who wants a `kv_store` profile without the API.
 
-## Where the work would live if this is taken up
+## Where the work lands
 
-`todo/banks/atlas-decisions-pending.md` **D1** / `todo/banks/atlas-banks-triage.md` **comp 13** (whose
-severity should read P1). The landing is `PipelineConfigTab.tsx` plus the first test in
-`frontend/src/components/features/cognitive/`; the UI suite runs through
-`python3 scripts/testing/run_tests.py --group ui`, and `npx tsc -b` covers the types. No backend change is
-required for stage 1.
+`PipelineConfigTab.tsx` — the four selects become read-only rows, and the memory row reads the selected
+profile's strategy; `CognitivePipeline.tsx` — the page's copy stops promising configuration. The first test
+in `frontend/src/components/features/cognitive/` (no test folder exists there today); the UI suite runs
+through `python3 scripts/testing/run_tests.py --group ui`, and `npx tsc -b` covers the types. Stage 2 touches
+`cognitive_profile_service.py:39-41` and `CognitiveProfileSelector.tsx:23`; no backend change is required for
+stage 1.
