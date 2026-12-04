@@ -1,5 +1,6 @@
 import type { LogEntry } from '@/types'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
+import Modal from '@/components/ui/Modal'
 import { getLevelBadge } from './levelBadge'
 
 interface LogDetailsModalProps {
@@ -24,8 +25,7 @@ export default function LogDetailsModal({
 
 
   return (
-    <div className="modal modal-open" onClick={onClose}>
-      <div className="modal-box max-w-3xl bg-base-100 text-base-content" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onClose} label="Log details" width="var(--dialog-width-lg)">
         <div className="flex justify-between items-start mb-6 pb-4 border-b border-base-200">
           <h3 className="font-bold text-xl text-base-content">Log Details</h3>
           <button className="btn btn-ghost btn-sm btn-circle text-base-content hover:bg-base-200 transition-all duration-[var(--button-transition)]" onClick={onClose}>
@@ -173,7 +173,6 @@ export default function LogDetailsModal({
         <div className="modal-action mt-6 pt-4 border-t border-base-200">
           <button className="btn btn-primary rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]" onClick={onClose}>Close</button>
         </div>
-      </div>
-    </div>
+    </Modal>
   )
 }

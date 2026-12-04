@@ -50,8 +50,8 @@ interface SessionListItemProps {
 | State | Type | Purpose |
 |---|---|---|
 | `showRowMenu` | `boolean` | The ⋮ dropdown |
-| `showDeleteConfirm` | `boolean` | Drives `deleteModalRef.showModal()` |
-| `inputRef` / `deleteModalRef` | refs | Rename input focus; the DaisyUI `<dialog className="modal">` |
+| `showDeleteConfirm` | `boolean` | Mounts the delete confirm (the house `Modal` shell) |
+| `inputRef` | ref | Rename input focus |
 
 The rename draft (`renameValue`) and which row is renaming belong to `SessionList`.
 

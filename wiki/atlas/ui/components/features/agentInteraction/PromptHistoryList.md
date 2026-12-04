@@ -90,8 +90,8 @@ cleared is genuinely empty, not filtered.
 ## Footer
 
 `N prompts` — with `(showing 100)` when the record is longer than `MAX_DISPLAYED` — plus
-**Clear history** behind a confirmation
-(`<dialog className="modal">`, the project's DaisyUI v5 convention). Only the first hundred
+**Clear history** behind a confirmation (the house [[atlas/ui/components/ui/Modal|Modal]] shell at
+`--dialog-width-sm`). Only the first hundred
 entries alphabetically are drawn; the rest stay recorded. The label is *Clear history*, not
 *Clear all*: the message center has a *Clear all* and the collision caused real confusion —
 see [[dev-notes/message-center|Message Center]] .

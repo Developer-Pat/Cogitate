@@ -20,7 +20,7 @@ Key behaviors:
 
 - Loads the action list from `debugActionsService` on mount and **fails loudly** (re-throws) if the backend is unavailable, logging an explicit error that `GET /api/v1/debug/actions` must be implemented.
 - Subscribes to action-list and status updates from the service (unsubscribes on unmount).
-- Renders a confirmation modal before executing actions that `requiresConfirmation` (with extra warning copy for `dangerous` actions).
+- Renders a confirmation modal — the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-md` — before executing actions that `requiresConfirmation` (with extra warning copy for `dangerous` actions).
 - Shows a "Quick Actions Summary" counting actions per status (`idle`/`running`/`completed`/`failed`/`cancelled`).
 - Displays a "No actions registered" badge and a note that the endpoint returns an empty list — nothing is registered on the backend yet.
 - Named export (`export const DebugControls`), not a default export.

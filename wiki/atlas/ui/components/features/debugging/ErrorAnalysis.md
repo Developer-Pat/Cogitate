@@ -14,7 +14,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Error analysis panel for the Debugging page's Errors tab. It lists backend-tracked error/warning/info entries with summary count cards (Total, Critical, Active, Resolved), type/severity/status filter dropdowns, per-entry Resolve/Ignore actions, and a detail modal showing the full record including stack trace and context JSON.
+Error analysis panel for the Debugging page's Errors tab. It lists backend-tracked error/warning/info entries with summary count cards (Total, Critical, Active, Resolved), type/severity/status filter dropdowns, per-entry Resolve/Ignore actions, and a detail modal — the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-lg` — showing the full record including stack trace and context JSON.
 
 The data source is **real backend data** — not simulated. Errors load through `errorTrackingService.loadFromBackend()` (`GET /api/v1/debug/errors`), and the component subscribes to the service so the list updates reactively (initial load, the service's 30-second background sync, and after resolve/ignore actions). If the backend endpoint is unavailable, the component fails loudly: the load promise re-throws and `frontendLoggingService` logs "BACKEND API NOT AVAILABLE - ErrorTrackingService failed" plus "EXPECTED: Backend endpoint /api/v1/debug/errors must be implemented".
 
