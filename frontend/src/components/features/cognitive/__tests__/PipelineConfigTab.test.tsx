@@ -2,7 +2,7 @@
 // actually run with, and edits nothing. The memory row is the regression pin — it used to
 // render 'default' for every profile while the backend ran the profile's own strategy.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
@@ -72,6 +72,8 @@ const statelessMemoryProfile = {
 
 const selectProfile = async (id: number) => {
   const select = await screen.findByLabelText(/Cognitive Profile/)
+  // The select is disabled while the profile list loads; a change fired on it would be dropped.
+  await waitFor(() => expect(select).not.toBeDisabled())
   fireEvent.change(select, { target: { value: String(id) } })
 }
 
