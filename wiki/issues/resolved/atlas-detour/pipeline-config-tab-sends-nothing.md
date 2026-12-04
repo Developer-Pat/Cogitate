@@ -11,9 +11,10 @@ tags: [type/issue, domain/cognitive-pipeline]
 
 # The Pipeline Config tab sends nothing — four selectors, and a memory row that shows the wrong profile
 
-**Status**: **RULED — A, staged** *(2026-12-04: "Option A looks good.")*. Stage 1 is the memory row and the
-copy; stage 2 — `memory_profile_strategy` on the response — is optional. Not yet landed. What the ruling
-does not settle: whether the page keeps its route once it is honest (**Fig. 3**).
+**Status**: **LANDED — `bd5a173`** *(the tab, its test, and the atlas/help sweep; page `606a5c2`, ruling
+`d2febb9`)*. Stage 1 only: the reads and the copy. Stage 2 — `memory_profile_strategy` on the response —
+was not taken. The page survives stage 1 as a reader; whether it keeps its route long-term is still the
+open question in **Fig. 3**.
 **Found**: 2026-12-04, picking up the atlas component finding that `PipelineConfigTab` drops the profile's
 memory choice. Every line number and
 every count below was re-measured today against the working tree and the live `cogitate.db`, not carried over.
@@ -37,6 +38,9 @@ mispriced:** the profile's memory choice *does* reach the pipeline — from the 
 nothing is lost today, and this is P1 (a control and its copy disagree with the app), not P0.
 
 ## The evidence
+
+*Measured 2026-12-04, before stage 1 landed. The rows are the record of what was true and why the page
+exists; `PipelineConfigTab.tsx` no longer contains the selects, the Reset button or the draft.*
 
 | # | site | what it is | who reaches it |
 |---|---|---|---|
@@ -214,11 +218,17 @@ This is the ruling A does not settle by itself.
   The UI cannot author a bad value only because `MemoryProfilesTab.tsx:106-108` offers `default` alone —
   which is its own defect for anyone who wants a `kv_store` profile without the API.
 
-## Where the work lands
+## What shipped
 
-`PipelineConfigTab.tsx` — the four selects become read-only rows, and the memory row reads the selected
-profile's strategy; `CognitivePipeline.tsx` — the page's copy stops promising configuration. The first test
-in `frontend/src/components/features/cognitive/` (no test folder exists there today); the UI suite runs
-through `python3 scripts/testing/run_tests.py --group ui`, and `npx tsc -b` covers the types. Stage 2 touches
-`cognitive_profile_service.py:39-41` and `CognitiveProfileSelector.tsx:23`; no backend change is required for
-stage 1.
+`PipelineConfigTab.tsx` — the four selects became four read-only rows, and the memory row reads the
+selected profile's linked memory profile through `memoryProfileService.get()` and shows its **strategy**;
+`CognitivePipeline.tsx` — the tab is named **Inspector**, the page copy says it reads, and the
+`PipelineConfig` type and its draft state are gone. `bd5a173` carries the component, its first test
+(`frontend/src/components/features/cognitive/__tests__/PipelineConfigTab.test.tsx` — five cases, the
+memory-strategy one pinned so `default` cannot come back), and the sweep of
+`wiki/atlas/ui/pages/CognitivePipeline.md`,
+`wiki/atlas/ui/components/features/cognitive/PipelineConfigTab.md` and
+`wiki/help/cognitive-pipeline.md`.
+
+Not taken: stage 2 (`memory_profile_strategy` on `CognitiveProfileResponse`, which would also retire the
+name-keyed badge map at `CognitiveProfileSelector.tsx:23`), and the two defects filed above.

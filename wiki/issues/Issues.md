@@ -78,21 +78,21 @@ the Site Index links this section, never its pages.
   6.4 K head window. Recommendation: **B, staged** — write the free `churn`-axis job, land detail levels, read
   one announced run of four jobs.
 
-- [[issues/pipeline-config-tab-sends-nothing|The Pipeline Config tab sends nothing — four selectors, and a memory row that shows the wrong profile]] —
-  **RULED — A, staged** *(2026-12-04: "Option A looks good.")*. Four strategy selects and a profile picker
-  on `/cognitive-pipeline` write a
-  `PipelineConfig` into the page's own `useState` (`CognitivePipeline.tsx:34`, `:79`); no request, save or
-  agent write reads it. The memory row is the sharpest instance: picking a profile writes
-  `memory_manager: 'default'` (`PipelineConfigTab.tsx:102`) while the turn it describes runs `noop` — profile 8
-  (`chat-skill`) → memory profile 2 (`stateless`, strategy `noop`), carried by **Bob (19)** and **Lois (56)**.
-  What does reach a turn is the profile row itself, read by both chat paths (`chat/router.py:3421`,
-  `agent_chat/router.py:248`), and the tab's option lists already match the four registries exactly
-  (**4/4/3/3**) — so the originally proposed `stateless → noop` mapping would map the profile's *name*, and the finding is
-  **P1, not P0** (nothing is lost today). Ruling: **A, staged** — the tab becomes a read-only profile
-  inspector whose memory row reads the profile's strategy, the copy stops promising configuration, the
-  indicators toggle stays; stage 2 adds `memory_profile_strategy` to the response. Not yet landed.
-
 ## Resolved
+
+- [[issues/resolved/atlas-detour/pipeline-config-tab-sends-nothing|The Pipeline Config tab sends nothing — four selectors, and a memory row that shows the wrong profile]] —
+  **LANDED — `bd5a173`** *(ruled 2026-12-04: "Option A looks good.")*. Four strategy selects and a profile
+  picker wrote a `PipelineConfig` into the page's own `useState` and nothing read it, while the memory row
+  wrote `memory_manager: 'default'` for a profile whose turns run `noop` (profile 8 → memory profile 2,
+  carried by Bob and Lois). What does reach a turn is the profile row, read by both chat paths — so the
+  finding was **P1, not P0**, and the proposed `stateless → noop` mapping would have mapped the profile's
+  *name* (the tab's option lists already matched the four registries 4/4/3/3). **A, staged:** the tab is now
+  an **Inspector** — the profile picker fills four read-only rows, the memory row reads the linked memory
+  profile's strategy, the copy stops promising configuration, and the four selects, Reset to Defaults and a
+  tip promising a nonexistent chat-header toggle are gone, with the folder's **first test** pinning the
+  memory row. Filed, not taken: `CognitiveProfilesTab`'s context-builder list is **3 of 4**, so saving
+  `system-admin` or `chat-skill` silently resets it; and `memory_profiles.strategy` is an unvalidated free
+  string with two different failure modes per path.
 
 - [[issues/resolved/wiki-corpus-triage/stub-label-is-a-page-kind|Sixty-one stubs, forty-nine of them working index pages]] —
   **LANDED — `c15d2c0` `715f51b`** *(ruled 2026-11-30: "D2 Option A, label by kind")*. `confidence: stub`
