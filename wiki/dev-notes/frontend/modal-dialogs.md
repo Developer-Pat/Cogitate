@@ -137,6 +137,23 @@ Do not reparent an open dialog.
 
 ---
 
+## Converting an existing site
+
+`grep 'className="[^"]*modal-box'` is the census — a list of sites assembled by reading code once will
+miss some (one enumeration named seven; the census found twelve). Then:
+
+- **`modal modal-open` div** → `<Modal>`: the div had no Escape, no focus containment and no focus
+  return; do not port the backdrop `onClick`/`stopPropagation`, the shell owns both.
+- **`ref` + `showModal()`/`close()`** → conditional render on the state that already drives the ref
+  (`{showDeleteConfirm && <Modal …>}`), and delete the `showModal` effect.
+- **`<dialog open={flag}>`** (never modal — no Escape, no top layer) → conditional render.
+- **Width**: `max-w-3xl`/`max-w-4xl` pairs with the index.css rescue, but the token is the point —
+  `lg` for a detail pane, `md` for a form/confirmation, `sm` for a short confirm.
+- **Tests**: a test asserting `dialog.querySelector('.modal')?.open === false` for the closed state
+  encodes the always-mounted dialog. Mounted-is-open means **no dialog in the DOM** — assert absence,
+  and if the "nothing to show" case was only visible through the closed dialog's text, assert the
+  surface that DOES speak (a message-centre toast, a switch label) instead.
+
 ## The history (the recurrences)
 
 - **2026-09-15** — LifecycleCard (the shutdown confirm, Dashboard): `dialog.modal`
