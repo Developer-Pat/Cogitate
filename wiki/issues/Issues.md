@@ -78,6 +78,17 @@ the Site Index links this section, never its pages.
   6.4 K head window. Recommendation: **B, staged** — write the free `churn`-axis job, land detail levels, read
   one announced run of four jobs.
 
+- [[issues/create-new-collection-creates-nothing|"Create new collection" creates nothing — the Add to Collection modal's one offer ends in onClose]] —
+  **OPEN — needs a ruling.** The modal offers **Create new collection** exactly where a reader has found
+  nothing to add to, and its Create button calls `onClose()` (`AddToCollectionModal.tsx:100-104`) under a
+  comment claiming creation is "handled elsewhere" — no caller creates, and the typed name is discarded. The
+  transport is there and cheap: `name` + the entity's type is a complete `POST /api/v1/collections` (colour
+  and icon default in the schema), the add is idempotent (`service.py:215-231`), and the modal's list filters
+  the **collection's** own `entity_type` (`service.py:117`) — so a collection made with the entity's type
+  reappears immediately. Measured: **8** collections, **16** items, **3** of the 8 empty. Recommendation:
+  **A** — create with the entity's type, add the entity, refetch; B (create, then tick and Save) is the same
+  defect in a milder form, C hands the reader a link away from where the gap was discovered.
+
 ## Resolved
 
 - [[issues/resolved/atlas-detour/pipeline-config-tab-sends-nothing|The Pipeline Config tab sends nothing — four selectors, and a memory row that shows the wrong profile]] —
