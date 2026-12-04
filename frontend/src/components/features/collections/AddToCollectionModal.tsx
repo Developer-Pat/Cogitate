@@ -5,7 +5,7 @@
  * Integrated with backend API via CollectionsService.
  */
 
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo, useEffect, useCallback } from 'react'
 import { collectionsService } from '@/services/domain/CollectionsService'
 import type { Collection, CollectionEntityType } from '@/types/collections'
 import { useNotificationStore } from '@/stores/notificationStore'
@@ -31,23 +31,26 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
   const [selectedCollectionIds, setSelectedCollectionIds] = useState<string[]>([])
   const [showCreateForm, setShowCreateForm] = useState(false)
   const [newCollectionName, setNewCollectionName] = useState('')
+  const [isCreating, setIsCreating] = useState(false)
 
-  // Load collections from backend
-  useEffect(() => {
-    const loadCollections = async () => {
-      try {
-        setIsLoading(true)
-        const response = await collectionsService.listCollections({ entity_type: entityType })
-        setCollections(response.collections)
-      } catch (error) {
-        console.error('Failed to load collections:', error)
-        setCollections([])
-      } finally {
-        setIsLoading(false)
-      }
+  // Load collections from backend. `showSpinner` is false for the refresh after a create: the list is
+  // already on screen, and swapping it for the spinner would blink the modal mid-flow.
+  const loadCollections = useCallback(async (showSpinner: boolean) => {
+    if (showSpinner) setIsLoading(true)
+    try {
+      const response = await collectionsService.listCollections({ entity_type: entityType })
+      setCollections(response.collections)
+    } catch (error) {
+      console.error('Failed to load collections:', error)
+      if (showSpinner) setCollections([])
+    } finally {
+      if (showSpinner) setIsLoading(false)
     }
-    loadCollections()
   }, [entityType])
+
+  useEffect(() => {
+    loadCollections(true)
+  }, [loadCollections])
 
   // Get collections that already contain this entity
   const collectionsWithEntity = useMemo(
@@ -97,10 +100,57 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
     }
   }
 
-  const handleCreateCollection = () => {
-    if (!newCollectionName.trim()) return
-    // For now, just close the modal - creation handled elsewhere
-    onClose()
+  // Create the collection with THIS entity's type (the list filters on the collection's own
+  // `entity_type`, so any other type would be invisible to the modal that made it), then add the
+  // entity — the modal's whole purpose — and refresh the list so the row lands under "Already in".
+  // The add is idempotent server-side, so the order of the two calls carries no risk.
+  const handleCreateCollection = async () => {
+    const name = newCollectionName.trim()
+    if (!name || isCreating) return
+    setIsCreating(true)
+
+    let created: Collection
+    try {
+      created = await collectionsService.createCollection({ name, entity_type: entityType })
+    } catch (error) {
+      setIsCreating(false)
+      // The server's sentence is more specific than anything invented here.
+      useNotificationStore.getState().addError(
+        'Failed to Create',
+        error instanceof Error && error.message
+          ? error.message
+          : 'Could not create the collection.'
+      )
+      return
+    }
+
+    try {
+      await collectionsService.addItemToCollection(created.id, {
+        entity_id: entityId,
+        entity_type: entityType,
+        entity_name: entityName,
+      })
+    } catch (error) {
+      console.error('Created the collection but failed to add the entity:', error)
+      useNotificationStore.getState().addError(
+        'Created, Not Added',
+        `"${name}" was created, but "${entityName}" was not added to it.`
+      )
+      await loadCollections(false)
+      setShowCreateForm(false)
+      setNewCollectionName('')
+      setIsCreating(false)
+      return
+    }
+
+    await loadCollections(false)
+    useNotificationStore.getState().addSuccess(
+      'Collection Created',
+      `"${name}" created and "${entityName}" added to it`
+    )
+    setShowCreateForm(false)
+    setNewCollectionName('')
+    setIsCreating(false)
   }
 
   if (isLoading) {
@@ -199,14 +249,15 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
                 placeholder="Enter collection name"
                 className="input input-bordered w-full mb-2"
                 autoFocus
+                disabled={isCreating}
               />
               <div className="flex gap-2">
                 <button
                   onClick={handleCreateCollection}
                   className="btn btn-primary btn-sm"
-                  disabled={!newCollectionName.trim()}
+                  disabled={!newCollectionName.trim() || isCreating}
                 >
-                  Create
+                  {isCreating ? 'Creating…' : 'Create'}
                 </button>
                 <button
                   onClick={() => {
