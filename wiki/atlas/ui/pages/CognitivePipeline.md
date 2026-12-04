@@ -3,8 +3,8 @@ title: Cognitive Pipeline
 type: atlas-page
 path: frontend/src/pages/CognitivePipeline.tsx
 confidence: high
-updated: 2026-11-30
-verified: 2026-11-30
+updated: 2026-12-04
+verified: 2026-12-04
 tags: [type/page, domain/atlas-ui]
 ---
 # Cognitive Pipeline
@@ -15,14 +15,12 @@ tags: [type/page, domain/atlas-ui]
 
 ## Purpose
 
-Management hub for agent cognitive pipeline configuration. The page is a tabbed shell (DaisyUI `tabs tabs-bordered`) hosting four independent feature tabs: **Pipeline Config** (ad-hoc strategy selection), **Memory Profiles** (CRUD for named memory configurations), **Cognitive Profiles** (CRUD for reusable bundles of pipeline strategies + a referenced memory profile), and **Agent Memory** (inspection and maintenance of deep-agent cognitive memory stores). The page itself holds only tab state and a `PipelineConfig` draft; all data loading and mutation happens inside the tab components.
+Management hub for agent cognitive pipeline configuration. The page is a tabbed shell (DaisyUI `tabs tabs-bordered`) hosting four independent feature tabs: **Inspector** (a read-only view of what one cognitive profile's turns run with), **Memory Profiles** (CRUD for named memory configurations), **Cognitive Profiles** (CRUD for reusable bundles of pipeline strategies + a referenced memory profile), and **Agent Memory** (inspection and maintenance of deep-agent cognitive memory stores). The page itself holds only the active-tab state; all data loading and mutation happens inside the tab components.
 
 ## Key Features
 
-- **Four-tab navigation** (`pipeline` / `memory` / `cognitive` / `agent-memory`) driven by local `useState<TabId>`, with emoji icons (⚙️ 💾 🧠 📦).
-- **Pipeline Config tab**: four strategy dropdowns — Context Builder (`default`/`minimal`/`augmented`/`skill_aware`), Executor (`default`/`fast`/`hybrid`/`stub`), Memory Manager (`default`/`noop`/`kv_store`), Response Formatter (`default`/`direct_yield`/`structured`) — each with a human-readable description under the select.
-- **Cognitive profile picker**: dropdown loaded from `cognitiveProfileService.list()`; selecting a profile populates the strategy selects (context_builder, executor, response_formatter; memory_manager is forced to `'default'`).
-- **"Reset to Defaults"** button restoring all four strategies to `'default'`.
+- **Four-tab navigation** (`pipeline` / `memory` / `cognitive` / `agent-memory`) driven by local `useState<TabId>`, with emoji icons (🔍 💾 🧠 📦).
+- **Inspector tab**: pick a Cognitive Profile and read the four parts a turn with that agent runs with — Context Builder, Executor, Response Formatter, and the Memory Manager, whose row is the profile's **linked memory profile's strategy** (`noop` for `stateless`), read through `memoryProfileService.get()`. Read-only: nothing is derived, sent or saved, and the row descriptions come from a lookup table that never overrides an unknown value.
 - **"Show pipeline indicators" toggle** — reads/writes `settings.general.showPipelineIndicators` in the Zustand settings store; consumed downstream by `ResponseStream.tsx` (Agent Chat) to render pipeline strategy badges in response footers.
 - **Memory Profiles tab**: full CRUD table (name, strategy, window size, persistence `memory`/`sqlite`, compaction threshold, summarization flag, built-in lock 🔒). Create form + inline row editing via DOM-element reads on Save; built-in profiles are read-only.
 - **Cognitive Profiles tab**: full CRUD table (name, context_builder, executor, response_formatter, linked memory profile name). Bundles strategy selectors with a memory-profile picker; built-in profiles are read-only.
@@ -32,7 +30,7 @@ Management hub for agent cognitive pipeline configuration. The page is a tabbed 
 
 | Component | Path | Purpose |
 |---|---|---|
-| `PipelineConfigTab` | `frontend/src/components/features/cognitive/PipelineConfigTab.tsx` | Strategy selectors + cognitive profile dropdown + indicators toggle; exports the `PipelineConfig` type (`context_builder`, `executor`, `memory_manager`, `response_formatter`) |
+| `PipelineConfigTab` | `frontend/src/components/features/cognitive/PipelineConfigTab.tsx` | Read-only inspector: profile dropdown, the three strategy rows plus the memory row (linked memory profile's name and strategy), and the indicators toggle |
 | `MemoryProfilesTab` | `frontend/src/components/features/cognitive/MemoryProfilesTab.tsx` | Memory profile CRUD table and create form |
 | `CognitiveProfilesTab` | `frontend/src/components/features/cognitive/CognitiveProfilesTab.tsx` | Cognitive profile CRUD table bundling strategies + memory profile reference |
 | `AgentMemoryTab` | `frontend/src/components/features/cognitive/AgentMemoryTab.tsx` | Deep-agent memory status, export, and maintenance actions |
@@ -42,20 +40,20 @@ Management hub for agent cognitive pipeline configuration. The page is a tabbed 
 | `useSettingsStore` | `frontend/src/stores/settingsStore.ts` | Zustand store; reads and writes `settings.general.showPipelineIndicators` |
 | `useNotificationStore` | `frontend/src/stores/notificationStore` | Toast feedback (`addSuccess`/`addError`) for Agent Memory actions |
 
-> Note: the radio-card `CognitiveProfileSelector` component (`frontend/src/components/features/cognitive/CognitiveProfileSelector.tsx`, profiles rendered as selectable cards with a part-code like `d-d-d-d`) is **not** used on this page — the Pipeline Config tab uses a plain `<select>` dropdown. The radio-card selector is used by the Agent Profiles page (`AgentProfiles/ProfileDetail.tsx`). Both share `cognitiveProfileService`.
+> Note: the radio-card `CognitiveProfileSelector` component (`frontend/src/components/features/cognitive/CognitiveProfileSelector.tsx`, profiles rendered as selectable cards with a part-code like `d-d-d-d`) is **not** used on this page — the Inspector tab uses a plain `<select>` dropdown. The radio-card selector is used by the Agent Profiles page (`AgentProfiles/ProfileDetail.tsx`). Both share `cognitiveProfileService`.
 
 ## Hooks Used
 
 | Hook | Path | Purpose |
 |---|---|---|
-| `useState` | react | Tab selection, `PipelineConfig` draft, profile lists, loading/error flags, edit/create form state, expanded agent cards |
+| `useState` | react | Tab selection, the inspector's profile/selection/memory state, profile lists, loading/error flags, edit/create form state, expanded agent cards |
 | `useEffect` | react | Mount-time data fetching: profiles list (PipelineConfigTab), memory profiles (MemoryProfilesTab), cognitive + memory profiles in parallel (CognitiveProfilesTab), deep-agent list (AgentMemoryTab) |
 
 No custom hooks are used; all state is local to the page and tab components.
 
 ## Data Flow
 
-1. **Pipeline Config**: `cognitiveProfileService.list()` → `CognitiveProfile[]` rendered in a dropdown. Selecting a profile maps `context_builder`/`executor`/`response_formatter` into the parent's `PipelineConfig` state (`memory_manager` hardcoded to `'default'`); manual dropdown edits spread-update single keys. The resulting `PipelineConfig` lives in `CognitivePipeline`'s `useState` but is **not persisted to the backend from this page** — it is a draft for UI/planning. The indicators toggle flows into `useSettingsStore.updateSettings()`, which debounce-syncs to the backend via `userSettingsService`.
+1. **Inspector**: `cognitiveProfileService.list()` → `CognitiveProfile[]` rendered in a dropdown. Selecting a profile renders its stored `context_builder` / `executor` / `response_formatter` as read-only rows, and — when the profile links one — fetches the memory profile through `memoryProfileService.get()` to show its **strategy**. Nothing here reaches the backend: editing a profile is the Cognitive Profiles tab's job. The indicators toggle flows into `useSettingsStore.updateSettings()`, which debounce-syncs to the backend via `userSettingsService`.
 2. **Memory Profiles**: `memoryProfileService.list()` on mount → table. Create posts `MemoryProfileCreate`; Save in edit mode reads the row's DOM inputs and posts `MemoryProfileUpdate`; delete calls `delete(id)`. Every mutation refetches the list.
 3. **Cognitive Profiles**: `Promise.all([cognitiveProfileService.list(), memoryProfileService.list()])` on mount → profiles table + memory-profile dropdown options. CRUD mirrors the memory-profiles flow (`CognitiveProfileCreate`/`CognitiveProfileUpdate`); the table resolves the linked memory profile name via `memory_profile_name` on the payload (fallback `-`).
 4. **Agent Memory**: raw `fetch` (not `apiClient`) against `/api/v1/cognitive/memory/*`. Agents list loads first, then per-folder status is fetched sequentially. Actions call DELETE/POST endpoints, surface the backend `message` via `useNotificationStore`, and re-fetch statuses after ~500 ms. Export converts the JSON response into a Blob and triggers a browser download named `<folder>-memory-export.json`.
@@ -68,7 +66,7 @@ No custom hooks are used; all state is local to the page and tab components.
 | `useSettingsStore` (Zustand, `frontend/src/stores/settingsStore.ts`) | `settings.general.showPipelineIndicators` (PipelineConfigTab checkbox) | `updateSettings({ general: { ...showPipelineIndicators: !value } })` — debounced backend sync via `userSettingsService` |
 | `useNotificationStore` (Zustand) | — | `addSuccess('Memory Action' / 'Export' / 'Prune', msg)` and `addError(...)` from AgentMemoryTab |
 
-All other state (tabs, config draft, profile lists, loading/error, edit/create forms) is local component state.
+All other state (tabs, the inspector's selection, profile lists, loading/error, edit/create forms) is local component state.
 
 ## API Endpoints Called
 
@@ -94,6 +92,6 @@ All other state (tabs, config draft, profile lists, loading/error, edit/create f
 
 ## Related Pages
 
-- [[AgentInteraction]] — chat page; its `ResponseStream.tsx` consumes `settings.general.showPipelineIndicators` to show pipeline strategy badges in response footers (controlled from the Pipeline Config tab)
+- [[AgentInteraction]] — chat page; its `ResponseStream.tsx` consumes `settings.general.showPipelineIndicators` to show pipeline strategy badges in response footers (controlled from the Cognitive Pipeline page's Inspector tab)
 - [[AgentProfiles]] — agent profile detail uses the radio-card `CognitiveProfileSelector` backed by the same `cognitiveProfileService`
 - [[Settings]] — the settings store updated by the indicators toggle is managed from here

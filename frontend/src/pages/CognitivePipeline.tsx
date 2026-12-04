@@ -1,14 +1,15 @@
 /**
- * CognitivePipeline page — Management page for cognitive pipeline configuration.
+ * CognitivePipeline page — the app's cognitive configuration home.
  *
- * Three tabs:
- *   - Pipeline Config: Strategy selectors + Cognitive Profile picker
+ * Four tabs:
+ *   - Inspector: what a chosen cognitive profile's turns run with (read-only)
  *   - Memory Profiles: CRUD for named memory configurations
  *   - Cognitive Profiles: CRUD that bundles pipeline config + memory profile
+ *   - Agent Memory: deep agents' memory stores
  */
 
 import { useState } from 'react'
-import PipelineConfigTab, { type PipelineConfig } from '../components/features/cognitive/PipelineConfigTab'
+import PipelineConfigTab from '../components/features/cognitive/PipelineConfigTab'
 import MemoryProfilesTab from '../components/features/cognitive/MemoryProfilesTab'
 import CognitiveProfilesTab from '../components/features/cognitive/CognitiveProfilesTab'
 import AgentMemoryTab from '../components/features/cognitive/AgentMemoryTab'
@@ -23,7 +24,7 @@ interface TabConfig {
 }
 
 const TABS: TabConfig[] = [
-  { id: 'pipeline', label: 'Pipeline Config', icon: '⚙️' },
+  { id: 'pipeline', label: 'Inspector', icon: '🔍' },
   { id: 'memory', label: 'Memory Profiles', icon: '💾' },
   { id: 'cognitive', label: 'Cognitive Profiles', icon: '🧠' },
   { id: 'agent-memory', label: 'Agent Memory', icon: '📦' },
@@ -31,12 +32,6 @@ const TABS: TabConfig[] = [
 
 export default function CognitivePipeline() {
   const [activeTab, setActiveTab] = useState<TabId>('pipeline')
-  const [pipelineConfig, setPipelineConfig] = useState<PipelineConfig>({
-    context_builder: 'default',
-    executor: 'default',
-    memory_manager: 'default',
-    response_formatter: 'default',
-  })
 
   return (
     <div className="container mx-auto p-4 max-w-5xl">
@@ -50,7 +45,7 @@ export default function CognitivePipeline() {
           <HelpButton context="cognitive-pipeline" tooltipPosition="bottom" />
         </div>
         <p className="text-sm text-readout mt-1">
-          Configure cognitive pipeline strategies, memory profiles, and cognitive profiles for agents
+          See what a cognitive profile runs with, and manage memory profiles and cognitive profiles
         </p>
       </div>
 
@@ -73,12 +68,7 @@ export default function CognitivePipeline() {
       {/* Tab content */}
       <div className="card bg-base-100 shadow-[var(--card-shadow)] rounded-[var(--card-radius)]">
         <div className="card-body p-[var(--card-padding)]">
-          {activeTab === 'pipeline' && (
-            <PipelineConfigTab
-              config={pipelineConfig}
-              onConfigChange={setPipelineConfig}
-            />
-          )}
+          {activeTab === 'pipeline' && <PipelineConfigTab />}
           {activeTab === 'memory' && <MemoryProfilesTab />}
           {activeTab === 'cognitive' && <CognitiveProfilesTab />}
           {activeTab === 'agent-memory' && <AgentMemoryTab />}
