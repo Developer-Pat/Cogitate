@@ -78,18 +78,16 @@ the Site Index links this section, never its pages.
   6.4 K head window. Recommendation: **B, staged** — write the free `churn`-axis job, land detail levels, read
   one announced run of four jobs.
 
-- [[issues/create-new-collection-creates-nothing|"Create new collection" creates nothing — the Add to Collection modal's one offer ends in onClose]] —
-  **OPEN — needs a ruling.** The modal offers **Create new collection** exactly where a reader has found
-  nothing to add to, and its Create button calls `onClose()` (`AddToCollectionModal.tsx:100-104`) under a
-  comment claiming creation is "handled elsewhere" — no caller creates, and the typed name is discarded. The
-  transport is there and cheap: `name` + the entity's type is a complete `POST /api/v1/collections` (colour
-  and icon default in the schema), the add is idempotent (`service.py:215-231`), and the modal's list filters
-  the **collection's** own `entity_type` (`service.py:117`) — so a collection made with the entity's type
-  reappears immediately. Measured: **8** collections, **16** items, **3** of the 8 empty. Recommendation:
-  **A** — create with the entity's type, add the entity, refetch; B (create, then tick and Save) is the same
-  defect in a milder form, C hands the reader a link away from where the gap was discovered.
-
 ## Resolved
+
+- [[issues/resolved/atlas-detour/create-new-collection-creates-nothing|"Create new collection" creates nothing — the Add to Collection modal's one offer ends in onClose]] —
+  **LANDED — `f0c445e`**. The modal offered **Create new collection** exactly where a reader had found
+  nothing to add to, and the button called `onClose()` while the typed name was discarded, under a comment
+  claiming creation was "handled elsewhere" — no caller created. It now creates with the **entity's own
+  type** (the list filters the collection's `entity_type`, so any other type would be invisible to the modal
+  that made it), adds the entity — idempotent server-side — and refetches, so the row lands under *Already in
+  these collections*. Two failure sentences for its two steps; the modal's first four tests. Filed, not
+  taken: `create_collection` has no duplicate-name guard, so the form can make two collections with one name.
 
 - [[issues/resolved/atlas-detour/pipeline-config-tab-sends-nothing|The Pipeline Config tab sends nothing — four selectors, and a memory row that shows the wrong profile]] —
   **LANDED — `bd5a173`** *(ruled 2026-12-04: "Option A looks good.")*. Four strategy selects and a profile

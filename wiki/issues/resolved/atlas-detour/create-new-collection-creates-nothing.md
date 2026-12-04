@@ -11,10 +11,9 @@ tags: [type/issue, domain/collections]
 
 # "Create new collection" creates nothing — the Add to Collection modal's one offer ends in onClose
 
-**Status**: **OPEN — needs a ruling.** What is open: whether the inline Create button creates the collection
-and adds the entity (and if so, whether the add is immediate or left to Save), or the form is replaced by a
-pointer to the Collections page. What constrains it: the modal is the one place a reader discovers there is
-nothing to add to, and its Create button currently closes the modal.
+**Status**: **LANDED — `f0c445e`** *(the create + add, its four tests, and the atlas page sweep)*. A:
+create with the entity's type, add the entity, refetch the list. B and C were not taken; the duplicate-name
+lead below stands.
 **Found**: 2026-12-04, picking up the atlas component finding that `AddToCollectionModal`'s "Create new
 collection" only closes. Every line number and every count below was measured today against the working tree
 and the live `cogitate.db`.
@@ -35,6 +34,9 @@ the **collection's** own `entity_type` (`service.py:117`), which is why the new 
 is created with the entity's type. Two clicks of nothing instead of one click that works.
 
 ## The evidence
+
+*Measured 2026-12-04, before the fix landed. Row 1 is the record of the defect; the handler it names now
+creates, adds and refetches.*
 
 | # | site | what it is | who reaches it |
 |---|---|---|---|
@@ -144,9 +146,13 @@ order, and the refetch makes the list the one source of truth rather than a loca
   own decision, not this button's — but the create path's error copy should pass the server's sentence
   through rather than invent one.
 
-## Where the work would live if this is taken up
+## What shipped
 
-`AddToCollectionModal.tsx` — `handleCreateCollection` becomes the create + add + refetch, with a `creating`
-flag on the button and a distinct failure sentence if the add fails after the create. Its first test in
-`frontend/src/components/features/collections/__tests__/` (no test covers the modal or `collectionsService`
-today); the UI suite runs through `python3 scripts/testing/run_tests.py --group ui`.
+`AddToCollectionModal.tsx` — `handleCreateCollection` creates with the entity's type, adds the entity, and
+refetches the list; the create is disabled and reads **Creating…** while it runs. Two failure sentences,
+because there are two steps: the create's own server message passes through, and a create that succeeds
+while the add fails says *"created, not added"* rather than claiming success. `f0c445e` carries the
+component, its first test (`frontend/src/components/features/collections/__tests__/AddToCollectionModal.test.tsx`
+— four cases, including the two-step failure and "Create stays disabled on a blank name"), and the atlas
+page sweep. Verified end to end in the running app: a tool's modal created a collection, the row appeared
+under *Already in these collections* with the entity, and the toast named both.
