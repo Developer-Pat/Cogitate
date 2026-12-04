@@ -751,9 +751,10 @@ cmd_logs() {
 #            (the distro ships 3.12; the project pins 3.14 in .python-version),
 #            so Python is never the user's problem and an apt upgrade cannot
 #            break the interpreter under the venv.
-#   node   — NodeSource 20.x. The frontend needs ≥20 (Vite 7) and the distro's
-#            nodejs is 18, while node is a RUNTIME dependency in BOTH frontend
-#            modes — the launcher runs `npx vite` / `npx vite preview`.
+#   node   — NodeSource 22.x. The frontend's toolchain needs ≥22.12 (mermaid 12
+#            declares it; Vite 7 needs ≥20) and the distro's nodejs is 18, while
+#            node is a RUNTIME dependency in BOTH frontend modes — the launcher
+#            runs `npx vite` / `npx vite preview`.
 #   .env   — copied from .env.example when absent. NEVER overwritten.
 #   deps   — `uv sync` (backend + root workspace) and `npm ci` (frontend).
 #
@@ -765,7 +766,7 @@ cmd_logs() {
 # step VERIFIES its own result instead of trusting an exit code.
 # =============================================================================
 
-NODE_MAJOR_MIN=20
+NODE_MAJOR_MIN=22
 UV_INSTALL_URL="https://astral.sh/uv/install.sh"
 NODE_SETUP_URL="https://deb.nodesource.com/setup_${NODE_MAJOR_MIN}.x"
 

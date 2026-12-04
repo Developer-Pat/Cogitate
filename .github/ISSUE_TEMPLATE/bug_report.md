@@ -34,7 +34,7 @@ Steps to reproduce the behavior:
 
 - **OS:** [e.g. Linux Mint, macOS 14, Windows 11]
 - **Python version:** [e.g. 3.14.0]
-- **Node.js version:** [e.g. 20.x]
+- **Node.js version:** [e.g. 22.x]
 - **Browser:** [e.g. Chrome 124, Firefox 125]
 - **Cogitate version:** [e.g. 0.1.0]
 

@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.14-blue" alt="Python 3.14"/>
-  <img src="https://img.shields.io/badge/node-20+-green" alt="Node 20+"/>
+  <img src="https://img.shields.io/badge/node-22+-green" alt="Node 22+"/>
   <img src="https://img.shields.io/badge/license-GPLv2-blue" alt="License GPLv2"/>
   <img src="https://img.shields.io/badge/status-extreme%20alpha-red" alt="Status: extreme alpha"/>
 </p>
@@ -92,7 +92,7 @@ The API itself is documented at `/docs` on a running backend (OpenAPI).
 
 Linux — Debian, Ubuntu or Mint — with `sudo` and `curl`. That is the whole list.
 
-Everything else comes from the project's own script: `git`, Node.js 20 (NodeSource) and `uv`, which brings
+Everything else comes from the project's own script: `git`, Node.js 22 (NodeSource) and `uv`, which brings
 its own Python 3.14 — the project pins 3.14 while distro releases still ship 3.12, so the interpreter
 travels with the build tool rather than with your package manager.
 

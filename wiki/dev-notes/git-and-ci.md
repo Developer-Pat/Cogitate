@@ -97,7 +97,7 @@ The frontend job:
 | setting | value |
 |---|---|
 | runner | `ubuntu-24.04` |
-| Node | 20 — the minimum `cogitate.sh` installs (`NODE_MAJOR_MIN`), so a runtime break reaches CI, not a stranger's terminal |
+| Node | 22 — the minimum `cogitate.sh` installs (`NODE_MAJOR_MIN`; mermaid 12 declares ≥22.12), so a runtime break reaches CI, not a stranger's terminal |
 | dependencies | `npm ci` against `frontend/package-lock.json` |
 | steps | `npx tsc -b` → `npx vitest run` → `npm run build` |
 | timeout | 20 minutes |

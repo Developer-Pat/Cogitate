@@ -20,7 +20,7 @@ delivery path (a package, this skill) wraps it, so do not reimplement any part o
 
 Two facts that decide how you work here:
 
-- **The bootstrap installs the toolchain.** git and Node.js 20 come from apt, `uv` from its own installer,
+- **The bootstrap installs the toolchain.** git and Node.js 22 come from apt, `uv` from its own installer,
   and Python 3.14 is uv-managed — the distro's 3.12 is not enough and installing python by hand is how you
   end up with a venv the app never opens.
 - **Exa is INACTIVE on purpose.** It ships included, switched off, with no key: activation is the user's
@@ -60,7 +60,7 @@ Two facts that decide how you work here:
    — remember that this route needs `git` on the box before it. If the clone fails, report the error; never
    substitute a mirror.
 
-3. **Install.** `./cogitate.sh install`. It installs git if absent, uv, Node 20, creates `.env` from
+3. **Install.** `./cogitate.sh install`. It installs git if absent, uv, Node 22, creates `.env` from
    `.env.example` (never overwriting one), runs `uv sync` and `npm ci`, then proves the result (interpreter
    matches `.python-version`, `app.main` imports, node/npm on PATH). It uses `sudo` for apt. Exit 0 means
    every check passed; a failure names the step it stopped at.

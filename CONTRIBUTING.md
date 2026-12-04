@@ -47,7 +47,7 @@ Small bug fixes and documentation improvements are welcome as direct Pull Reques
 ### Prerequisites
 
 A Debian, Ubuntu or Mint machine with `sudo` and `curl`. That is the whole list — `./cogitate.sh install`
-brings git, Node.js 20 and `uv`, and `uv` brings its own Python 3.14 (the project pins 3.14; distro
+brings git, Node.js 22 and `uv`, and `uv` brings its own Python 3.14 (the project pins 3.14; distro
 releases still ship 3.12).
 
 ### Getting Started

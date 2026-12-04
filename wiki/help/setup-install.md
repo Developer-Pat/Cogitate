@@ -22,7 +22,7 @@ deliberately leaves to you and the honest limits of a local installation.
 ## What the machine needs
 
 Debian, Ubuntu or Mint, with `sudo` and `curl`. That is the whole list — `./cogitate.sh install` brings
-git, Node.js 20 and `uv`, and `uv` brings its own Python 3.14 (the project pins 3.14; distro releases
+git, Node.js 22 and `uv`, and `uv` brings its own Python 3.14 (the project pins 3.14; distro releases
 still ship 3.12). The one exception is the **clone** path below: a clone runs the install from the tree
 it just made, so `git` has to be there first — it is the only thing the install cannot supply for that
 route.
@@ -49,7 +49,7 @@ What it touches, in the order it does it:
 |---|---|
 | git | `apt`, only when the tree is a clone and git is missing — never for a release copy |
 | uv | astral's installer, into `~/.local/bin` |
-| Node 20 | NodeSource's apt repo — the distro's nodejs is 18, and Node is a **runtime** dependency: both frontend modes run through `npx vite` |
+| Node 22 | NodeSource's apt repo — the distro's nodejs is 18, the frontend's diagram renderer (mermaid 12) declares ≥22.12, and Node is a **runtime** dependency: both frontend modes run through `npx vite` |
 | `.env` | copied from `.env.example`, never overwriting an existing one. No keys are set |
 | dependencies | `uv sync` (creates `.venv` with a managed Python 3.14) and `npm ci` |
 
