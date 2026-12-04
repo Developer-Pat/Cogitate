@@ -7,7 +7,9 @@ export default function NotFound() {
   return (
     <div className="hero min-h-screen bg-base-200">
       <div className="hero-content text-center">
-        <div className="max-w-md">
+        {/* The measure is the house token, not `max-w-md` — a `max-w-*` here resolves against
+            the spacing namespace in this Tailwind v4 setup (16px, one word per line). */}
+        <div className="w-full" style={{ maxWidth: 'var(--content-measure)' }}>
           <div className="text-9xl font-bold text-primary mb-4">404</div>
           <h1 className="text-5xl font-bold mb-4">Page Not Found</h1>
           <p className="mb-6">
