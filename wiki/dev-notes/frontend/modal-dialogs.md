@@ -137,16 +137,26 @@ Do not reparent an open dialog.
 
 ---
 
-## A `data-tip` bubble can make the panel scroll sideways (measured 2026-12-04)
+## A `data-tip` bubble can make the panel scroll sideways
 
 The panel is `overflow-y: auto`, and CSS computes `overflow-x` to `auto` when the other axis is not
 `visible`. DaisyUI's tooltip bubble is an absolutely positioned `::before`/`::after` that is wider than
 its button, so a `data-tip` on a RIGHT-ALIGNED action puts text past the panel's content box and the
-panel grows a horizontal scrollbar. Measured on the Messages view modal: panel 785 client / 813 scroll,
-`.modal-action` 737 / 789, each tooltip child 55 / 110.
+panel grows a horizontal scrollbar (an 800px panel measured 785 client / 813 scroll; `.modal-action`
+737 / 789). The app's own content column is `overflow-y: auto` too, so the same tax appears as a page
+scrollbar on any surface with an edge-aligned tip — the Dashboard and the Message Center both had one.
 
-`overflow-x: hidden` on the panel hides the bar but clips every bubble that points outward — for a
-modal, the tooltip belongs in a portal (`components/ui/PortalTooltip.tsx`) rather than in the panel.
+`overflow-x: hidden` on the panel hides the bar and clips every bubble that points outward, so it is
+not the fix. Tips near an edge go through `components/ui/PortalTooltip.tsx`.
+
+**Inside a modal, the portal host is the DIALOG, not `document.body`.** A dialog opened with
+`showModal()` lives in the top layer, above every z-indexed element in the body: a body portal renders
+the bubble BEHIND the panel and it is invisible. `PortalTooltip` resolves its host with
+`anchor.closest('dialog[open]') ?? document.body`, which keeps the bubble out of the panel's overflow
+AND inside the top layer. Its bubble is sized from its own text (capped by `maxWidth`), so a short tip
+does not read as a paragraph-wide bar.
+
+Verify a panel with `scrollWidth === clientWidth` while the tip is hovered, not only after load.
 
 ## Converting an existing site
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Tooltip from './ui/Tooltip'
+import PortalTooltip from './ui/PortalTooltip'
 import Modal from './ui/Modal'
 import { useNotificationStore } from '@/stores/notificationStore'
 import modeService, { type FrontendMode } from '@/services/domains/system/modeService'
@@ -90,11 +90,11 @@ export const BuildModeSwitch = () => {
 
   return (
     <>
-      <Tooltip content={tip} position="bottom">
+      <PortalTooltip content={tip} side="bottom">
         <button className="btn btn-xs btn-outline" onClick={() => setPhase('confirming')}>
           {label}
         </button>
-      </Tooltip>
+      </PortalTooltip>
 
       {phase !== 'idle' && (
         <Modal

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Hourglass, RefreshCw } from 'lucide-react'
 import { readinessService, type ReadinessItem, type ReadinessReport } from '@/services/readinessService'
+import PortalTooltip from '@/components/ui/PortalTooltip'
 
 /**
  * THE LANDING PAGE'S ONE VERDICT (2026-11-20).
@@ -50,21 +51,19 @@ export default function ReadinessCard() {
       <div className="card-body p-4 gap-3">
         <h2 className="card-title text-sm">
           System
-          <span
-            className="tooltip tooltip-top"
-            data-tip="Whether this install can answer yet, and what is still owed"
-          >
+          <PortalTooltip content="Whether this install can answer yet, and what is still owed" side="top">
             <AlertTriangle className="h-3.5 w-3.5 text-readout" aria-hidden="true" />
-          </span>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="tooltip tooltip-top btn btn-ghost btn-xs ml-auto"
-            data-tip="Measure the checks again"
-            aria-label="Re-check system readiness"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-          </button>
+          </PortalTooltip>
+          <PortalTooltip content="Measure the checks again" side="top" className="ml-auto">
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="btn btn-ghost btn-xs"
+              aria-label="Re-check system readiness"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+            </button>
+          </PortalTooltip>
         </h2>
 
         {failed && (
@@ -115,13 +114,14 @@ export default function ReadinessCard() {
         )}
 
         <div className="card-actions justify-end">
-          <Link
-            to="/setup"
-            className={`tooltip tooltip-top btn btn-sm ${report && !report.ready ? 'btn-primary' : 'btn-ghost'}`}
-            data-tip="The Setup page takes these in order"
-          >
-            {report && !report.ready ? 'Open Setup' : 'Review setup'}
-          </Link>
+          <PortalTooltip content="The Setup page takes these in order" side="top">
+            <Link
+              to="/setup"
+              className={`btn btn-sm ${report && !report.ready ? 'btn-primary' : 'btn-ghost'}`}
+            >
+              {report && !report.ready ? 'Open Setup' : 'Review setup'}
+            </Link>
+          </PortalTooltip>
         </div>
       </div>
     </div>

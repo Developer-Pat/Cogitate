@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import Tooltip from './ui/Tooltip'
+import PortalTooltip from './ui/PortalTooltip'
 
 /**
  * CacheBuster Component
@@ -83,7 +83,7 @@ export const CacheBuster: React.FC = () => {
   return (
     <>
       {/* Clear Cache Button - Clean, no version */}
-      <Tooltip content="Clear browser cache and reload" position="bottom">
+      <PortalTooltip content="Clear browser cache and reload" side="bottom">
         <button
           className="btn btn-xs btn-primary gap-1"
           onClick={handleClearCache}
@@ -93,7 +93,7 @@ export const CacheBuster: React.FC = () => {
           </svg>
           Clear Cache
         </button>
-      </Tooltip>
+      </PortalTooltip>
 
       {/* Update Prompt Banner - Shows when version changes */}
       {showUpdatePrompt && (
