@@ -137,6 +137,17 @@ Do not reparent an open dialog.
 
 ---
 
+## A `data-tip` bubble can make the panel scroll sideways (measured 2026-12-04)
+
+The panel is `overflow-y: auto`, and CSS computes `overflow-x` to `auto` when the other axis is not
+`visible`. DaisyUI's tooltip bubble is an absolutely positioned `::before`/`::after` that is wider than
+its button, so a `data-tip` on a RIGHT-ALIGNED action puts text past the panel's content box and the
+panel grows a horizontal scrollbar. Measured on the Messages view modal: panel 785 client / 813 scroll,
+`.modal-action` 737 / 789, each tooltip child 55 / 110.
+
+`overflow-x: hidden` on the panel hides the bar but clips every bubble that points outward — for a
+modal, the tooltip belongs in a portal (`components/ui/PortalTooltip.tsx`) rather than in the panel.
+
 ## Converting an existing site
 
 `grep 'className="[^"]*modal-box'` is the census — a list of sites assembled by reading code once will
