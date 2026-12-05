@@ -38,6 +38,17 @@ session removal, clear).
 | `PUT` | `/cognitive-profiles/{profile_id}` | Update profile |
 | `DELETE` | `/cognitive-profiles/{profile_id}` | Delete profile |
 
+### Pipeline component catalog (`/api/v1/cognitive-pipeline`)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/cognitive-pipeline/components` | Every pipeline slot with the strategies its registry accepts, and each strategy's one-line description |
+
+Read-only discovery: the names come from the four `create_default_registry()`
+factories (`backend/app/services/cognitive_pipeline/component_catalog.py`) and the
+wording from each component module's `STRATEGY_DESCRIPTIONS`. Clients render their
+strategy selects from this, so a newly registered strategy needs no client edit.
+
 ### Memory profiles (`/api/v1/memory-profiles`)
 
 | Method | Path | Purpose |

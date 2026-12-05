@@ -24,6 +24,24 @@ export interface CognitiveProfile {
   updated_at?: string | null;
 }
 
+/** One registered strategy of a pipeline component, with the backend's one-line wording. */
+export interface StrategyOption {
+  name: string;
+  description?: string | null;
+}
+
+/** One pipeline slot (context builder, executor, …) and the strategies it accepts. */
+export interface ComponentSlot {
+  key: string;
+  label: string;
+  strategies: StrategyOption[];
+}
+
+/** The catalog the backend serves: the registries' own vocabularies. */
+export interface ComponentCatalog {
+  components: ComponentSlot[];
+}
+
 /** Payload for creating a cognitive profile */
 export interface CognitiveProfileCreate {
   name: string;
@@ -51,6 +69,41 @@ export interface CognitiveProfileUpdate {
  */
 export class CognitiveProfileService {
   private basePath = '/api/v1/cognitive-profiles';
+  /** The catalog is a sibling route, not a child of the profile path. */
+  private catalogPath = '/api/v1/cognitive-pipeline/components';
+  /** One fetch per session, shared by every consumer; reset on failure so a mount retries. */
+  private catalogPromise: Promise<ComponentCatalog> | null = null;
+
+  /**
+   * Read the pipeline component catalog — what each slot accepts, as the backend
+   * registries hold it.
+   *
+   * Cached: the vocabulary is static, and three surfaces render it (the profile table,
+   * the pipeline inspector, the profile selector). A failed read is NOT cached, so the
+   * next mount asks again rather than inheriting one bad moment for the whole session.
+   */
+  async getComponents(): Promise<ComponentCatalog> {
+    if (!this.catalogPromise) {
+      this.catalogPromise = this.fetchComponents().catch((error) => {
+        this.catalogPromise = null;
+        throw error;
+      });
+    }
+    return this.catalogPromise;
+  }
+
+  private async fetchComponents(): Promise<ComponentCatalog> {
+    try {
+      const response = await apiClient.get<ComponentCatalog>(this.catalogPath);
+      if (!response.error && response.data) {
+        return response.data;
+      }
+      throw new Error(response.error?.message || 'Failed to fetch the component catalog');
+    } catch (error) {
+      frontendLoggingService.error('CognitiveProfileService', 'Failed to read the component catalog', error);
+      throw error;
+    }
+  }
 
   /**
    * List all cognitive profiles.

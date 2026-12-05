@@ -22,12 +22,20 @@ export class CognitiveProfileService {
   create(data): Promise<CognitiveProfile>
   update(profileId, data): Promise<CognitiveProfile>
   delete(profileId): Promise<void>
+  getComponents(): Promise<ComponentCatalog>
 }
 export const cognitiveProfileService = new CognitiveProfileService()
 ```
 
+`getComponents()` returns the pipeline component catalog — every slot with the strategies
+its backend registry accepts and each strategy's one-line description. It is cached for the
+session (one fetch, shared by the three consumers) and a failure is **not** cached, so the
+next mount retries. Types `StrategyOption`, `ComponentSlot` and `ComponentCatalog` are
+exported beside it.
+
 ## Endpoints
 - `/api/v1/cognitive-profiles` (CRUD)
+- `/api/v1/cognitive-pipeline/components` (read-only catalog)
 
 ## Dependencies
 | Dependency | Type | Purpose |

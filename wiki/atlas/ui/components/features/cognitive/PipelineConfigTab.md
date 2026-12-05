@@ -27,8 +27,9 @@ state.
 - **Profile dropdown** (`— Choose a profile —` plus every profile, name and description): choosing one
   shows that profile's four strategies. Nothing is written, saved or applied anywhere.
 - **Three strategy rows** — Context Builder, Executor, Response Formatter: the profile's stored value in
-  mono, with the strategy's one-line description beneath from a lookup table. A value the table does not
-  know renders as itself, with no description — the lookup is a convenience, never an authority.
+  mono, with the strategy's one-line description beneath, read from the backend component catalog
+  (`GET /api/v1/cognitive-pipeline/components`). A value the catalog does not know renders as itself, with
+  no description — the wording is a convenience, never an authority.
 - **Memory row** — the sharpest one, and the reason the tab exists: the profile's `memory_profile_id` is
   read through `memoryProfileService.get()` and shown as that memory profile's **strategy** (`noop` for
   the `stateless` profile), with `Memory profile: <name>` beside it and the strategy's description below.
@@ -48,6 +49,7 @@ state.
 | Dependency | Type | Purpose |
 |---|---|---|
 | `cognitiveProfileService.list()` | Service | The profile dropdown's data |
+| `cognitiveProfileService.getComponents()` | Service | The strategy catalog — each row's one-line description |
 | `memoryProfileService.get(id)` | Service | The linked memory profile, for its `strategy` |
 | `CognitiveProfile`, `MemoryProfile` | Service types | The shapes read and rendered |
 | `useSettingsStore` | Store | `general.showPipelineIndicators`, read reactively and written with `updateSettings` |

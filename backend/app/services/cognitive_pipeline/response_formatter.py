@@ -178,6 +178,15 @@ class ResponseFormatterRegistry:
         return name in self._registry
 
 
+# The one-line wording each registered strategy gets in the UI — beside the register()
+# calls that define the vocabulary (see `component_catalog.py`).
+STRATEGY_DESCRIPTIONS: dict[str, str] = {
+    "default": "Pass-through response formatting",
+    "direct_yield": "Return raw LLM output, no post-processing",
+    "structured": "Validate and enforce JSON schema output",
+}
+
+
 def create_default_registry() -> ResponseFormatterRegistry:
     """Create a registry pre-populated with the default implementation."""
     registry = ResponseFormatterRegistry()

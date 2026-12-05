@@ -77,21 +77,27 @@ export interface CognitiveProfileUpdate {
 }
 ```
 
-Strategy selector options surfaced in the UI:
+Strategy selectors are **catalog-driven**: both the create card's three selects and the
+inline edit row's three selects render `GET /api/v1/cognitive-pipeline/components`, so the
+option list is the backend registry's, not a copy typed here. Today the catalog offers:
 
 | Field | Options |
 |---|---|
-| `context_builder` | `default`, `minimal`, `augmented` |
+| `context_builder` | `default`, `augmented`, `minimal`, `skill_aware` |
 | `executor` | `default`, `fast`, `hybrid`, `stub` |
 | `response_formatter` | `default`, `direct_yield`, `structured` |
+
+A select also always offers its own current value, even when the catalog does not list it —
+see the edit contract below.
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
 | `useState`, `useEffect` | React hooks | Local component state; fetch-on-mount via `useEffect(..., [])` |
-| `cognitiveProfileService` (`CognitiveProfileService`) | Domain service singleton | API client for cognitive profiles — `list()`, `create()`, `update(id, data)`, `delete(id)` against `/api/v1/cognitive-profiles` |
+| `cognitiveProfileService` (`CognitiveProfileService`) | Domain service singleton | API client for cognitive profiles — `list()`, `create()`, `update(id, data)`, `delete(id)` against `/api/v1/cognitive-profiles`; `getComponents()` for the strategy catalog |
 | `CognitiveProfile`, `CognitiveProfileCreate`, `CognitiveProfileUpdate` | Types | Data shapes for profiles and CRUD payloads (see above) |
+| `ComponentSlot`, `StrategyOption` | Types | One pipeline slot from the catalog and one strategy it accepts |
 | `memoryProfileService` (`MemoryProfileService`) | Domain service singleton | `list()` against `/api/v1/memory-profiles` to populate the memory profile pickers |
 | `MemoryProfile` | Type | Memory profile shape (`id`, `name`, strategy/window/persistence fields) |
 | `frontendLoggingService` | Logging service | `frontendLoggingService.error(source, message, err)` on all fetch/create/update/delete failures |
@@ -119,6 +125,7 @@ The component is mounted from `frontend/src/pages/CognitivePipeline.tsx`.
 |---|---|---|---|
 | `profiles` | `CognitiveProfile[]` | `[]` | Rows rendered in the table |
 | `memoryProfiles` | `MemoryProfile[]` | `[]` | Options for the memory profile `<select>` in create card and edit rows |
+| `catalog` | `ComponentSlot[]` | `[]` | The strategy vocabularies every strategy `<select>` renders (`GET /api/v1/cognitive-pipeline/components`) |
 | `loading` | `boolean` | `true` | Spinner shown while initial fetch is in flight |
 | `error` | `string \| null` | `null` | Error message shown in a dismissible `alert-error` banner |
 | `editingId` | `number \| null` | `null` | Row id currently in inline-edit mode (only one at a time) |
@@ -131,14 +138,24 @@ All calls go through the `cognitiveProfileService` singleton (base path `/api/v1
 
 | Operation | Call | HTTP |
 |---|---|---|
-| Initial load | `cognitiveProfileService.list()` + `memoryProfileService.list()` via `Promise.all` | `GET /api/v1/cognitive-profiles` (+ `GET /api/v1/memory-profiles`) |
+| Initial load | `cognitiveProfileService.list()` + `memoryProfileService.list()` + `cognitiveProfileService.getComponents()` via `Promise.all` | `GET /api/v1/cognitive-profiles` (+ `GET /api/v1/memory-profiles`, `GET /api/v1/cognitive-pipeline/components`) |
 | Create | `cognitiveProfileService.create(formData)` | `POST /api/v1/cognitive-profiles` |
 | Update | `cognitiveProfileService.update(id, data)` | `PUT /api/v1/cognitive-profiles/:id` |
 | Delete | `cognitiveProfileService.delete(id)` | `DELETE /api/v1/cognitive-profiles/:id` |
 
 Every CRUD handler re-fetches data via `fetchData()` afterward. Edit-row inputs are read directly from the DOM via `document.getElementById` using ids like `ce-name-{id}`, `ce-cb-{id}`, `ce-ex-{id}`, `ce-rf-{id}`, `ce-mp-{id}`. Create is gated on a non-empty `name` (the button is disabled otherwise).
 
-**The inline edit is narrower than the create card**: its Context Builder and Response Formatter selects list only `default`, while the create card lists the full option sets. Saving an edit therefore rewrites those two columns to `default` for any profile that was not already there.
+**The edit contract — an untouched save never changes a strategy.** Every strategy
+`<select>` in this component (create card and edit row alike) is built by one helper,
+`strategyOptions(slot, current)`: the catalog's list for that slot, with the select's own
+current value prepended when the catalog does not carry it. The current value is offered
+unconditionally, which is what makes the overwrite impossible — a `<select>` whose `value`
+matches no option renders the first option, and `Save` reads the DOM back, so a value
+missing from the list would be replaced by whichever option sits first.
+
+The rule exists because of exactly that: the option lists used to be typed into this file,
+had lost `skill_aware`, and opening `system-admin` or `chat-skill` (both `skill_aware`)
+rendered `default` and wrote it back on the next save.
 
 ## Related Components
 

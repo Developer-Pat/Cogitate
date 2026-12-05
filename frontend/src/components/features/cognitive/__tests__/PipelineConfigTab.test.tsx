@@ -6,12 +6,13 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
+  getComponents: vi.fn(),
   getMemoryProfile: vi.fn(),
   logError: vi.fn(),
 }))
 
 vi.mock('@/services/domain/CognitiveProfileService', () => ({
-  cognitiveProfileService: { list: mocks.list },
+  cognitiveProfileService: { list: mocks.list, getComponents: mocks.getComponents },
 }))
 
 vi.mock('@/services/domain/MemoryProfileService', () => ({
@@ -77,10 +78,56 @@ const selectProfile = async (id: number) => {
   fireEvent.change(select, { target: { value: String(id) } })
 }
 
+// The wording now arrives from the backend catalog (the registries' own descriptions),
+// so the mock serves what the route serves.
+const catalog = {
+  components: [
+    {
+      key: 'context_builder',
+      label: 'Context Builder',
+      strategies: [
+        { name: 'default', description: 'Standard context assembly from session history' },
+        { name: 'augmented', description: 'Enhanced context with RAG and external sources' },
+        { name: 'minimal', description: 'Only current message + system prompt, no history' },
+        { name: 'skill_aware', description: 'Injects skills from global and per-agent skill files' },
+      ],
+    },
+    {
+      key: 'executor',
+      label: 'Executor',
+      strategies: [
+        { name: 'default', description: 'Standard LLM call with tool execution (LiteLLM)' },
+        { name: 'fast', description: 'Single-pass, low tokens, no history. Optimized for speed' },
+        { name: 'hybrid', description: 'Two-pass: fast shallow then deep reasoning when needed' },
+        { name: 'stub', description: 'Test stub - no real LLM call' },
+      ],
+    },
+    {
+      key: 'memory_manager',
+      label: 'Memory Manager',
+      strategies: [
+        { name: 'default', description: 'In-memory sliding window (50 turns)' },
+        { name: 'kv_store', description: 'Persistent key-value memory across sessions' },
+        { name: 'noop', description: 'Stateless - no memory stored or retrieved' },
+      ],
+    },
+    {
+      key: 'response_formatter',
+      label: 'Response Formatter',
+      strategies: [
+        { name: 'default', description: 'Pass-through response formatting' },
+        { name: 'direct_yield', description: 'Return raw LLM output, no post-processing' },
+        { name: 'structured', description: 'Validate and enforce JSON schema output' },
+      ],
+    },
+  ],
+}
+
 describe('the Pipeline inspector tab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.list.mockResolvedValue([chatSkill, noMemoryProfile])
+    mocks.getComponents.mockResolvedValue(catalog)
     mocks.getMemoryProfile.mockResolvedValue(statelessMemoryProfile)
   })
 
@@ -112,7 +159,7 @@ describe('the Pipeline inspector tab', () => {
     expect(await screen.findByText('noop')).toBeInTheDocument()
     expect(screen.getByText('Memory profile: stateless')).toBeInTheDocument()
     expect(
-      screen.getByText('Stateless - no memory stored or retrieved'),
+      await screen.findByText('Stateless - no memory stored or retrieved'),
     ).toBeInTheDocument()
     expect(screen.queryByText('default')).toBeNull()
   })

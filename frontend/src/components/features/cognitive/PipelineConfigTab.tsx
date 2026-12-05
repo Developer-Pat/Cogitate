@@ -11,7 +11,11 @@
  */
 
 import { useEffect, useRef, useState } from 'react'
-import { cognitiveProfileService, type CognitiveProfile } from '@/services/domain/CognitiveProfileService'
+import {
+  cognitiveProfileService,
+  type CognitiveProfile,
+  type ComponentSlot,
+} from '@/services/domain/CognitiveProfileService'
 import { memoryProfileService, type MemoryProfile } from '@/services/domain/MemoryProfileService'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -24,34 +28,9 @@ const ROWS: { key: StrategyRow; label: string; icon: string }[] = [
   { key: 'response_formatter', label: 'Response Formatter', icon: '✍️' },
 ]
 
-/** One line per strategy the registries accept; an unknown value renders as itself, bare. */
-const DESCRIPTIONS: Record<string, Record<string, string>> = {
-  context_builder: {
-    default: 'Standard context assembly from session history',
-    minimal: 'Only current message + system prompt, no history',
-    augmented: 'Enhanced context with RAG and external sources',
-    skill_aware: 'Injects skills from global and per-agent skill files',
-  },
-  executor: {
-    default: 'Standard LLM call with tool execution (LiteLLM)',
-    fast: 'Single-pass, low tokens, no history. Optimized for speed',
-    hybrid: 'Two-pass: fast shallow then deep reasoning when needed',
-    stub: 'Test stub - no real LLM call',
-  },
-  memory_manager: {
-    default: 'In-memory sliding window (50 turns)',
-    noop: 'Stateless - no memory stored or retrieved',
-    kv_store: 'Persistent key-value memory across sessions',
-  },
-  response_formatter: {
-    default: 'Pass-through response formatting',
-    direct_yield: 'Return raw LLM output, no post-processing',
-    structured: 'Validate and enforce JSON schema output',
-  },
-}
-
 export default function PipelineConfigTab() {
   const [profiles, setProfiles] = useState<CognitiveProfile[]>([])
+  const [catalog, setCatalog] = useState<ComponentSlot[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [memory, setMemory] = useState<MemoryProfile | null>(null)
   const [loading, setLoading] = useState(true)
@@ -71,7 +50,18 @@ export default function PipelineConfigTab() {
         setLoading(false)
       }
     }
+    // The catalog only supplies the one-line wording. A failed read leaves the rows
+    // rendered by name (which is the value itself), so it must not fail the profile list.
+    const fetchCatalog = async () => {
+      try {
+        const data = await cognitiveProfileService.getComponents()
+        setCatalog(data.components)
+      } catch (error) {
+        frontendLoggingService.error('PipelineConfigTab', 'Failed to read the component catalog', error)
+      }
+    }
     fetchProfiles()
+    fetchCatalog()
   }, [])
 
   const selectedProfile = profiles.find((p) => p.id === selectedId) ?? null
@@ -118,7 +108,11 @@ export default function PipelineConfigTab() {
   }
 
   const describe = (key: string, value: string | undefined) =>
-    (value && DESCRIPTIONS[key]?.[value]) || ''
+    (value &&
+      catalog
+        .find((entry) => entry.key === key)
+        ?.strategies.find((option) => option.name === value)?.description) ||
+    ''
 
   const memoryValue = selectedProfile
     ? selectedProfile.memory_profile_id

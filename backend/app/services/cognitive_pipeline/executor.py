@@ -551,6 +551,16 @@ class ExecutorRegistry:
         return name in self._registry
 
 
+# The one-line wording each registered strategy gets in the UI — beside the register()
+# calls that define the vocabulary (see `component_catalog.py`).
+STRATEGY_DESCRIPTIONS: dict[str, str] = {
+    "default": "Standard LLM call with tool execution (LiteLLM)",
+    "stub": "Test stub - no real LLM call",
+    "fast": "Single-pass, low tokens, no history. Optimized for speed",
+    "hybrid": "Two-pass: fast shallow then deep reasoning when needed",
+}
+
+
 def create_default_registry() -> ExecutorRegistry:
     """Create a registry pre-populated with the default and LiteLLM implementations."""
     registry = ExecutorRegistry()
