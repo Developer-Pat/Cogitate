@@ -1,4 +1,5 @@
 import { ErrorBoundary } from '../components/ErrorBoundary'
+import { useState } from 'react'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { HelpButton } from '../components/help'
 import { CacheBuster } from '../components/CacheBuster'
@@ -10,10 +11,12 @@ import MessagePreviewCard from '../components/dashboard/MessagePreviewCard'
 import NavigationCards from '../components/dashboard/NavigationCards'
 import VisualCheckCard from '../components/dashboard/VisualCheckCard'
 import LifecycleCard from '../components/dashboard/LifecycleCard'
+import AboutModal from '../components/dashboard/AboutModal'
 import { BackendStatusIndicator } from '../components/ui/BackendStatusIndicator'
 
 export default function Dashboard() {
   usePageTitle('Dashboard', 'System overview and quick actions')
+  const [aboutOpen, setAboutOpen] = useState(false)
   
   // The build's own version. Read from the build-time constant, not from localStorage: the stored
   // copy is written by CacheBuster's effect, so a first render (or a fresh profile) read the empty
@@ -28,12 +31,19 @@ export default function Dashboard() {
         {/* Welcome Section with Logo, Version, Status Indicator, Cache Buster, and Help */}
         <div className="flex items-center justify-between mb-6 gap-4">
           <div className="flex items-center gap-3">
-            <div className="tooltip tooltip-bottom" data-tip="Cogitate Logo">
-              <img
-                src="/cogito-logo.svg"
-                alt="Cogitate Logo"
-                className="h-10 w-10"
-              />
+            <div className="tooltip tooltip-bottom" data-tip="About Cogitate">
+              <button
+                type="button"
+                className="block"
+                aria-label="About Cogitate"
+                onClick={() => setAboutOpen(true)}
+              >
+                <img
+                  src="/cogito-logo.svg"
+                  alt=""
+                  className="h-10 w-10"
+                />
+              </button>
             </div>
             <h1 className="text-3xl font-bold text-base-content">
               Cogitate Dashboard
@@ -80,6 +90,13 @@ export default function Dashboard() {
         </div>
 
       </div>
+
+      {/* Kept OUTSIDE the padded container, like every other dialog surface: the element is
+          viewport-wide and belongs to the page, not inside a `max-w`/`p-*` wrapper whose
+          scroll width it would then be measured against. */}
+      {aboutOpen && (
+        <AboutModal version={appVersion} onClose={() => setAboutOpen(false)} />
+      )}
     </ErrorBoundary>
   )
 }
