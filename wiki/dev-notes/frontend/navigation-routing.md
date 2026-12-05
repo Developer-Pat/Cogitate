@@ -4,8 +4,8 @@ type: atlas-devnote
 category: frontend
 order: 5
 confidence: high
-updated: 2026-11-30
-verified: 2026-11-30
+updated: 2026-12-04
+verified: 2026-12-04
 tags: [type/dev-notes, domain/frontend]
 ---
 
@@ -31,8 +31,9 @@ navigation search and the permission check — there is no second route list to 
   `/workflow-kinds`, `/workflow-products`, `/products/:path`
 - **Wiki** — `/wiki/*` and `/docs/*` both render `WikiViewer`
 
-`RouteGuard` enforces `requiresAuth`/`permissions`; there is no auth backend yet, so `App.tsx` passes a
-hardcoded permission stub. Each route element sits inside a page-level `ErrorBoundary`.
+`RouteGuard` consults `requiresAuth`/`permissions`; there is no auth backend yet, so `App.tsx` passes a
+hardcoded permission stub that satisfies every check — the guard is wired and inert. Each route element sits
+inside a page-level `ErrorBoundary`.
 
 ## Sidebar
 

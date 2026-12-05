@@ -695,7 +695,8 @@ function AppSyncBridge() {
 }
 
 function App() {
-  // For now, we'll use default values since we don't have auth system
+  // THE GUARD IS A STUB — see components/RouteGuard/index.tsx. Both constants satisfy every check it
+  // makes on every route, and the metadata in config/routes.ts is declarative until real auth exists.
   const userPermissions = ['admin', 'config_manager', 'developer'];
   const isAuthenticated = true;
 

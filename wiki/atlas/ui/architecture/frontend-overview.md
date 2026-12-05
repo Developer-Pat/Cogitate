@@ -3,8 +3,8 @@ title: Frontend Overview
 type: atlas-architecture
 path: frontend/src
 confidence: high
-updated: 2026-11-30
-verified: 2026-11-30
+updated: 2026-12-04
+verified: 2026-12-04
 tags: [type/architecture, domain/atlas-ui]
 ---
 # Frontend Overview
@@ -160,11 +160,11 @@ Key mechanics:
   `Suspense`/`PageLoader` boundary means an individual route chunk only downloads
   when first visited.
 - **Guarding**: each element renders inside `<RouteGuard route={route} ... />`
-  (`frontend/src/components/RouteGuard`), which enforces `requiresAuth` and
-  `permissions`. There is no auth backend yet, so `App.tsx` passes a hardcoded
+  (`frontend/src/components/RouteGuard`), which CONSULTS `requiresAuth` and
+  `permissions` and refuses nothing today — there is no auth backend, so `App.tsx` passes a hardcoded
   `userPermissions = ['admin', 'config_manager', 'developer']` with
-  `isAuthenticated = true`; the guard infrastructure is real and the values are the
-  stub.
+  `isAuthenticated = true`, values that satisfy every check on every route. The infrastructure is
+  real and the values are the stub; it is not a security boundary.
 - **Redirects and aliases**: `/providers` is a `<Navigate>` redirect to
   `/provider-dashboard`; `/toolboxes` and `/tool-collections/:collectionId` are legacy
   aliases of the `/toolkits` paths (both render `ToolCollectionDetail`).

@@ -3,8 +3,8 @@ title: RouteGuard
 type: atlas-component
 path: frontend/src/components/RouteGuard/index.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-04
+verified: 2026-12-04
 tags: [type/component, domain/atlas-ui]
 ---
 # RouteGuard
@@ -13,7 +13,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-A props-driven route gate with two checks, in this order:
+**Wired and inert — nothing is refused today.** A props-driven route gate with two checks, in this order:
 
 1. **Authentication** — when `route.requiresAuth` and `isAuthenticated` is false, it redirects to
    `/` with `state={{ from: location }}` and `replace`, so the redirect does not sit in history.
@@ -36,7 +36,7 @@ const isAuthenticated = true;
 With those values the guard never refuses: the authentication branch cannot fire while
 `isAuthenticated` is literal `true`, and the one route that declares `permissions` in
 `config/routes.ts` declares exactly those three, which `.some()` satisfies. The gate is wired and
-inert — see the walk bank.
+inert — the component's own docstring says so, and so does the metadata comment beside `RouteConfig`.
 
 ## The Access Denied panel
 
