@@ -7,6 +7,7 @@ import { useNotificationStore } from '../stores/notificationStore'
 import { frontendLoggingService } from '../services/frontendLoggingService'
 import { HelpButton } from '../components/help';
 import { ClipboardList } from 'lucide-react';
+import Modal from '../components/ui/Modal';
 
 interface Template {
   id: number
@@ -380,10 +381,13 @@ export default function AgentTemplates() {
         )}
       </div>
 
-      {/* Use Template Modal */}
+      {/* Use Template Modal — the house shell */}
       {showUseModal && selectedTemplate && (
-        <div className="modal modal-open">
-          <div className="modal-box max-w-md bg-base-100 text-base-content">
+        <Modal
+          onClose={() => setShowUseModal(false)}
+          label="Use template"
+          width="var(--dialog-width-md)"
+        >
             <div className="flex items-center justify-between mb-4 bg-info text-base-content p-4 rounded-t-lg -mx-6 -mt-6 pt-6">
               <h3 className="font-bold text-lg text-base-content">Use Template</h3>
               <button
@@ -470,15 +474,16 @@ export default function AgentTemplates() {
                 Create Agent
               </button>
             </div>
-          </div>
-          <div className="modal-backdrop"></div>
-        </div>
+        </Modal>
       )}
 
-      {/* Create Template Modal */}
+      {/* Create Template Modal — the house shell */}
       {showCreateModal && (
-        <div className="modal modal-open">
-          <div className="modal-box max-w-2xl bg-base-100 text-base-content">
+        <Modal
+          onClose={() => { setShowCreateModal(false); resetCreateForm() }}
+          label="Create template"
+          width="var(--dialog-width-md)"
+        >
             <div className="flex items-center justify-between mb-4 bg-info text-base-content p-4 rounded-t-lg -mx-6 -mt-6 pt-6">
               <h3 className="font-bold text-lg text-base-content">Create New Template</h3>
               <button
@@ -661,9 +666,7 @@ export default function AgentTemplates() {
                 Create Template
               </button>
             </div>
-          </div>
-          <div className="modal-backdrop"></div>
-        </div>
+        </Modal>
       )}
     </div>
   )

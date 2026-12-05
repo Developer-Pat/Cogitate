@@ -35,9 +35,12 @@ Browsing, creating and applying reusable agent templates. A template captures a 
 | Component | Path | Purpose |
 |---|---|---|
 | HelpButton | `frontend/src/components/help/HelpButton.tsx` | Help drawer, context `agents` |
+| Modal | `frontend/src/components/ui/Modal.tsx` | The house shell behind both modals |
 | Helmet | `react-helmet-async` (via `usePageTitle`) | Document title and meta description |
 
-All other UI — card grid, badges, `modal modal-open` + `modal-backdrop` overlays, `join` group, alerts, form controls — is inline daisyUI-styled JSX.
+Both modals render through the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-md`,
+so Escape, the backdrop click, focus containment and focus return come from the native `<dialog>`.
+All other UI — card grid, badges, `join` group, alerts, form controls — is inline daisyUI-styled JSX.
 
 ## Hooks Used
 

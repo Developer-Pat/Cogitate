@@ -21,6 +21,7 @@ import { claimDeclaredPrimaryInput } from '../services/focusContract'
 import { frontendLoggingService } from '../services/frontendLoggingService'
 import { PageBanner } from '../components/ui/PageBanner'
 import { PageContainer } from '../components/ui/PageContainer'
+import Modal from '../components/ui/Modal'
 
 // THE CLEAR-ALL EMPHASIS (2026-09-05, the ui-loudness pilot): the
 // destructive-but-recoverable act — FILLED (solid caution) or
@@ -757,10 +758,13 @@ export default function Messages() {
         </div>
       </div>
 
-      {/* THE VIEW MODAL (the sessions-modal pattern) */}
+      {/* THE VIEW MODAL — the house shell (Escape, focus, top layer) */}
       {viewing && (
-        <div className="modal modal-open" onClick={() => setViewing(null)}>
-          <div className="modal-box max-w-2xl" onClick={(e) => e.stopPropagation()}>
+        <Modal
+          onClose={() => setViewing(null)}
+          label={`Message — ${viewing.title}`}
+          width="var(--dialog-width-lg)"
+        >
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-lg font-semibold">{viewing.title}</h3>
               <div className="tooltip tooltip-bottom" data-tip="Close"><button className="btn btn-ghost btn-sm" onClick={() => setViewing(null)} aria-label="Close message">
@@ -785,8 +789,7 @@ export default function Messages() {
                 <button className="btn btn-ghost btn-sm" onClick={() => setViewing(null)}>Close</button>
               </div>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </PageContainer>
   )

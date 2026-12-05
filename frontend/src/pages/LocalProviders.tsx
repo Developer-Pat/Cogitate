@@ -16,6 +16,7 @@ import { PageBanner } from '../components/ui/PageBanner';
 import { usePageTitle } from '../hooks/usePageTitle';
 import Tooltip from '../components/ui/Tooltip';
 import ProviderConfigModal from '../components/features/providers/ProviderConfigModal';
+import Modal from '../components/ui/Modal';
 import { useProviderConfig } from '../hooks/useProviderConfig';
 import { providerLocationOf } from '../utils/providerLocation';
 import { fetchLocalOccupancy, type LocalOccupancy, type LocalDaemon } from '../services/domains/providers/occupancyService';
@@ -411,8 +412,11 @@ const LocalProviders: React.FC = () => {
           stated before anything is queued — the system agent only
           acts on the user's explicit send in the Exa chat. */}
       {swapTarget && (
-        <div className="modal modal-open" role="dialog" aria-modal="true">
-          <div className="modal-box">
+        <Modal
+          onClose={() => setSwapTarget(null)}
+          label={`Start ${swapTarget.display_name}`}
+          width="var(--dialog-width-md)"
+        >
             <h3 className="text-lg font-semibold text-base-content mb-1">
               {swapTarget.state === 'down-by-occupancy'
                 ? `Start ${swapTarget.display_name} instead?`
@@ -446,8 +450,7 @@ const LocalProviders: React.FC = () => {
                 Ask the system agent
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </PageContainer>
   )

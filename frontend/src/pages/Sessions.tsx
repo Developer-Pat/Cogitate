@@ -7,6 +7,7 @@ import { HelpButton } from '../components/help';
 import { SessionFilters } from '../components/sessions/SessionFilters';
 import { SessionTable } from '../components/sessions/SessionTable';
 import { SessionDetailsModal } from '../components/sessions/SessionDetailsModal';
+import Modal from '../components/ui/Modal';
 import { sessionsService } from '../services/domain/SessionsService';
 import { useCognitiveHubStore } from '../stores/cognitiveHubStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -421,9 +422,13 @@ const [isDeleting, setIsDeleting] = useState(false);
         </div>
       )}
 
-      {/* Bulk Delete Confirmation Modal */}
-      <dialog className={`modal ${isBulkModalOpen ? 'modal-open' : ''}`}>
-        <div className="modal-box">
+      {/* Bulk Delete Confirmation Modal — the house shell (Escape, focus, top layer) */}
+      {isBulkModalOpen && (
+        <Modal
+          onClose={() => setIsBulkModalOpen(false)}
+          label={`Delete ${selectedIds.size} sessions`}
+          width="var(--dialog-width-sm)"
+        >
           <h3 className="font-bold text-lg">Delete {selectedIds.size} Sessions?</h3>
           <p className="py-4 text-readout">
             This action cannot be undone. All messages, tool calls, and trace data for
@@ -433,11 +438,8 @@ const [isDeleting, setIsDeleting] = useState(false);
             <button className="btn btn-neutral btn-ghost" onClick={() => setIsBulkModalOpen(false)}>Cancel</button>
             <button className="btn btn-error" onClick={() => handleBulkDelete(Array.from(selectedIds).map(Number))} disabled={isDeleting}>{isDeleting ? 'Deleting...' : `Delete ${selectedIds.size} Sessions`}</button>
           </div>
-        </div>
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={() => setIsBulkModalOpen(false)}>close</button>
-        </form>
-      </dialog>
+        </Modal>
+      )}
 
       {/* Session Details Modal */}
       <SessionDetailsModal
