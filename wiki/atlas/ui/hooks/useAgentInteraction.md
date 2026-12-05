@@ -3,7 +3,8 @@ title: useAgentInteraction
 type: atlas-hook
 path: frontend/src/hooks/useAgentInteraction.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useAgentInteraction
@@ -29,12 +30,17 @@ interface UseAgentInteractionReturn {
   handleSessionSelect: (session: ConversationSession) => Promise<void>
   handleSessionDelete: (sessionId: string) => void
   handleSessionRename: (sessionId: string, newTitle: string) => void
+  handleSessionSmartRename: (sessionId: string) => Promise<void>
   handleGenerateTitle: (sessionId: string) => Promise<void>
   handleReloadSessions: () => Promise<void>
   handleCloseSession: () => void
+  handleDeselectSession: () => void
+  handleTossSession: () => Promise<void>
 
   // Chat actions
   handleSendMessage: (content: string, overrideModel?: string, attachments?: File[]) => Promise<void>
+  addMessage: (sessionId: string, message: ConversationMessage) => void
+  updateMessage: (sessionId: string, messageId: string, content: string, metadata?: Record<string, unknown>) => void
   handleClearMessages: () => void
   handleDeleteMessage: (messageId: string) => Promise<void>
   handleExportConversation: () => Promise<void>

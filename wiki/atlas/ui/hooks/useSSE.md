@@ -3,7 +3,8 @@ title: useSSE
 type: atlas-hook
 path: frontend/src/hooks/useSSE.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 
@@ -175,7 +176,6 @@ const metrics = useSystemMetrics()
 
 - `frontend/src/components/features/workflowExecution/WorkflowRunner.tsx` — consumes `useWorkflowProgress`; registers its `disconnect` with `useWorkflowExecution` via `setSSEDisconnect` so execution cleanup tears down the (currently dormant) SSE connection.
 - `frontend/src/hooks/useWorkflowExecution.ts` — polling-based workflow progress (current fallback; exposes `setSSEDisconnect(disconnectFn)`).
-- `frontend/src/components/features/monitoring/ConnectionStatus.tsx` — standalone badge component (`connected`/`connecting`/`error`/`closed` → badge colors) driven by the generic `useSSE`; not currently imported anywhere.
 - `frontend/src/services/sseClient.ts` — `SSEClient`, `SSEClientFactory`, `SSEEvent`.
 - `frontend/src/services/frontendLoggingService.ts` — logging used throughout the hook and client.
 - ⚠️ `useSSE`'s `useSystemMetrics` is **not** re-exported from `frontend/src/hooks/index.ts`; the index's `useSystemMetrics` comes from `useSystemHealth.ts` (polling).

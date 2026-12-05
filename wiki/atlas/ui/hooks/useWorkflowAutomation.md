@@ -3,7 +3,8 @@ title: useWorkflowAutomation
 type: atlas-hook
 path: frontend/src/hooks/useWorkflowAutomation.ts
 confidence: high
-updated: 2026-08-10
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 
@@ -39,9 +40,13 @@ the Workflow Execution page's hooks set the pattern).
 - On `selectedTrigger` change: `workflowService.getExecutions(
   undefined, triggerId)` → `GET /api/v1/workflows/executions?
   trigger_id=...`; maps snake_case records to `AutomationRun`
-  (id, templateId, status, startedAt, elapsed)
+  (id, templateId, status, startedAt, elapsed, **degraded**)
+- **`degraded` is the honest status**: the run completed, but a failure was
+  absorbed inside it — the UI must not read `completed` alone as "clean"
 - Cancellation guard: a stale selection's in-flight fetch is
   discarded (the effect cleanup sets a `cancelled` flag)
+- Either fetch failing raises a `'Automation'` error toast and a
+  `console.error`; the hook never throws to the page
 
 ## Related
 

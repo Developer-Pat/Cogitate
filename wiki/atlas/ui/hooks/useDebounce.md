@@ -3,7 +3,8 @@ title: useDebounce
 type: atlas-hook
 path: frontend/src/hooks/useDebounce.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useDebounce
@@ -33,4 +34,4 @@ useEffect(() => { search(debouncedQuery) }, [debouncedQuery])
 - Timer cleared on value/delay change or unmount
 
 ## Related
-- useFiltering.ts, useGlobalSearch.ts — typical consumers
+- `pages/Logs.tsx`, `pages/ProviderModelsBrowser.tsx` — the consumers

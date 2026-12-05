@@ -3,7 +3,8 @@ title: useWorkflowRetention
 type: atlas-hook
 path: frontend/src/hooks/useWorkflowRetention.ts
 confidence: high
-updated: 2026-10-07
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 

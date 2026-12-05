@@ -3,7 +3,8 @@ title: useLogs
 type: atlas-hook
 path: frontend/src/hooks/useLogs.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 
@@ -128,7 +129,8 @@ function LogsViewer() {
 
 ## Related
 
-- **Consumers**: `pages/Logs.tsx` (`useLogs`, `useLogStats`), `components/dashboard/RecentActivity.tsx` (`useLogs({ limit: 5 })`), `hooks/useDashboardData.ts` (`useLogs({ limit: 5 })`, `useLogStats`), `components/logs/LogsTable.tsx` (receives the logs array plus loading/error props).
+- **Consumers**: `pages/Logs.tsx` (`useLogs` + `useLogStats`); `components/dashboard/QuickStats.tsx` (`useLogStats` — the component is mounted nowhere); `components/logs/LogsTable.tsx` receives the filtered array plus loading/error props and calls no hook itself.
+- **No consumer today**: `useLogSources` and `useClearLogs` are exported and re-exported but nothing calls them.
 - **Re-export**: `frontend/src/hooks/index.ts` re-exports all four hooks.
 - **Services**: `logsService` (root `src/services/logsService.ts`), `globalLogStore` (`src/services/logStoreInstance.ts`), `apiClient` (`src/services/apiClient.ts`), `frontendLoggingService` (`src/services/frontendLoggingService.ts`).
 - **Types**: `LogFilter`, `LogEntry`, `LogLevel`, `ApiResponse`, `PaginatedResponse` (`src/types/index.ts`).

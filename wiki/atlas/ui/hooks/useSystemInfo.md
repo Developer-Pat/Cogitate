@@ -3,7 +3,8 @@ title: useSystemInfo
 type: atlas-hook
 path: frontend/src/hooks/useSystemInfo.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useSystemInfo
@@ -35,8 +36,9 @@ const { data: info } = useSystemInfo()
 ```
 
 ## State / Data Flow
-- React-Query cache with per-query refetch intervals (30s/5min/10s)
+- React-Query cache with per-query refetch intervals (30s/5min/10s); a failed response is thrown, so React-Query owns the retry
+- Each of the three is exported from the `hooks/index.ts` barrel; **no page imports them directly today**
 
 ## Related
-- pages/SystemInfo.tsx — primary consumer (Overview/Metrics tabs)
-- pages/SystemHistory.tsx — recent events
+- `pages/SystemHistory.tsx` — reads history through `useHistory`, not these
+- `services/healthService`, `services/logsService` — the two endpoints behind them

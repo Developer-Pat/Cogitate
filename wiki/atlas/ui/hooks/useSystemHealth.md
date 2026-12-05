@@ -3,7 +3,8 @@ title: useSystemHealth
 type: atlas-hook
 path: frontend/src/hooks/useSystemHealth.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useSystemHealth
@@ -12,26 +13,26 @@ tags: [type/hook, domain/atlas-ui]
 **Type**: hook (multi-export)
 
 ## Purpose
-System health family — health status, per-service status, metrics, uptime, and a manual health-check action. React-Query backed (60s refetch on service status).
+System health family — health status, per-service status, metrics, uptime, and a manual health-check action. React-Query backed.
 
 ## Exported API
 ```typescript
-// useSystemHealth — ['system-health'] query, returns spread query + :
-//   systemHealth, isHealthy (status==='healthy'), isDegraded, isUnhealthy
-
-// useServiceStatus — ['service-status'] query, refetchInterval 60s
-// useSystemMetrics — ['system-metrics'] query (healthService.getSystemMetrics)
-// useUptime — ['uptime'] query (healthService.getSystemStatus)
-// useHealthCheck — returns { checkHealth } (healthService.checkHealth, invalidates ['system-health'])
+// useSystemHealth — ['system-health'], refetchInterval 30s, staleTime 15s
+//   → the query spread + systemHealth, isHealthy, isDegraded, isUnhealthy
+// useServiceStatus — ['service-status'], refetchInterval 60s
+// useSystemMetrics — ['system-metrics'], refetchInterval 10s
+// useUptime — ['uptime'] from healthService.getSystemStatus → data.uptime ?? 0, 60s
+// useHealthCheck — { checkHealth } (healthService.checkHealth, invalidates ['system-health'])
 ```
 
 ## Dependencies
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| @tanstack/react-query | Library | useQuery/useQueryClient |
-| healthService | services/index (api.ts) | getSystemHealth/getServiceStatus/getSystemMetrics/getSystemStatus/checkHealth |
-| useSystemStore | stores/systemStore.ts | Health state sync |
-| useNotificationStore | stores/notificationStore.ts | Health-check notifications |
+| @tanstack/react-query | Library | useQuery / useQueryClient |
+| healthService | services/index | getSystemHealth / getServiceStatus / getSystemMetrics / getSystemStatus / checkHealth |
+| useSystemStore | stores/systemStore.ts | The health state other surfaces read |
+| useNotificationStore | stores/notificationStore.ts | The failure and recovery toasts |
+| outageGate | services/outageGate.ts | One announcement per outage episode |
 
 ## Usage Example
 ```tsx
@@ -40,8 +41,12 @@ const { checkHealth } = useHealthCheck()
 ```
 
 ## State / Data Flow
-- React-Query caching with 60s refetch for service status; checkHealth invalidates the system-health key
+- **A failed poll does not toast every time.** The error-transition guard fires only when the error APPEARS (`wasErrorRef`), and even then only if `outageGate.markDown()` says this is the first down-detector of the episode — the apiClient and the status indicator announce the same outage, and one of them wins.
+- **Recovery is the mirror**: healthy after a non-healthy reading raises "Backend Health Restored" only when `outageGate.markUp()` reports the episode closed.
+- Every successful read writes the health into `useSystemStore`, which is what cards and indicators render from.
+- `useHealthCheck().checkHealth()` is the manual probe: it POSTs and then invalidates `['system-health']` so the poll re-reads.
 
 ## Related
-- components/dashboard/QuickStats.tsx, SystemHealthCard.tsx — consumers
-- components/ui/BackendStatusIndicator.tsx — header status
+- `components/ui/BackendStatusIndicator.tsx` — the live consumer (header pill)
+- `components/dashboard/QuickStats.tsx` — imports the hook, but the component is mounted nowhere
+- `services/outageGate.ts` — the episode dedupe
