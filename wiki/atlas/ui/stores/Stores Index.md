@@ -3,8 +3,8 @@ title: Stores Index
 type: atlas-index
 path: frontend/src/stores
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/index, domain/atlas-ui]
 ---
 

@@ -3,8 +3,8 @@ title: Cognitive Hub Store
 type: atlas-store
 path: frontend/src/stores/cognitiveHubStore.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # Cognitive Hub Store
@@ -275,7 +275,7 @@ function AgentSwitcher() {
 
 ## Related
 
-Consumers (16 modules import `useCognitiveHubStore`; five test files do too):
+Consumers (17 modules import `useCognitiveHubStore`; five test files do too):
 
 - **Hooks**: `useAgentSelection` (single source of truth for agent selection), `useAgentInteraction`, `useSessionManagement`, `useSessionSync`, `useAgentSync`, `useUIStateBridge`
 - **Components**: `AgentPanel`, `SessionManager` (agentInteraction feature), `SessionTable`, `SessionDetailsModal` (sessions)

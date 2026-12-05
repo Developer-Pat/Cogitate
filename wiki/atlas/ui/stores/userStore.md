@@ -3,8 +3,8 @@ title: userStore
 type: atlas-store
 path: frontend/src/stores/userStore.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # userStore
@@ -43,6 +43,8 @@ Initial state: `user: null`, `permissions: []`.
 - `useUser()` — `state.user`.
 - `usePermissions()` — `state.permissions`.
 - `useUserActions()` — `{ setUser, clearUser }`.
+
+The three selector hooks (`useUser`, `usePermissions`, `useUserActions`) have no consumers today; `services/apiClient.ts` reads the store through `getState()`.
 
 `devtools` is named `user-store`, enabled only when `import.meta.env.DEV`.
 

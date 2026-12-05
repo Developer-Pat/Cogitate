@@ -3,8 +3,8 @@ title: agentProfilesStore
 type: atlas-store
 path: frontend/src/stores/agentProfilesStore.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # agentProfilesStore
@@ -45,7 +45,7 @@ Initial state: `sidebarCollapsed: false`, `viewMode: 'list'`, `selectedTeamId: '
 | `toggleSidebar()` | Flips `sidebarCollapsed`; logs a debug line. |
 | `setViewMode(mode)` | Sets `list` or `table`. |
 | `setSelectedTeamId(teamId)` | Sets the team filter; `'all'` is the unfiltered value. |
-| `selectProfile(profileId, action = 'edit')` | Opens a profile for editing, or clears it (`null`) while keeping the action. |
+| `selectProfile(profileId, action = 'edit')` | Writes the id and the action in one set; the default action is `'edit'` even when the id is `null`. |
 | `resetSelection()` | `selectedProfileId: null`, `action: 'create'`. |
 
 ## Persistence

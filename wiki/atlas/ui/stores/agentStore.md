@@ -3,8 +3,8 @@ title: Agent Store
 type: atlas-store
 path: frontend/src/stores/agentStore.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # Agent Store
@@ -249,8 +249,8 @@ function AgentSwitcher() {
 
 ## Data Flow / Notes
 
-- **Composition**: `cognitiveHubStore.ts` builds `useCognitiveHubStore = create<CognitiveHubState>()(devtools(persist((set, get, store) => ({ ...createAgentSlice(set, get, store), ...createStreamSlice(...), ...createSyncQueueSlice(...), persistenceScope: 'local', setPersistenceScope }), { name: 'cogitate-hub-storage', partialize, storage: scopedStorage, onRehydrateStorage }), { name: 'CognitiveHubStore', enabled: import.meta.env.DEV }))`. `persist` wraps the whole combined state; `partialize` selects which keys are written.
-- **Persistence** (`partialize`): `{ agents, activeAgentId: state.activeAgent?.id ?? null, activeSessionId: state.activeSession?.id ?? null, activeSession, persistenceScope, sessions }`. Note `activeAgentId` / `activeSessionId` are derived keys **not** part of `AgentSlice`; only `activeAgentId` (not the full agent object) is persisted "to avoid stale data". Per the comment in `cognitiveHubStore.ts`, `activeAgent` is reconstructed from the persisted agents list on rehydration. `useAgentSelection` reads the persisted `activeAgentId` via `(hubState as unknown as Record<string, unknown>).activeAgentId` to reconcile the selection.
+- **Composition**: `cognitiveHubStore.ts` builds `useCognitiveHubStore = create<CognitiveHubState>()(devtools(persist((set, get, store) => ({ ...createAgentSlice(set, get, store), ...createStreamSlice(...), ...createSyncQueueSlice(...), persistenceScope: 'session', setPersistenceScope }), { name: 'cogitate-hub-storage', partialize, storage: createJSONStorage(() => scopedStorage), onRehydrateStorage }), { name: 'CognitiveHubStore', enabled: import.meta.env.DEV }))`. `persist` wraps the whole combined state; `partialize` selects which keys are written.
+- **Persistence** (`partialize`): `{ agents, activeAgentId: state.activeAgent?.id ?? null, activeSessionId: state.activeSession?.id ?? null, activeSession, persistenceScope, sessions }`. Note `activeAgentId` / `activeSessionId` are derived keys **not** part of `AgentSlice`; only `activeAgentId` (not the full agent object) is persisted "to avoid stale data". The `onRehydrateStorage` comment claims Zustand reconstructs `activeAgent` from the agents list, but the ID→object resolution is done by consumers (`CognitiveHubProvider`, `useAgentSelection`), which handle the not-yet-set case explicitly. `useAgentSelection` reads the persisted `activeAgentId` via `(hubState as unknown as Record<string, unknown>).activeAgentId` to reconcile the selection.
 - **Storage routing**: `scopedStorage` routes to `localStorage` / `sessionStorage` / none based on `persistenceScope`; `onRehydrateStorage` restores the scope and logs restored counts.
 - **Reference-sync pattern**: session-mutating actions (`addSessionMessage`, `updateSessionMessage`, `renameSessionById`, `replaceSessionById`, `closeActiveSession`) build ONE updated session object and assign the same reference to both `sessions[i]` and `activeSession` when the target is active — preventing divergence between the list and the active session.
 - **Lazy/pending sessions**: `pendingSession: true` means a temp session exists client-side but is not yet committed to the backend; `replaceSessionById` later swaps the temp id for the backend id while preserving any messages added in between.
@@ -259,7 +259,7 @@ function AgentSwitcher() {
 
 ## Related
 
-Consumers (every one through `useCognitiveHubStore` from `cognitiveHubStore.ts`; 16 modules import it, plus five test files):
+Consumers (every one through `useCognitiveHubStore` from `cognitiveHubStore.ts`; 17 modules import it, plus five test files):
 
 | Consumer | Usage |
 |---|---|

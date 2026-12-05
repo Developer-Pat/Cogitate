@@ -3,8 +3,8 @@ title: streamStore
 type: atlas-store
 path: frontend/src/stores/streamStore.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # streamStore
@@ -66,7 +66,6 @@ const isStreaming = useCognitiveHubStore((s) => s.isStreaming)
 
 - Composed in `cognitiveHubStore.ts` inside `devtools(persist(...))`.
 - The flags are **not persisted**: `partialize` writes only `agents`, the active ids, `activeSession`, `persistenceScope` and `sessions`, so both fields reset on every load.
-- The stale `providerHealthStore.ts` entry in the `cognitiveHubStore.ts` header comment names a slice that is not composed; the store composes three slices.
 
 ## Related
 
