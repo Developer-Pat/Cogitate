@@ -137,7 +137,7 @@ In prose:
 2. **Commit.** The pre-commit hook runs; a deliberately skipped hook (`git commit --no-verify`) is a WIP commit and the checks are owed later.
 3. **Verify what the change touches.** Code: the four fast groups. Wiki: the atlas gate. Scripts: the catalog check runs in the hook; a generated page can still need regeneration.
 4. **Push `dev`.** Nothing remote runs unless a PR exists.
-5. **Open the PR to `main` when a batch is ready.** The template (`PULL_REQUEST_TEMPLATE.md`) carries the description, the type-of-change box and the local-test checklist; `local/pr-dev-to-main.md` is the maintainer's longer PR write-up.
+5. **Open the PR to `main` when a batch is ready.** The template (`PULL_REQUEST_TEMPLATE.md`) carries the description, the type-of-change box and the local-test checklist.
 6. **CI is the PR's evidence.** Read the failing group's uploaded artifacts, fix on `dev`, push again — the open PR reruns.
 7. **Merge, then pull `main` back.** `main` now has the merge commit; pulling it into `dev` keeps the branches from diverging.
 
