@@ -79,15 +79,16 @@ export const PurgeEntryModal: React.FC<PurgeEntryModalProps> = ({
     )}
 
     <div className="flex justify-end gap-2">
-      <button
-        className="btn btn-sm btn-ghost"
-        onClick={onClose}
-        disabled={pending}
-        aria-label={`Keep ${entry.name}`}
-        title="Close without deleting anything"
-      >
-        Cancel
-      </button>
+      <span className="tooltip tooltip-left" data-tip="Close without deleting anything">
+        <button
+          className="btn btn-sm btn-ghost"
+          onClick={onClose}
+          disabled={pending}
+          aria-label={`Keep ${entry.name}`}
+        >
+          Cancel
+        </button>
+      </span>
       <span
         className="tooltip tooltip-left"
         data-tip={`Remove ${entry.name} from ${directory}/ for good — this cannot be undone`}

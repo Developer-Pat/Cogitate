@@ -140,7 +140,10 @@ export class ErrorBoundary extends Component<Props, State> {
               </div>
 
               <div className="mt-4 text-sm text-readout">
-                <p>If the problem persists, please contact support.</p>
+                <p>
+                  If it keeps happening, <Link to="/logs" className="link">the Logs page</Link> has
+                  the full record of what this tab was doing.
+                </p>
               </div>
             </div>
           </div>

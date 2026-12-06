@@ -78,15 +78,16 @@ export const EmptyShelfModal: React.FC<EmptyShelfModalProps> = ({
     )}
 
     <div className="flex justify-end gap-2">
-      <button
-        className="btn btn-sm btn-ghost"
-        onClick={onClose}
-        disabled={pending}
-        aria-label="Close without emptying the shelf"
-        title="Close without deleting anything"
-      >
-        Cancel
-      </button>
+      <span className="tooltip tooltip-left" data-tip="Close without deleting anything">
+        <button
+          className="btn btn-sm btn-ghost"
+          onClick={onClose}
+          disabled={pending}
+          aria-label="Close without emptying the shelf"
+        >
+          Cancel
+        </button>
+      </span>
       <span
         className="tooltip tooltip-left"
         data-tip={`Delete all ${count} on the ${shelfLabel} shelf — this cannot be undone`}

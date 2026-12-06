@@ -91,7 +91,7 @@ export const AddToolboxesModal: React.FC<AddToolboxesModalProps> = ({
   )
 
   return (
-    <Modal onClose={onClose} label={`Add toolboxes to {team.name}`} width="var(--dialog-width-lg)">
+    <Modal onClose={onClose} label={`Add toolboxes to ${team.name}`} width="var(--dialog-width-lg)">
         <h3 className="font-bold text-lg mb-4">
           Add Toolboxes to {team.name}
         </h3>
@@ -133,7 +133,7 @@ export const AddToolboxesModal: React.FC<AddToolboxesModalProps> = ({
             className="btn btn-ghost btn-xs"
             onClick={handleSelectAll}
           >
-            {selectedToolboxes.size === filteredToolboxes.length ? 'Deselect All' : 'Select All'}
+            {filteredToolboxes.length > 0 && selectedToolboxes.size === filteredToolboxes.length ? 'Deselect All' : 'Select All'}
           </button>
         </div>
 
