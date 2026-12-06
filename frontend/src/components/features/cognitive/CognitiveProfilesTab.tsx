@@ -217,6 +217,7 @@ export default function CognitiveProfilesTab() {
             <thead>
               <tr>
                 <th>Name</th>
+                <th>Description</th>
                 <th>Context Builder</th>
                 <th>Executor</th>
                 <th>Response Formatter</th>
@@ -231,6 +232,14 @@ export default function CognitiveProfilesTab() {
                   {editingId === p.id ? (
                     <>
                       <td><input className="input input-bordered input-xs w-20" defaultValue={p.name} id={'ce-name-' + p.id} /></td>
+                      <td>
+                        <input
+                          className="input input-bordered input-xs w-48"
+                          defaultValue={p.description ?? ''}
+                          placeholder="No description"
+                          id={'ce-desc-' + p.id}
+                        />
+                      </td>
                       <td>
                         <StrategySelect slot={slot('context_builder')} current={p.context_builder} domId={'ce-cb-' + p.id} width="w-auto" />
                       </td>
@@ -252,12 +261,14 @@ export default function CognitiveProfilesTab() {
                       <td className="flex gap-1">
                         <button className="btn btn-ghost btn-xs" onClick={async () => {
                           const nameEl = document.getElementById('ce-name-' + p.id) as HTMLInputElement
+                          const descEl = document.getElementById('ce-desc-' + p.id) as HTMLInputElement
                           const cbEl = document.getElementById('ce-cb-' + p.id) as HTMLSelectElement
                           const exEl = document.getElementById('ce-ex-' + p.id) as HTMLSelectElement
                           const rfEl = document.getElementById('ce-rf-' + p.id) as HTMLSelectElement
                           const mpEl = document.getElementById('ce-mp-' + p.id) as HTMLSelectElement
                           await handleUpdate(p.id, {
                             name: nameEl?.value || p.name,
+                            description: descEl ? descEl.value : (p.description ?? null),
                             context_builder: cbEl?.value || p.context_builder,
                             executor: exEl?.value || p.executor,
                             response_formatter: rfEl?.value || p.response_formatter,
@@ -270,6 +281,11 @@ export default function CognitiveProfilesTab() {
                   ) : (
                     <>
                       <td className="font-medium">{p.name}</td>
+                      <td>
+                        <div className="text-xs text-readout line-clamp-2" title={p.description ?? undefined}>
+                          {p.description || '—'}
+                        </div>
+                      </td>
                       <td><code className="text-xs">{p.context_builder}</code></td>
                       <td><code className="text-xs">{p.executor}</code></td>
                       <td><code className="text-xs">{p.response_formatter}</code></td>

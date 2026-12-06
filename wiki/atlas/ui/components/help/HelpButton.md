@@ -13,7 +13,7 @@ tags: [type/component, domain/atlas-ui]
 **Last Updated**: 2026-12-02
 
 ## Purpose
-Context-aware help trigger — dispatches an `open-help-modal` CustomEvent that `HelpModal`'s right-drawer listens for. The `context` prop names the `wiki/help/` page (matched by the page's frontmatter category). The button carries the HelpCircle icon and, from the `sm` breakpoint up, its label (default "Help"); the tip carries `label`, while the accessible name is always the literal `Help`.
+Context-aware help trigger — dispatches an `open-help-modal` CustomEvent that `HelpModal`'s right-drawer listens for. The `context` prop names the `wiki/help/` page (matched by the page's frontmatter category). The button carries the HelpCircle icon and, from the `sm` breakpoint up, its label (default "Help"); the accessible name and the tip are both the `label`.
 
 ## Props Interface
 ```typescript

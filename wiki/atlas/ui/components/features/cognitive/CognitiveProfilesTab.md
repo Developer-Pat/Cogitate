@@ -21,11 +21,11 @@ The component:
 
 - Loads all cognitive profiles and all memory profiles in parallel on mount.
 - Provides an inline "create" card (`+ New Profile`) that captures name, description, strategy selectors, and a memory profile picker.
-- Renders profiles in a table with inline row editing (name, context builder, executor, response formatter, memory profile) and delete.
+- Renders profiles in a table with inline row editing (name, description, context builder, executor, response formatter, memory profile) and delete.
 - Locks built-in profiles (`is_builtin`) — Edit/Delete buttons are hidden for them (shown with a 🔒 marker).
 - Shows a spinner while loading and an error alert with a Dismiss button on any failed operation.
 
-**Note**: the component writes `name`, `description`, `context_builder`, `executor`, `response_formatter`, and `memory_profile_id`. `description` is **create-only** — the table has no description column and the inline edit row carries no description field, so a profile's description cannot be changed once it is created. It does **not** touch `temperature`, system prompts, or the free-form `config` blob in the UI (those are service/API-level fields only).
+**Note**: the component writes `name`, `description`, `context_builder`, `executor`, `response_formatter`, and `memory_profile_id`. The table carries a **Description** column (two-line clamp, the full text on hover) and the inline edit row has a description field, so an existing description is readable and editable. It does **not** touch `temperature`, system prompts, or the free-form `config` blob in the UI (those are service/API-level fields only).
 
 ## Props Interface
 

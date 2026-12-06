@@ -154,4 +154,25 @@ describe('the Cognitive Profiles tab', () => {
       within(contextSelect).getByRole('option', { name: 'plasma' }),
     ).toBeInTheDocument()
   })
+
+  // A description is collected on create; without a column and an edit field it could never be read
+  // or changed again — only the API could write the field.
+  it('shows each profile’s description, and edits it through the row', async () => {
+    mocks.list.mockResolvedValue([
+      profile({ id: 8, name: 'chat-skill', description: 'Skill-aware chat profile' }),
+    ])
+    render(<CognitiveProfilesTab />)
+
+    expect(await screen.findByText('Skill-aware chat profile')).toBeInTheDocument()
+
+    const row = await openEditFor('chat-skill')
+    const description = document.getElementById('ce-desc-8') as HTMLInputElement
+    expect(description.value).toBe('Skill-aware chat profile')
+
+    fireEvent.change(description, { target: { value: 'Skill-aware chat, revised' } })
+    fireEvent.click(within(row).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1))
+    expect(mocks.update.mock.calls[0][1].description).toBe('Skill-aware chat, revised')
+  })
 })

@@ -45,10 +45,16 @@ and a config save patch the local row instead.
 ## The row
 
 Icon (the `TOOL_ICONS` lucide map, `Wrench` for an unknown icon name), name and description, tags,
-assigned/enabled state, a priority number input (writes `updateAgentTool(..., { priority })` on
-change), the enable/disable action, and Configure — which opens
+assigned/enabled state, a priority number input (it commits `updateAgentTool(..., { priority })` on blur
+or Enter, and only when the value differs), the enable/disable action, and Configure — which opens
 [[atlas/ui/components/features/agentTools/AgentToolManager/ToolConfigModal|ToolConfigModal]] for the
 selected association.
+
+## Write failures
+
+Every write on the surface — enable, disable, priority, config save, both bulk buttons — reports its own
+failure: `frontendLoggingService.error` plus an error toast naming what did not happen. The load panel's
+error state is only the initial read's.
 
 ## Load failure
 
