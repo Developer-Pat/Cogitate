@@ -56,6 +56,13 @@ const agents = await agentService.getAgents()
 ## Data Flow / Notes
 
 - The module does no transformation — backend payloads are returned as typed. Shapes come from `@/types`.
+- **`getAgents()`'s type does not match the endpoint.** `/api/v1/agents` answers `AgentListResponse`
+  (`{ agents, total, page?, page_size? }`, full list by default; pagination is UI opt-in), while the method is
+  declared `Promise<ApiResponse<AgentInfo[]>>`. A caller reading `.data` as an array gets an object. Nothing
+  mounted does today — `useAgents` is the only consumer and no page imports it — but
+  `providers/CognitiveHubProvider.tsx` works around the mismatch by reading `response.data?.agents`, and
+  [[atlas/ui/services/domains/agents/agentRosterService|agentRosterService]] exists as the correctly typed read
+  for new callers.
 - Exported from the `@/services` barrel as `agentService`, and returned by `ServiceFactory.getAgentService()`;
   `IAgentService` is re-exported as a type from the same barrel.
 

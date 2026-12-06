@@ -3,7 +3,8 @@ title: Model Browser Service
 type: atlas-service
 path: frontend/src/services/domains/providers/modelBrowserService.ts
 confidence: high
-updated: 2026-10-09
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 
@@ -90,6 +91,8 @@ export interface ModelInfo {
   capabilities?: string[]
   capability_badges?: ModelCapabilityBadge[]
   context_category?: 'standard' | 'long' | 'very_long' | 'ultra_long'
+  /** The curation flags when the row is curated (the join with `curated_models`). */
+  curated?: { is_curated: boolean; verified: boolean }
   _raw?: unknown
 }
 
@@ -146,7 +149,7 @@ Query params on `browse` (note the `min_context_length`/`max_context_length` →
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `apiClient` (`../../apiClient`) | service (import) | Performs the `GET` HTTP calls |
+| `apiClient` | `@/services/apiClient` | Performs the `GET` HTTP calls |
 | `frontendLoggingService` (`../../frontendLoggingService`) | service (import) | `debug`/`info`/`error` logging for browse, details, capabilities |
 | `ApiResponse` (`../../../types`) | type (import) | Return wrapper for all three methods |
 
