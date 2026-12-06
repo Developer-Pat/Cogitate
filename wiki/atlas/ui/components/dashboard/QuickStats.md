@@ -3,8 +3,8 @@ title: QuickStats
 type: atlas-component
 path: frontend/src/components/dashboard/QuickStats.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # QuickStats
@@ -58,5 +58,5 @@ to `0` when the metric is absent — an unmeasured tile reads green.
 
 - [[atlas/ui/components/dashboard/NavigationCards|NavigationCards]] — the section the Dashboard
   renders in its place.
-
-The Dashboard's system-verdict tile, `ReadinessCard`, has no atlas doc yet (see the walk bank).
+- [[atlas/ui/components/dashboard/ReadinessCard|ReadinessCard]] — the system-verdict card the
+  Dashboard renders instead.
