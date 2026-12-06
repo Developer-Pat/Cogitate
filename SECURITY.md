@@ -27,9 +27,14 @@ privilege escalation or data access, and there is no open critical or high findi
 
 | Package | Severity | Pinned by | What closes it |
 |---|---|---|---|
-| `postcss-selector-parser` | moderate | `@tailwindcss/typography` | a typography release on 6.1.5 or later |
-| `minimatch` | moderate | `glob` 10, via storybook's docgen plugin | the glob 14 chain |
-| `katex` (shipped, via `mermaid`) | low | `mermaid` | a mermaid release on katex 0.18 |
+| `postcss-selector-parser` | moderate | `@tailwindcss/typography` 0.5.20 | a typography release on `postcss-selector-parser` 6.1.5 or later |
+| `minimatch` | moderate | `glob` 13 (storybook's docgen plugin) and `typedoc` 0.28 | both parents resolving `minimatch` 11.0.8 or later |
+| `glob` | moderate | storybook's `@joshwooding/vite-plugin-react-docgen-typescript` | the `glob` 14.0.6 chain |
+| `katex` (shipped, via `mermaid`) | low | `mermaid` | a release on katex 0.18 |
+
+All four are build- or test-time tooling: none is in the bundle a browser runs. `npm audit fix`
+(which never changes `package.json`) closes everything a parent's own range allows; the rows above
+are the ones that need a parent release or a major.
 
 The live list is the repository's [Security tab](https://github.com/Developer-Pat/Cogitate/security/dependabot);
 this table records only the findings already decided.
