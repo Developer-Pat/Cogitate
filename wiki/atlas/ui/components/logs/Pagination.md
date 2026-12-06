@@ -3,8 +3,8 @@ title: Pagination (logs)
 type: atlas-component
 path: frontend/src/components/logs/Pagination.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # Pagination (logs)
@@ -23,8 +23,9 @@ The details that distinguish it from the other two paginations:
 - Page numbers carry `aria-label="Go to page N"` and mark the current page with `btn-primary`.
 - An ellipsis here is a plain `<span>`, not a disabled button (`ToolsTablePagination` does the
   opposite).
-- With `totalItems` at 0 it still renders — the count line reads "No logs found" rather than
-  disappearing.
+- **With `totalPages` at 0 it renders nothing** — the early return is on `totalPages === 0`, so the
+  "No logs found" branch in the count line is unreachable; a page with no rows at all shows the table's
+  own empty state instead.
 
 ## Props Interface
 ```typescript

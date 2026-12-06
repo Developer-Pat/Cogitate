@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/Tools/ToolsTableHeader.tsx
 confidence: high
 updated: 2026-12-03
-verified: 2026-12-03
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # ToolsTableHeader

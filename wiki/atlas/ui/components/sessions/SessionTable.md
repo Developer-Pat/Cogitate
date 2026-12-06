@@ -3,8 +3,8 @@ title: SessionTable
 type: atlas-component
 path: frontend/src/components/sessions/SessionTable.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -17,7 +17,9 @@ tags: [type/component, domain/atlas-ui]
 
 The primary data table for the Sessions page: a checkbox column, row number, title (inline rename; the title text opens the details modal), agent badge, message count, relative created/updated timestamps, and a per-row **button row** — open in chat, view details, smart rename (when `onSmartRenameSession` is passed), edit name, delete. The table is controlled: session data, selection and mutation callbacks all come from the page. It also carries the Open-in-chat fallback flow (no `onOpenInChat` → load the agent, reload the session from the backend, set it active in the hub store, navigate), the loading card, the empty card (📭 "No sessions found") and the bulk-selection bar.
 
-The **Messages column reads `session.messages?.length || 0`**, so a session whose messages have not been lazily loaded shows 0 (the API's `message_count` is not read here).
+The **Messages column reads `session.message_count ?? session.messages?.length ?? 0`** — the API's
+count first, the lazily loaded array as the fallback — so an unopened session still shows its real
+message count.
 
 ## Props Interface
 

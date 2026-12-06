@@ -3,14 +3,16 @@ title: Components — logs
 type: atlas-index
 path: frontend/src/components/logs
 confidence: high
-updated: 2026-08-01
-verified: 2026-11-30
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — logs
 
-The logs components — the log table, filters, and the detail modal.
+The logs components — the log table, filters, and the detail modal. `levelBadge.ts` in the same
+directory is the one `level → badge` map the table and the detail modal share; it has no page of
+its own.
 
 
 ## Inventory
