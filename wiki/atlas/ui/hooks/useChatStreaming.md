@@ -3,7 +3,8 @@ title: useChatStreaming
 type: atlas-hook
 path: frontend/src/hooks/useChatStreaming.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useChatStreaming
@@ -55,8 +56,12 @@ await sendMessage('hello', undefined, attachmentIds)
 ## State / Data Flow
 - Wraps StreamingService.startStream(content, { agent, sessionId, callbacks, attachmentIds })
 - Callback refs wired to React state (isStreaming, streamingMessage, error, cognitiveState)
-- 100ms setInterval syncs service state → React state (incl. cognitive state)
+- 100ms setInterval syncs service state → React state (incl. cognitive state). The poll compares the
+  cognitive snapshot field-by-field (`cognitiveStateEqual`) and skips the state write when nothing
+  changed — the service hands back a fresh object and a fresh events array every call, so a naive
+  `setState` would re-render the chat ten times a second
 - overrideModel clones agent with model override before streaming
+- `sendMessage` and `startStream` are the SAME function — the two names are kept for their call sites
 
 ## Related
 - useAgentInteraction.ts — orchestrates this hook

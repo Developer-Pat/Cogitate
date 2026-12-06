@@ -3,14 +3,13 @@ title: FormSelect
 type: atlas-component
 path: frontend/src/components/forms/FormSelect.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # FormSelect
 
 **Path**: `frontend/src/components/forms/FormSelect.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -61,4 +60,5 @@ export interface FormSelectProps {
 ## Related
 
 - `frontend/src/components/forms/FormInput.tsx`, `FormCheckbox.tsx` — sibling fields
-- `frontend/src/components/ui/settings/SettingsForm.tsx` — the form wrapper
+- `frontend/src/components/forms/index.ts` — the barrel that exports all three; it is the only
+  importer of each, so no module in the app consumes them.

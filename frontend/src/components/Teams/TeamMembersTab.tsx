@@ -68,7 +68,8 @@ export const TeamMembersTab: React.FC<TeamMembersTabProps> = ({
       setAvailableAgents([])
       setSearchQuery('')
     } catch (err) {
-      frontendLoggingService.error('TeamMembersTab', 'Failed to add member', err as Error)
+      // The service layer logged it (TeamDetail); this layer owns the toast, because it owns the
+      // form that has to stay open. One failure: one log line, one toast.
       addNotification({
         type: 'error',
         title: 'Failed to Add Member',

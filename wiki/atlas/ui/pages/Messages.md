@@ -24,7 +24,7 @@ The Message Center — the system message queue rendered as a table. The bus's `
 - **The counts** — an `N unread` error badge and an `M messages` outline badge beside the filter row.
 - **The bulk operations** — select-all over the visible rows, per-row checkboxes, "Delete N selected", "Mark all read" (disabled at zero unread), and "Clear all".
 - **The Messaging Test Center** — a collapsed expander, closed by default. **Full Test** runs the six-step center test and shows live step chips plus a PASSED/FAILED verdict; **Single message** sends one message of the chosen type. The panel also reports a delivery echo (delivered / undelivered — the SSE stream is down) and warns when the tab was hidden while sending.
-- **The view modal** — the record id (`msg-…`) and the bus event id (`event: eN`) in mono, type, source, time and the full text; Copy writes the ids, title, type/source/time and the message body to the clipboard.
+- **The view modal** — the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-lg`: the record id (`msg-…`) and the bus event id (`event: eN`) in mono, type, source, time and the full text; Copy writes the ids, title, type/source/time and the message body to the clipboard.
 - **The header** — `PageBanner` (with `hideCommand`) and a button group holding the Exa pill (`ExaPromptFlyout`) and Help (context `messages`). The pill is page-seated so its leftward-opening panel does not run under the nav panel.
 
 ## Components Used
@@ -34,6 +34,7 @@ The Message Center — the system message queue rendered as a table. The bus's `
 | PageContainer | `frontend/src/components/ui/PageContainer.tsx` | Layout wrapper |
 | PageBanner | `frontend/src/components/ui/PageBanner.tsx` | Title + tooltip; `hideCommand` |
 | ExaPromptFlyout | `frontend/src/components/features/agentInteraction/ExaPromptFlyout.tsx` | The ask-Exa widget |
+| Modal | `frontend/src/components/ui/Modal.tsx` | The house shell behind the view modal |
 | HelpButton | `frontend/src/components/help/HelpButton.tsx` | Help drawer, context `messages` |
 
 ## Hooks / Stores

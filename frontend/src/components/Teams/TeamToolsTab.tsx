@@ -119,7 +119,7 @@ const ToolsTable: React.FC<ToolsTableProps> = ({ tools, onRemove }) => {
                 <td>
                   <div className="font-medium">{name}</div>
                   {desc && (
-                    <div className="text-sm text-readout truncate max-w-md">{desc}</div>
+                    <div className="text-sm text-readout truncate max-w-[24rem]">{desc}</div>
                   )}
                 </td>
                 <td>

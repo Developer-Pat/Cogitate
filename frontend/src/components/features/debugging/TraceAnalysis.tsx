@@ -603,7 +603,7 @@ export const TraceAnalysis: React.FC<TraceAnalysisProps> = ({
                     <label className="label cursor-pointer">
                       <span className="label-text text-xs">💡 Include Preset:</span>
                       <select
-                        className="select select-bordered select-sm w-full max-w-xs"
+                        className="select select-bordered select-sm w-full max-w-[16rem]"
                         value={filters.includePreset || ''}
                         onChange={(e) => handleIncludePresetChange(e.target.value)}
                       >
@@ -623,7 +623,7 @@ export const TraceAnalysis: React.FC<TraceAnalysisProps> = ({
                     <label className="label cursor-pointer">
                       <span className="label-text text-xs">🔇 Exclude Preset:</span>
                       <select
-                        className="select select-bordered select-sm w-full max-w-xs"
+                        className="select select-bordered select-sm w-full max-w-[16rem]"
                         value={filters.excludeText || ''}
                         onChange={(e) => handleExcludePresetChange(e.target.value)}
                       >

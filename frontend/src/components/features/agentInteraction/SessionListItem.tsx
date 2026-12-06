@@ -3,6 +3,7 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import type { ConversationSession } from '@/types/agentInteraction'
 import { getTruncatedSessionTitle } from '@/utils/agentNameUtils'
 import PortalTooltip from '@/components/ui/PortalTooltip'
+import Modal from '@/components/ui/Modal'
 
 interface SessionListItemProps {
   session: ConversationSession
@@ -43,7 +44,6 @@ export default function SessionListItem({
 }: SessionListItemProps) {
   const addNotification = useNotificationStore((state) => state.addNotification)
   const inputRef = useRef<HTMLInputElement>(null)
-  const deleteModalRef = useRef<HTMLDialogElement>(null)
   // THE ⋮ ROW-MENU STATE (2026-08-22, user): the per-row actions
   // beyond the rename live in the three-dot dropdown — Copy + Delete
   // (and the manual Edit), mirroring the panel's Actions dropdown.
@@ -57,13 +57,6 @@ export default function SessionListItem({
       inputRef.current.select()
     }
   }, [isRenaming])
-
-  // Handle delete confirmation modal
-  useEffect(() => {
-    if (showDeleteConfirm && deleteModalRef.current) {
-      deleteModalRef.current.showModal()
-    }
-  }, [showDeleteConfirm])
 
 
   return (
@@ -337,25 +330,25 @@ export default function SessionListItem({
       )}
 
       {/* Delete Confirmation Modal */}
-      <dialog ref={deleteModalRef} className="modal">
-        <div className="modal-box">
+      {showDeleteConfirm && (
+        <Modal
+          onClose={() => setShowDeleteConfirm(false)}
+          label={`Delete session — ${session.title}`}
+          width="var(--dialog-width-sm)"
+        >
           <h3 className="font-bold text-lg">Delete Session?</h3>
           <p className="py-4">
             Are you sure you want to delete "<strong>{session.title}</strong>"? This action cannot be undone.
           </p>
           <div className="modal-action">
             <button
-              onClick={() => {
-                deleteModalRef.current?.close()
-                setShowDeleteConfirm(false)
-              }}
+              onClick={() => setShowDeleteConfirm(false)}
               className="btn btn-neutral btn-ghost"
             >
               Cancel
             </button>
             <button
               onClick={() => {
-                deleteModalRef.current?.close()
                 setShowDeleteConfirm(false)
                 onDelete()
                 addNotification({
@@ -370,11 +363,8 @@ export default function SessionListItem({
               Delete
             </button>
           </div>
-        </div>
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={() => setShowDeleteConfirm(false)}>close</button>
-        </form>
-      </dialog>
+        </Modal>
+      )}
     </div>
   )
 }

@@ -3,18 +3,18 @@ title: AddToCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/AddToCollectionModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-04
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToCollectionModal
 
 **Path**: `frontend/src/components/features/collections/AddToCollectionModal.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-04
 
 ## Purpose
 
-Modal dialog for adding an entity (agent, tool, provider, etc.) to one or more collections. It fetches the list of collections for the entity's type from the backend, shows which collections already contain the entity (read-only, with a checkmark) and which are available to add to (checkbox list). The user can select multiple collections and confirm; each selected collection gets the entity appended via `CollectionsService.addItemToCollection`, and success/error feedback is surfaced through the notification store. Includes a lightweight inline "create new collection" form (currently closes the modal — creation itself is handled elsewhere) and an empty state prompting creation of the first collection.
+Modal dialog for adding an entity (agent, tool, provider, etc.) to one or more collections. It fetches the list of collections for the entity's type from the backend, shows which collections already contain the entity (read-only, with a checkmark) and which are available to add to (checkbox list). The user can select multiple collections and confirm; each selected collection gets the entity appended via `CollectionsService.addItemToCollection`, and success/error feedback is surfaced through the notification store. The inline **Create new collection** form creates the collection with **this entity's type** (the list filters on the collection's own `entity_type`, so any other type would be invisible to the modal that made it), adds the entity to it, and refetches the list — the new row then shows under "Already in these collections". A create that succeeds while the add fails reports "created, not added" rather than claiming success.
 
 ## Props Interface
 
@@ -32,7 +32,7 @@ interface AddToCollectionModalProps {
 
 | Dependency | Type | Purpose |
 | --- | --- | --- |
-| `collectionsService` (`CollectionsService` singleton, `frontend/src/services/domain/CollectionsService.ts`) | Service | Backend API client — `listCollections({ entity_type })` loads collections on mount; `addItemToCollection(collectionId, { entity_id, entity_type, entity_name })` appends the entity to each selected collection |
+| `collectionsService` (`CollectionsService` singleton, `frontend/src/services/domain/CollectionsService.ts`) | Service | Backend API client — `listCollections({ entity_type })` loads collections on mount and after a create; `createCollection({ name, entity_type })` makes the new one; `addItemToCollection(collectionId, { entity_id, entity_type, entity_name })` appends the entity to each selected collection |
 | `Collection`, `CollectionEntityType` (`frontend/src/types/collections.ts`) | Types | Domain types — `CollectionEntityType` (`'agent' \| 'tool' \| 'provider' \| 'macro_set' \| 'template' \| 'workflow'`) drives the fetch filter and membership checks; `Collection` carries the `items` array used to split collections into "already contains entity" vs "available" |
 | `useNotificationStore` (`frontend/src/stores/notificationStore`) | Store | Zustand store — `getState().addSuccess(...)` / `addError(...)` show toast feedback after the add action succeeds or fails |
 
@@ -65,6 +65,7 @@ Local component state (via `useState`), no external store state:
 | `selectedCollectionIds` | `string[]` | Checkbox selections among `availableCollections`; drives the footer button label/count and the `disabled` state |
 | `showCreateForm` | `boolean` | Toggles the inline "create new collection" input form |
 | `newCollectionName` | `string` | Text of the new-collection name input |
+| `isCreating` | `boolean` | True between the create and add calls; disables the input and the button, whose label reads "Creating…" |
 
 Derived via `useMemo`:
 

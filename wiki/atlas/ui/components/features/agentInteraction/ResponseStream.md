@@ -3,14 +3,14 @@ title: ResponseStream
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/ResponseStream.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # ResponseStream
 
 **Path**: `frontend/src/components/features/agentInteraction/ResponseStream.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -83,6 +83,6 @@ The `memo` comparator compares `messages`, `isStreaming`, `theaterMode` and `cog
 ## Related Components
 
 - `frontend/src/components/features/agentInteraction/MessageBubble.tsx` — the row: markdown, tool results, approval card, speak and copy/delete controls, and the compact `CognitiveIndicator` on the last message.
-- `frontend/src/components/features/agentInteraction/streamingMarkdown.ts` — the block splitter used on the streaming branch.
+- `frontend/src/utils/text/streamingMarkdown.ts` — the block splitter used on the streaming branch.
 - `frontend/src/pages/AgentInteraction.tsx` and `frontend/src/pages/ExaChat.tsx` — the parents; both own the streaming state and pass it down.
 - `frontend/src/components/features/agentInteraction/ChatInterface.tsx` — the sibling composer, not a parent.

@@ -3,14 +3,14 @@ title: ChatInterface
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/ChatInterface.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # ChatInterface
 
 **Path**: `frontend/src/components/features/agentInteraction/ChatInterface.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -48,7 +48,7 @@ Defaults: `disabled = false`, `placeholder = "Type your message..."`.
 - `isStreaming` drives the Send/Stop swap, the `Generating...` row and the textarea's `disabled`.
 - `agentId` selects the macro **surface** (`'exa'` when `agentId === 'exa'`, else `'agent'`), pushed into the macro store on mount/change.
 - `sessionId` gates the attach button — it renders only when truthy, and **the agent page passes none**, so attaching is an Exa-page capability in practice.
-- `onTossSession` and `onToggleRightPanel` hide their controls when absent; the agent page passes both, the Exa page neither.
+- `onTossSession` hides the Toss button when absent; `onToggleRightPanel` keeps the Layout flyout rendered and disables only its "Toggle sessions panel" item ("Toggle navigation" stays live). The agent page passes both, the Exa page neither.
 
 ## Dependencies
 

@@ -15,7 +15,6 @@ import { TeamMembersTab } from '@/components/Teams/TeamMembersTab'
 import { TeamToolsTab } from '@/components/Teams/TeamToolsTab'
 import { AddToolsModal } from '@/components/Teams/AddToolsModal'
 import { AddToolboxesModal } from '@/components/Teams/AddToolboxesModal'
-import { useNotificationStore } from '../stores/notificationStore'
 import { frontendLoggingService } from '../services/frontendLoggingService'
 
 type ActiveTab = 'members' | 'tools'
@@ -23,7 +22,6 @@ type ActiveTab = 'members' | 'tools'
 export default function TeamDetail() {
   const { teamId } = useParams<{ teamId: string }>()
   const navigate = useNavigate()
-  const addNotification = useNotificationStore((s) => s.addNotification)
   const [team, setTeam] = useState<Team | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -99,13 +97,9 @@ export default function TeamDetail() {
       await loadTeam()
     } catch (err) {
       frontendLoggingService.error('TeamDetail', 'Failed to add member', err as Error)
-      addNotification({
-        type: 'error',
-        title: 'Failed to Add Member',
-        message: err instanceof Error ? err.message : 'Could not add agent to team',
-        duration: 4000,
-      })
-      throw err // Re-throw so the tab component can also handle it
+      // The CALLER shows the failure (TeamMembersTab owns the form and must keep it open), so
+      // this layer only logs and re-throws — one failure, one toast.
+      throw err
     }
   }
 

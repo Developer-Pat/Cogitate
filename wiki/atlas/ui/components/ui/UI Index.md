@@ -3,20 +3,21 @@ title: Components — ui
 type: atlas-index
 path: frontend/src/components/ui
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — ui
 
-The UI-kit components — the shared primitives: badges, buttons, page banners, and status indicators.
+The UI-kit components — the shared primitives: the modal shell, badges, buttons, page banners, markdown, tooltips and status indicators.
 
 
 ## Inventory
 
 - [[atlas/ui/components/ui/BackendStatusIndicator|BackendStatusIndicator]]
 - [[atlas/ui/components/ui/BadgeButton|BadgeButton]]
+- [[atlas/ui/components/ui/MarkdownText|MarkdownText]]
 - [[atlas/ui/components/ui/Modal|Modal]]
 - [[atlas/ui/components/ui/PageBanner|PageBanner]]
 - [[atlas/ui/components/ui/PageContainer|PageContainer]]

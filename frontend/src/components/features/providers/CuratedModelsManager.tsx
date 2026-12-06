@@ -18,6 +18,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
+import Modal from '@/components/ui/Modal'
 import { Copy, Pencil, Trash2 } from 'lucide-react'
 import type { components } from '@/types/api.generated'
 import {
@@ -577,17 +578,12 @@ export default function CuratedModelsManager({ providers }: CuratedModelsManager
           overflowed, 944px tall inside a 577px viewport — its title off the top and its
           Save button below the fold, with nothing scrollable in between. */}
       {showAddModal && (
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-          role="dialog"
-          aria-label={editing ? `Edit ${editing.name}` : 'Recommend a Model'}
-          onClick={() => { if (!saving) setShowAddModal(false) }}
+        <Modal
+          onClose={() => setShowAddModal(false)}
+          label={editing ? `Edit ${editing.name}` : 'Recommend a Model'}
+          width="var(--dialog-width-md)"
+          dismissible={!saving}
         >
-          <div
-            className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-            style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-            onClick={e => e.stopPropagation()}
-          >
             <h3 className="text-lg font-semibold text-base-content mb-4">
               {editing ? `Edit ${editing.name}` : 'Recommend a Model'}
             </h3>
@@ -748,8 +744,7 @@ export default function CuratedModelsManager({ providers }: CuratedModelsManager
                 {saving ? 'Saving...' : editing ? 'Save Changes' : 'Add Recommendation'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Verify dialog — ONE row's window against the provider's own catalog claim. The
@@ -757,17 +752,12 @@ export default function CuratedModelsManager({ providers }: CuratedModelsManager
           The dialog names the ROW'S WINDOW, never "connectivity": the provider cards' Test
           one level up is the connectivity check, and this is not it. */}
       {verifyRow && (
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-          role="dialog"
-          aria-label={`Verify ${verifyRow.name}`}
-          onClick={() => { if (!verifying) closeVerify() }}
+        <Modal
+          onClose={closeVerify}
+          label={`Verify ${verifyRow.name}`}
+          width="var(--dialog-width-md)"
+          dismissible={!verifying}
         >
-          <div
-            className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-            style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-            onClick={e => e.stopPropagation()}
-          >
             <h3 className="text-lg font-semibold text-base-content mb-1">
               {`Verify ${verifyRow.name}`}
             </h3>
@@ -868,8 +858,7 @@ export default function CuratedModelsManager({ providers }: CuratedModelsManager
                 </button>
               </span>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

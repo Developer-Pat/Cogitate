@@ -3,15 +3,15 @@ title: ProfileDetail
 type: atlas-component
 path: frontend/src/components/AgentProfiles/ProfileDetail.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
 # ProfileDetail
 
 **Path**: `frontend/src/components/AgentProfiles/ProfileDetail.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -77,7 +77,7 @@ budget_ceiling?: number
 Prop-driven behavior:
 
 - `action === 'edit'` with no `profile` renders the empty state ("Select a profile to edit").
-- The Collections / 🛠️ Tools / 🧠 Cognitive tabs render only when `action === 'edit' && profile`.
+- The Collections / 🛠️ Tools / 🧠 Cognitive / Package tabs render only when `action === 'edit' && profile`.
 - `onSave` receives the assembled `ProfileCreate`/`ProfileUpdate` plus an optional image `File`; the parent performs the actual create/update and image upload (see API Endpoints).
 - `onDelete` is optional; the red Delete Profile button renders only when it is provided (edit mode).
 - `onSaveAsTemplate` is optional; the Save as Template button renders only when provided.
@@ -97,7 +97,7 @@ Prop-driven behavior:
 | `CollectionsTab` — `components/AgentProfiles/CollectionsTab.tsx` | Child component | Collections membership management (edit mode) |
 | `AgentToolsTab` — `components/AgentProfiles/AgentToolsTab.tsx` | Child component | Thin wrapper rendering `AgentToolManager` with toast/logging callbacks (edit mode) |
 | `CognitiveProfileSelector` — `components/features/cognitive/CognitiveProfileSelector.tsx` | Child component | Radio-card cognitive profile picker; `cognitiveProfileService.list()` → `GET /api/v1/cognitive-profiles?include_builtin=true` |
-| `PackageTab` — `components/AgentProfiles/PackageTab.tsx` | Child component | The 📦 Package tab: provenance, the package table, adopt |
+| `PackageTab` — `components/AgentProfiles/PackageTab.tsx` | Child component | The Package tab: provenance, the package table, adopt |
 | `ToggleSwitch` — `components/ui/ToggleSwitch.tsx` | Child component | The Declare-sampling and Enable-Memory switches |
 | `fetchCuratedModels` — `services/domains/providers/curatedModelsService.ts` | Service | Tier-2 fetched curated list (beyond the static `config/curatedModels.ts`) |
 | `utils/samplingDeclaration` | Util | `SAMPLING_BOUNDS`, `SAMPLING_PRESETS`, `SAMPLING_SLIDER_REST`, `declaredSampling`, `describeSampling`, `hasDeclaredSampling` — the one definition of what a declaration is and what it means |
@@ -132,7 +132,7 @@ Real usage from the parent page `pages/AgentProfiles.tsx` (master-detail layout,
 | Collections | edit only | `CollectionsTab` (the profile's collection memberships) |
 | 🛠️ Tools | edit only | `AgentToolsTab` → `AgentToolManager` (tool enable/disable/priority/config) |
 | 🧠 Cognitive | edit only | `CognitiveProfileSelector` bound to `formData.cognitive_profile_id` |
-| 📦 Package | edit only | `PackageTab` — the agent's package (read-only provenance + contents plus the Phase-2 picker/preview; resolves the kit name from `package_id`/`kit_id`) |
+| Package | edit only | `PackageTab` — the agent's package (read-only provenance + contents plus the Phase-2 picker/preview; resolves the kit name from `package_id`/`kit_id`) |
 
 Feature-area mapping: identity = Basic Info; provider/model config = Provider Settings; sampling config = Advanced; cognitive pipeline = Cognitive tab (a cognitive profile defines the context builder, executor, memory, and response formatter pipeline strategies used when running the agent); memory = the Enable Memory toggle (Behavior tab) plus the Reset Memory footer button; tools and collections = their eponymous tabs.
 
@@ -155,6 +155,8 @@ Local `useState`:
 - `resetCounter` — bumped on profile switch to reset `ProfileImageUpload`.
 - `availableModels`, `loadingModels`, `modelError` — 3-tier model resolution state.
 - `templates`, `loadingTemplates`, `selectedTemplateId` — system prompt template list plus current selection.
+- `deleteDialog` — the BOM delete overlay's open state plus the request's in-flight flag and result report.
+- `resetDialog` / `isResetting` — the Reset Memory confirm's open state and its in-flight guard.
 
 Local `useRef`: `importFileInputRef` (hidden file input for Import Agent). (The earlier dead `fileInputRef` is gone — image upload is owned entirely by `ProfileImageUpload`.)
 
@@ -176,7 +178,7 @@ Every sampling control — the sliders (`handleParametersChange`), the switch, a
 6. Delete: opens the BOM dialog (the house shell, `md`), then `onDelete(profile.id)` (parent performs `DELETE /api/v1/agents/{id}`).
 7. Export: raw `fetch('/api/v1/agents/{id}/export')`, downloads the JSON blob as `agent-{name}.json`.
 8. Import: raw `POST /api/v1/agents/import` with the parsed JSON bundle.
-9. Reset Memory: the reset confirm (the house shell, `sm`), then raw `DELETE /api/v1/cognitive/memory/agent/{id}` (clears stored facts, summaries, and conversation history).
+9. Reset Memory: the reset confirm (the house shell, `sm`), then `profileService.resetMemory(profile.id)` → `POST /api/v1/agents/{id}/reset-memory` (clears stored facts, summaries, and conversation history).
 
 ## API Endpoints
 
@@ -188,7 +190,7 @@ Every sampling control — the sliders (`handleParametersChange`), the switch, a
 | GET | `/api/v1/providers/config` | `useProviderConfig` → `providerConfigService` | Provider dropdown options (DB-backed) |
 | GET | `/api/v1/agents/{id}/export` | raw `fetch` | Export Agent (JSON download) |
 | POST | `/api/v1/agents/import` | raw `fetch` | Import Agent (JSON bundle) |
-| DELETE | `/api/v1/cognitive/memory/agent/{id}` | raw `fetch` | Reset Memory |
+| POST | `/api/v1/agents/{id}/reset-memory` | `profileService.resetMemory` | Reset Memory (the fact/summary/conversation clear) |
 | POST | `/api/v1/agents/{id}/image` | `ProfileImageUpload` → `profileService.uploadProfileImage` | Avatar upload |
 | GET | `/api/v1/cognitive-profiles?include_builtin=true` | `CognitiveProfileSelector` → `cognitiveProfileService.list` | Cognitive profile options |
 | GET | `/api/v1/collections` (+ membership mutations) | `CollectionsTab` → `collectionsService` | Collection memberships of the agent |

@@ -670,6 +670,15 @@ class MemoryManagerRegistry:
         return name in self._registry
 
 
+# The one-line wording each registered strategy gets in the UI — beside the register()
+# calls that define the vocabulary (see `component_catalog.py`).
+STRATEGY_DESCRIPTIONS: dict[str, str] = {
+    "default": "In-memory sliding window (50 turns)",
+    "noop": "Stateless - no memory stored or retrieved",
+    "kv_store": "Persistent key-value memory across sessions",
+}
+
+
 def create_default_registry() -> MemoryManagerRegistry:
     """Create a registry pre-populated with the default implementation."""
     registry = MemoryManagerRegistry()

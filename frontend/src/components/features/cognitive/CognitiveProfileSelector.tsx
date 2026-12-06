@@ -15,7 +15,10 @@ interface CognitiveProfileSelectorProps {
   disabled?: boolean
 }
 
-// Part codes for each pipeline dimension
+// Part codes for each pipeline dimension. These are DISPLAY abbreviations, not the
+// vocabulary of valid values — the backend's component catalog owns that. A strategy with
+// no code here still renders (its initial), so a newly registered one degrades to a letter
+// instead of a '?' that reads as a broken record.
 const CODES: Record<string, Record<string, string>> = {
   context_builder: { default: 'd', minimal: 'm', augmented: 'a', skill_aware: 's' },
   executor: { default: 'd', fast: 'f', hybrid: 'h', structured: 's' },
@@ -23,12 +26,18 @@ const CODES: Record<string, Record<string, string>> = {
   memory_profile_name: { default: 'd', stateless: 'n', kv_store: 'k', noop: 'n' },
 }
 
+function codeFor(dimension: string, value: string | null | undefined): string {
+  if (!value) return '?'
+  return CODES[dimension]?.[value] || value.slice(0, 1).toLowerCase()
+}
+
 function partCode(p: CognitiveProfile): string {
-  const ctx = CODES.context_builder[p.context_builder] || '?'
-  const exe = CODES.executor[p.executor] || '?'
-  const fmt = CODES.response_formatter[p.response_formatter] || '?'
-  const mem = CODES.memory_profile_name[p.memory_profile_name || ''] || '?'
-  return `${ctx}-${exe}-${fmt}-${mem}`
+  return [
+    codeFor('context_builder', p.context_builder),
+    codeFor('executor', p.executor),
+    codeFor('response_formatter', p.response_formatter),
+    codeFor('memory_profile_name', p.memory_profile_name),
+  ].join('-')
 }
 
 function memoryLabel(memName: string | null | undefined): string {

@@ -3,8 +3,8 @@ title: types (stores)
 type: atlas-store
 path: frontend/src/stores/types.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # types (stores)

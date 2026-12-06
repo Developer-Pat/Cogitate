@@ -3,7 +3,8 @@ title: useUsage
 type: atlas-hook
 path: frontend/src/hooks/useUsage.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useUsage
@@ -16,10 +17,11 @@ Provider usage analytics — aggregate usage, per-provider/per-model breakdowns,
 
 ## Exported API
 ```typescript
-export const useUsage = () => ({
+export const useUsage = (options?: { period?: UsagePeriod; trendDays?: number }) => ({
   usage, usageByProvider, usageByModel, usageTrend, costBreakdown,
   loading, error, refreshUsage,
 })
+// period defaults to 'monthly', trendDays to 30
 ```
 
 ## Dependencies
@@ -29,12 +31,14 @@ export const useUsage = () => ({
 
 ## Usage Example
 ```tsx
-const { usageByProvider, costBreakdown, refreshUsage } = useUsage()
+const { usage, costBreakdown, loading, refreshUsage } = useUsage({ period: 'weekly' })
 ```
 
 ## State / Data Flow
-- Fetches aggregates; refreshUsage re-queries
+- One load = **five parallel calls** (`Promise.all`): summary, by-provider, by-model, trend, cost breakdown; a changing `period`/`trendDays` re-runs the whole set
+- `error` holds the message when any call fails; `loading` brackets the set
+- `refreshUsage` is the same load again — there is no cache of its own
 
 ## Related
-- features/providers/UsageDashboard.tsx — consumer
-- pages/ProviderDashboard.tsx — usage tab
+- `pages/ProviderDashboard.tsx` — calls the hook and passes the data down
+- `components/features/providers/UsageDashboard.tsx` — renders it (props, not the hook)

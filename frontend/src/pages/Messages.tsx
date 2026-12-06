@@ -21,6 +21,8 @@ import { claimDeclaredPrimaryInput } from '../services/focusContract'
 import { frontendLoggingService } from '../services/frontendLoggingService'
 import { PageBanner } from '../components/ui/PageBanner'
 import { PageContainer } from '../components/ui/PageContainer'
+import Modal from '../components/ui/Modal'
+import PortalTooltip from '../components/ui/PortalTooltip'
 
 // THE CLEAR-ALL EMPHASIS (2026-09-05, the ui-loudness pilot): the
 // destructive-but-recoverable act — FILLED (solid caution) or
@@ -439,7 +441,7 @@ export default function Messages() {
         </div>
         <div className="collapse-content">
           <div className="flex items-center gap-2 flex-wrap pt-1 pb-4">
-            <div className="tooltip tooltip-top" data-tip="Run the full message-center test"><button
+            <PortalTooltip content="Run the full message-center test" side="top"><button
               className="btn btn-primary btn-sm rounded-full"
               onClick={runCenterTest}
               disabled={testRunRef.current}
@@ -447,7 +449,7 @@ export default function Messages() {
               {testRunRef.current
                 ? `Running… ${centerTest.steps.length}/6`
                 : 'Full Test'}
-            </button></div>
+            </button></PortalTooltip>
             <div className="tooltip tooltip-top" data-tip="Send one message of the chosen type"><button
               className="btn btn-outline btn-sm rounded-full"
               onClick={handleSendTest}
@@ -639,21 +641,21 @@ export default function Messages() {
           </span>
         </div>
         <div className="flex-1" />
-        <div className="tooltip tooltip-bottom" data-tip="Mark every message as read"><button
+        <PortalTooltip content="Mark every message as read" side="bottom"><button
           className="btn btn-primary btn-outline btn-sm rounded-full"
           onClick={markAllRead}
           disabled={unreadCount === 0}
         >
           Mark all read
-        </button></div>
-        <div className="tooltip tooltip-bottom" data-tip="Clear all messages from the center"><button
+        </button></PortalTooltip>
+        <PortalTooltip content="Clear all messages from the center" side="bottom"><button
           className={CLEAR_ALL_STYLE}
           onClick={clearAll}
           disabled={messages.length === 0}
         >
           <Trash2 className="w-3.5 h-3.5" />
           Clear all
-        </button></div>
+        </button></PortalTooltip>
         {selected.size > 0 && (
           <div className="tooltip tooltip-bottom" data-tip="Delete the selected messages"><button
             className="btn btn-error btn-sm rounded-full"
@@ -679,13 +681,13 @@ export default function Messages() {
                 <thead>
                   <tr className="text-xs">
                     <th className="w-8">
-                      <div className="tooltip tooltip-bottom" data-tip="Select all visible messages"><input
+                      <PortalTooltip content="Select all visible messages" side="bottom"><input
                         type="checkbox"
                         className="checkbox checkbox-sm checkbox-primary"
                         checked={selected.size === filtered.length && filtered.length > 0}
                         onChange={toggleSelectAll}
                         aria-label="Select all"
-                      /></div>
+                      /></PortalTooltip>
                     </th>
                     <th>
                       <div className="tooltip tooltip-bottom" data-tip="Sort by title"><button className="btn btn-ghost btn-xs" onClick={() => toggleSort('title')}>
@@ -719,13 +721,13 @@ export default function Messages() {
                   {filtered.map((m: SystemMessage) => (
                     <tr key={m.id} className={m.read ? 'opacity-60' : ''}>
                       <td>
-                        <div className="tooltip tooltip-bottom" data-tip="Select this message"><input
+                        <PortalTooltip content="Select this message" side="bottom"><input
                           type="checkbox"
                           className="checkbox checkbox-sm checkbox-primary"
                           checked={selected.has(m.id)}
                           onChange={() => toggleSelect(m.id)}
                           aria-label={`Select ${m.title}`}
-                        /></div>
+                        /></PortalTooltip>
                       </td>
                       <td className="text-sm font-medium">{m.title}</td>
                       <td>
@@ -757,10 +759,13 @@ export default function Messages() {
         </div>
       </div>
 
-      {/* THE VIEW MODAL (the sessions-modal pattern) */}
+      {/* THE VIEW MODAL — the house shell (Escape, focus, top layer) */}
       {viewing && (
-        <div className="modal modal-open" onClick={() => setViewing(null)}>
-          <div className="modal-box max-w-2xl" onClick={(e) => e.stopPropagation()}>
+        <Modal
+          onClose={() => setViewing(null)}
+          label={`Message — ${viewing.title}`}
+          width="var(--dialog-width-lg)"
+        >
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-lg font-semibold">{viewing.title}</h3>
               <div className="tooltip tooltip-bottom" data-tip="Close"><button className="btn btn-ghost btn-sm" onClick={() => setViewing(null)} aria-label="Close message">
@@ -776,17 +781,16 @@ export default function Messages() {
             </div>
             <p className="text-sm whitespace-pre-wrap">{viewing.message}</p>
             <div className="modal-action">
-              <div className="tooltip tooltip-bottom" data-tip="Copy the message text">
+              <PortalTooltip content="Copy the message text" side="bottom">
                 <button className="btn btn-ghost btn-sm" onClick={() => handleCopyMessage(viewing)}>
                   {copied ? '✓ Copied' : 'Copy'}
                 </button>
-              </div>
-              <div className="tooltip tooltip-bottom" data-tip="Close without copying">
+              </PortalTooltip>
+              <PortalTooltip content="Close without copying" side="bottom">
                 <button className="btn btn-ghost btn-sm" onClick={() => setViewing(null)}>Close</button>
-              </div>
+              </PortalTooltip>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </PageContainer>
   )

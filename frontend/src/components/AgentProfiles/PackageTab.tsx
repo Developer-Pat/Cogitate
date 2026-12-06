@@ -5,6 +5,7 @@
  * the selection, the contents previewed BEFORE the adopt (Phase 3).
  */
 import { useEffect, useState } from 'react'
+import Modal from '@/components/ui/Modal'
 import { useDomainSync } from '@/hooks/useDomainSync'
 import { agentPackagesService, type AgentPackage } from '@/services/domain/agentPackages'
 import type { Profile } from '@/services/domain/ProfileService'
@@ -235,7 +236,7 @@ export default function PackageTab({ profile }: PackageTabProps) {
                             <span className="badge badge-xs badge-ghost ml-2">current</span>
                           )}
                           {pkg.description && (
-                            <div className="text-xs text-readout max-w-xs truncate">{pkg.description}</div>
+                            <div className="text-xs text-readout max-w-[20rem] truncate">{pkg.description}</div>
                           )}
                         </td>
                         <td className="text-xs">{pkg.kit_id ? kitNameOf(pkg.kit_id) : '—'}</td>
@@ -257,20 +258,12 @@ export default function PackageTab({ profile }: PackageTabProps) {
               the scalable shape): the row click opens the full
               contents + the adopt action. */}
           {detailPkg && (
-            <div
-              className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-              onClick={() => !adopting && setDetailPkg(null)}
+            <Modal
+              onClose={() => setDetailPkg(null)}
+              label={`Package ${detailPkg.name}`}
+              width="var(--dialog-width-md)"
+              dismissible={!adopting}
             >
-              {/* THE SCHEDULER PATTERN (2026-08-25, the user's 'check
-                  other modals' — the WORKING fix!): the plain fixed
-                  overlay + the plain styled container + the width var
-                  + p-6. NO modal-box (the known-issues rule: it
-                  renders 48px wide in this Tailwind v4 setup). */}
-              <div
-                className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-                style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-                onClick={(e) => e.stopPropagation()}
-              >
                 <h3 className="font-bold text-lg flex items-center gap-2">
                   {detailPkg.name}
                   {detailPkg.id === profile.package_id && (
@@ -301,23 +294,19 @@ export default function PackageTab({ profile }: PackageTabProps) {
                     </button>
                   )}
                 </div>
-              </div>
-            </div>
+            </Modal>
           )}
 
           {/* THE CONFIRM MODAL (Phase 3): the current vs the new —
               the destructive-transform discipline, the explicit
               confirm before the agent's fields are replaced. */}
           {confirming && (
-            <div
-              className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-              onClick={() => !adopting && setConfirming(null)}
+            <Modal
+              onClose={() => setConfirming(null)}
+              label={`Adopt ${confirming.name}?`}
+              width="var(--dialog-width-md)"
+              dismissible={!adopting}
             >
-              <div
-                className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-                style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-                onClick={(e) => e.stopPropagation()}
-              >
                 <h3 className="font-bold text-lg">Adopt {confirming.name}?</h3>
                 <p className="text-sm text-readout mt-2">
                   The package's kit, skillset, and llm_spec will be
@@ -352,8 +341,7 @@ export default function PackageTab({ profile }: PackageTabProps) {
                     {adopting ? 'Adopting…' : 'Adopt'}
                   </button>
                 </div>
-              </div>
-            </div>
+            </Modal>
           )}
         </>
       )}

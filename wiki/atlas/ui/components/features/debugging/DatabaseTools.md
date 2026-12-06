@@ -3,14 +3,14 @@ title: DatabaseTools
 type: atlas-component
 path: frontend/src/components/features/debugging/DatabaseTools.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # DatabaseTools
 
 **Path**: `frontend/src/components/features/debugging/DatabaseTools.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -39,7 +39,7 @@ interface DeleteAllResponse {
 | `useState` (from `react`) | React hook | Only import in the file; drives the clear-session flow state (`isClearing`, `result`, `error`) |
 | `fetch` (browser built-in) | Web API | `DELETE ${API_BASE_URL}/api/v1/sessions/all` — the base comes from the shared `API_BASE_URL` exported by `frontend/src/services/apiClient.ts` (imported on line 1); the component bypasses `apiClient` itself, calling `fetch` directly, so it gets no interception, timeout or error normalisation |
 | `DeleteAllResponse` | Local interface | Typed shape of the DELETE response body, used for the `result` state |
-| `traceService` | Referenced in comments only | `traceService.trace(...)` calls appear commented out (lines 35, 52-55, 59-61); the module is **not imported** — dead/commented code |
+| `traceService` | Referenced in comments only | `traceService.trace(...)` calls appear commented out (lines 36, 53-56, 60-62); the module is **not imported** — dead/commented code |
 | DaisyUI + Tailwind classes | Styling | `card bg-base-100 shadow-xl`, `alert-warning` / `alert-error` / `alert-success`, `btn btn-error`, `loading loading-spinner` |
 
 ## Usage Example
@@ -75,12 +75,14 @@ All state is local `useState` — no stores, no context, no external selectors:
 6. `finally` resets `isClearing` to `false`.
 7. A second card offers the command-line alternative: `python backend/scripts/clear_sessions.py`.
 
+The confirmation is the browser's native `confirm()` and both outcomes render as inline DaisyUI alerts — not the house `ui/Modal` shell or the toaster.
+
 ## Related Components
 
-- **Parent**: `frontend/src/pages/Debugging.tsx` — imports `DatabaseTools` (line 14) and renders it (line 184) when `activeTab === 'database'`.
+- **Parent**: `frontend/src/pages/Debugging.tsx` — imports `DatabaseTools` (line 14) and renders it when `activeTab === 'database'`.
 - **Siblings** (other tab panels rendered by the same Debugging page, all in `frontend/src/components/features/debugging/`):
   - `BackendTraceViewer.tsx` — backend trace viewer (fetches `/api/v1/traces/traces`)
   - `CognitiveTraceViewer.tsx` — cognitive trace viewer (SSE at `/api/v1/agent-chat/trace-stream`)
   - `TraceAnalysis.tsx` — trace log analysis (polls `/api/v1/logs/recent?source=FlowTrace`)
-  - `LogViewer.tsx`, `SystemDiagnostics.tsx`, `ErrorAnalysis.tsx`, `LiveMonitoring.tsx`, `TraceControls.tsx`, `DebugControls.tsx` — other debugging-panel components in the same folder
+  - `LogViewer.tsx`, `ErrorAnalysis.tsx`, `LiveMonitoring.tsx`, `TraceControls.tsx`, `DebugControls.tsx` — other debugging-panel components in the same folder
 - **Backend counterpart**: `backend/scripts/clear_sessions.py` — the CLI script shown in the component's second card as an alternative to the UI action.

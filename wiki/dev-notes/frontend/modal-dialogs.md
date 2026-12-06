@@ -10,13 +10,38 @@ tags: [type/dev-notes, domain/frontend]
 
 # Modal Dialogs — THE PROCEDURE
 
-> **THE 4TH/5TH RECURRENCE (2026-08-25, the PackageTab modals).**
-> This note leads with the ONE working procedure. When you build a
-> modal, COPY the template below verbatim — do not improvise, do
-> not reach for `modal-box`. The history of how we learned this is
-> at the bottom.
+> **THE HOUSE SHELL IS THE PATTERN.** `components/ui/Modal` — a native
+> `<dialog className="modal">` opened with `showModal()` — is what a modal in this
+> app renders through. It carries Escape, focus containment, focus return, the top
+> layer and the one-Escape-one-modal router, which the hand-rolled overlay had to
+> re-earn every time — and, in the copies, did not. REACH FOR IT FIRST; the
+> history of how the hand-rolled template was learned is at the bottom.
 
-## The ONLY working pattern (copy verbatim)
+## The pattern (copy this, do not hand-roll)
+
+```tsx
+<Modal
+  onClose={onClose}
+  label="Delete this run"                    // the dialog's aria-label
+  width="var(--dialog-width-md)"             // sm 500 · md 600 · lg 800 · xl 1000
+  dismissible={!pending}                     // Escape/backdrop off while a write is in flight
+>
+  {/* the content — the title, the body, the actions */}
+</Modal>
+```
+
+Mounted is open: render it only while the surface should be up, never pass an `isOpen` prop.
+The shell owns the panel (`p-6`, the width token, `max-h-[90vh]` and the scroll) — pass
+`padded={false}` only for a surface whose sections carry their own inset, and `panelClassName`
+for the rest.
+
+**When a plain overlay is still right:** a surface that is not a dialog at all — a right-side
+drawer ([[atlas/ui/components/help/HelpModal|HelpModal]]), a report viewer built as a fixed
+header + scrolling body, or a transparent click-capture layer behind a dropdown or flyout. Those
+have no centred panel to shell; the rule for them is unchanged (never `modal-box`, never a named
+`max-w-*`, and measure the panel).
+
+## The legacy template (superseded, keep for reference only)
 
 ```tsx
 <div
@@ -106,12 +131,14 @@ same VERIFY step proves it: **1000px, the token, no viewport overflow.** Prefer 
 style={{ width: 'min(var(--dialog-width-lg), 95vw)' }}
 ```
 
-**17 class-name usages across 15 files** of `max-w-sm|md|lg` sit in
-`frontend/src` (empty states, error boundaries, several modals that pair it with
-`modal-box`). The ROOT FIX is one thing — define
-`--container-sm/md/lg/xl/2xl/3xl` in the `@theme` block of `tokens.css` — and it
-repairs every one of them at once. It is also an app-wide layout change, so it is
-a deliberate step rather than a drive-by.
+**A census of `max-w-sm|md|lg` in `frontend/src` returns ZERO.** Every named-key site was
+converted to an explicit width — `max-w-[24rem]`, `w-56`, `--content-measure` via `style`, or
+`max-w-[var(--dialog-width-sm)]` — because a named key resolves against this project's spacing
+namespace (`max-w-md` = 16px) instead of the container scale. The alternative root fix, defining
+`--container-sm|md|lg|xl|2xl` in the `@theme` block of `tokens.css`, would repair every such
+class at once but would also re-bless the class the house rule forbids; it stays a deliberate
+option, not a drive-by. A new `max-w-*` named key in a diff is therefore a DEFECT, not a style
+choice — grep the diff for `max-w-(xs|sm|md|lg|xl|2xl)` and measure the block.
 
 ---
 
@@ -136,6 +163,44 @@ Also measured while chasing this: reparenting an open dialog (a portal to `body`
 Do not reparent an open dialog.
 
 ---
+
+## A `data-tip` bubble can make the panel scroll sideways
+
+The panel is `overflow-y: auto`, and CSS computes `overflow-x` to `auto` when the other axis is not
+`visible`. DaisyUI's tooltip bubble is an absolutely positioned `::before`/`::after` that is wider than
+its button, so a `data-tip` on a RIGHT-ALIGNED action puts text past the panel's content box and the
+panel grows a horizontal scrollbar (an 800px panel measured 785 client / 813 scroll; `.modal-action`
+737 / 789). The app's own content column is `overflow-y: auto` too, so the same tax appears as a page
+scrollbar on any surface with an edge-aligned tip — the Dashboard and the Message Center both had one.
+
+`overflow-x: hidden` on the panel hides the bar and clips every bubble that points outward, so it is
+not the fix. Tips near an edge go through `components/ui/PortalTooltip.tsx`.
+
+**Inside a modal, the portal host is the DIALOG, not `document.body`.** A dialog opened with
+`showModal()` lives in the top layer, above every z-indexed element in the body: a body portal renders
+the bubble BEHIND the panel and it is invisible. `PortalTooltip` resolves its host with
+`anchor.closest('dialog[open]') ?? document.body`, which keeps the bubble out of the panel's overflow
+AND inside the top layer. Its bubble is sized from its own text (capped by `maxWidth`), so a short tip
+does not read as a paragraph-wide bar.
+
+Verify a panel with `scrollWidth === clientWidth` while the tip is hovered, not only after load.
+
+## Converting an existing site
+
+`grep 'className="[^"]*modal-box'` is the census — a list of sites assembled by reading code once will
+miss some (one enumeration named seven; the census found twelve). Then:
+
+- **`modal modal-open` div** → `<Modal>`: the div had no Escape, no focus containment and no focus
+  return; do not port the backdrop `onClick`/`stopPropagation`, the shell owns both.
+- **`ref` + `showModal()`/`close()`** → conditional render on the state that already drives the ref
+  (`{showDeleteConfirm && <Modal …>}`), and delete the `showModal` effect.
+- **`<dialog open={flag}>`** (never modal — no Escape, no top layer) → conditional render.
+- **Width**: `max-w-3xl`/`max-w-4xl` pairs with the index.css rescue, but the token is the point —
+  `lg` for a detail pane, `md` for a form/confirmation, `sm` for a short confirm.
+- **Tests**: a test asserting `dialog.querySelector('.modal')?.open === false` for the closed state
+  encodes the always-mounted dialog. Mounted-is-open means **no dialog in the DOM** — assert absence,
+  and if the "nothing to show" case was only visible through the closed dialog's text, assert the
+  surface that DOES speak (a message-centre toast, a switch label) instead.
 
 ## The history (the recurrences)
 

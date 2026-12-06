@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Modal from '@/components/ui/Modal';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { PageBanner } from '../components/ui/PageBanner';
@@ -248,14 +249,13 @@ export function SoundsManagement() {
       </div>
 
       {restoreModalOpen && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]"
-          onClick={() => setRestoreModalOpen(false)}
+        <Modal
+          onClose={() => setRestoreModalOpen(false)}
+          label="Restore curated sounds?"
+          width="var(--dialog-width-lg)"
+          padded={false}
+          dismissible={!restoring}
         >
-          <div
-            className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-lg)] max-w-[90vw] mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
             <div className="flex items-center justify-between px-6 pt-5 pb-3">
               <h3 className="font-bold text-lg">Restore curated sounds?</h3>
               <button className="btn btn-ghost btn-sm" onClick={() => setRestoreModalOpen(false)}>
@@ -277,8 +277,7 @@ export function SoundsManagement() {
                 {restoring ? 'Restoring…' : 'Restore'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </ErrorBoundary>
   );

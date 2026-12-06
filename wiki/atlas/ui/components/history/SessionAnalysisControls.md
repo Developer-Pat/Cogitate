@@ -3,14 +3,14 @@ title: SessionAnalysisControls
 type: atlas-component
 path: frontend/src/components/history/SessionAnalysisControls.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # SessionAnalysisControls
 
 **Path**: `frontend/src/components/history/SessionAnalysisControls.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -18,8 +18,8 @@ The bar that drives the system-history analysis: an **Analyze Last:** segmented 
 `5 / 10 / 20 / 50` sessions, and one action button whose label and icon follow state.
 
 - The picked limit is `btn-active btn-primary`; the others are `btn-ghost`.
-- Button text: **Analyzing…** with a spinner while `isLoading`; **Regenerate Analysis** when
-  `hasData`; otherwise **Generate Analysis**.
+- Button text: **Analyzing...** (ASCII dots) with a spinner while `isLoading`; **Regenerate Analysis**
+  (refresh glyph) when `hasData`; otherwise **Generate Analysis** (clipboard glyph).
 - Both the buttons and the action are disabled while `isLoading`, so a run cannot be restarted
   mid-flight and the limit cannot change under a run in progress.
 

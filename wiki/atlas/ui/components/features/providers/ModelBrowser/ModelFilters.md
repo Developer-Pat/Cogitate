@@ -3,8 +3,8 @@ title: ModelFilters
 type: atlas-component
 path: frontend/src/components/features/providers/ModelBrowser/ModelFilters.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # ModelFilters
@@ -41,5 +41,6 @@ interface ModelFiltersProps {
 
 ## Related Components
 - features/providers/ModelBrowser/ModelTable.tsx — sibling results table
-- pages/ProviderModelsBrowser.tsx — owner page
+- pages/ProviderModelsBrowser.tsx — the owner page
+- pages/ProviderDashboard.tsx — also mounts the pair on its Models surface
 - services/domains/providers/modelBrowserService.ts — capabilities endpoint

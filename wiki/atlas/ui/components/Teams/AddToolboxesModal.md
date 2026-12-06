@@ -3,8 +3,8 @@ title: AddToolboxesModal
 type: atlas-component
 path: frontend/src/components/Teams/AddToolboxesModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToolboxesModal
@@ -34,9 +34,9 @@ interface AddToolboxesModalProps {
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `collectionsService` (`../../services/domain/CollectionsService`) | Domain service | Fetches the toolbox list via `listCollections({ entity_type: 'tool' })` |
-| `Team` (`../../types/team_tools`) | Type | Prop type; `team.tools` drives the already-assigned filter |
-| `Collection` (`../../types/collections`) | Type | Shape of each toolbox entry (`id`, `name`, `description`, `icon`, `item_count`) |
+| `collectionsService` (`@/services/domain/CollectionsService`) | Domain service | Fetches the toolbox list via `listCollections({ entity_type: 'tool' })` |
+| `Team` (`@/types/team_tools`) | Type | Prop type; `team.tools` drives the already-assigned filter |
+| `Collection` (`@/types/collections`) | Type | Shape of each toolbox entry (`id`, `name`, `description`, `icon`, `item_count`) |
 | `useState` / `useEffect` (`react`) | Hooks | Local UI state and toolbox list loading |
 
 ## Usage Example
@@ -46,9 +46,15 @@ import { AddToolboxesModal } from '@/components/Teams/AddToolboxesModal'
 
 const [showAddToolboxesModal, setShowAddToolboxesModal] = useState(false)
 
+// TeamDetail's real handler: a toolbox is assigned through `assignToolToTeam` with
+// `source_type: 'toolbox'` — there is no `assignToolboxToTeam` method.
 const handleAssignToolbox = async (toolboxId: string, priority: number) => {
   if (!team) return
-  await teamToolService.assignToolboxToTeam(team.id, { toolbox_id: toolboxId, priority })
+  await teamToolService.assignToolToTeam(team.id, {
+    tool_id: toolboxId,
+    source_type: 'toolbox',
+    priority,
+  })
   await loadTeam()
   setShowAddToolboxesModal(false)
 }
@@ -79,9 +85,14 @@ Loading effect re-runs when `team.tools` changes, re-filtering the available lis
 
 The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a toolbox picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
+The dialog's `label` interpolates the team — ``label={`Add toolboxes to ${team.name}`}`` — so the
+accessible name matches the visible heading.
+
 ## Related Components
 
-- `frontend/src/pages/TeamDetail.tsx` — sole consumer; owns the `showAddToolboxesModal` flag and provides `onClose` / `onAssign` (wired to `teamToolService.assignToolboxToTeam`).
+- `frontend/src/pages/TeamDetail.tsx` — sole consumer; owns the `showAddToolboxesModal` flag and provides `onClose` / `onAssign` (wired to `teamToolService.assignToolToTeam` with `source_type: 'toolbox'`).
 - `frontend/src/components/Teams/AddToolsModal.tsx` — sibling modal for directly assigning individual tools to a team.
 - `frontend/src/services/domain/CollectionsService.ts` — service providing `listCollections`, used to load the toolbox list.
-- `frontend/src/types/team_tools.ts` — defines `Team`, `TeamTool`, and `ToolboxAssignCreate` (the payload `assignToolboxToTeam` expects).
+- `frontend/src/types/team_tools.ts` — defines `Team` and `TeamTool`; the toolbox assignment travels as
+  the same `TeamTool` create shape with `source_type: 'toolbox'`.
+- `frontend/src/components/Teams/TeamToolsTab.tsx` — where the toolbox-assigned rows are listed.

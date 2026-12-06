@@ -3,8 +3,8 @@ title: NewUserTips (REMOVED)
 type: atlas-component
 path: frontend/src/components/NewUserTips.tsx (DELETED 2026-08-02)
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -29,7 +29,7 @@ predated the help system.
 - It was the last remaining reference to the legacy assistant name in `frontend/src`, so its removal
   completed that zero-reference cleanup.
 
-## Verified at the walk (2026-12-02)
+## What is verifiable now
 
 The source file does not exist, `showNewUserTips` appears nowhere in `frontend/src`, and
 `wiki/help/` is the surface that replaced the tips.

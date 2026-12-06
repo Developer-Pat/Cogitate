@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { usePromptHistoryStore, MAX_DISPLAYED } from '@/stores/promptHistoryStore'
 import PortalTooltip from '@/components/ui/PortalTooltip'
+import Modal from '@/components/ui/Modal'
 
 /**
  * PromptHistoryList — the "History" tab's body. The user's own prompts.
@@ -236,10 +237,14 @@ export default function PromptHistoryList({ onUsePrompt }: PromptHistoryListProp
         </div>
       </div>
 
-      {/* CONFIRMATION — DaisyUI v5 requires the <dialog className="modal"> wrapper
-          (the project's convention), and a destructive action gets a confirm. */}
-      <dialog className="modal" open={confirmClearOpen}>
-        <div className="modal-box">
+      {/* CONFIRMATION — a destructive action gets a confirm, and it renders through the
+          house shell so it gets the native dialog's Escape and focus containment. */}
+      {confirmClearOpen && (
+        <Modal
+          onClose={() => setConfirmClearOpen(false)}
+          label="Clear this prompt history"
+          width="var(--dialog-width-sm)"
+        >
           <h3 className="font-bold text-lg">Clear this history?</h3>
           <p className="py-4">
             All {allPrompts.length} prompt{allPrompts.length === 1 ? '' : 's'} will be
@@ -253,11 +258,8 @@ export default function PromptHistoryList({ onUsePrompt }: PromptHistoryListProp
               Clear history
             </button>
           </div>
-        </div>
-        <form method="dialog" className="modal-backdrop">
-          <button onClick={() => setConfirmClearOpen(false)}>close</button>
-        </form>
-      </dialog>
+        </Modal>
+      )}
     </div>
   )
 }

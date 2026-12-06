@@ -3,19 +3,19 @@ title: BadgeButton
 type: atlas-component
 path: frontend/src/components/ui/BadgeButton.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 
 # BadgeButton
 
 **Path**: `frontend/src/components/ui/BadgeButton.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
-Compact pill-style button used for secondary actions like Help, Create, Sessions, and Tools. Styled entirely from design tokens defined in `tokens.css` (`--badge-btn-*` variables) so it themes consistently across all DaisyUI themes. Renders a native `<button>` element with rounded corners, medium font weight, border, and hover/disabled states. Uncontrolled wrapper — all behavior (onClick, disabled, type) is delegated straight to the underlying button.
+Compact pill-style button used for secondary actions in the chat surfaces — scroll back, the
+consult composer's buttons, the session controls. Styled entirely from design tokens defined in `tokens.css` (`--badge-btn-*` variables) so it themes consistently across all DaisyUI themes. Renders a native `<button>` element with rounded corners, medium font weight, border, and hover/disabled states. Uncontrolled wrapper — all behavior (onClick, disabled, type) is delegated straight to the underlying button.
 
 ## Props Interface
 

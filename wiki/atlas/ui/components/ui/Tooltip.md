@@ -3,14 +3,13 @@ title: Tooltip
 type: atlas-component
 path: frontend/src/components/ui/Tooltip.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # Tooltip
 
 **Path**: `frontend/src/components/ui/Tooltip.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -18,9 +17,8 @@ The house wrapper for a DaisyUI tooltip — and nothing more. It is a `<div clas
 tooltip-<side>" data-tip={content}>` around its children, which is the whole implementation: DaisyUI's
 CSS does the showing, so there is no state, no timer, no portal, no `role`.
 
-It replaced a hand-rolled JS tooltip (state + show timer + absolutely-positioned bubble) on
-2026-09-06; the API survived the swap, the machinery did not. Consequence worth knowing: there is
-**no delay** and no way to pass one — a `delay` prop does not exist, and adding it would do nothing.
+Consequence worth knowing: there is **no delay** and no way to pass one — a `delay` prop does not
+exist, and adding it would do nothing. DaisyUI shows the tip immediately.
 
 Most controls in the app do not use this wrapper at all; they put `tooltip tooltip-<side>` +
 `data-tip` on the element directly. The wrapper exists for the cases where the trigger is a custom
@@ -53,14 +51,15 @@ import Tooltip from '@/components/ui/Tooltip'
 
 ## Consumers
 
-Seven modules import it directly:
+Eight modules import it directly:
 
-`components/BuildModeBadge.tsx`, `components/BuildModeSwitch.tsx`, `components/CacheBuster.tsx`,
-`components/features/providers/UsageDashboard.tsx`, `pages/LocalProviders.tsx`,
-`pages/ProviderDashboard.tsx`, `pages/WikiViewer.tsx`.
+`components/BuildModeBadge.tsx`, `components/AgentProfiles/ProfileDetail.tsx`,
+`components/features/agentTools/AgentToolManager/ToolConfigModal.tsx`,
+`components/features/providers/UsageDashboard.tsx`, `pages/AgentProfiles.tsx`,
+`pages/LocalProviders.tsx`, `pages/ProviderDashboard.tsx`, `pages/WikiViewer.tsx`.
 
 Everything else that shows a tip is using the classes inline — a `data-tip` without the `tooltip`
-class renders no tip at all (see `todo/banks/atlas-components-walk.md`, entry 17).
+class renders no tip at all.
 
 ## Related
 

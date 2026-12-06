@@ -3,8 +3,8 @@ title: ToolsTableRow
 type: atlas-component
 path: frontend/src/components/Tools/ToolsTableRow.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # ToolsTableRow
@@ -22,7 +22,7 @@ Column by column:
 - **Checkbox** — disabled for a built-in, with the reason in a `tooltip tooltip-right`
   ("Built-in tools cannot be deleted"); otherwise "Select for bulk actions". A built-in is refused
   here as well as at the service, so the bulk delete can never include one.
-- **Tool** — the name, the description truncated at `max-w-md`, and the first **three** tags as
+- **Tool** — the name, the description truncated at `max-w-[24rem]` (384px, measured), and the first **three** tags as
   `TagBadge`s with "+N more" when there are more.
 - **Type** — `badge badge-ghost`, or an em dash.
 - **Capability** — `badge badge-outline font-mono`, or an em dash.

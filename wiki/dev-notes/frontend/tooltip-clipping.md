@@ -44,7 +44,12 @@ Render the tip **outside the clipping tree**: a portal to `document.body` with
 `position: fixed` coordinates taken from `getBoundingClientRect()`.
 
 **`components/ui/PortalTooltip.tsx`** does this, and it is deliberately **opt-in** —
-nothing that already works goes through it.
+nothing that already works goes through it. Two properties of the component matter when you use it:
+
+- **The host is the enclosing open `<dialog>`, not `document.body`.** A modal dialog lives in the top
+  layer, above every z-indexed body element, so a body portal would put the bubble behind the panel.
+- **The bubble is sized from its own text** (measured off-screen, capped by `maxWidth`), not set to a
+  fixed width — a short tip must read as a tip, not a paragraph-wide bar.
 
 ## When a clipper does NOT clip: test the tip's rectangle
 

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import Modal from '@/components/ui/Modal'
 import { errorTrackingService, type ErrorEntry as ServiceErrorEntry } from '@/services/domain/ErrorTrackingService'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
 
@@ -297,8 +298,11 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
 
           {/* Error Detail Modal */}
           {selectedError && (
-            <div className="modal modal-open">
-              <div className="modal-box max-w-4xl">
+            <Modal
+                    onClose={() => setSelectedError(null)}
+                    label={`Error details — ${selectedError.type}`}
+                    width="var(--dialog-width-lg)"
+                  >
                 <h3 className="font-bold text-lg mb-4">Error Details</h3>
 
                 <div className="space-y-4">
@@ -396,8 +400,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                     Close
                   </button>
                 </div>
-              </div>
-            </div>
+            </Modal>
           )}
         </div>
       </div>

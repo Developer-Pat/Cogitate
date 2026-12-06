@@ -3,8 +3,8 @@ title: LiveRunPanel
 type: atlas-component
 path: frontend/src/components/features/testing/LiveRunPanel.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -28,12 +28,16 @@ Four rules are baked into the markup:
    other is how a number becomes a claim.
 3. **Watch-only when it is not ours.** A run the page did not start is shown live with
    **no Cancel**, and says who did start it (the lock's `origin` and pid).
-4. **The cap is stated.** The per-test lines are capped in view and the panel names how
-   many it is not showing; the run's own file holds them all.
+4. **The cap is stated.** The per-test lines are capped in view and the panel says how
+   many it is showing of the run's own total; the run's own file holds them all.
 
 Skips and failures are shown WITH their reason — "needs Ollama" is actionable where
 "skipped" is not. The `ui` (vitest) group gets an explicit note instead of an empty
 feed, because its per-test lines are pytest's alone.
+
+The run's start time is stamped in UTC by the runner and parsed with `Date`, so it is
+shown in the READER's timezone; an unparseable stamp falls back to the raw `HH:MM:SS`
+tail rather than disappearing.
 
 ## Props Interface
 
@@ -49,13 +53,24 @@ interface LiveRunPanelProps {
   cancelNote: string | null
   cancelTone: 'ok' | 'warn' | 'plain'
   onCancel: () => void
+  onClear: () => void
 }
 ```
 
-`runId === null` renders the idle state, which states what Run would start.
+`runId === null` renders the idle state, which states what Run would start — or, when
+the selection is empty (the Live tab has no rows of its own), what to do instead.
 `cancelTone` carries how loudly the cancel's outcome is said: a stop that worked is
 `ok`, survivors or someone else's run is `warn`, and "it had already finished when
 Cancel was clicked" is `plain` — not a warning.
+
+`onClear` is the run's own action once it has ended: **Clear result** drops the finished
+run from view and says so in its tip that the run itself stays in Runs — nothing is
+deleted. One slot on the right holds it, beside Cancel while a run is going: two
+`ml-auto` items in the same flex row land in the wrong place.
+
+Cancel explains itself with a house `data-tip` — wrapped in a `tooltip` span because the button
+disables itself while a cancel is in flight, and a tip on a disabled button never fires; its
+`aria-label` is "Stop this run".
 
 ## Related
 

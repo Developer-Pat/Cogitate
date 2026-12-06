@@ -9,12 +9,9 @@
  *   4. the tier — short / medium / variable
  *   5. where it lives
  *
- * MARKUP: the verbatim template from
- * `wiki/dev-notes/frontend/modal-dialogs.md`. NEVER `modal-box` — it renders at
- * 48px in this Tailwind v4 setup, and the width classes do nothing. The width
- * var AND `p-6` are BOTH required; the var without padding clips at the edges.
- * This trap has recurred six times, so the template is copied rather than
- * remembered.
+ * MARKUP: the house shell, `components/ui/Modal` — a native `<dialog>` + `showModal()`, the
+ * `--dialog-width-lg` token on the panel and `p-6`. NEVER `modal-box` — it renders at 48px in this
+ * Tailwind v4 setup, and a named `max-w-*` resolves to 16px.
  *
  * VERIFY after any change: open it and measure
  * `getBoundingClientRect().width` — lg is 800. If it says 48, the wrong pattern
@@ -22,6 +19,7 @@
  */
 
 import React from 'react';
+import Modal from '@/components/ui/Modal';
 import type { CatalogEntry, TimeClass, TestTab } from '@/services/domain/TestingService';
 
 interface TestDetailsModalProps {
@@ -56,15 +54,7 @@ const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, ch
 
 export const TestDetailsModal: React.FC<TestDetailsModalProps> = ({ entry, lastResult, onClose }) => {
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-      onClick={() => onClose()}
-    >
-      <div
-        className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-        style={{ width: 'min(var(--dialog-width-lg), 95vw)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal onClose={onClose} label={entry.filename} width="var(--dialog-width-lg)">
         {/* ── the title ── */}
         <div className="flex items-start justify-between gap-4 mb-4">
           <div className="min-w-0">
@@ -155,8 +145,7 @@ export const TestDetailsModal: React.FC<TestDetailsModalProps> = ({ entry, lastR
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

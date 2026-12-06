@@ -50,7 +50,7 @@ TeamDetail is the drill-down page for a single agent team. It renders the team's
 | `useState` | `react` | Local state: `team`, `isLoading`, `error`, `activeTab`, `editingTeam`, `deletingTeam`, modal flags, `isSyncing`. |
 | `useEffect` | `react` | Runs `loadTeam()` on mount / whenever `loadTeam` identity changes. |
 | `useCallback` | `react` | Memoizes `loadTeam` (depends on `teamId`) so the effect doesn't refire spuriously. |
-| `useNotificationStore` | `frontend/src/stores/notificationStore.ts` | Zustand selector for `addNotification` — surfaces error toasts on failed member adds. |
+| `frontendLoggingService` | `frontend/src/services/frontendLoggingService.ts` | Logs a failed member add; the toast is the CALLER's (`TeamMembersTab`), so one failure produces one of each. |
 
 ## Data Flow
 
@@ -66,7 +66,7 @@ TeamDetail is the drill-down page for a single agent team. It renders the team's
 
 | Store / Service | Path | Usage |
 |---|---|---|
-| `notificationStore` (`useNotificationStore`) | `frontend/src/stores/notificationStore.ts` | Zustand store (in-memory, no persistence) for toast notifications; page reads the `addNotification` selector to push error toasts when adding a member fails. `TeamMembersTab` also uses it for load/add failures. |
+| `notificationStore` (`useNotificationStore`) | `frontend/src/stores/notificationStore.ts` | Zustand store (in-memory, no persistence) for toast notifications. `TeamMembersTab` reads the `addNotification` selector and owns the error toast for a failed member add (the page logs and re-throws, and no longer notifies); the tab also uses it for load failures. |
 | `teamToolService` (singleton `TeamToolService`) | `frontend/src/services/domain/TeamToolService.ts` | All team reads/writes; caches the team **list** for 2 min (`CACHE_TTL`), invalidates on create/update/delete; `getTeam` is a 3-way `Promise.all` merge (no caching). |
 | `agentService` (fresh instance per use) | `frontend/src/services/domain/AgentService.ts` | Used by `TeamMembersTab`; `getAgents()` caches agent list and is backed by `ProfileService` (backend agent profiles). |
 | `toolService` (fresh instance per use) | `frontend/src/services/domain/ToolService.ts` | Used by `AddToolsModal`; `listTools({is_active: true})` bypasses its cache (filtered query) and hits the backend. |

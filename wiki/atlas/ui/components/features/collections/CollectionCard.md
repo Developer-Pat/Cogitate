@@ -3,19 +3,19 @@ title: CollectionCard
 type: atlas-component
 path: frontend/src/components/features/collections/CollectionCard.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # CollectionCard
 
 **Path**: `frontend/src/components/features/collections/CollectionCard.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 One collection, in grid or list form: icon, name, entity-type label (`agent` → Agents, `tool` → Tools, `provider` → Providers, `macro_set` → Macro Sets, `template` → Templates; anything else prints raw), `item_count`, the description, the owning agents (`owners`, toolkit view only — "Owned by …"), the grid's updated date, and Open/Edit/Delete.
 
-The grid card's whole surface opens the collection; its three buttons stop propagation. Every action button carries `data-tip` and no `tooltip` class, so none of those tips render.
+The grid card's whole surface opens the collection; its three buttons stop propagation. All six action buttons carry `data-tip` with the `tooltip` class, so the tips render.
 
 ## Props Interface
 ```typescript

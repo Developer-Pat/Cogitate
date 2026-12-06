@@ -4,14 +4,17 @@ type: atlas-index
 path: frontend/src/components/Teams
 confidence: high
 updated: 2026-08-01
-verified: 2026-11-30
+verified: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — Teams
 
-The Teams components — the collective management UI: member tabs and the tool-assignment modals.
+The Teams components — the collective management UI: the listing table, the two tab panels, and the
+tool-assignment modals.
 
+All five have exactly one consumer: `TeamsTable` is on `pages/TeamsManagement.tsx`; the other four are
+on `pages/TeamDetail.tsx`.
 
 ## Inventory
 

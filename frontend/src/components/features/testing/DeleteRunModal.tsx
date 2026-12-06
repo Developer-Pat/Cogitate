@@ -12,12 +12,13 @@
  *   - THAT A RUN IN PROGRESS CANNOT GO — the backend refuses it with the lock's
  *     own sentence, and the modal shows that sentence rather than a generic error.
  *
- * The markup is the dev-note template VERBATIM (wiki/dev-notes/frontend/
- * modal-dialogs.md): the fixed overlay with the width var and `p-6`, never
- * DaisyUI's `modal-box`, which renders 48px wide in this Tailwind v4 setup.
+ * The house shell is `components/ui/Modal` — a native `<dialog>` opened with `showModal()`, so
+ * Escape, focus containment and the top layer are the browser's; the panel carries the width token
+ * and `p-6`. NEVER DaisyUI's `modal-box`, which renders 48px wide in this Tailwind v4 setup.
  */
 
 import React from 'react';
+import Modal from '@/components/ui/Modal';
 import type { RunSummary } from '@/services/domain/TestingService';
 
 interface DeleteRunModalProps {
@@ -37,17 +38,12 @@ export const DeleteRunModal: React.FC<DeleteRunModalProps> = ({
   onClose,
   onConfirm,
 }) => (
-  <div
-    className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-    onClick={() => {
-      if (!pending) onClose();
-    }}
+  <Modal
+    onClose={onClose}
+    label={`Delete run ${run.name}`}
+    width="var(--dialog-width-md)"
+    dismissible={!pending}
   >
-    <div
-      className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-      style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-      onClick={(e) => e.stopPropagation()}
-    >
       <h3 className="text-lg font-semibold mb-2">Delete this run?</h3>
 
       <p className="text-sm text-base-content/70 mb-3">
@@ -80,8 +76,7 @@ export const DeleteRunModal: React.FC<DeleteRunModalProps> = ({
           {pending ? 'Deleting…' : 'Delete'}
         </button>
       </div>
-    </div>
-  </div>
+  </Modal>
 );
 
 export default DeleteRunModal;

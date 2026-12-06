@@ -7,6 +7,7 @@ DaisyUI modal (the Sessions/products pattern).
 */
 
 import { useState } from 'react';
+import Modal from '@/components/ui/Modal';
 
 export interface SchedulerModalProps {
   trigger: { id: string; name: string; cron?: string; timezone?: string };
@@ -80,12 +81,12 @@ export default function SchedulerModal({ trigger, onClose, onSaved }: SchedulerM
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50" onClick={() => !saving && onClose()}>
-      <div
-        className="bg-base-200 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-        style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal
+      onClose={onClose}
+      label={`Schedule — ${trigger.name}`}
+      width="var(--dialog-width-md)"
+      dismissible={!saving}
+    >
         <h3 className="font-bold text-lg">Schedule — {trigger.name}</h3>
         <p className="py-2 text-sm text-readout">
           Set the cron expression. Presets cover the common cadences; the custom field
@@ -131,7 +132,6 @@ export default function SchedulerModal({ trigger, onClose, onSaved }: SchedulerM
             {saving ? 'Saving…' : 'Save Schedule'}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

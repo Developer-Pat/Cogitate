@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/providers/ProviderHealthModal.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderHealthModal

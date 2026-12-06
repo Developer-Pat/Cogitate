@@ -274,15 +274,19 @@ export const LiveRunPanel: React.FC<LiveRunPanelProps> = ({
             </button>
           )}
           {canCancel && (
-            <button
-              className="btn btn-sm btn-error btn-outline"
-              onClick={onCancel}
-              disabled={cancelPending || feed.state !== 'running'}
-              aria-label="Stop this run"
-              title="Stop this run — the whole process group, then verified"
+            <span
+              className="tooltip tooltip-left"
+              data-tip="Stop this run — the whole process group, then verified"
             >
-              {cancelPending ? 'Stopping…' : 'Cancel'}
-            </button>
+              <button
+                className="btn btn-sm btn-error btn-outline"
+                onClick={onCancel}
+                disabled={cancelPending || feed.state !== 'running'}
+                aria-label="Stop this run"
+              >
+                {cancelPending ? 'Stopping…' : 'Cancel'}
+              </button>
+            </span>
           )}
         </div>
       </div>

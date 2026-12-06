@@ -3,8 +3,8 @@ title: ModelSyncScheduler
 type: atlas-component
 path: frontend/src/components/features/providers/ModelSyncScheduler.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # ModelSyncScheduler
@@ -16,7 +16,9 @@ tags: [type/component, domain/atlas-ui]
 
 A controlled panel for one provider's automatic model-sync schedule: the interval (`1 hour … 7 days`), Save Schedule / Disable (or **Enable Sync** when off), **Sync Now**, the current status block (status, message, models synced) and last/next sync times plus the last result. It makes no network calls — every operation is a callback prop the parent wires from `useSyncSchedule`.
 
-**The interval is locked while sync is off.** The select is `disabled` unless `schedule.sync_enabled`, so the **Enable Sync** path sends whatever `selectedInterval` currently holds — the `168` (7 days) default on a disabled schedule — without a way to change it first.
+**The interval is locked while sync is off.** The select is `disabled` while `loading` or when the
+schedule is not enabled, so the **Enable Sync** path sends whatever `selectedInterval` currently holds —
+the `168` (7 days) default on a disabled schedule — without a way to change it first.
 
 ## Props Interface
 

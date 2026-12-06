@@ -16,7 +16,8 @@ const dialog = () => document.querySelector<HTMLDialogElement>('dialog.modal');
 describe('ExaModelAskDialog', () => {
   it('is closed when there is nothing to ask', () => {
     render(<ExaModelAskDialog offer={null} onAccept={vi.fn()} onDismiss={vi.fn()} />);
-    expect(dialog()?.open).toBe(false);
+    // MOUNTED IS OPEN: with nothing to ask there is no dialog in the DOM at all.
+    expect(dialog()).toBeNull();
   });
 
   it('names the offered model and provider', () => {

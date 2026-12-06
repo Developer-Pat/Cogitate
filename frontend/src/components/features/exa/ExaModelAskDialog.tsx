@@ -10,6 +10,7 @@
  * readiness verdict links to - said "say something to wake it up" over a model-less runtime. Two
  * copies of this markup is how that happens, so it is one component now.
  */
+import Modal from '@/components/ui/Modal'
 import type { ExaModelOffer } from '../../../services/externalAgentService'
 
 export type { ExaModelOffer }
@@ -23,16 +24,17 @@ interface Props {
 }
 
 export default function ExaModelAskDialog({ offer, saving = false, onAccept, onDismiss }: Props) {
+  // MOUNTED IS OPEN — nothing to ask means no dialog in the DOM at all.
+  if (!offer) return null
+
   return (
-    // DaisyUI v5 needs the <dialog className="modal"> wrapper.
-    <dialog className="modal" open={!!offer}>
-      <div className="modal-box">
+    <Modal onClose={onDismiss} label="Exa has no model yet" width="var(--dialog-width-md)">
         <h3 className="font-bold text-lg">Exa is on — it has no model yet</h3>
         <p className="py-3 text-sm">
           Without one it answers as a plain agent with none of its own character. This
           install answers chat with{' '}
-          <span className="font-mono">{offer?.model}</span> via{' '}
-          <span className="font-mono">{offer?.provider}</span>.
+          <span className="font-mono">{offer.model}</span> via{' '}
+          <span className="font-mono">{offer.provider}</span>.
         </p>
         <div className="modal-action">
           <div className="tooltip tooltip-top" data-tip="Pick any provider and model on the Model card instead">
@@ -46,10 +48,6 @@ export default function ExaModelAskDialog({ offer, saving = false, onAccept, onD
             </button>
           </div>
         </div>
-      </div>
-      <form method="dialog" className="modal-backdrop">
-        <button onClick={onDismiss}>close</button>
-      </form>
-    </dialog>
+    </Modal>
   )
 }

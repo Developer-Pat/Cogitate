@@ -3,14 +3,14 @@ title: MessagePerformanceCards
 type: atlas-component
 path: frontend/src/components/history/MessagePerformanceCards.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # MessagePerformanceCards
 
 **Path**: `frontend/src/components/history/MessagePerformanceCards.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -62,7 +62,7 @@ Metrics rendered per card:
 | Dependency | Type | Purpose |
 |---|---|---|
 | `MessagePerformance` (`frontend/src/services/domain/HistoryService.ts`) | Type-only import | Defines the `performance` prop shape (token count, duration, tokens/sec, totals, fastest provider/model) |
-| `useMessagePerformance` (`frontend/src/hooks/useHistory.ts`) | React Query hook (indirect — consumed by the parent page) | Data source: calls `historyService.getMessagePerformance(timeRange)` with query key `['message-performance', timeRange]`; result flows down as `messageAnalysis?.performance` |
+| `useMessageAnalysis` (`frontend/src/hooks/useHistory.ts`) | React Query hook (indirect — consumed by the parent page) | The page's only message-analysis query: calls `historyService.getMessageAnalysis(timeRange)`, which itself composes `getMessagePerformance` and the distribution/provider aggregates; the result flows down as `messageAnalysis?.performance`. The standalone `useMessagePerformance` hook exists but no page calls it. |
 | Tailwind CSS + DaisyUI (`card`, `skeleton`, `badge`, `bg-base-200`, theme text colors) | Styling | Responsive grid (`grid-cols-1 md:grid-cols-2 lg:grid-cols-4`), card chrome, loading skeletons, `Fastest` badges |
 
 The component itself uses no hooks, stores, or services directly — it is a pure function of its props.
@@ -84,7 +84,7 @@ The component itself uses no hooks, stores, or services directly — it is a pur
 
 None internally — no `useState`, `useEffect`, `useMemo`, or context. All state arrives via props from the parent (`SystemHistory`), which sources it from React Query:
 
-- `performance` ← `messageAnalysis?.performance` (from `useMessagePerformance` via `useMessageAnalysis`)
+- `performance` ← `messageAnalysis?.performance` (the `useMessageAnalysis` query's payload)
 - `isLoading` ← `messageLoading` (the same query's pending state)
 
 ## Related Components

@@ -13,12 +13,12 @@
  * an EMPTY destination is meaningful: the server's own default. The dialog says
  * that in words rather than showing a blank field the person has to interpret.
  *
- * Markup: the dev-note template VERBATIM
- * (`wiki/dev-notes/frontend/modal-dialogs.md`) — overlay + width var + `p-6`,
- * never `modal-box`, never `max-w-*`.
+ * Markup: the house shell, `components/ui/Modal` (native `<dialog>` + `showModal()`, width token,
+ * `p-6`) — never `modal-box`, never a named `max-w-*`.
  */
 
 import React from 'react';
+import Modal from '@/components/ui/Modal';
 import type { RunSummary, SavedRun } from '@/services/domain/TestingService';
 
 interface SaveRunModalProps {
@@ -45,15 +45,12 @@ export const SaveRunModal: React.FC<SaveRunModalProps> = ({
   onClose,
   onConfirm,
 }) => (
-  <div
-    className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-    onClick={() => onClose()}
+  <Modal
+    onClose={onClose}
+    label={`Save run ${run.name}`}
+    width="var(--dialog-width-md)"
+    dismissible={!pending}
   >
-    <div
-      className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-      style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-      onClick={(e) => e.stopPropagation()}
-    >
       <h3 className="text-lg font-semibold mb-2">Save this run?</h3>
 
       <p className="text-sm text-base-content/70 mb-3">
@@ -115,8 +112,7 @@ export const SaveRunModal: React.FC<SaveRunModalProps> = ({
           </div>
         </>
       )}
-    </div>
-  </div>
+  </Modal>
 );
 
 export default SaveRunModal;

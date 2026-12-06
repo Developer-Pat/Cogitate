@@ -11,6 +11,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react'
+import Modal from '@/components/ui/Modal'
 import { apiClient } from '@/services/apiClient'
 import { providerLocationOf } from '@/utils/providerLocation'
 import { useNotificationStore } from '@/stores/notificationStore'
@@ -250,16 +251,12 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
 
       {/* Set/Rotate modal */}
       {editing && (
-        <div
-          className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/50"
-          role="dialog"
-          onClick={() => { if (!saving) setEditing(null) }}
+        <Modal
+          onClose={() => setEditing(null)}
+          label={`${editing.has_key ? 'Rotate' : 'Set'} API key — ${editing.provider_name}`}
+          width="var(--dialog-width-sm)"
+          dismissible={!saving}
         >
-          <div
-            className="bg-base-100 rounded-box max-w-md w-full shadow-xl"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="p-5">
               <h3 className="text-lg font-semibold text-base-content mb-1">
                 {editing.has_key ? 'Rotate' : 'Set'} API Key — {editing.provider_name}
               </h3>
@@ -308,9 +305,7 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
                   {saving ? 'Saving...' : editing.has_key ? 'Rotate Key' : 'Store Key'}
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

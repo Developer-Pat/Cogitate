@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import Modal from '@/components/ui/Modal'
 import { lifecycleService, type LastShutdown } from '@/services/domains/system/lifecycleService'
 import { useNotificationStore } from '@/stores/notificationStore'
 
@@ -174,15 +175,11 @@ export default function LifecycleCard() {
           The note calls this the 4th/5th recurrence; it recurred again here
           because the template was not copied. Width var + p-6 — BOTH required. */}
       {confirming && (
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-          onClick={() => setConfirming(false)}
+        <Modal
+          onClose={() => setConfirming(false)}
+          label={confirming === 'stop' ? 'Stop Cogitate?' : 'Restart Cogitate?'}
+          width="var(--dialog-width-sm)"
         >
-          <div
-            className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-            style={{ width: 'min(var(--dialog-width-sm), 95vw)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
             <h3 className="font-bold text-lg">
               {confirming === 'stop' ? 'Stop Cogitate?' : 'Restart Cogitate?'}
             </h3>
@@ -210,8 +207,7 @@ export default function LifecycleCard() {
                 {confirming === 'stop' ? 'Stop' : 'Restart'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

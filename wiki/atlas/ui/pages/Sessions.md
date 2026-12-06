@@ -24,7 +24,7 @@ Browse, filter, rename (manually or by generated title), inspect and delete conv
 - **Smart rename** — asks the backend for a title generated from the full conversation (`POST /api/v1/sessions/{id}/title`), passing the model resolved from the session's agent and the user's title preference (`resolveTitleModel(agent, settings.general)`). A synchronous ref lock ignores a second trigger while one is in flight.
 - **Manual rename** — the store is updated optimistically, then `PUT /api/v1/sessions/{id}` syncs the title.
 - **Delete** — a browser confirm, then `DELETE /api/v1/sessions/{id}` and a reload.
-- **Bulk delete** — selecting more than one row reveals "Delete N Selected Sessions"; the confirmation is an inline `<dialog className="modal">`, the request is `POST /api/v1/sessions/bulk-delete` with a JSON array of numeric ids, and the page reloads on success.
+- **Bulk delete** — selecting more than one row reveals "Delete N Selected Sessions"; the confirmation is the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-sm`, mounted only while open, the request is `POST /api/v1/sessions/bulk-delete` with a JSON array of numeric ids, and the page reloads on success.
 - **Deep link** — `?session=<id>` opens the details modal for that session once, then strips the parameter from the URL.
 - **Header** — `PageBanner` carries Help (context `sessions`) and Refresh in its action slot; Refresh reloads with messages.
 
@@ -37,6 +37,7 @@ Browse, filter, rename (manually or by generated title), inspect and delete conv
 | SessionFilters | `components/sessions/SessionFilters.tsx` | Filter controls; loads the agent list itself |
 | SessionTable | `components/sessions/SessionTable.tsx` | Rows, selection and per-row actions |
 | SessionDetailsModal | `components/sessions/SessionDetailsModal.tsx` | Session transcript + metadata |
+| Modal | `components/ui/Modal.tsx` | The house shell behind the bulk-delete confirmation |
 | HelpButton | `components/help/HelpButton.tsx` | Help drawer, context `sessions` |
 
 ## Hooks Used

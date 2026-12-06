@@ -3,8 +3,8 @@ title: CuratedModelsManager
 type: atlas-component
 path: frontend/src/components/features/providers/CuratedModelsManager.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -18,7 +18,8 @@ In-app management UI for the **curated model list** (human-owned recommendations
 ## Location & integration
 
 - Rendered as the **Curated tab** on the Provider Dashboard
-  (`frontend/src/pages/ProviderDashboard.tsx`, 4th tab)
+  (`frontend/src/pages/ProviderDashboard.tsx`) — the page's **first tab and its default**; the tab is
+  URL-driven (`?tab=`), so Curated opens the page and any tab survives a reload
 - Backed by `/api/v1/curated-models` CRUD (built Phase 1:
   `curated_models_router.py` + `curated_models_service.py`)
 - Uses `curatedModelsService.ts` API client (fetch/add/update/remove)
@@ -42,6 +43,10 @@ In-app management UI for the **curated model list** (human-owned recommendations
 - **Delete** — window.confirm + API delete + toast
 - Toasts (notificationStore) on every mutation; errors logged via
   frontendLoggingService
+- **Both dialogs are the shared `ui/Modal` shell**, not hand-rolled overlays: a native `<dialog>` +
+  `showModal()`, the `--dialog-width-md` token (600, measured), with Escape, focus containment and the
+  top layer from the browser — including the shell's one-Escape-one-modal routing. Each dialog is
+  non-dismissible while its request is in flight (`dismissible={!saving}`, `{!verifying}`).
 
 ## Data flow
 

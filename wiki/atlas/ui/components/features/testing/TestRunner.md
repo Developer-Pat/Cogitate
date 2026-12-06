@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/testing/TestRunner.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # TestRunner

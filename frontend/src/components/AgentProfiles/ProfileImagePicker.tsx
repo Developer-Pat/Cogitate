@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import Modal from '@/components/ui/Modal';
 import { imageService, type ImageAsset } from '@/services/domains/llm/imageService';
 import { frontendLoggingService } from '@/services/frontendLoggingService';
 
@@ -62,8 +63,7 @@ export default function ProfileImagePicker({ open, onClose, onSelect }: ProfileI
     : sorted;
 
   return createPortal(
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]" onClick={onClose}>
-      <div className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-lg)] max-w-[var(--dialog-width-full)] mx-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+    <Modal onClose={onClose} label="Choose an image" width="var(--dialog-width-lg)" padded={false}>
         <div className="flex items-center justify-between px-6 pt-5">
           <div>
             <h3 className="font-bold text-lg">Choose an image</h3>
@@ -126,8 +126,7 @@ export default function ProfileImagePicker({ open, onClose, onSelect }: ProfileI
         <div className="flex justify-end gap-2 border-t border-base-300 px-6 py-4">
           <button className="btn btn-neutral btn-ghost btn-sm" onClick={onClose}>Cancel</button>
         </div>
-      </div>
-    </div>,
+    </Modal>,
     document.body
   );
 }

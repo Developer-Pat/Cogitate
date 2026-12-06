@@ -3,7 +3,8 @@ title: useNotifications
 type: atlas-hook
 path: frontend/src/hooks/useNotifications.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useNotifications
@@ -16,11 +17,12 @@ Toast notification helpers — success/error/warning/info, remove, clear. Thin w
 
 ## Exported API
 ```typescript
-export const useNotifications = () => ({
-  notifySuccess, notifyError, notifyWarning, notifyInfo,
+export function useNotifications(): {
+  notifySuccess, notifyError, notifyWarning, notifyInfo,   // (title, message, duration?)
   removeNotification, clearNotifications,
-})
+}
 ```
+`addNotification` is deliberately NOT returned — the typed helpers are the surface.
 
 ## Dependencies
 | Dependency | Type | Purpose |
@@ -30,12 +32,13 @@ export const useNotifications = () => ({
 ## Usage Example
 ```tsx
 const { notifySuccess } = useNotifications()
-notifySuccess('Saved!')
+notifySuccess('Saved!', 'The profile was updated.')
 ```
 
 ## State / Data Flow
-- Direct store passthrough
+- Direct store passthrough; no local state
 
 ## Related
-- App.tsx NotificationContainer — renders toasts
-- stores/notificationStore.ts
+- `components/NotificationContainer.tsx` — renders the queued toasts
+- `stores/notificationStore.ts` — the store behind it
+- Consumers: `pages/RagIndex.tsx`, `components/features/rag/IngestablesTab.tsx`, `hooks/useWorkflowExecution.ts`

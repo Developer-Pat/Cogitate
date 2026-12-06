@@ -6,8 +6,9 @@
  * the page asks ONE question with this install's chat model already named. The press
  * is the accept; nothing is written without it.
  *
- * A `<dialog>` keeps its content in the DOM when closed, so these tests read the
- * element's `open` flag rather than looking for the text.
+ * MOUNTED IS OPEN: the ask renders through the house `Modal` shell only while there is an
+ * offer, so "not asked" is "no dialog in the DOM" — these tests assert absence, not a
+ * closed element.
  */
 
 import { render, screen, fireEvent, waitFor } from '@/test/test-utils';
@@ -35,6 +36,7 @@ vi.mock('@/services/externalAgentService', async (importOriginal) => {
 
 import AgentIntegration from '../AgentIntegration';
 import { activateExa, updateExaModel } from '@/services/externalAgentService';
+import { useNotificationStore } from '@/stores/notificationStore';
 
 const ask = () => document.querySelector<HTMLDialogElement>('dialog.modal');
 
@@ -53,6 +55,7 @@ const activation = (over: Record<string, unknown>) => ({
 describe('the activation ask', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useNotificationStore.setState({ notifications: [] });
   });
 
   it('a home with no model is asked about, with this install’s chat model named', async () => {
@@ -80,7 +83,7 @@ describe('the activation ask', () => {
         expect.objectContaining({ model: 'deepseek-flash', provider: 'deepseek' })
       )
     );
-    expect(ask()?.open).toBe(false);
+    expect(ask()).toBeNull();
   });
 
   it('a home that already has a model is not asked — and nothing is overwritten', async () => {
@@ -91,8 +94,9 @@ describe('the activation ask', () => {
     render(<AgentIntegration />);
     fireEvent.click(await screen.findByText('Activate Exa'));
 
-    await waitFor(() => expect(ask()).toBeTruthy());
-    expect(ask()?.open).toBe(false);
+    // The activation landed (the switch flipped) and no question was asked.
+    await waitFor(() => expect(screen.getByText('Deactivate Exa')).toBeTruthy());
+    expect(ask()).toBeNull();
     expect(updateExaModel).not.toHaveBeenCalled();
   });
 
@@ -104,7 +108,14 @@ describe('the activation ask', () => {
     render(<AgentIntegration />);
     fireEvent.click(await screen.findByText('Activate Exa'));
 
-    await waitFor(() => expect(screen.getByText(/it has no model/)).toBeTruthy());
-    expect(ask()?.open).toBe(false);
+    // ACTIVATED, and the answer is a warning in the message centre — there is no model
+    // on the install to offer, so no question is asked.
+    await waitFor(() =>
+      expect(useNotificationStore.getState().notifications).toContainEqual(
+        expect.objectContaining({ title: 'Exa activated — but it has no model' })
+      )
+    );
+    expect(ask()).toBeNull();
+    expect(updateExaModel).not.toHaveBeenCalled();
   });
 });

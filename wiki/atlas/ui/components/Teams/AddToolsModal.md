@@ -3,8 +3,8 @@ title: AddToolsModal
 type: atlas-component
 path: frontend/src/components/Teams/AddToolsModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToolsModal
@@ -14,7 +14,12 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-DaisyUI modal for selecting and assigning tools to a team. Rendered conditionally by the Team detail page, it fetches the catalog of active tools via `ToolService.listTools`, filters out tools already assigned to the team, and lets the user search, multi-select (with Select All / Deselect All), set a shared priority for the batch, and assign every selected tool through the parent-supplied `onAssign` callback. The modal owns only local selection UI state — fetching the catalog and persisting assignments are delegated to the parent chain.
+The house modal ([[atlas/ui/components/ui/Modal|Modal]], a native `<dialog>`) for selecting and
+assigning tools to a team. Rendered conditionally by the Team detail page, it fetches the catalog of
+active tools via `ToolService.listTools`, filters out tools already assigned to the team, and lets the
+user search, multi-select (with Select All / Deselect All), set a shared priority for the batch, and
+assign every selected tool through the parent-supplied `onAssign` callback. The modal owns only local
+selection UI state — fetching the catalog and persisting assignments are delegated to the parent chain.
 
 ## Props Interface
 
@@ -97,6 +102,9 @@ All local `useState` — no external store is consulted:
 ## Shell
 
 The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a tool picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
+
+The dialog's `label` interpolates the team — ``label={`Add tools to ${team.name}`}`` — so the
+accessible name is the same phrase the visible heading shows.
 
 ## Related Components
 

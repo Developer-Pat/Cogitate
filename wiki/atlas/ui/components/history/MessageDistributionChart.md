@@ -3,14 +3,14 @@ title: MessageDistributionChart
 type: atlas-component
 path: frontend/src/components/history/MessageDistributionChart.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # MessageDistributionChart
 
 **Path**: `frontend/src/components/history/MessageDistributionChart.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 

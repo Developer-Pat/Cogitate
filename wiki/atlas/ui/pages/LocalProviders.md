@@ -50,7 +50,7 @@ One card per local provider, auto-probed when the tab opens (the probes are loca
 
 ## The swap — the write side
 
-**The page ASKS; the system agent RUNS.** `Start` / `Start instead` opens an authorize modal that states the tradeoff first — starting a daemon while another serves stops that one and unloads what it has loaded; with nothing running it simply starts. Confirming calls `queueSwapRequest({text, label, queuedAt})` (a `localStorage` entry, `cogitate-swap-request`) and opens `/exa` in a new tab; the user sends the request from the Exa chat. Nothing is executed from this page.
+**The page ASKS; the system agent RUNS.** `Start` / `Start instead` opens the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-md`, which states the tradeoff first — starting a daemon while another serves stops that one and unloads what it has loaded; with nothing running it simply starts. Confirming calls `queueSwapRequest({text, label, queuedAt})` (a `localStorage` entry, `cogitate-swap-request`) and opens `/exa` in a new tab; the user sends the request from the Exa chat. Nothing is executed from this page.
 
 ## Data flow
 

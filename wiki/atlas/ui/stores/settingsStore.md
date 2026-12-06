@@ -3,8 +3,8 @@ title: settingsStore
 type: atlas-store
 path: frontend/src/stores/settingsStore.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # settingsStore
@@ -80,9 +80,15 @@ const settings = useSettingsStore((s) => s.settings)
 useSettingsStore.getState().updateSettings({ general: { ...settings.general, showMacroIds: true } })
 ```
 
-## Related
+## Consumers
 
-- [[atlas/ui/pages/Settings]] — the settings page
-- [[atlas/ui/pages/Sounds]] — reads the notification/appearance settings
-- `hooks/useUIStateBridge.ts`, `hooks/useAgentInteraction.ts` — read settings while bridging/sending
-- [[atlas/ui/stores/notificationStore]] — consults the notification config store, not this one
+- [[atlas/ui/pages/Settings]] — the editor: `settings`, `loadSettings`, `updateSettings`, `resetSettings`, `isLoading`, `error`, `lastSyncedAt`
+- `App.tsx` — `appearance.loudness`, and `loadSettings` on boot
+- `hooks/useUIStateBridge.ts` — `appearance.theme`
+- `hooks/useAgentInteraction.ts`, `pages/ExaChat.tsx`, `pages/Sessions.tsx` — `general` at send/title time
+- `components/features/agentInteraction/ExaPromptFlyout.tsx` — `appearance.keepCommandBoxOpen`
+- `components/features/agentInteraction/ResponseStream.tsx` — `general.showPipelineIndicators`, `appearance.chatBubbleGhost`
+- `components/features/cognitive/PipelineConfigTab.tsx` — `general.showPipelineIndicators`
+- `pages/LocalServicesPage.tsx` — the whole `settings` object and `updateSettings`
+
+[[atlas/ui/stores/notificationStore]] reads the notification config store, not this one.

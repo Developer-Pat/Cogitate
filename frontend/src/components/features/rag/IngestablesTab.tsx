@@ -9,8 +9,9 @@
  * The destructive pair is deliberately two controls, not one: CLEAR empties the index, REBUILD is a
  * clear followed by a forced run. Both ask once, on a dialog with the counts on it.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNotifications } from '@/hooks/useNotifications'
+import Modal from '@/components/ui/Modal'
 import { ragService, type IngestEstimate, type IngestRequest } from '@/services/ragService'
 
 interface IngestablesTabProps {
@@ -65,7 +66,7 @@ export default function IngestablesTab({
   const [estimate, setEstimate] = useState<IngestEstimate | null>(null)
   const [estimateError, setEstimateError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const clearDialog = useRef<HTMLDialogElement>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
 
   // Roots arrive with the status read; select them all until the person says otherwise.
   useEffect(() => {
@@ -114,7 +115,7 @@ export default function IngestablesTab({
   }
 
   const clear = async () => {
-    clearDialog.current?.close()
+    setConfirmClear(false)
     setBusy(true)
     try {
       const res = await ragService.clearIndex()
@@ -260,7 +261,7 @@ export default function IngestablesTab({
           <div>
             <button
               className="tooltip tooltip-top btn btn-error btn-outline"
-              onClick={() => clearDialog.current?.showModal()}
+              onClick={() => setConfirmClear(true)}
               disabled={busy || running}
               data-tip={running ? 'Cancel the running job before clearing' : 'Empty the index'}
             >
@@ -270,8 +271,12 @@ export default function IngestablesTab({
         </div>
       </div>
 
-      <dialog ref={clearDialog} className="modal">
-        <div className="modal-box">
+      {confirmClear && (
+        <Modal
+          onClose={() => setConfirmClear(false)}
+          label="Clear the index"
+          width="var(--dialog-width-md)"
+        >
           <h3 className="font-bold text-lg">Clear the index?</h3>
           <p className="py-4">
             This removes{' '}
@@ -279,18 +284,15 @@ export default function IngestablesTab({
             index. Nothing on disk is deleted, and the next run rebuilds it.
           </p>
           <div className="modal-action">
-            <button className="btn" onClick={() => clearDialog.current?.close()}>
+            <button className="btn" onClick={() => setConfirmClear(false)}>
               Cancel
             </button>
             <button className="btn btn-error" onClick={() => void clear()}>
               Clear
             </button>
           </div>
-        </div>
-        <form method="dialog" className="modal-backdrop">
-          <button>close</button>
-        </form>
-      </dialog>
+        </Modal>
+      )}
     </div>
   )
 }

@@ -3,8 +3,8 @@ title: SetupNavCard
 type: atlas-component
 path: frontend/src/components/dashboard/SetupNavCard.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -27,12 +27,12 @@ It is composed as a plain `NavigationCard` with the optional `badge`, so the til
 shape rather than introducing a second card style on the page. Title `Setup`, description
 "Providers, keys, chat model and the system agent — what the install still needs.", icon `Settings2`.
 
-The badge carries `data-tip` copy ("Every setup step is done." / "N setup step(s) still need you.")
-without the DaisyUI `tooltip` class, so the hint does not render.
+The badge carries the DaisyUI `tooltip tooltip-top` classes with its `data-tip` copy ("Every setup
+step is done." / "N setup step(s) still need you."), so the hint renders.
 
 ## Related
 
 - [[atlas/ui/components/dashboard/NavigationCards|NavigationCards]] — the grid it joins.
 - [[atlas/ui/components/dashboard/NavigationCard|NavigationCard]] — the shell, with `badge?`.
-
-`ReadinessCard` — the fuller verdict above the grid — has no atlas doc yet (see the walk bank).
+- [[atlas/ui/components/dashboard/ReadinessCard|ReadinessCard]] — the fuller verdict above the grid,
+  reading the same endpoint.

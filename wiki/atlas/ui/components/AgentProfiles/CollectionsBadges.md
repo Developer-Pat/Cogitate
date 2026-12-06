@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/AgentProfiles/CollectionsBadges.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # CollectionsBadges
@@ -15,7 +15,7 @@ tags: [type/component, domain/atlas-ui]
 ## Purpose
 A compact row of **icon-only** badges for the collections that contain this agent, plus a `+N` overflow chip past three. Renders `null` while loading and when the agent is in no collection.
 
-Each badge carries the collection's `icon` and a `data-tip` with its name — but no `tooltip` class, so the tip has no DaisyUI element to render into.
+Each badge carries the collection's `icon` and a `data-tip` with its name, with the `tooltip` class, so the tip renders.
 
 ## Props Interface
 ```typescript

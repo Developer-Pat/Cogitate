@@ -3,18 +3,18 @@ title: ErrorAnalysis
 type: atlas-component
 path: frontend/src/components/features/debugging/ErrorAnalysis.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # ErrorAnalysis
 
 **Path**: `frontend/src/components/features/debugging/ErrorAnalysis.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
-Error analysis panel for the Debugging page's Errors tab. It lists backend-tracked error/warning/info entries with summary count cards (Total, Critical, Active, Resolved), type/severity/status filter dropdowns, per-entry Resolve/Ignore actions, and a detail modal showing the full record including stack trace and context JSON.
+Error analysis panel for the Debugging page's Errors tab. It lists backend-tracked error/warning/info entries with summary count cards (Total, Critical, Active, Resolved), type/severity/status filter dropdowns, per-entry Resolve/Ignore actions, and a detail modal — the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-lg` — showing the full record including stack trace and context JSON.
 
 The data source is **real backend data** — not simulated. Errors load through `errorTrackingService.loadFromBackend()` (`GET /api/v1/debug/errors`), and the component subscribes to the service so the list updates reactively (initial load, the service's 30-second background sync, and after resolve/ignore actions). If the backend endpoint is unavailable, the component fails loudly: the load promise re-throws and `frontendLoggingService` logs "BACKEND API NOT AVAILABLE - ErrorTrackingService failed" plus "EXPECTED: Backend endpoint /api/v1/debug/errors must be implemented".
 
@@ -41,10 +41,10 @@ The Debugging page passes both; its handlers log the action via `frontendLogging
 | Dependency | Type | Purpose |
 |---|---|---|
 | `react` (`useState`, `useEffect`) | Library | Local UI state; mount effect loads errors and subscribes to the service, cleanup unsubscribes |
-| `ErrorBoundary` (`../../ErrorBoundary`) | Component | Wraps the whole panel (loading state and main card) to catch render errors |
-| `errorTrackingService` (`../../../services/domain/ErrorTrackingService`) | Service singleton | Data source and actions: `loadFromBackend()` (`GET /api/v1/debug/errors`), `resolveError()` (`POST /api/v1/debug/errors/{id}/resolve`), `ignoreError()` (`DELETE /api/v1/debug/errors/{id}`), `subscribe()` for reactive updates |
+| `ErrorBoundary` (`@/components/ErrorBoundary`) | Component | Wraps the whole panel (loading state and main card) to catch render errors |
+| `errorTrackingService` (`@/services/domain/ErrorTrackingService`) | Service singleton | Data source and actions: `loadFromBackend()` (`GET /api/v1/debug/errors`), `resolveError()` (`POST /api/v1/debug/errors/{id}/resolve`), `ignoreError()` (`DELETE /api/v1/debug/errors/{id}`), `subscribe()` for reactive updates |
 | `ErrorEntry` (imported as `ServiceErrorEntry`) | Type | Error record shape from the service: `id`, `type`, `message`, `stackTrace?`, `timestamp`, `source`, `severity`, `context?`, `status`, `resolvedAt?`, `resolvedBy?` |
-| `frontendLoggingService` (`../../../services/frontendLoggingService`) | Service | Logs mount/unmount, load failure, resolve/ignore attempts |
+| `frontendLoggingService` (`@/services/frontendLoggingService`) | Service | Logs mount/unmount, load failure, resolve/ignore attempts |
 
 ## Usage Example
 

@@ -3,8 +3,8 @@ title: MarkdownText
 type: atlas-component
 path: frontend/src/components/ui/MarkdownText.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -67,7 +67,7 @@ interface MarkdownTextProps {
 
 ## Used by
 
-- `components/agentPanel/AgentPanel.tsx` — the Exa side panel's message rows.
+- [[atlas/ui/components/features/agentInteraction/AgentPanel|AgentPanel]] — the Exa side panel's message rows.
 - `components/features/agentInteraction/CommandBoxPanel.tsx` — the answer text.
 
 ## Related

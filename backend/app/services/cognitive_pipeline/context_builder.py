@@ -315,6 +315,18 @@ class ContextBuilderRegistry:
         return name in self._registry
 
 
+# The one-line wording each registered strategy gets in the UI. It lives beside the
+# register() calls that define the vocabulary so a new strategy is described in the same
+# file that introduces it; `component_catalog.py` joins the two by name, and
+# `tests/unit/test_component_catalog.py` fails if a name and a key ever part company.
+STRATEGY_DESCRIPTIONS: dict[str, str] = {
+    "default": "Standard context assembly from session history",
+    "minimal": "Only current message + system prompt, no history",
+    "augmented": "Enhanced context with RAG and external sources",
+    "skill_aware": "Injects skills from global and per-agent skill files",
+}
+
+
 def create_default_registry() -> ContextBuilderRegistry:
     """Create a registry pre-populated with the default implementation."""
     registry = ContextBuilderRegistry()

@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/agentInteraction/SessionListItem.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # SessionListItem
@@ -50,8 +50,8 @@ interface SessionListItemProps {
 | State | Type | Purpose |
 |---|---|---|
 | `showRowMenu` | `boolean` | The ⋮ dropdown |
-| `showDeleteConfirm` | `boolean` | Drives `deleteModalRef.showModal()` |
-| `inputRef` / `deleteModalRef` | refs | Rename input focus; the DaisyUI `<dialog className="modal">` |
+| `showDeleteConfirm` | `boolean` | Mounts the delete confirm (the house `Modal` shell) |
+| `inputRef` | ref | Rename input focus |
 
 The rename draft (`renameValue`) and which row is renaming belong to `SessionList`.
 

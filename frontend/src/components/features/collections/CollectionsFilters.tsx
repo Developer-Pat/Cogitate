@@ -62,7 +62,7 @@ export const CollectionsFilters: React.FC<CollectionsFiltersProps> = ({
       </div>
       
       {/* Search */}
-      <div className="flex-1 max-w-md">
+      <div className="flex-1 max-w-[20rem]">
         <div className="join w-full">
           <input
             type="text"

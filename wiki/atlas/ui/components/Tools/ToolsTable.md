@@ -3,8 +3,8 @@ title: Tools Table
 type: atlas-component
 path: frontend/src/components/Tools/ToolsTable.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # Tools Table
@@ -24,7 +24,8 @@ Composition pipeline inside the component (all memoized with `useMemo`):
 Selection semantics:
 
 - Row checkbox toggles a single tool ID in the parent-owned `Set`.
-- Header checkbox selects/deselects all rows on the **current page** (select-all only spans `paginatedTools`).
+- Header checkbox selects/deselects all **selectable** rows on the current page — select-all spans
+  `paginatedTools` minus built-ins (`is_builtin` rows have a disabled checkbox and are never included).
 - When any rows are selected, a `ToolsTableBulkActions` bar appears with a bulk delete (fires `onDelete` per selected ID via `Promise.all`, then clears selection) and a clear-selection button.
 - Row actions (duplicate/delete) are delegated through `onDuplicate(tool)` and `onDelete(toolId)` props and rendered by the per-row `ToolsTableActions` component.
 
@@ -122,8 +123,11 @@ interface ToolsTableState {
 
 Notes:
 
-- Any change to search/filters resets `currentPage` to 1; sorting and page-size changes also reset to page 1.
+- Any change to search, the type filter, the tag filter or the status filter resets `currentPage` to 1,
+  and so does a page-size change. **Sorting keeps the current page.**
 - **Selection is NOT local state** — it is controlled by the `selectedToolIds` prop and lifted to the parent via `onSelectionChange`. The internal state object only covers sort/filter/pagination.
+- The comparator covers all four sortable columns — `name`, `type`, `capability` and `status` — and a
+  tool with no capability compares as `''`, so uncapable tools group together.
 - `ToolsTableActions` keeps a `showActions` flag that nothing reads (dead state, not a live hover mode).
 - Empty states: "No tools yet" when `tools` is empty, "No tools match your filters" when filtering
   produces zero rows. Both use `colSpan={7}`, the table's full column count (checkbox, Tool, Type,

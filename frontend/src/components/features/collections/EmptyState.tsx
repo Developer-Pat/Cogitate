@@ -38,7 +38,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <h3 className="text-xl font-semibold text-base-content mb-2">
           No teams yet
         </h3>
-        <p className="text-readout mb-6 max-w-md mx-auto">
+        <p className="text-readout mb-6 mx-auto" style={{ maxWidth: 'var(--content-measure)' }}>
           Create your first team to organize your agents and manage their tools together
         </p>
         <button
@@ -64,7 +64,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <h3 className="text-xl font-semibold text-base-content mb-2">
         No collections yet
       </h3>
-      <p className="text-readout mb-6 max-w-md mx-auto">
+      <p className="text-readout mb-6 mx-auto" style={{ maxWidth: 'var(--content-measure)' }}>
         {filterType === 'all'
           ? "Create your first collection to organize your tools, agents, and other resources"
           : `No ${typeLabel} collections yet. Create one to get started!`

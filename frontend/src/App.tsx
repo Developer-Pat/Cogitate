@@ -649,8 +649,9 @@ function Layout({ children }: { children: React.ReactNode }) {
           <button
             ref={hamburgerRef}
             onClick={toggleSidebar}
-            className="btn btn-ghost rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
-            title="Open sidebar"
+            className="btn btn-ghost tooltip tooltip-bottom rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
+            data-tip="Open sidebar"
+            aria-label="Open sidebar"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -695,7 +696,8 @@ function AppSyncBridge() {
 }
 
 function App() {
-  // For now, we'll use default values since we don't have auth system
+  // THE GUARD IS A STUB — see components/RouteGuard/index.tsx. Both constants satisfy every check it
+  // makes on every route, and the metadata in config/routes.ts is declarative until real auth exists.
   const userPermissions = ['admin', 'config_manager', 'developer'];
   const isAuthenticated = true;
 

@@ -3,7 +3,8 @@ title: useModeMacros
 type: atlas-hook
 path: frontend/src/hooks/useModeMacros.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useModeMacros
@@ -16,13 +17,16 @@ Macro-set loading for the Macros page — loads macro sets (system + mode macros
 
 ## Exported API
 ```typescript
-export const useModeMacros = () => ({
-  macros, isLoading, error, loadAllMacros, clearErrors, clearData,
-})
+export function useModeMacros(
+  _initialModeSlug?: string,          // deprecated — every macro is loaded globally
+  options?: { autoLoad?: boolean; enableDebugLogging?: boolean },   // autoLoad defaults true
+): { macros, isLoading, error, loadAllMacros, clearErrors, clearData }
 
-export function useMacroByKey(key: string)  // searches across loaded macros by F-button key (F1-F5)
-export function useMacroKeys()  // available macro keys
+export function useMacroByKey(key: string)  // one macro by its F-button key (F1-F5)
+export function useMacroKeys()              // the keys that currently have macros
 ```
+The state is the shared system-macros store, not local state — two components calling the hook see
+the same list.
 
 ## Dependencies
 | Dependency | Type | Purpose |

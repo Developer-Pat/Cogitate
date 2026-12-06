@@ -11,13 +11,13 @@
  * appears HERE rather than as a toast nobody can read in three seconds. A
  * refusal that scrolls past is a person believing nine runs went when eight did.
  *
- * Markup: the dev-note template VERBATIM
- * (`wiki/dev-notes/frontend/modal-dialogs.md`) — the fixed overlay with the width
- * var and `p-6`, never DaisyUI's `modal-box` (which renders 48px wide here), and
- * never a `max-w-*` class (which resolves to 16px — measured).
+ * Markup: the house shell, `components/ui/Modal` — a native `<dialog>` + `showModal()`, the
+ * `--dialog-width-lg` token on the panel, `p-6`. Never DaisyUI's `modal-box` (48px wide here) and
+ * never a named `max-w-*` (16px — measured).
  */
 
 import React from 'react';
+import Modal from '@/components/ui/Modal';
 import type { RunSummary, RetireResult } from '@/services/domain/TestingService';
 
 interface RetireRunsModalProps {
@@ -44,15 +44,12 @@ export const RetireRunsModal: React.FC<RetireRunsModalProps> = ({
   const count = runs.length;
 
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50"
-      onClick={() => onClose()}
+    <Modal
+      onClose={onClose}
+      label={done ? `Retired ${result.retired.length} of ${count}` : `Retire ${count} runs`}
+      width="var(--dialog-width-lg)"
+      dismissible={!pending}
     >
-      <div
-        className="bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-        style={{ width: 'min(var(--dialog-width-lg), 95vw)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
         <h3 className="text-lg font-semibold mb-2">
           {done
             ? `Retired ${result.retired.length} of ${count}`
@@ -157,8 +154,7 @@ export const RetireRunsModal: React.FC<RetireRunsModalProps> = ({
             </div>
           </>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 };
 

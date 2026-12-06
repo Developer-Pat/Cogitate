@@ -3,7 +3,8 @@ title: useRunStream
 type: atlas-hook
 path: frontend/src/hooks/useRunStream.ts
 confidence: high
-updated: 2026-09-20
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 
@@ -28,17 +29,17 @@ that takes half an hour.
 ### `useRunStream(runId: string | null): UseRunStreamReturn`
 
 ```typescript
+export type StreamStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
+
 interface UseRunStreamReturn {
   feed: RunFeed
-  status: 'idle' | 'connecting' | 'open' | 'closed' | 'error'
-  reload: () => void
+  status: StreamStatus
 }
 ```
 
 `runId === null` means "nothing to follow": the feed resets and no socket is opened. A
-different `runId`, or `reload()`, closes the current stream and starts the fold over
-(without that reset, a previous run's lines would still be on screen under the new
-run's counts).
+different `runId` closes the current stream and starts the fold over (without that reset, a
+previous run's lines would still be on screen under the new run's counts).
 
 ## Why a raw `EventSource`
 

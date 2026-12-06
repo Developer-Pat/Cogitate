@@ -3,14 +3,13 @@ title: PortalTooltip
 type: atlas-component
 path: frontend/src/components/ui/PortalTooltip.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # PortalTooltip
 
 **Path**: `frontend/src/components/ui/PortalTooltip.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -46,6 +45,7 @@ interface PortalTooltipProps {
   side?: 'top' | 'bottom'   // a preference, default 'bottom'; flips when there is no room
   maxWidth?: number         // default 420
   disabled?: boolean        // suppress the tip without unmounting the child
+  className?: string        // classes for the anchor WRAPPER (e.g. ml-auto)
 }
 ```
 
@@ -53,13 +53,15 @@ interface PortalTooltipProps {
 
 | Concern | How it is handled |
 |---|---|
-| Clipping | `createPortal(…, document.body)` + `position: fixed` |
+| Clipping | `createPortal` + `position: fixed` — into the enclosing open `<dialog>`, else `document.body` |
+| Top layer | A body portal renders BEHIND a `showModal()` dialog; inside one, the host is the dialog itself |
 | Side | `MIN_ROOM` (64px) check against the viewport; `side` is only a preference |
-| Horizontal | Centred on the anchor, then clamped inside the viewport (`maxWidth` capped at `vw - 16`) |
+| Horizontal | Centred on the anchor, then clamped inside the viewport |
 | Vertical | Placed by its top edge; above the anchor uses `translateY(-100%)` |
-| Width | `maxWidth` clamped to the viewport so long text wraps rather than overflows |
+| Width | The tip's own text, measured off-screen at the bubble's font size, capped by `maxWidth` and `vw - 16` |
 | Stale tips | Hides on any scroll (`capture: true`, so panel-internal scrollers count) and on resize |
 | Long text | `whiteSpace: pre-wrap`, `wordBreak: break-word`, `maxHeight: 40vh` |
+| Placement | `className` lands on the anchor wrapper, which becomes the flex item — put `ml-auto` there |
 
 ## Usage Example
 
@@ -75,6 +77,14 @@ interface PortalTooltipProps {
   title on hover; the display itself stays truncated
 - [[atlas/ui/components/features/agentInteraction/PromptHistoryList]] — the longer cut of
   a past prompt (see that doc's three-tier rule)
+- `components/features/agentInteraction/SessionManager.tsx` — the session controls
+- `components/dashboard/AboutModal.tsx` — the about box's version and build readouts
+- `components/dashboard/ReadinessCard.tsx` — the three edge tips (the header's explanation,
+  the re-check button, the Setup link): the card sits in the shell's scroll column
+- `components/BuildModeSwitch.tsx`, `components/CacheBuster.tsx` — the Dashboard header's
+  right-edge actions, whose tips are wider than the distance to the column's edge
+- `pages/Messages.tsx` — the view modal's Copy/Close actions, plus the page's edge controls
+  (Mark all read, Clear all, the select-all and row checkboxes)
 
 ## Related
 

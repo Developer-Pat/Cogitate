@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import Tooltip from './ui/Tooltip'
+import PortalTooltip from './ui/PortalTooltip'
 
 /**
  * CacheBuster Component
@@ -55,9 +55,6 @@ export const CacheBuster: React.FC = () => {
     const logUrl = `${window.location.origin}/api/v1/logs/frontend`
     navigator.sendBeacon(logUrl, logPayload)
 
-    // Also log to console (visible in DevTools Network tab)
-    console.log('[CacheBuster] Clearing cache and reloading...')
-
     // Clear all localStorage (except essential data)
     const essentialKeys = ['auth_token', 'user_preferences']
     const allKeys = Object.keys(localStorage)
@@ -83,7 +80,7 @@ export const CacheBuster: React.FC = () => {
   return (
     <>
       {/* Clear Cache Button - Clean, no version */}
-      <Tooltip content="Clear browser cache and reload" position="bottom">
+      <PortalTooltip content="Clear browser cache and reload" side="bottom">
         <button
           className="btn btn-xs btn-primary gap-1"
           onClick={handleClearCache}
@@ -93,11 +90,11 @@ export const CacheBuster: React.FC = () => {
           </svg>
           Clear Cache
         </button>
-      </Tooltip>
+      </PortalTooltip>
 
       {/* Update Prompt Banner - Shows when version changes */}
       {showUpdatePrompt && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm">
+        <div className="fixed bottom-4 right-4 z-50" style={{ maxWidth: 'var(--content-measure)' }}>
           <div className="alert alert-info shadow-lg">
             <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />

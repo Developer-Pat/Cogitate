@@ -3,8 +3,8 @@ title: messageStore
 type: atlas-store
 path: frontend/src/stores/messageStore.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # messageStore
@@ -14,8 +14,7 @@ tags: [type/store, domain/atlas-ui]
 ## Purpose
 
 **The system message queue** — the Message Center's data, and the source of the unread
-count that drives the top row's bell. It supersedes the older `exaUnreadStore` pulse
-flag: the glowing agent button was replaced by a bell with a count.
+count that drives the top row's bell and the badge it carries.
 
 The bus's `notify:*` payloads land here (the bridge); the unread count drives the bell
 and the dashboard card; [[atlas/ui/pages/Messages]] renders the table.
@@ -53,7 +52,7 @@ is the user's own ruling:
 
 **Consequence worth knowing:** a repeating event that carries no `eventId` adds one row
 per firing. A long-running app therefore accumulates rows, and nothing self-clears — the
-count only falls on `markAllRead` or `clearAll`. The badge tops out at `99+`.
+count only falls on `markAllRead` or `clearAll`. The badge renders `9+` past nine unread.
 
 ## Constants
 
@@ -99,10 +98,12 @@ echo to suppress.
 
 ## Consumers
 
-- [[atlas/ui/pages/AgentInteraction]] — `selectUnreadCount` → the bell and its tooltip
+- [[atlas/ui/pages/AgentInteraction]] — `selectUnreadCount` → the bell, its tooltip and the `9+` badge
 - [[atlas/ui/pages/Messages]] — the table, filters, mark-read, clear
+- `pages/ExaChat.tsx`, `pages/NotificationsConfigPage.tsx` — the chat surface's bell / the config page's preview
 - `components/dashboard/MessagePreviewCard.tsx` — the dashboard card
-- `components/NotificationContainer.tsx` and `components/agentPanel/AgentPanel.tsx` — unread badge / panel entry
+- `components/NotificationContainer.tsx` — the toast ✕ tombstones the event key
+- `components/agentPanel/AgentPanel.tsx` — opening the panel marks all read
 - `hooks/useNotifyBridge.ts` — the bus bridge that records `notify:*` payloads
 - `services/crossTab/crossTabNotifyReceiver.ts` — the cross-tab write path
 - [[atlas/ui/stores/notificationStore]] — every toast also lands here (the choke point)

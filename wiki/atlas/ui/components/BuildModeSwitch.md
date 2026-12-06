@@ -3,8 +3,8 @@ title: BuildModeSwitch
 type: atlas-component
 path: frontend/src/components/BuildModeSwitch.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # BuildModeSwitch
@@ -64,9 +64,10 @@ success.
 | Export | Type | Purpose |
 |---|---|---|
 | `BuildModeSwitch` | Component | The button and its dialog; also the default export |
-| `entryFromHtml(html)` | pure function | The module entry an `index.html` points at |
-| `entryFromDocument(doc)` | pure function | The entry the loaded page was served with |
-| `SWITCH_TIMEOUT_MS` | constant | `300_000` |
+| `SWITCH_TIMEOUT_MS` | constant | `300_000` — the deadline the poll loop gives up at |
+
+`entryFromHtml` and `entryFromDocument` are imported from `frontend/src/utils/buildMode.ts`,
+beside `buildModeInfo`, so both are testable without a browser.
 
 ## Dependencies
 
@@ -74,7 +75,9 @@ success.
 |---|---|---|
 | `modeService` (`@/services/domains/system/modeService`) | service | `GET` current mode, `POST` the switch |
 | `useNotificationStore` | store | The failure toast |
-| `Tooltip` (`./ui/Tooltip`) | component | Names the button: build cost and hot reload trade-off |
+| `PortalTooltip` (`./ui/PortalTooltip`) | component | Names the button: build cost and hot reload trade-off |
+| `Modal` (`./ui/Modal`) | component | The house dialog shell the four phases render in |
+| `entryFromHtml`, `entryFromDocument` | functions (`@/utils/buildMode`) | The served-entry comparison, imported — not defined here |
 
 ## Related
 

@@ -17,12 +17,19 @@ tags: [type/page, domain/atlas-ui]
 
 The landing page, and a composition only: the install's readiness verdict, quick navigation, the
 shutdown control beside the last-exit record, the visual-check links, and a preview of the Message
-Center. The page holds no state of its own — each section is a card that owns its own data.
+Center. Each section is a card that owns its own data; the page's only own state is whether the
+About dialog is open.
 
 ## Layout, top to bottom
 
 **Header** — logo, "Cogitate Dashboard", the backend status pill (compact, bottom tooltip), the
 version, the build-mode badge and switch, cache refresh, and Help (context `dashboard`).
+
+The logo is a **button**: it opens the About dialog (`AboutModal`) — the app had no about surface,
+so the version line was the only statement of what the thing is. The dialog carries the mark, the
+tagline, the version, the licence, and four wallpapers served from `frontend/public/wallpapers/`
+(WebP, 2560×1600, 28–64 KB each); each opens the full-size file in a new tab. The dialog is
+rendered by the page (outside the padded container) while `aboutOpen` is true.
 
 The version is read from the **build-time constant** `VITE_APP_VERSION` first, then
 `localStorage.app_version` (written by `CacheBuster`'s effect), then `0.0.0` — the constant first so a
@@ -60,6 +67,7 @@ The whole page is wrapped in `ErrorBoundary`.
 | LifecycleCard | `components/dashboard/LifecycleCard.tsx` | Shutdown / restart + last-exit record |
 | VisualCheckCard | `components/dashboard/VisualCheckCard.tsx` | Static spot-check links |
 | MessagePreviewCard | `components/dashboard/MessagePreviewCard.tsx` | Recent messages + unread count |
+| AboutModal | `components/dashboard/AboutModal.tsx` | The about box + the wallpapers, opened by the logo |
 | ErrorBoundary | `components/ErrorBoundary.tsx` | Crash containment |
 
 The logo's tooltip is the inline `tooltip tooltip-bottom` + `data-tip` idiom, not the `Tooltip`

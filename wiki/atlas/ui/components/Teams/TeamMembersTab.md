@@ -3,8 +3,8 @@ title: TeamMembersTab
 type: atlas-component
 path: frontend/src/components/Teams/TeamMembersTab.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -36,11 +36,11 @@ interface TeamMembersTabProps {
 | Dependency | Type | Purpose |
 |---|---|---|
 | `React` / `useState` | hook | Local UI state: modal visibility (`isAddingMember`), agent list loading (`isLoadingAgents`), fetched candidates (`availableAgents`), selection (`selectedAgentId`), search filter (`searchQuery`). |
-| `Team` (from `../../types/team_tools`) | type | Prop type; `Team extends Collection` and carries `members: CollectionItem[]`. |
-| `Agent` (from `../../types/agentInteraction`) | type | Shape of candidate agents loaded from `AgentService` (`id`, `name`, `description`, `provider`, `model`, etc.). |
-| `AgentService` (from `../../services/domain/AgentService`) | service class | `new AgentService().getAgents()` fetches all available agents (backend profiles via `ProfileService.loadFromBackend()`, cached per instance); results are filtered to exclude agents already in `team.members`. |
-| `useNotificationStore` (from `../../stores/notificationStore`) | zustand store hook | `addNotification({ type, title, message, duration })` surfaces "Failed to Load Agents" / "Failed to Add Member" error toasts. |
-| `frontendLoggingService` (from `../../services/frontendLoggingService`) | service | Logs `info` on successful agent load and `error` on load/add failures. |
+| `Team` (from `@/types/team_tools`) | type | Prop type; `Team extends Collection` and carries `members: CollectionItem[]`. |
+| `Agent` (from `@/types/agentInteraction`) | type | Shape of candidate agents loaded from `AgentService` (`id`, `name`, `description`, `provider`, `model`, etc.). |
+| `AgentService` (from `@/services/domain/AgentService`) | service class | `new AgentService().getAgents()` fetches all available agents (backend profiles via `profileService.loadFromBackend()`, cached inside the instance); results are filtered to exclude agents already in `team.members`. |
+| `useNotificationStore` (from `@/stores/notificationStore`) | zustand store hook | `addNotification({ type, title, message, duration })` surfaces "Failed to Load Agents" / "Failed to Add Member" error toasts. |
+| `frontendLoggingService` (from `@/services/frontendLoggingService`) | service | Logs `info` on successful agent load and `error` on load/add failures. |
 
 ## Usage Example
 
@@ -48,14 +48,21 @@ interface TeamMembersTabProps {
 import { TeamMembersTab } from '@/components/Teams/TeamMembersTab'
 import type { Team } from '@/types/team_tools'
 
-// Inside TeamDetail.tsx (activeTab === 'members')
+// Inside TeamDetail.tsx (activeTab === 'members'). The parent's handlers go through
+// teamToolService; there is no `teamService.addMember`.
 <TeamMembersTab
   team={team}
   onAddMember={async (agentId, agentName) => {
-    await teamService.addMember(team.id, agentId) // parent-owned mutation
+    await teamToolService.addMemberToTeam(team.id, {
+      entity_id: agentId,
+      entity_type: 'agent',
+      entity_name: agentName,
+    })
+    await loadTeam()
   }}
   onRemoveMember={async (memberId) => {
-    await teamService.removeMember(team.id, memberId) // parent-owned mutation
+    await teamToolService.removeMemberFromTeam(team.id, memberId)
+    await loadTeam()
   }}
 />
 ```
@@ -72,8 +79,8 @@ All state is local (`useState`); the component holds no global store state beyon
 
 ## API Calls
 
-- `AgentService.getAgents()` — the only call the component makes directly; happens inside `handleShowAddMember` when the modal opens. It loads agent profiles from the backend (through `ProfileService.loadFromBackend()`), returns cached results on repeat calls within the same service instance, and is wrapped in try/catch/finally that resets loading state.
-- `onAddMember(agentId, agentName)` / `onRemoveMember(memberId)` — membership mutations are delegated to these props; the parent (`TeamDetail.tsx`) performs the actual backend calls (e.g. team membership add/remove endpoints). Errors thrown by `onAddMember` are caught and surfaced as notifications.
+- `AgentService.getAgents()` — the only call the component makes directly; happens inside `handleShowAddMember` when the modal opens. It loads agent profiles from the backend (through `profileService.loadFromBackend()`), returns cached results on repeat calls within the same service instance, and is wrapped in try/catch/finally that resets loading state.
+- `onAddMember(agentId, agentName)` / `onRemoveMember(memberId)` — membership mutations are delegated to these props; the parent (`TeamDetail.tsx`) performs the actual backend calls (`teamToolService.addMemberToTeam` / `removeMemberFromTeam`). A failed add produces ONE toast and ONE log line: the parent logs and re-throws, and this component's catch owns the toast (it owns the form that must stay open).
 
 ## Shell
 

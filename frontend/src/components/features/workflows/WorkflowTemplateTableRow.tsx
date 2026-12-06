@@ -52,7 +52,7 @@ export default function WorkflowTemplateTableRow({
       <td>
         <div className="flex flex-col">
           <span className="font-medium">{template.name}</span>
-          <span className="text-xs opacity-60 truncate max-w-xs">{template.description}</span>
+          <span className="text-xs opacity-60 truncate max-w-[16rem]">{template.description}</span>
         </div>
       </td>
 

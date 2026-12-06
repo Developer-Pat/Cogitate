@@ -3,14 +3,14 @@ title: NavSearchHotkey
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/NavSearchHotkey.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui, domain/navigation]
 ---
 # NavSearchHotkey
 
 **Path**: `frontend/src/components/features/agentInteraction/NavSearchHotkey.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -63,7 +63,7 @@ None. Renders `null` — the component has no DOM output of its own.
 
 ## State Used
 
-No local state, and no store state is read. The component only **writes**: `openNavSearch` from `useUIStore`. The `keydown` handler is registered on `window`.
+No local state. The component reads two actions from `useUIStore` — `openNavSearch` (K/F) and `toggleSidebar` (the panel key) — and writes nothing else. The `keydown` handler is registered on `window`.
 
 ## Related Components
 

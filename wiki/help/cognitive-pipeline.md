@@ -4,8 +4,8 @@ category: cognitive-pipeline
 subtopic: Overview
 order: 1
 confidence: high
-updated: 2026-11-29
-verified: 2026-11-29
+updated: 2026-12-04
+verified: 2026-12-04
 created: 2026-07-27
 tags: [domain/help]
 ---
@@ -18,11 +18,12 @@ The cognitive pipeline is the message processing system that handles how agents 
 
 Four tabs (`Configuration → Pipeline Config`):
 
-- **Pipeline Config** — pick a **Cognitive Profile** (or *Manual Configuration*), then set the four
-  parts yourself: Context Builder (Default / Minimal / Augmented / Skill-Aware), Executor (Default /
-  Fast / Hybrid / Stub), Memory Manager (Default / No-op / KV Store) and Response Formatter (Default /
-  Direct Yield / Structured). **Reset to Defaults** restores the manual defaults. **Show pipeline
-  indicators** puts the strategy badge in response footers.
+- **Inspector** — pick a **Cognitive Profile** and read the four parts a turn with that agent runs
+  with: Context Builder, Executor, Response Formatter, and the Memory Manager — the profile's linked
+  memory profile (its name) and that profile's strategy (`noop` for `stateless`, for example), which is
+  the value both chat paths actually read. It is read-only: nothing here is saved or sent, and a profile
+  is edited in **Cognitive Profiles**. **Show pipeline indicators** puts the strategy badge in response
+  footers.
 - **Memory Profiles** — the table of memory strategies (name, strategy, window, persistence,
   compaction, summary) with **+ New Profile**; built-in rows are locked.
 - **Cognitive Profiles** — the same table for the named profiles; built-in rows

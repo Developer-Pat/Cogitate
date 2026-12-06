@@ -3,8 +3,8 @@ title: ModelTable
 type: atlas-component
 path: frontend/src/components/features/providers/ModelBrowser/ModelTable.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # ModelTable
@@ -73,5 +73,6 @@ interface ModelTableProps {
 
 ## Related Components
 - features/providers/ModelBrowser/ModelFilters.tsx — sibling filter bar
-- pages/ProviderModelsBrowser.tsx — owner page
+- pages/ProviderModelsBrowser.tsx — the owner page
+- pages/ProviderDashboard.tsx — also mounts the pair on its Models surface
 - ui/tables/Pagination.tsx — pagination component

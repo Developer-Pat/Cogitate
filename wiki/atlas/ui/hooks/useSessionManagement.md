@@ -3,7 +3,8 @@ title: useSessionManagement
 type: atlas-hook
 path: frontend/src/hooks/useSessionManagement.ts
 confidence: high
-updated: 2026-09-19
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useSessionManagement
@@ -31,6 +32,7 @@ interface UseSessionManagementReturn {
   switchSession: (session: ConversationSession) => Promise<void>
   reloadSessions: () => Promise<void>
   renameSession: (sessionId: string, newTitle: string) => void
+  smartRenameSession: (sessionId: string) => Promise<void>   // the LLM-generated title
   replaceSession: (oldId: string, newSession: ConversationSession) => void
   clearCurrentSession: () => void
   clearCurrentSessionMessages: () => void

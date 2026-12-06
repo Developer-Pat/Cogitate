@@ -3,18 +3,17 @@ title: ThemeSelector
 type: atlas-component
 path: frontend/src/components/ui/settings/ThemeSelector.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # ThemeSelector
 
 **Path**: `frontend/src/components/ui/settings/ThemeSelector.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
-Theme selection UI rendered in the Settings → Appearance tab. Presents the app's DaisyUI themes as a categorized, visually-previewed picker (31 themes grouped into **Dark 🌙**, **Light ☀️**, **Vibrant 🎨** collapsible categories) driven by radio inputs. Also includes a collapsible **Theme Enhancements** panel (open by default) with a font-size slider and toggles for Compact Mode / Show Animations (controlled props), plus local-only toggles for Enable Animations, Reduced Motion, High Contrast, and Auto Theme.
+Theme selection UI rendered in the Settings → Appearance tab. Presents the app's DaisyUI themes as a categorized, visually-previewed picker (31 themes grouped into **Dark 🌙**, **Light ☀️**, **Vibrant 🎨** collapsible categories) driven by radio inputs. Also includes a collapsible **Theme Enhancements** panel (open by default) with a font-size slider and the controlled setting toggles — Compact Mode, Ghost Chat Bubbles, Quiet Mode, Keep the Command Box Open, Show Animations — plus four local-only switches: Enable Animations, Reduced Motion, High Contrast and Auto Theme.
 
 Theme application is **not** routed through a settings store: selecting a theme calls `setTheme` from the `useTheme` hook, which persists to `localStorage` (key `cogitate-theme`) and applies the theme directly to `document.documentElement` (class list + `data-theme` attribute). See [Theme Application](#theme-application) below.
 
@@ -22,19 +21,27 @@ Theme application is **not** routed through a settings store: selecting a theme 
 
 ```typescript
 interface ThemeSelectorProps {
-  label?: string;
-  showLabel?: boolean;
-  className?: string;
-  fontSize?: number;
-  onFontSizeChange?: (value: number) => void;
-  compactMode?: boolean;
-  onCompactModeChange?: (value: boolean) => void;
-  showAnimations?: boolean;
-  onShowAnimationsChange?: (value: boolean) => void;
+  label?: string
+  showLabel?: boolean
+  className?: string
+  fontSize?: number
+  onFontSizeChange?: (value: number) => void
+  compactMode?: boolean
+  onCompactModeChange?: (value: boolean) => void
+  showAnimations?: boolean
+  onShowAnimationsChange?: (value: boolean) => void
+  chatBubbleGhost?: boolean
+  onChatBubbleGhostChange?: (value: boolean) => void
+  loudness?: 'normal' | 'quiet'          // Quiet Mode: 'quiet' demotes solid fills to outlines app-wide
+  onLoudnessChange?: (value: 'normal' | 'quiet') => void
+  keepCommandBoxOpen?: boolean           // the Ask-Exa box survives a navigation, cursor still in its input
+  onKeepCommandBoxOpenChange?: (value: boolean) => void
 }
 ```
 
-Defaults applied in the destructuring: `label = 'Theme'`, `showLabel = true`, `className = ''`. `fontSize`, `compactMode`, and `showAnimations` are **controlled** — each renders its control only when both the value and its callback are provided (e.g. `fontSize !== undefined && onFontSizeChange`).
+Defaults applied in the destructuring: `label = 'Theme'`, `showLabel = true`, `className = ''`. The six
+paired value/callback props are **controlled** — each renders its control only when both halves are
+provided (e.g. `fontSize !== undefined && onFontSizeChange`).
 
 ## Dependencies
 
@@ -46,7 +53,7 @@ Defaults applied in the destructuring: `label = 'Theme'`, `showLabel = true`, `c
 | `React.useState` | hook | Local, non-persisted enhancement state (`animationsEnabled`, `reducedMotion`, `highContrast`) |
 | DaisyUI 5 classes | CSS framework | `collapse`, `card`, `radio`, `range`, `toggle`, `form-control` styling; themes applied via `data-theme` |
 
-**Note:** there is no settings-store involvement here. Theme persistence goes through `useLocalStorage` with `THEME_STORAGE_KEY = 'cogitate-theme'` (`frontend/src/types/settings.ts:192`), separate from `SETTINGS_STORAGE_KEY = 'cogitate-settings'` used for the Appearance settings on the Settings page.
+**Note:** there is no settings-store involvement here. Theme persistence goes through `useLocalStorage` with `THEME_STORAGE_KEY = 'cogitate-theme'` (`frontend/src/types/settings.ts`), separate from `SETTINGS_STORAGE_KEY = 'cogitate-settings'` used for the Appearance settings on the Settings page.
 
 ## Theme Options Exposed
 
@@ -58,7 +65,7 @@ Defaults applied in the destructuring: `label = 'Theme'`, `showLabel = true`, `c
 
 Each option is `{ value, label, description }`; the picker shows a round color-swatch (`data-theme={value}` on a `bg-base-100` div) and a radio input. The active theme gets `ring-2 ring-primary`.
 
-**Caveat (type mismatch):** the `ThemeMode` union in `types/settings.ts` only contains 10 of the 31 values. Values like `coffee`, `dim`, `halloween`, `nord`, `cupcake`, etc. are not members of the union; the component casts `themeOption.value as ThemeMode` (line 253) so they compile, but the cast is unsound. At runtime all 31 work because `useTheme.applyTheme` passes the raw string straight into the `data-theme` attribute (and `frontend/src/styles/tokens.css` ships `[data-theme=...]` overrides for these names). `tokens.css` defines overrides for `dark`, `light`, `black`, `luxury`, `synthwave`, `dracula`, `night`, `forest`, `business`, `cupcake`, `retro`, `cyberpunk`, `valentine`, `aqua`, `lofi`, `fantasy`, `wireframe`, `autumn`, `dim`, `halloween`, `lemonade`.
+**Caveat (type mismatch):** the `ThemeMode` union in `types/settings.ts` holds 10 values (`light`, `dark`, `night`, `synthwave`, `dracula`, `business`, `luxury`, `forest`, `black`, `auto`) — nine of the 31 picker values, plus `auto` which is a mode rather than a picker entry. The component casts `themeOption.value as ThemeMode` so the other 22 compile, but the cast is unsound. At runtime all 31 work because `useTheme.applyTheme` passes the raw string straight into the `data-theme` attribute (and `frontend/src/styles/tokens.css` ships `[data-theme=...]` overrides for these names).
 
 ## Theme Application (how the theme gets applied)
 
@@ -77,20 +84,15 @@ Theme flow — no settings store, direct DOM + localStorage:
 
 - **`useTheme()` → `{ theme, setTheme }`**: `theme` is the persisted `ThemeMode` (default `'auto'`); `setTheme` persists + applies (see above).
 - **Local `useState` (non-persisted, UI-only):** `animationsEnabled` (default `true`), `reducedMotion` (default `false`), `highContrast` (default `false`). These three do not affect the app — they are decorative local switches. `reducedMotion` is `disabled` when `animationsEnabled === false`.
-- **Controlled props (from parent):** `fontSize`, `compactMode`, `showAnimations` and their change callbacks; the parent (Settings page) owns persistence of these via `settings.appearance`.
+- **Controlled props (from parent):** `fontSize`, `compactMode`, `showAnimations`, `chatBubbleGhost`,
+  `loudness` and `keepCommandBoxOpen` with their change callbacks; the parent (Settings page) owns
+  persistence of these via `settings.appearance`.
 - **Auto Theme toggle (one-directional):** `checked={theme === 'auto'}`, `onChange={(checked) => checked && setTheme('auto')}` — checking it switches to `'auto'`, but unchecking it does nothing (only selecting a concrete theme leaves auto mode).
-
-## Note on "dark default + manual 🌙 toggle"
-
-The app was previously described as having a dark default with only a manual 🌙 toggle (OS auto-detect reverted). **That is not what the current code does.** As of 2026-08-01:
-
-- `useTheme` still defaults to `'auto'` and actively follows the OS via `prefers-color-scheme` (including a live change listener) — OS auto-detect is present, not reverted.
-- There is no 🌙 toggle anywhere in `frontend/src` (no `🌙` glyph, and `toggleTheme` from `useTheme` is unused).
-- The only theme UI is this `ThemeSelector` in Settings, which includes the Auto Theme switch described above.
 
 ## Usage Example
 
-As used by the Settings page (`frontend/src/pages/Settings.tsx:145`):
+As used by the Settings page (`frontend/src/pages/Settings.tsx`), which owns persistence of every
+controlled value:
 
 ```tsx
 import { ThemeSelector } from '../components/ui/settings/ThemeSelector';
@@ -102,6 +104,12 @@ import { ThemeSelector } from '../components/ui/settings/ThemeSelector';
   onCompactModeChange={(v) => updateAppearanceSetting('compactMode', v)}
   showAnimations={settings.appearance.showAnimations}
   onShowAnimationsChange={(v) => updateAppearanceSetting('showAnimations', v)}
+  chatBubbleGhost={settings.appearance.chatBubbleGhost}
+  onChatBubbleGhostChange={(v) => updateAppearanceSetting('chatBubbleGhost', v)}
+  loudness={settings.appearance.loudness}
+  onLoudnessChange={(v) => updateAppearanceSetting('loudness', v)}
+  keepCommandBoxOpen={settings.appearance.keepCommandBoxOpen}
+  onKeepCommandBoxOpenChange={(v) => updateAppearanceSetting('keepCommandBoxOpen', v)}
 />
 ```
 

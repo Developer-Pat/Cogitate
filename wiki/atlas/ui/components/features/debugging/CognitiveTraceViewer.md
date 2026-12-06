@@ -3,14 +3,14 @@ title: CognitiveTraceViewer
 type: atlas-component
 path: frontend/src/components/features/debugging/CognitiveTraceViewer.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # CognitiveTraceViewer
 
 **Path**: `frontend/src/components/features/debugging/CognitiveTraceViewer.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -85,7 +85,7 @@ type ComponentName = 'context_builder' | 'executor' | 'memory_manager' | 'respon
 | Dependency | Type | Purpose |
 | --- | --- | --- |
 | `useState`, `useEffect`, `useCallback`, `useRef` (React) | Hooks | Tab/stream/history/filter state; stream lifecycle (auto-start on mount, cleanup on unmount); refs to the `EventSource` and the live-scroll container |
-| `frontendLoggingService` (`../../../services/frontendLoggingService`) | Service | Logs SSE parse failures (`frontendLoggingService.error('CognitiveTraceViewer', ...)`) |
+| `frontendLoggingService` (`@/services/frontendLoggingService`) | Service | Logs SSE parse failures (`frontendLoggingService.error('CognitiveTraceViewer', ...)`) |
 | `EventSource` (browser API) | Native API | SSE live stream to `/api/v1/agent-chat/trace-stream`; `cognitive_trace_complete` events carry `CognitiveTraceCompleteData` JSON |
 | `fetch` (browser API) | Native API | Loads history from `/api/v1/agent-chat/session/traces?limit=50` |
 
@@ -129,5 +129,5 @@ All state is internal (no props, no external store):
 - `frontend/src/pages/Debugging.tsx` — hosts `<CognitiveTraceViewer />` in the "Cognitive Traces" tab alongside the other debugging tools.
 - `frontend/src/components/features/agentInteraction/CognitiveTraceDebugOverlay.tsx` — sibling overlay in the agent-interaction area that surfaces the same cognitive-pipeline trace data during chat.
 - `frontend/src/components/features/debugging/BackendTraceViewer.tsx` — sibling viewer on the Debugging page ("Agent Traces" tab) for raw agent-chat request traces.
-- `frontend/src/components/features/debugging/LiveMonitoring.tsx`, `TraceAnalysis.tsx`, `TraceControls.tsx`, `DatabaseTools.tsx`, `LogViewer.tsx`, `SystemDiagnostics.tsx` — other tools on the same Debugging page.
+- `frontend/src/components/features/debugging/LiveMonitoring.tsx`, `TraceAnalysis.tsx`, `TraceControls.tsx`, `DatabaseTools.tsx`, `LogViewer.tsx` — other tools on the same Debugging page.
 - `frontend/src/services/frontendLoggingService.ts` — logging service used for SSE parse errors.

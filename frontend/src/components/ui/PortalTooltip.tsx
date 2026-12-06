@@ -39,6 +39,12 @@ interface PortalTooltipProps {
   maxWidth?: number
   /** Let a caller suppress the tip without unmounting the child. */
   disabled?: boolean
+  /**
+   * Extra classes for the ANCHOR WRAPPER, not the bubble. Needed to keep a
+   * flex placement that lived on the child before the conversion (e.g.
+   * `ml-auto` on a right-aligned button); the wrapper becomes the flex item.
+   */
+  className?: string
 }
 
 const GAP = 6
@@ -51,6 +57,7 @@ export default function PortalTooltip({
   side = 'bottom',
   maxWidth = 420,
   disabled = false,
+  className = '',
 }: PortalTooltipProps) {
   const anchorRef = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null)
@@ -68,8 +75,17 @@ export default function PortalTooltip({
     const roomBelow = vh - r.bottom
     const wantBelow = side === 'bottom' ? roomBelow >= MIN_ROOM : roomBelow < MIN_ROOM
 
-    // Width is clamped to the viewport so a long line still wraps inside it.
-    const width = Math.min(maxWidth, vw - 16)
+    // Width is the tip's own text, measured at the bubble's font, capped by
+    // `maxWidth` and the viewport. Measuring beats a fixed width: a short tip
+    // rendered at the cap reads as a paragraph-shaped bar, not a tooltip.
+    const probe = document.createElement('span')
+    probe.textContent = content
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:0.75rem;line-height:inherit'
+    document.body.appendChild(probe)
+    const textWidth = probe.getBoundingClientRect().width
+    probe.remove()
+    // px-2 both sides = 16px of horizontal padding.
+    const width = Math.min(maxWidth, Math.ceil(textWidth) + 16, vw - 16)
 
     // Horizontal: centre on the anchor, then clamp into the viewport. A tip
     // that hangs off the edge is as useless as one that is clipped.
@@ -101,6 +117,11 @@ export default function PortalTooltip({
   }, [pos, hide])
 
   const below = anchorRef.current?.dataset.tipBelow !== '0'
+  // A native <dialog> with showModal() lives in the TOP LAYER, above every
+  // z-indexed element in the body — a portal to body would render the bubble
+  // BEHIND the modal. Inside a dialog, portal into the dialog itself: still
+  // outside the panel's overflow, still inside the top layer.
+  const portalHost = anchorRef.current?.closest('dialog[open]') ?? document.body
 
   return (
     <>
@@ -110,7 +131,7 @@ export default function PortalTooltip({
         onMouseLeave={hide}
         onFocus={show}
         onBlur={hide}
-        className="min-w-0"
+        className={`min-w-0 ${className}`.trim()}
       >
         {children}
       </div>
@@ -133,7 +154,7 @@ export default function PortalTooltip({
           >
             {content}
           </div>,
-          document.body
+          portalHost
         )}
     </>
   )

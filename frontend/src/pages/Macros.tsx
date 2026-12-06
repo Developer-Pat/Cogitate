@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import Modal from '@/components/ui/Modal';
 import { usePageTitle } from '../hooks/usePageTitle'
 import { useNotificationStore } from '../stores/notificationStore'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
@@ -435,8 +436,7 @@ export default function Macros() {
 
         {/* Load Picker Flyout */}
         {showLoadPicker && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30" onClick={() => setShowLoadPicker(false)}>
-            <div className="card bg-base-200 shadow-xl w-96 max-h-96 overflow-y-auto" onClick={e => e.stopPropagation()}>
+          <Modal onClose={() => setShowLoadPicker(false)} label="Load Meta-Topic from File" width="24rem" padded={false} panelClassName="max-h-96">
               <div className="card-body p-4">
                 <h3 className="font-semibold text-sm mb-3">Load Meta-Topic from File</h3>
                 {availableSaves.length === 0 && <p className="text-xs text-readout">No saved meta-topics found in macros/ folder.</p>}
@@ -456,8 +456,7 @@ export default function Macros() {
                      <div className="flex items-center gap-2">
             <HelpButton context="macros" tooltipPosition="bottom" />
           </div>
-        </div>
-          </div>
+          </Modal>
         )}
 
         {/* Two-Panel Layout: Topic List + F-Key Editor */}
@@ -629,16 +628,20 @@ export default function Macros() {
                 </div>
               )}
               {confirmDeleteMetaTopic !== null && (
-                <div className="fixed inset-0 z-50" onClick={() => setConfirmDeleteMetaTopic(null)}>
-                  <div className="absolute bg-base-100 border border-base-300 rounded-lg shadow-xl p-4 z-50" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', maxWidth: '350px' }} onClick={(e) => e.stopPropagation()}>
+                <Modal
+                  onClose={() => setConfirmDeleteMetaTopic(null)}
+                  label="Delete Meta-Topic?"
+                  width="350px"
+                  padded={false}
+                  panelClassName="p-4"
+                >
                     <h4 className="font-semibold text-sm mb-2">Delete Meta-Topic?</h4>
                     <p className="text-xs text-readout mb-4">This will permanently delete the meta-topic and its topic mappings. This action cannot be undone.</p>
                     <div className="flex justify-end gap-2">
                       <button className="btn btn-neutral btn-ghost btn-xs" onClick={() => setConfirmDeleteMetaTopic(null)}>Cancel</button>
                       <button className="btn btn-error btn-xs" onClick={handleDeleteMetaTopic}>Delete</button>
                     </div>
-                  </div>
-                </div>
+                </Modal>
               )}
               {showAddPicker && (
                 <div className="fixed inset-0 z-50" onClick={() => setShowAddPicker(false)}>

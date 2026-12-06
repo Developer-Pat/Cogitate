@@ -3,8 +3,8 @@ title: TrashModal
 type: atlas-component
 path: frontend/src/components/features/trash/TrashModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -14,9 +14,15 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-The trash feature's modal SHELL — a native `<dialog className="modal">` opened with
-`showModal()`, containing the house PLAIN panel (a `--dialog-width-*` token plus `p-6`).
-Never DaisyUI's `modal-box`.
+The trash feature's entry point to the house modal shell, [[atlas/ui/components/ui/Modal|ui/Modal]]:
+a native `<dialog className="modal">` opened with `showModal()`, the house PLAIN panel (a
+`--dialog-width-*` token plus `p-6`). Never DaisyUI's `modal-box`.
+
+**It is a thin wrapper, not a second implementation.** The file used to be a COPY of the shell, and
+the copy had drifted: it carried no Escape router, so a dialog opened inside a trash confirm would
+have closed with its parent (Chrome fires `cancel` on every open shell when they nest). The router —
+one Escape, one modal — now comes from the shell, as do the caret rule, the `close`-event sync and
+the backdrop click. `ProviderModal` is the same shape for the providers family.
 
 **Why native:** `showModal()` is what gives Escape-to-close, focus containment, focus RETURN to
 the trigger and the browser's top layer; the plain overlay-div template has to hand-roll all four.
@@ -24,7 +30,7 @@ the trigger and the browser's top layer; the plain overlay-div template has to h
 dialogs]]) forbids it — the DaisyUI size classes resolve against the spacing namespace and squeeze
 the panel.
 
-The recipe is the working one from `components/features/providers/ProviderModal.tsx`, carried whole:
+The recipe it inherits, carried whole by the shell:
 
 - **Mounted is open** — no `open` prop, so nothing can disagree with the DOM.
 - **The panel takes the caret** one frame after `showModal()` (`tabIndex={-1}` +
@@ -36,9 +42,6 @@ The recipe is the working one from `components/features/providers/ProviderModal.
   compares `event.target` with the dialog element, so a click inside the panel never closes.
 - The **backdrop dim** comes from `dialog.modal::backdrop` in `frontend/src/index.css`; the browser
   default is too light to separate a confirm from the page behind it.
-
-Promoting this shell into `components/ui/` and converting the other hand-rolled overlays is a
-separate, user-called move — not a drive-by.
 
 ## Props
 

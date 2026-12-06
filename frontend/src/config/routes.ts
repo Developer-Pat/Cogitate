@@ -52,6 +52,10 @@ const Debugging = lazy(() => import('../pages/Debugging'));
 const WikiViewer = lazy(() => import('../pages/WikiViewer'));
 const SetupPage = lazy(() => import('../pages/SetupPage'));
 
+// `requiresAuth` and `permissions` are DECLARATIVE METADATA, and nothing enforces them today: App.tsx
+// hands RouteGuard a constant permission list and `isAuthenticated = true` (see
+// components/RouteGuard/index.tsx), and there is no auth backend. One route declares `permissions`
+// (the cognitive pipeline) and the rest declare `requiresAuth` only.
 export interface RouteConfig {
   path: string;
   component: React.ComponentType;

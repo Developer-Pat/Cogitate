@@ -50,6 +50,15 @@ const TAB_BADGE: Record<TestTab, string | null> = {
   selftest: 'badge-info',
 };
 
+/** The badge's word — one arm per tab that HAS a badge, so a badge never names
+ *  another tab (`selftest` rows used to read "quar"). */
+const TAB_WORD: Record<TestTab, string | null> = {
+  runnable: null,
+  conditional: 'cond',
+  quarantine: 'quar',
+  selftest: 'self',
+};
+
 export const CatalogTable: React.FC<CatalogTableProps> = ({
   entries,
   selected,
@@ -143,7 +152,7 @@ export const CatalogTable: React.FC<CatalogTableProps> = ({
                 </span>
                 {TAB_BADGE[entry.tab] && (
                   <span className={`badge badge-sm ml-1 ${TAB_BADGE[entry.tab]}`}>
-                    {entry.tab === 'conditional' ? 'cond' : 'quar'}
+                    {TAB_WORD[entry.tab]}
                   </span>
                 )}
               </td>

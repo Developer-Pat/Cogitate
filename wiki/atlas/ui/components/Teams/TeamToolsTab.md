@@ -3,8 +3,8 @@ title: TeamToolsTab
 type: atlas-component
 path: frontend/src/components/Teams/TeamToolsTab.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # TeamToolsTab
@@ -28,9 +28,12 @@ interface TeamToolsTabProps {
 ## Behaviour
 - Empty team (no tools at all) → 🧰 "No tools assigned yet" with both Add buttons as the CTA.
 - Each group renders only when it has rows, headed with its count.
-- A row shows the tool's `name` — falling back to `Tool <first 8 chars of tool_id>` when the joined tool is missing — its truncated description, the `priority` badge, an Active/Inactive badge from `is_active`, and **Remove**, which calls `onRemoveTool(tool.tool_id, source_type)`.
+- A row shows the tool's `name` — falling back to `Tool <first 8 chars of tool_id>` when the joined tool is missing — its description, the `priority` badge, an Active/Inactive badge from `is_active`, and **Remove**, which calls `onRemoveTool(tool.tool_id, source_type)`.
+- The description div is `truncate max-w-[24rem]` (384px) — an arbitrary value, because a named
+  `max-w-*` key resolves against this project's spacing namespace (`max-w-md` is 16px), not a
+  content width.
 - The tables are presentational (`ToolsTable` in the same file); every mutation is the parent's.
-- Remove's `data-tip` has no `tooltip` class, so the tip does not render.
+- Remove's `data-tip` carries the `tooltip` class, so the tip renders.
 
 ## Dependencies
 | Dependency | Type | Purpose |

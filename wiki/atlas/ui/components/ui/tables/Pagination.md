@@ -3,14 +3,13 @@ title: Pagination
 type: atlas-component
 path: frontend/src/components/ui/tables/Pagination.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # Pagination
 
 **Path**: `frontend/src/components/ui/tables/Pagination.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -53,10 +52,12 @@ Default prop values: `className = ''`, `showPageSizeOptions = true`, `pageSizeOp
 
 No external libraries, stores, or services are used — the component is self-contained.
 
-**Markup notes that matter when reading the rendered bar:** every control carries a short tip
+**Markup notes that matter when reading the rendered bar:** every button carries a short tip
 (`data-tip` with the DaisyUI `tooltip tooltip-top` class), the numbered buttons carry `aria-label`
 and `aria-current="page"` on the active one, and the page-size `<select>` is labelled through
-`React.useId()` — two instances on one page keep distinct ids.
+`React.useId()` — two instances on one page keep distinct ids. The page-size control renders only when
+`onPageSizeChange` is supplied as well as `showPageSizeOptions`; the quick-jumper's number input is
+the one control in the bar with neither a tip nor an `aria-label`.
 
 ## Usage Example
 
@@ -96,10 +97,9 @@ Derived values: `totalPages = totalItems ? Math.ceil(totalItems / pageSize) : 0`
 
 ## Related Components
 
-- `frontend/src/components/ui/tables/DataTable.tsx` — sibling table primitives directory; intended host for this control
-- `frontend/src/components/ui/tables/TableActions.tsx` — sibling table action cell component
-- `frontend/src/components/ui/tables/TableFilters.tsx` — sibling filter bar component
-- `frontend/src/components/ui/tables/SortableHeader.tsx` — sibling sortable column header component
-- `frontend/src/components/features/providers/ModelBrowser/ModelTable.tsx` — current consumer of the `Pagination` component (`import { Pagination } from '../../../ui/tables/Pagination'`)
+- `frontend/src/components/features/providers/ModelBrowser/ModelTable.tsx` — the only consumer of
+  `Pagination`.
 
-> Note: `usePagination` currently has no consumers in the codebase — it is available for server-side pagination use cases.
+> Note: `usePagination` has no consumer in the codebase — it is available for server-side pagination
+> use cases. The four sibling table primitives once planned for this directory (`DataTable`,
+> `TableActions`, `TableFilters`, `SortableHeader`) are not in the tree.

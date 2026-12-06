@@ -3,8 +3,8 @@ title: macroSetsStore
 type: atlas-store
 path: frontend/src/stores/macroSetsStore.ts
 confidence: high
-verified: 2026-12-03
-updated: 2026-12-03
+verified: 2026-12-05
+updated: 2026-12-05
 tags: [type/store, domain/atlas-ui]
 ---
 # macroSetsStore
@@ -96,7 +96,7 @@ const { metaTopics, selectedMetaTopicId, aKeysMetaTopicId, selectMetaTopic, setS
 
 ## Data Flow / Notes
 
-- Raw `fetch`, deliberately: `services/metaTopicsService.ts` is bypassed.
+- Raw `fetch`, deliberately: the store calls `/api/v1/macros/meta-topics` and `/api/v1/macros/macro-packs` itself; no service module fronts them.
 - The F side and the A side are independent (the conflation guard); only the global F default is shared across surfaces.
 - `useMacroSync` calls `reloadMacros` on the backend's `macro:<id>:<event>` / `meta-topic:*` publishes, so there is no visible refresh button.
 

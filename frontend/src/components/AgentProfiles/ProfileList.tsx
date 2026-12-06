@@ -335,6 +335,7 @@ export default function ProfileList({
                   <button
                     type="button"
                     onClick={(e) => handleAddToCollection(e, profile)}
+                    aria-label={`Add ${profile.name} to a collection`}
                     className="btn btn-ghost btn-xs text-primary"
                   >
                     <svg
@@ -360,6 +361,7 @@ export default function ProfileList({
                     type="button"
                     onClick={(e) => handleDuplicate(e, profile)}
                     disabled={isLoading || duplicatingId === profile.id}
+                    aria-label={`Duplicate ${profile.name}`}
                     className="btn btn-ghost btn-xs "
                   >
                     {duplicatingId === profile.id ? (

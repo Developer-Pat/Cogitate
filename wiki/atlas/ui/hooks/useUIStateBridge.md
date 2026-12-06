@@ -3,7 +3,8 @@ title: useUIStateBridge
 type: atlas-hook
 path: frontend/src/hooks/useUIStateBridge.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useUIStateBridge

@@ -19,7 +19,7 @@ Renders the 404 "Page Not Found" screen for any URL that does not match a regist
 
 ## Key Features
 
-- Full-viewport DaisyUI hero layout (`hero min-h-screen bg-base-200`) with centered content in a `max-w-md` column
+- Full-viewport DaisyUI hero layout (`hero min-h-screen bg-base-200`) with centered content in a `--content-measure` column (the house text-measure token, with `w-full`; a `max-w-*` here would resolve against the spacing namespace)
 - Large `404` display in `text-primary` followed by a "Page Not Found" heading and a short explanatory message
 - Two recovery actions implemented as client-side `<Link>`s:
   - **Go Home** — primary button navigating to `/` (Dashboard)

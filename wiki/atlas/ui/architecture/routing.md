@@ -3,7 +3,7 @@ title: Routing & Route Permissions
 type: atlas-architecture
 path: frontend/src/App.tsx + hooks/useRoutePermissions.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-04
 tags: [type/architecture, domain/atlas-ui]
 ---
 
@@ -20,8 +20,9 @@ page is declared in `frontend/src/config/routes.ts` as a `RouteConfig` entry
 (lazy-loaded component + title + auth/permission metadata), and `App.tsx` maps that
 table straight into React Router (`react-router-dom` v7, declarative
 `<BrowserRouter>` mode) with one `<Route>` per entry — each wrapped in a
-`RouteGuard` that enforces authentication and permission requirements before the
-page renders.
+`RouteGuard`. The guard CONSULTS `requiresAuth` / `permissions` but refuses nothing today: `App.tsx`
+passes a constant permission list and `isAuthenticated = true`, and there is no auth backend (see
+[[atlas/ui/components/RouteGuard/RouteGuard|RouteGuard]]). The metadata is declarative, not enforced.
 
 There is no nested-route layout tree: the shell (sidebar + main content area) is a
 plain `Layout` component rendered around the `<Routes>` block, and every route is a
@@ -452,10 +453,10 @@ renders `pages/WikiViewer.tsx` (public).
 - **`requiresAuth: true` by default for real pages.** Only genuinely public
   surfaces (`/wiki/*`, the `*` catch-all) opt out. `permissions` is an any-of
   role list; omit it for any-authenticated-user access.
-- **Guard, don't pre-filter.** Access is enforced by wrapping each route element
-  in `RouteGuard` at render time. The sidebar is static (not derived from the
-  permission hook), so restricted routes can still be linked; the guard is the
-  gate.
+- **Guard, don't pre-filter.** Access is meant to be enforced by wrapping each route element
+  in `RouteGuard` at render time — today that guard is inert (`App.tsx` passes constants that satisfy
+  it), so this is the shape the gate will take, not a gate that refuses anything yet. The sidebar is
+  static (not derived from the permission hook), so restricted routes can still be linked.
 - **Redirects are routes.** `/providers` is a real entry whose component is an
   inline `<Navigate to="/provider-dashboard" replace />`, keeping redirect
   targets visible in the route table.

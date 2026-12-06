@@ -3,17 +3,17 @@ title: CollectionsHeader
 type: atlas-component
 path: frontend/src/components/features/collections/CollectionsHeader.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # CollectionsHeader
 
 **Path**: `frontend/src/components/features/collections/CollectionsHeader.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
-Collections page header — title + subtitle, the grid/list view toggle and the create button. The toggle's two icon buttons carry `data-tip` with no `tooltip` class, so their tips do not render.
+Collections page header — title + subtitle, the grid/list view toggle and the create button. The toggle's two icon buttons carry `data-tip` with the `tooltip` class, so their tips render; the create button carries no tip.
 
 ## Props Interface
 ```typescript

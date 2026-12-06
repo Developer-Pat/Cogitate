@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/logs/LogDetailsModal.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # LogDetailsModal
@@ -14,7 +14,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Modal dialog showing the full details of a single log entry (the log viewer's "detail view"). Rendered by the Logs page whenever a row is selected; it displays the entry's level (with color-coded badge), source, timestamp, message, and — when present on the entry — trace ID, session ID, URL, user agent, and a pretty-printed JSON context block. Each displayed value except User Agent has a per-field 📋 Copy button that writes the value to the clipboard via the browser Clipboard API and records the action through `frontendLoggingService`. Dismissal happens by clicking the ✕ button, the Close button, or clicking the backdrop overlay (overlay click calls `onClose`; clicks inside the modal box are stopped from propagating so the modal doesn't close accidentally). Returns `null` when `selectedLog` is `null`, rendering nothing.
+Modal dialog showing the full details of a single log entry (the log viewer's "detail view"). Rendered by the Logs page whenever a row is selected; it displays the entry's level (with color-coded badge), source, timestamp, message, and — when present on the entry — trace ID, session ID, URL, user agent, and a pretty-printed JSON context block. Each displayed value except User Agent has a per-field 📋 Copy button that writes the value to the clipboard via the browser Clipboard API and records the action through `frontendLoggingService`. It renders through the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-lg`, so Escape, the backdrop click, focus containment and focus return come from the native `<dialog>`; the ✕ button and the Close button also dismiss it. Returns `null` when `selectedLog` is `null`, rendering nothing.
 
 ## Props Interface
 
@@ -34,7 +34,7 @@ interface LogDetailsModalProps {
 | `LogEntry` (from `../../types`) | Type import | Shape of the `selectedLog` prop |
 | `frontendLoggingService` (from `../../services/frontendLoggingService`) | Service | Logs copy-to-clipboard successes (`info`) and failures (`error`) with the `'LogDetailsModal'` source |
 | `navigator.clipboard.writeText` | Web API | Async clipboard write backing every Copy button |
-| DaisyUI modal/badge/tooltip classes + CSS variables (`--button-radius`, `--button-padding`, `--button-transition`) | Styling | Modal shell, level badges, tooltips, button theming |
+| DaisyUI badge/tooltip classes, the house `Modal` shell, and CSS variables (`--button-radius`, `--button-padding`, `--button-transition`) | Styling | Modal shell, level badges, tooltips, button theming |
 
 No hooks, stores, or context are used.
 

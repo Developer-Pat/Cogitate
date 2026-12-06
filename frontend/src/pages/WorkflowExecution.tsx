@@ -500,7 +500,7 @@ export default function WorkflowExecution() {
                           </td>
                           <td>
                             {execution.outputs ? (
-                              <div className="text-sm truncate max-w-xs" title={JSON.stringify(execution.outputs)}>
+                              <div className="text-sm truncate max-w-[12rem]" title={JSON.stringify(execution.outputs)}>
                                 {Object.keys(execution.outputs).length} output(s)
                               </div>
                             ) : execution.error ? (

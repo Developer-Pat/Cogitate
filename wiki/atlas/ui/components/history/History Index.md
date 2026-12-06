@@ -3,14 +3,14 @@ title: Components — history
 type: atlas-index
 path: frontend/src/components/history
 confidence: high
-updated: 2026-08-01
-verified: 2026-11-30
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — history
 
-The history components — date filtering, histograms, and the message distribution views.
+The history components — the date-range picker, the log histogram and its stats/issues, the message-analysis cards and provider table, and the session-analysis controls and cards. All ten are consumed by `frontend/src/pages/SystemHistory.tsx` across its Log Analysis, Message Analysis and Session Analysis tabs, and nowhere else.
 
 
 ## Inventory

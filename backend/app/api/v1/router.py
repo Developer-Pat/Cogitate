@@ -162,12 +162,14 @@ router.include_router(ab_tests_router)  # /api/v1/ab-tests/*
 # Import Cognitive Pipeline routers
 from app.api.v1.cognitive_pipeline.memory_profiles import router as memory_profiles_router
 from app.api.v1.cognitive_pipeline.cognitive_profiles import router as cognitive_profiles_router
+from app.api.v1.cognitive_pipeline.components import router as cognitive_components_router
 from app.api.v1.cognitive_memory.router import memory_router
 from app.api.v1.cognitive_vectors.router import router as vectors_router
 
 # Include Cognitive Pipeline routers
 router.include_router(memory_profiles_router)  # /api/v1/memory-profiles/*
 router.include_router(cognitive_profiles_router)  # /api/v1/cognitive-profiles/*
+router.include_router(cognitive_components_router)  # /api/v1/cognitive-pipeline/components
 router.include_router(memory_router)  # /api/v1/cognitive/memory/*
 router.include_router(vectors_router)  # /api/v1/cognitive/vectors/*
 

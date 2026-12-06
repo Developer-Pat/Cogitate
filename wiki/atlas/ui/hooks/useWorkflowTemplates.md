@@ -3,7 +3,8 @@ title: useWorkflowTemplates
 type: atlas-hook
 path: frontend/src/hooks/useWorkflowTemplates.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/hook, domain/atlas-ui]
 ---
 # useWorkflowTemplates
@@ -20,7 +21,7 @@ export const useWorkflowTemplates = (): UseWorkflowTemplatesReturn
 
 // Returned (from source):
 //   templates, filteredTemplates, filters, loading, error
-//   categories, tags
+//   categories, tags, includeTesting, setIncludeTesting
 //   setFilters, refreshTemplates, selectedTemplate, setSelectedTemplate
 //   createTemplate(templateData), updateTemplate(id, data), deleteTemplate(id)
 //   form  // react-hook-form UseForm<WorkflowTemplateFormData> (zodResolver + workflowTemplateFormSchema)

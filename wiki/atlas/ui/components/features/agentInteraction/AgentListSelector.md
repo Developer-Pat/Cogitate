@@ -3,14 +3,14 @@ title: AgentListSelector
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/AgentListSelector.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentListSelector
 
 **Path**: `frontend/src/components/features/agentInteraction/AgentListSelector.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 The team (collection) selector on the Agent Chat page — a dropdown
@@ -28,6 +28,8 @@ interface AgentListSelectorProps {
   userKey?: string
 }
 ```
+
+`userKey` is accepted and unused: the component destructures it as `_userKey = 'default'` and never reads it (the collection fetch takes no user key).
 
 ## Behavior
 - Auto-selects the default team on load (or the first team).

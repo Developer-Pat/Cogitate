@@ -1,3 +1,20 @@
+/**
+ * RouteGuard — a route gate that is WIRED AND INERT: nothing is refused today.
+ *
+ * It makes two checks, in this order: authentication (`route.requiresAuth` against `isAuthenticated`)
+ * and permissions (`route.permissions`, a UNION — any one is enough). A failure redirects to `/` or
+ * renders the Access Denied panel.
+ *
+ * Neither branch can fire in this app. `App.tsx` wraps every routed element in one guard and passes two
+ * constants: `userPermissions = ['admin', 'config_manager', 'developer']` and `isAuthenticated = true`.
+ * The single route that declares `permissions` (the cognitive pipeline) declares exactly those three, so
+ * `.some()` always satisfies it. There is no auth backend, no session and no token — the metadata in
+ * `config/routes.ts` is DECLARATIVE, and the Access Denied panel and the `/` redirect are unreachable.
+ *
+ * This is not a security boundary and must not be read as one. It is kept whole — checks, fallback and
+ * metadata — for the day real auth exists; building that is its own arc (sign-in, session, and a
+ * server-side guard a client cannot bypass).
+ */
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import type { RouteConfig } from '@/config/routes';

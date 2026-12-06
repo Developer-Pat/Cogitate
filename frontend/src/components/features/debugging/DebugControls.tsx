@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import Modal from '@/components/ui/Modal'
 import { debugActionsService, type DebugAction, type DebugActionStatus, type ActionResult } from '@/services/domain/DebugActionsService'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
 
@@ -276,8 +277,14 @@ export const DebugControls: React.FC<DebugControlsProps> = ({
 
           {/* Confirmation Modal */}
           {showConfirmation && selectedAction && (
-            <div className="modal modal-open">
-              <div className="modal-box">
+            <Modal
+                    onClose={() => {
+                      setShowConfirmation(false)
+                      setSelectedAction(null)
+                    }}
+                    label={`Confirm debug action — ${selectedAction.name}`}
+                    width="var(--dialog-width-md)"
+                  >
                 <h3 className="font-bold text-lg mb-4">Confirm Action</h3>
 
                 <div className="space-y-4">
@@ -329,8 +336,7 @@ export const DebugControls: React.FC<DebugControlsProps> = ({
                     Cancel
                   </button>
                 </div>
-              </div>
-            </div>
+            </Modal>
           )}
 
           {/* Quick Actions Summary */}

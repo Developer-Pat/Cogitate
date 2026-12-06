@@ -185,7 +185,7 @@ export default function TeamsManagement() {
       {/* Filters - no type filter needed, only shows teams */}
       <div className="flex items-center gap-4 mt-4">
         {/* Search */}
-        <div className="flex-1 max-w-md">
+        <div className="flex-1 max-w-[20rem]">
           <div className="join w-full">
             <input
               type="text"

@@ -5,7 +5,7 @@ category: issues
 order: 1
 confidence: high
 created: 2026-10-10
-updated: 2026-11-18
+updated: 2026-12-04
 tags: [type/index, domain/issues]
 ---
 
@@ -79,6 +79,29 @@ the Site Index links this section, never its pages.
   one announced run of four jobs.
 
 ## Resolved
+
+- [[issues/resolved/atlas-detour/create-new-collection-creates-nothing|"Create new collection" creates nothing — the Add to Collection modal's one offer ends in onClose]] —
+  **LANDED — `f0c445e`**. The modal offered **Create new collection** exactly where a reader had found
+  nothing to add to, and the button called `onClose()` while the typed name was discarded, under a comment
+  claiming creation was "handled elsewhere" — no caller created. It now creates with the **entity's own
+  type** (the list filters the collection's `entity_type`, so any other type would be invisible to the modal
+  that made it), adds the entity — idempotent server-side — and refetches, so the row lands under *Already in
+  these collections*. Two failure sentences for its two steps; the modal's first four tests. Filed, not
+  taken: `create_collection` has no duplicate-name guard, so the form can make two collections with one name.
+
+- [[issues/resolved/atlas-detour/pipeline-config-tab-sends-nothing|The Pipeline Config tab sends nothing — four selectors, and a memory row that shows the wrong profile]] —
+  **LANDED — `bd5a173`** *(ruled 2026-12-04: "Option A looks good.")*. Four strategy selects and a profile
+  picker wrote a `PipelineConfig` into the page's own `useState` and nothing read it, while the memory row
+  wrote `memory_manager: 'default'` for a profile whose turns run `noop` (profile 8 → memory profile 2,
+  carried by Bob and Lois). What does reach a turn is the profile row, read by both chat paths — so the
+  finding was **P1, not P0**, and the proposed `stateless → noop` mapping would have mapped the profile's
+  *name* (the tab's option lists already matched the four registries 4/4/3/3). **A, staged:** the tab is now
+  an **Inspector** — the profile picker fills four read-only rows, the memory row reads the linked memory
+  profile's strategy, the copy stops promising configuration, and the four selects, Reset to Defaults and a
+  tip promising a nonexistent chat-header toggle are gone, with the folder's **first test** pinning the
+  memory row. Filed, not taken: `CognitiveProfilesTab`'s context-builder list is **3 of 4**, so saving
+  `system-admin` or `chat-skill` silently resets it; and `memory_profiles.strategy` is an unvalidated free
+  string with two different failure modes per path.
 
 - [[issues/resolved/wiki-corpus-triage/stub-label-is-a-page-kind|Sixty-one stubs, forty-nine of them working index pages]] —
   **LANDED — `c15d2c0` `715f51b`** *(ruled 2026-11-30: "D2 Option A, label by kind")*. `confidence: stub`

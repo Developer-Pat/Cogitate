@@ -74,11 +74,18 @@ def test_a_removal_record_is_named_in_its_banner_not_its_prose():
 
 
 def test_a_high_claim_with_no_verification_warns():
+    """Outside an enforced area the gap is a WARNING — absence is the honest state.
+
+    `help/` is enforced (a batch finished it), so this pins the unenforced path on
+    an area no batch has claimed yet.
+    """
     validator = _load_validator()
     issues: list[str] = []
-    failures, warnings = validator.check_verified(issues, quiet=False, docs=[_page("help/providers.md")])
+    failures, warnings = validator.check_verified(
+        issues, quiet=False, docs=[_page("atlas/ui/components/Unvisited.md")]
+    )
     assert (failures, warnings) == (0, 1)
-    assert "help/providers.md" in issues[0]
+    assert "atlas/ui/components/Unvisited.md" in issues[0]
     assert "verified" in issues[0]
 
 
@@ -96,6 +103,22 @@ def test_a_verified_high_claim_is_clean():
     docs = [_page("help/a.md", verified="2026-11-27"), _page("atlas/ui/b.md", verified="2026-01-05")]
     assert validator.check_verified(issues, quiet=False, docs=docs) == (0, 0)
     assert issues == []
+
+
+def test_the_enforced_prefixes_name_real_wiki_areas():
+    """A prefix that cannot match enforces NOTHING, and says so nowhere.
+
+    `iter_docs()` yields paths with the `wiki/` already stripped, so an entry
+    like `wiki/help/` matched no page and left the area on the warning path
+    while reading as enforced. Pin both the form and the target.
+    """
+    validator = _load_validator()
+    assert validator.VERIFIED_ENFORCED_AREAS, "no area is enforced"
+    for area in validator.VERIFIED_ENFORCED_AREAS:
+        assert not area.startswith("wiki/"), (
+            f"{area!r} is not wiki-root-relative — it can never match a page"
+        )
+        assert (validator.WIKI_ROOT / area).is_dir(), f"{area!r} is not a directory under wiki/"
 
 
 def test_an_enforced_area_turns_the_gap_into_a_failure(monkeypatch):
@@ -119,7 +142,7 @@ def test_a_malformed_verification_is_a_failure_anywhere():
 def test_quiet_keeps_the_count_and_drops_the_per_page_lines():
     validator = _load_validator()
     issues: list[str] = []
-    docs = [_page("help/a.md"), _page("help/b.md")]
+    docs = [_page("atlas/ui/pages/a.md"), _page("atlas/ui/pages/b.md")]
     failures, warnings = validator.check_verified(issues, quiet=True, docs=docs)
     assert (failures, warnings) == (0, 2)
     assert issues == []

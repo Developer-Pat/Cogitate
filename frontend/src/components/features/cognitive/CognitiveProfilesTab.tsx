@@ -1,16 +1,76 @@
 /**
  * CognitiveProfilesTab — CRUD table for cognitive profile configurations.
  * Bundles strategy selectors with a memory profile picker.
+ *
+ * Every strategy select renders the backend's component catalog
+ * (`GET /api/v1/cognitive-pipeline/components`) — the registries' own vocabularies — so a
+ * newly registered strategy needs no edit here. The hand-typed option lists this file used
+ * to carry had already lost one word (`skill_aware`), and a row whose stored value matched
+ * no option rendered as the first one and wrote it back on save.
  */
 
 import { useState, useEffect } from 'react'
-import { cognitiveProfileService, type CognitiveProfile, type CognitiveProfileCreate, type CognitiveProfileUpdate } from '@/services/domain/CognitiveProfileService'
+import {
+  cognitiveProfileService,
+  type CognitiveProfile,
+  type CognitiveProfileCreate,
+  type CognitiveProfileUpdate,
+  type ComponentSlot,
+  type StrategyOption,
+} from '@/services/domain/CognitiveProfileService'
 import { memoryProfileService, type MemoryProfile } from '@/services/domain/MemoryProfileService'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
+
+/**
+ * The options a strategy select offers: that slot's catalog list, plus the select's own
+ * current value when the catalog does not carry it.
+ *
+ * The current value is offered UNCONDITIONALLY — that is what makes an overwrite
+ * impossible, and it does not depend on the catalog being complete or up to date. A select
+ * whose `value` matches no option renders the FIRST option, and Save reads the DOM back, so
+ * a value missing from the list is silently replaced by whichever option sits first.
+ */
+function strategyOptions(slot: ComponentSlot | undefined, current: string): StrategyOption[] {
+  const offered = slot?.strategies ?? []
+  if (offered.some((option) => option.name === current)) return offered
+  return [{ name: current, description: null }, ...offered]
+}
+
+/** One strategy select bound to a catalog slot. */
+function StrategySelect({
+  slot,
+  current,
+  onChange,
+  domId,
+  width = 'w-full',
+}: {
+  slot: ComponentSlot | undefined
+  current: string
+  onChange?: (value: string) => void
+  domId?: string
+  width?: string
+}) {
+  const options = strategyOptions(slot, current)
+  return (
+    <select
+      className={`select select-bordered select-xs ${width}`}
+      {...(onChange
+        ? { value: current, onChange: (e) => onChange(e.target.value) }
+        : { defaultValue: current, id: domId })}
+    >
+      {options.map((option) => (
+        <option key={option.name} value={option.name} title={option.description ?? undefined}>
+          {option.name}
+        </option>
+      ))}
+    </select>
+  )
+}
 
 export default function CognitiveProfilesTab() {
   const [profiles, setProfiles] = useState<CognitiveProfile[]>([])
   const [memoryProfiles, setMemoryProfiles] = useState<MemoryProfile[]>([])
+  const [catalog, setCatalog] = useState<ComponentSlot[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -24,16 +84,20 @@ export default function CognitiveProfilesTab() {
     memory_profile_id: null,
   })
 
+  const slot = (key: string) => catalog.find((entry) => entry.key === key)
+
   const fetchData = async () => {
     setLoading(true)
     setError(null)
     try {
-      const [profilesData, memData] = await Promise.all([
+      const [profilesData, memData, catalogData] = await Promise.all([
         cognitiveProfileService.list(),
         memoryProfileService.list(),
+        cognitiveProfileService.getComponents(),
       ])
       setProfiles(profilesData)
       setMemoryProfiles(memData)
+      setCatalog(catalogData.components)
     } catch (err) {
       frontendLoggingService.error('CognitiveProfilesTab', 'Failed to fetch data', err)
       setError('Failed to load data')
@@ -107,28 +171,27 @@ export default function CognitiveProfilesTab() {
           <div className="grid grid-cols-3 gap-2">
             <div>
               <label className="text-[11px] text-readout">Context Builder</label>
-              <select className="select select-bordered select-xs w-full" value={formData.context_builder} onChange={(e) => setFormData({ ...formData, context_builder: e.target.value })}>
-                <option value="default">default</option>
-                <option value="minimal">minimal</option>
-                <option value="augmented">augmented</option>
-              </select>
+              <StrategySelect
+                slot={slot('context_builder')}
+                current={formData.context_builder || 'default'}
+                onChange={(value) => setFormData({ ...formData, context_builder: value })}
+              />
             </div>
             <div>
               <label className="text-[11px] text-readout">Executor</label>
-              <select className="select select-bordered select-xs w-full" value={formData.executor} onChange={(e) => setFormData({ ...formData, executor: e.target.value })}>
-                <option value="default">default</option>
-                <option value="fast">fast</option>
-                <option value="hybrid">hybrid</option>
-                <option value="stub">stub</option>
-              </select>
+              <StrategySelect
+                slot={slot('executor')}
+                current={formData.executor || 'default'}
+                onChange={(value) => setFormData({ ...formData, executor: value })}
+              />
             </div>
             <div>
               <label className="text-[11px] text-readout">Response Formatter</label>
-              <select className="select select-bordered select-xs w-full" value={formData.response_formatter} onChange={(e) => setFormData({ ...formData, response_formatter: e.target.value })}>
-                <option value="default">default</option>
-                <option value="direct_yield">direct_yield</option>
-                <option value="structured">structured</option>
-              </select>
+              <StrategySelect
+                slot={slot('response_formatter')}
+                current={formData.response_formatter || 'default'}
+                onChange={(value) => setFormData({ ...formData, response_formatter: value })}
+              />
             </div>
           </div>
           <div>
@@ -146,7 +209,7 @@ export default function CognitiveProfilesTab() {
         </div>
       )}
 
-      {profiles.length === 0 ? (
+      {error ? null : profiles.length === 0 ? (
         <div className="text-center py-8 text-readout text-sm">No cognitive profiles configured</div>
       ) : (
         <div className="overflow-x-auto">
@@ -169,26 +232,13 @@ export default function CognitiveProfilesTab() {
                     <>
                       <td><input className="input input-bordered input-xs w-20" defaultValue={p.name} id={'ce-name-' + p.id} /></td>
                       <td>
-                        <select className="select select-bordered select-xs" defaultValue={p.context_builder} id={'ce-cb-' + p.id}>
-                          <option value="default">default</option>
-                          <option value="minimal">minimal</option>
-                          <option value="augmented">augmented</option>
-                        </select>
+                        <StrategySelect slot={slot('context_builder')} current={p.context_builder} domId={'ce-cb-' + p.id} width="w-auto" />
                       </td>
                       <td>
-                        <select className="select select-bordered select-xs" defaultValue={p.executor} id={'ce-ex-' + p.id}>
-                          <option value="default">default</option>
-                          <option value="fast">fast</option>
-                <option value="hybrid">hybrid</option>
-                <option value="stub">stub</option>
-                        </select>
+                        <StrategySelect slot={slot('executor')} current={p.executor} domId={'ce-ex-' + p.id} width="w-auto" />
                       </td>
                       <td>
-                        <select className="select select-bordered select-xs" defaultValue={p.response_formatter} id={'ce-rf-' + p.id}>
-                          <option value="default">default</option>
-                          <option value="direct_yield">direct_yield</option>
-                          <option value="structured">structured</option>
-                        </select>
+                        <StrategySelect slot={slot('response_formatter')} current={p.response_formatter} domId={'ce-rf-' + p.id} width="w-auto" />
                       </td>
                       <td>
                         <select className="select select-bordered select-xs" defaultValue={p.memory_profile_id ?? ''} id={'ce-mp-' + p.id}>

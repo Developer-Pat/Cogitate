@@ -3,8 +3,8 @@ title: LogsTable
 type: atlas-component
 path: frontend/src/components/logs/LogsTable.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -105,15 +105,18 @@ None internally. `LogsTable` is fully controlled/presentational — no `useState
 
 ## Level Badge Styling
 
-`getLevelBadgeStyle(level)` returns `{ cls, label }` per level; the row renders `<div className={`badge ${style.cls} badge-sm font-semibold`}>{style.label}</div>`:
+`getLevelBadge(level)` (from `levelBadge.ts`) returns `{ cls, label }` per level; the row renders
+`<div className={`badge ${style.cls} badge-sm font-semibold`}>{style.label}</div>`. The map is
+theme-semantics only — no `text-white` or `bg-*-800` patches:
 
-| Level | Badge classes | Label | Notes |
-| --- | --- | --- | --- |
-| `error`, `critical` | `badge-error` | `ERROR` | DaisyUI error badge; pinkish in night theme → dark text handled by DaisyUI |
-| `warning` | `badge-warning` | `WARNING` | Yellow (light) background → DaisyUI contrast |
-| `info` | `badge-info` | `INFO` | Cyan (light) background → DaisyUI contrast |
-| `debug` | `badge-ghost text-white` | `DEBUG` | Dark gray background → light text |
-| anything else | `badge-ghost` | `level.toUpperCase()` | Fallback |
+| Level | Badge class | Label |
+| --- | --- | --- |
+| `error` | `badge-error` | `ERROR` |
+| `critical` | `badge-error` | `CRITICAL` (the label and weight carry the escalation) |
+| `warning` | `badge-warning` | `WARNING` |
+| `info` | `badge-info` | `INFO` |
+| `debug` | `badge-ghost` | `DEBUG` |
+| anything else | `badge-ghost` | `level.toUpperCase()` |
 
 ## Related Components
 
