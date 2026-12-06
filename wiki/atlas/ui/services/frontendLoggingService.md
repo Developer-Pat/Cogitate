@@ -3,24 +3,43 @@ title: Frontend Logging Service
 type: atlas-service
 path: frontend/src/services/frontendLoggingService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Frontend Logging Service
 
 **Path**: `frontend/src/services/frontendLoggingService.ts`
-**Type**: service
+**Type**: module — the service object `frontendLoggingService`, plus three module-level exports that own the
+backend transport (`enqueueForBackend`, `flushBackendQueue`) and the level floor (`MIN_LOG_LEVEL`)
 
 ## Purpose
 
-Central logging service for the Cogitate frontend. Captures frontend errors, interactions, and timing issues; writes every entry to the in-memory `globalLogStore` (a ring buffer that also persists to localStorage) for instant UI visibility; and best-effort forwards entries to the backend (`POST /api/v1/logs/frontend`) for persistent storage when backend logging is enabled. Ships rate-limiting/deduplication machinery (currently disabled for debugging) plus a `getLogSuppressionSummary()` export for inspecting suppression state.
+The frontend's single logging funnel. Every caller writes `frontendLoggingService.<level>(source, message,
+context?)`; the funnel then applies three independent gates and two destinations:
+
+| Gate | What it cuts |
+|---|---|
+| **the floor** — `MIN_LOG_LEVEL = 'info'` | a LEVEL: `debug` rows are dropped outright |
+| **the limiter** — 3 identical rows per 5 s window | REPETITION: the same `source::message` again and again |
+| **the queue** — 50 rows or 2 s, whichever first | REQUESTS: rows ship in batches, not one POST each |
+
+What survives is written to `globalLogStore` (the in-memory ring buffer, for instant UI) and queued for
+`POST /api/v1/logs/frontend/batch` (for persistence).
+
+**A gated row never reaches the store.** The floor and the limiter both return before
+`globalLogStore.addLog`, so the Logs page shows neither `debug` rows nor suppressed repeats. `error` and
+`critical` bypass the limiter by design (`skipRateLimit: true`).
 
 ## Exported API
 
-Multi-export module: one type, one interface, one standalone function, and one service object.
-
 ```ts
 export type LogLevel = 'debug' | 'info' | 'warning' | 'error' | 'critical'
+export const MIN_LOG_LEVEL: LogLevel = 'info'
+
+export function enqueueForBackend(entry: BackendLogPayload): void   // never throws
+export function flushBackendQueue(): Promise<void>                  // ships what is queued
+export function getLogSuppressionSummary(): Record<string, number>   // suppression counts by key
 
 export interface FrontendLogEntry {
   timestamp: string
@@ -34,94 +53,92 @@ export interface FrontendLogEntry {
   traceId?: string
 }
 
-export function getLogSuppressionSummary(): Record<string, number>
-
 export const frontendLoggingService = {
-  async sendLog(entry: FrontendLogEntry, _options?: {skipRateLimit?: boolean})
-  async sendBatchLogs(entries: FrontendLogEntry[])
-  debug(source: string, message: string, context?: Record<string, unknown>)
-  info(source: string, message: string, context?: Record<string, unknown>)
-  warning(source: string, message: string, context?: Record<string, unknown>)
-  error(source: string, message: string, error?: Error | unknown, context?: Record<string, unknown>)
-  critical(source: string, message: string, error?: Error | unknown, context?: Record<string, unknown>)
-  logMessageSync(sessionId: string, messageId: string, role: 'user' | 'assistant', status: 'started' | 'success' | 'failed' | 'retry', duration?: number, error?: Error | unknown)
-  logStreamingMetrics(sessionId: string, messageId: string, metrics: {totalCharacters: number; totalStreamTime: number; charactersPerSecond: number; estimatedTokensPerSecond: number; timeToFirstChunk?: number})
-  logStateUpdateTiming(source: string, operation: string, duration: number, context?: Record<string, unknown>)
+  async sendLog(entry: FrontendLogEntry, options?: { skipRateLimit?: boolean }),
+  async sendBatchLogs(entries: FrontendLogEntry[]),
+  debug(source, message, context?),      // below the floor — dropped
+  info(source, message, context?),
+  warning(source, message, context?),
+  error(source, message, error?, context?),     // skipRateLimit
+  critical(source, message, error?, context?),  // skipRateLimit
+  logMessageSync(sessionId, messageId, role, status, duration?, error?),
+  logStreamingMetrics(sessionId, messageId, metrics),
+  logStateUpdateTiming(source, operation, duration, context?),
 }
 ```
 
-Notes:
-- `error()` and `critical()` are documented in source as "NOT rate-limited" and pass `{skipRateLimit: true}` to `sendLog`; they also enrich context with `errorMessage` / `errorStack` derived from the passed error. `debug` / `info` / `warning` pass no options.
-- Convenience methods are fire-and-forget (return `void`; they `.catch()` and `console.error` on send failure).
-- `sendLog` resolves to `{data: {id: string}, status: number, timestamp: string, error?: {code: string; message: string}}`; `sendBatchLogs` resolves to the same shape with `data: {count: number}` (inferred from implementation — not annotated in source).
+`sendLog` resolves `{ data, status, timestamp }` and never rejects: the floor returns
+`data.id = 'below-level'`, the limiter returns `data.id = 'suppressed'` with `suppressedCount`, and an internal
+throw resolves as a 500-shaped response with `error.code = 'logging_service_error'`. The convenience methods are
+fire-and-forget — they `.catch()` and `console.error`.
 
 ## Endpoints
 
-Hit indirectly through `logsService` (never directly), and only when `loggingConfigService.isBackendLoggingEnabled()` is true:
+One, and only through `logsService`:
 
-| Endpoint | Method | Purpose |
+| Endpoint | Method | Path |
 |---|---|---|
-| `/api/v1/logs/frontend` | POST | Persist a single log entry (via `logsService.sendLogToBackend`, 2s timeout, no retries) |
-| `/api/v1/logs/frontend/batch` | POST | Persist a batch of log entries (via `logsService.sendBatchLogsToBackend`) |
+| `/api/v1/logs/frontend/batch` | POST | `logsService.sendBatchLogsToBackend(batch)` — the only backend path the funnel uses |
 
-Backend sends are best-effort: in `sendLog` the call is raced against a 3-second timeout, and failures are swallowed (a per-session flag `window.__cogitateBackendLogErrorShown` prevents repeated reporting). localStorage is treated as the reliable store.
+`/api/v1/logs/frontend` (the single-row POST) still exists on the backend but the frontend no longer calls it
+from this funnel.
+
+## Data Flow / Notes
+
+- **The queue.** `enqueueForBackend()` returns immediately when
+  `loggingConfigService.isBackendLoggingEnabled()` is false (its default is **true**). Otherwise it pushes and
+  flushes on whichever comes first: **50 rows**, or a **2 s** timer armed by the first row of a batch.
+- **Two lifecycle flushes.** The module registers `visibilitychange` (when the document becomes `hidden`) and
+  `beforeunload` to flush the tail — a hidden tab is exactly when the queue would otherwise sit.
+- **Failures are swallowed.** `flushBackendQueue()` clears the batch, posts it, and ignores any error:
+  backend logging is best-effort, and the in-memory store plus `localStorage` are the reliable record.
+- **The limiter enforces ONE rule.** Only `maxIdenticalLogs` (3) within `dedupeWindowMs` (5000) is checked.
+  `maxLogsPerSecond` (10) is deliberately **not** enforced: it suppressed distinct rows during a burst, which
+  is the complaint that got the limiter disabled in the first place, and the queue made bursts cheap.
+  Suppression warns once per unique key on `console.warn` (never through `sendLog` — that would recurse), and
+  `getLogSuppressionSummary()` exposes the counts.
+- **`debug()` is inert at the default floor.** It builds a row, `sendLog` rejects it at the floor, and nothing
+  is stored or shipped. Raising `MIN_LOG_LEVEL` to `'warning'` would silence `info` the same way.
+- **Context.** Sanitized before storage: `undefined` and functions dropped, objects whose
+  `JSON.stringify` exceeds 1000 chars dropped; `userAgent` and `url` are merged in; `sessionId` rides as
+  `session_id` on the wire. Timestamps are local `YYYY-MM-DD HH:MM:SS`, so the merged feed sorts against
+  backend rows.
+- **Level derivation.** `logMessageSync` maps status → level (`failed` → `error`, `retry` → `warning`, else
+  `info`); `logStateUpdateTiming` maps `duration > 1000` ms → `warning`, else `info`.
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `../types` | type-only | `LogEntry` (backend-shaped entry), `ApiResponse` return typing |
-| `./logStoreInstance` | module (singleton) | `globalLogStore` — in-memory ring buffer (keeps last 1000 entries, newest-first via `unshift`), persists last 500 to `localStorage['cogitate_logs']` |
-| `./logsService` | module | `sendLogToBackend` (POST `/api/v1/logs/frontend`), `sendBatchLogsToBackend` (POST `/api/v1/logs/frontend/batch`) |
-| `./domain/LoggingConfigService` | module | `loggingConfigService.isBackendLoggingEnabled()` — gate for backend persistence |
+| `globalLogStore` | `@/services/logStoreInstance` | the in-memory buffer (newest-first, 1000 in memory, last 500 persisted) |
+| `logsService.sendBatchLogsToBackend` | `@/services/logsService` | the batch POST — called directly, never via `sendBatchLogs` (which would double-write the store) |
+| `loggingConfigService.isBackendLoggingEnabled()` | `@/services/domain/LoggingConfigService` | the gate on backend shipping |
+| `LogEntry`, `ApiResponse` | `@/types` | shapes |
 
-Import-direction note: `logStoreInstance` deliberately cannot import `frontendLoggingService` (circular dependency), while `logsService` imports it for its own error reporting — so `frontendLoggingService` only calls `logsService`'s two send functions.
+## Consumers
+
+**110 modules** import it (test files excluded) — the widest consumer set in `services/`, which is the point:
+one funnel, one place to change the rules.
 
 ## Usage Example
 
 ```ts
-import { frontendLoggingService } from '../services/frontendLoggingService'
+import { frontendLoggingService } from '@/services/frontendLoggingService'
 
-// App-wide convention: source = component/service name, message = what happened
 frontendLoggingService.info('SessionManager', 'Session created', { sessionId })
-
 frontendLoggingService.warning('useSSE', 'Reconnecting to stream', { attempt: 3 })
-
 frontendLoggingService.error('ErrorBoundary', 'Component crashed', error, { componentName: 'ChatView' })
 
-frontendLoggingService.debug('WorkflowRunner', 'Step completed', { step: 2, durationMs: 140 })
-
-// Specialized loggers
 frontendLoggingService.logMessageSync(sessionId, messageId, 'assistant', 'failed', 1200, err)
-frontendLoggingService.logStreamingMetrics(sessionId, messageId, {
-  totalCharacters: 4210,
-  totalStreamTime: 8800,
-  charactersPerSecond: 478,
-  estimatedTokensPerSecond: 120
-})
 frontendLoggingService.logStateUpdateTiming('useSessionManagement', 'loadSessions', 1240)
-
-// Debugging helper: inspect suppression state (currently always empty — see Data Flow)
-console.table(getLogSuppressionSummary())
 ```
-
-## Data Flow / Notes
-
-1. **Send path**: `debug` / `info` / `warning` / `error` / `critical` / `logMessageSync` / `logStreamingMetrics` / `logStateUpdateTiming` build a `FrontendLogEntry` and call `sendLog`; `sendBatchLogs` loops entries through the same per-entry pipeline.
-2. **Context sanitization**: `sendLog` sanitizes `context` — drops `undefined` and function values, and any object whose `JSON.stringify` output exceeds 1000 chars; the whole sanitization is wrapped in try/catch.
-3. **Browser context enrichment**: `userAgent` (`navigator.userAgent`) and `url` (`window.location.href`) are merged into context; `sessionId` is forwarded to the backend as `session_id`.
-4. **In-memory store first**: `globalLogStore.addLog(logEntry)` runs immediately for instant UI update. The store is a ring buffer: `unshift` + trim to `maxLogs = 1000` in memory; localStorage keeps the last 500 (`MAX_STORED_LOGS`). IDs are generated locally (`log-<ts>-<counter>-<rand>`) and replaced by the backend ID when available.
-5. **Backend best-effort**: gated by `loggingConfigService.isBackendLoggingEnabled()`; raced against a 3s timeout in `sendLog`; errors swallowed with a once-per-session flag.
-6. **Rate-limiting / suppression machinery (currently disabled)**: `DEFAULT_RATE_LIMIT` defines `maxLogsPerSecond: 10`, `maxIdenticalLogs: 3`, `windowMs: 1000`, `dedupeWindowMs: 5000`; `rateLimitState` tracks recent-log timestamps and per-key identical counts with `suppressed` flags. The entire enforcement block inside `sendLog` is commented out under `// DISABLE RATE LIMITING FOR DEBUGGING - ALL LOGS SHOULD BE VISIBLE`, so **no logs are currently throttled or deduplicated**, and `getLogSuppressionSummary()` — which returns entries whose count exceeds `maxIdenticalLogs` or that are flagged `suppressed` — currently returns `{}` because `rateLimitState.identicalCounts` is never populated. The `_options.skipRateLimit` parameter is accepted but unused until enforcement is re-enabled.
-7. **Failure fallback**: if `sendLog` / `sendBatchLogs` throw internally, they resolve (not reject) with a 500-shaped response carrying `error.code: 'logging_service_error'`.
-8. **Log-level derivation**: `logMessageSync` maps status → level (`failed` → `error`, `retry` → `warning`, else `info`); `logStateUpdateTiming` maps `duration > 1000` ms → `warning`, else `info`. `logMessageSync` uses source `MessageSync`; `logStateUpdateTiming` uses source `StateUpdate:<source>`; `logStreamingMetrics` uses level `info` and message `Streaming completed for message ${messageId}` with a fixed streaming-metrics source.
 
 ## Related
 
-Consumed across ~100 files; all callers follow the `frontendLoggingService.<level>('SourceName', 'message', context?)` convention where `SourceName` is the component / hook / service name.
+- [[atlas/ui/services/logStoreInstance|logStoreInstance]] — the buffer that holds what survives the gates
+- [[atlas/ui/services/logsService|Logs Service]] — owns `sendBatchLogsToBackend`, the transport
+- [[atlas/ui/pages/Logs|Logs]] — the reader of the same store
 
-- **Pages**: `Logs.tsx`, `Debugging.tsx`, `Sessions.tsx`, `Analytics.tsx`, `WorkflowExecution.tsx`, `AgentProfiles.tsx`, `AgentTemplates.tsx`, `TeamDetail.tsx`, `ProviderModelsBrowser.tsx`, `ProviderDashboard.tsx`, `ToolManagement.tsx`, `WorkflowTemplates.tsx`
-- **Hooks**: `useSSE.ts`, `useAgentInteraction.ts`, `useSessionManagement.ts`, `useConfiguration.ts`, `useWorkflowExecution.ts`, `useGlobalSearch.ts`, `useSettings.ts`, `useChatMacros.ts`, `useSearchHistory.ts`, `useAgentSelection.ts`, `useLogsFilters.ts`, `useUIStateBridge.ts`, `useLocalStorage.ts`, `useModeMacros.ts`
-- **Services**: `logsService.ts` (uses it for its own error reporting), `sessionSyncService.ts`, `api.ts`, `offlineSyncQueue.ts`, `runtimeConfigService.ts`, `userSettingsService.ts`, `macroExportService.ts`, `uiStateBridge.ts`, `chatMacroService.ts`, `sseClient.ts`, plus most `services/domain/*` services (e.g. `SessionService.ts`, `MessageService.ts`, `StreamingService.ts`, `ErrorTrackingService.ts`, `TraceService.ts`, `LogManagementService.ts`, `LiveMonitoringService.ts`)
-- **Components**: `ErrorBoundary.tsx`, `LogDetailsModal.tsx`, debugging feature components (`LogViewer.tsx`, `TraceControls.tsx`, `LiveMonitoring.tsx`, `SystemDiagnostics.tsx`, `TraceAnalysis.tsx`, `DebugControls.tsx`, `ErrorAnalysis.tsx`, `CognitiveTraceViewer.tsx`), agentInteraction components (`SessionManager.tsx`, `ResponseStream.tsx`, `SessionActions.tsx`, `MessageMetadata.tsx`, `QuickSettingsPanel.tsx`, `MacroModeRow.tsx`), workflow execution components (`WorkflowRunner.tsx`, `ProgressTracker.tsx`, `ResultViewer.tsx`), `HelpModal.tsx`, `SessionTable.tsx`, `SessionDetailsModal.tsx`, `ProfileList.tsx`, `ProfileDetail.tsx`, `TeamMembersTab.tsx`, `CognitiveProfileSelector.tsx`, `PipelineConfigTab.tsx`, `ModelFilters.tsx`
-- **Utils**: `autoLogging.ts`, `mockDetector.ts`, `chatStateStorage.ts`
+## Deprecation / Obsolete Notes
+
+Active — the app-wide logging convention.

@@ -3,7 +3,8 @@ title: runtimeConfigService (REMOVED)
 type: atlas-service
 path: frontend/src/services/runtimeConfigService.ts (DELETED)
 confidence: high
-updated: 2026-09-25
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # runtimeConfigService — REMOVED

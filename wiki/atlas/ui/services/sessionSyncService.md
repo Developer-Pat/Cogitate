@@ -3,7 +3,8 @@ title: Session Sync Service
 type: atlas-service
 path: frontend/src/services/sessionSyncService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 
@@ -24,7 +25,16 @@ It is a stateless request/response client: no polling loop, no event subscriptio
 
 ## Exported API
 
-Single-export module: `sessionSyncService` is exported both as a named export and as the default export (also re-exported from `services/index.ts`). Two interfaces are exported for consumers.
+`sessionSyncService` is exported both as a named export and as the default export (also re-exported from
+`services/index.ts`). Alongside the two interfaces below it exports the session-source vocabulary:
+
+```ts
+export const SessionSource = { AGENT: 'agent', EXA: 'exa' } as const
+export type SessionSourceValue = (typeof SessionSource)[keyof typeof SessionSource]
+```
+
+That constant is the ONE place the source strings live — filtering keys on it, never a bare literal, so a
+rename of the Exa character cannot change the category.
 
 ### Interfaces
 
@@ -84,14 +94,17 @@ async getSession(sessionId: string): Promise<SessionSyncResponse>
 GETs `{basePath}/{sessionId}` — returns the full session **with messages**. Logs + rethrows on failure.
 
 ```ts
-async getSessions(): Promise<SessionSyncResponse[]>
+async getSessions(source?: SessionSourceValue): Promise<SessionSyncResponse[]>
 ```
-GETs `{basePath}?include_messages=false` — titles only (lazy loading; messages fetched on demand). Reads `response.data.sessions` (defaults to `[]`). **On error returns `[]` instead of throwing** — the only method with this behavior.
+GETs `{basePath}?include_messages=false`, plus `&source=<source>` when one is given — titles only (lazy
+loading; messages fetched on demand). Omitting `source` returns every session, both the agent's and Exa's.
+Reads `response.data.sessions` (defaults to `[]`). **On error returns `[]` instead of throwing** — the only
+method with this behaviour.
 
 ```ts
-async reloadSessionsWithMessages(): Promise<SessionSyncResponse[]>
+async reloadSessionsWithMessages(source?: SessionSourceValue): Promise<SessionSyncResponse[]>
 ```
-Initial-load path: calls `getSessions()` then `getSession()` per session in batches of **5 concurrent** requests (`CONCURRENCY_LIMIT = 5`) to avoid overwhelming the backend. A failed per-session fetch logs a warning and returns the title-only session rather than failing the whole batch. Throws on overall failure. Doc comment warns: for cached sessions use `SessionsService`; this fetches straight from the backend and should not be called frequently.
+Initial-load path: calls `getSessions(source)` then `getSession()` per session in batches of **5 concurrent** requests (`CONCURRENCY_LIMIT = 5`) to avoid overwhelming the backend. A failed per-session fetch logs a warning and returns the title-only session rather than failing the whole batch. Throws on overall failure. Doc comment warns: for cached sessions use `SessionsService`; this fetches straight from the backend and should not be called frequently.
 
 ```ts
 async addMessage(
@@ -149,12 +162,13 @@ PUTs `{basePath}/{backendSessionId}` with `{ title: newTitle }`, converting the 
 
 ## Endpoints
 
-Base path: `/api/v1/sessions` (relative to `apiClient`'s base URL, `VITE_API_URL` or `http://localhost:8000`).
+Base path: `/api/v1/sessions`, relative to `apiClient`'s base (`VITE_API_URL`, or the page's own origin when
+unset).
 
 | Method | Endpoint | Purpose | Notes |
 |---|---|---|---|
 | POST | `/api/v1/sessions` | Create session | Body `{ agent_id, title }`; `agent_id` converted to backend integer |
-| GET | `/api/v1/sessions?include_messages=false` | List sessions (titles only) | Lazy loading; response shape `{ sessions: BackendSession[] }` |
+| GET | `/api/v1/sessions?include_messages=false[&source=]` | List sessions (titles only) | Lazy loading; `source` is `agent` or `exa`; response shape `{ sessions: BackendSession[] }` |
 | GET | `/api/v1/sessions/{sessionId}` | Get session with full messages | Used on session open / switch |
 | PUT | `/api/v1/sessions/{sessionId}` | Update session title | Body `{ title }`; ID converted to backend integer |
 | DELETE | `/api/v1/sessions/{sessionId}` | Delete session | |
@@ -202,9 +216,10 @@ const all = await sessionSyncService.reloadSessionsWithMessages()
 
 Consumers (traced):
 - `hooks/useSessionManagement.ts` — primary consumer: `getSessions` + `convertToFrontendSession` on mount, `createSession`, `getSession` on switch, `deleteSession`, `reloadSessionsWithMessages`, `updateSessionTitle` on rename
-- `services/domain/SessionsService.ts` — `loadFromBackend(includeMessages)` → `getSessions()` / `reloadSessionsWithMessages()`; consumed by `pages/Sessions.tsx`
-- `pages/Sessions.tsx` — sessions management UI (via `SessionsService`)
-- `components/sessions/SessionTable.tsx`, `components/sessions/SessionDetailsModal.tsx` — dynamic `import('../../services/sessionSyncService')`; `getSession` + `convertToFrontendSession` to load/activate a session
 - `hooks/useAgentInteraction.ts` — `createSession`, `deleteMessage`
-- `hooks/useAIHub.ts` — `getSessions` + `convertToFrontendSession`, `createSession`, `getSession`
+- `services/domain/SessionsService.ts` — `loadFromBackend(includeMessages)` → `getSessions()` / `reloadSessionsWithMessages()`
+- `services/domain/SessionService.ts`, `TitleService.ts`, `MessageService.ts`, `StreamingService.ts` — the chat path: session create/switch, title writes, message access
+- `pages/ExaChat.tsx` — the `SessionSource` value only (it passes the source into its session reads)
+- `components/sessions/SessionTable.tsx`, `components/sessions/SessionDetailsModal.tsx` — **dynamic**
+  `import('@/services/sessionSyncService')`; `getSession` + `convertToFrontendSession` to load/activate a session
 - `services/index.ts` — re-exports `sessionSyncService`
