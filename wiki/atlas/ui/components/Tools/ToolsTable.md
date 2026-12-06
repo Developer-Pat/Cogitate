@@ -126,11 +126,8 @@ Notes:
 - Any change to search, the type filter, the tag filter or the status filter resets `currentPage` to 1,
   and so does a page-size change. **Sorting keeps the current page.**
 - **Selection is NOT local state** — it is controlled by the `selectedToolIds` prop and lifted to the parent via `onSelectionChange`. The internal state object only covers sort/filter/pagination.
-- Two defects worth knowing when reading the filter pipeline: the `filteredAndSortedTools` memo does
-  **not list `state.tagFilter`** in its dependency array (an `eslint-disable` sits above it), so ticking
-  a tag filter re-renders without re-filtering; and the sort comparator has branches for `name`, `type`
-  and `status` only — the sortable **Capability** header falls through to the default branch and sorts by
-  name.
+- The comparator covers all four sortable columns — `name`, `type`, `capability` and `status` — and a
+  tool with no capability compares as `''`, so uncapable tools group together.
 - `ToolsTableActions` keeps a `showActions` flag that nothing reads (dead state, not a live hover mode).
 - Empty states: "No tools yet" when `tools` is empty, "No tools match your filters" when filtering
   produces zero rows. Both use `colSpan={7}`, the table's full column count (checkbox, Tool, Type,
