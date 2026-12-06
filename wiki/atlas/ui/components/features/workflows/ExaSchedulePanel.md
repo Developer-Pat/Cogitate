@@ -59,9 +59,16 @@ The one consumer passes `() => { refreshTriggers(); bumpRefresh(); }`.
 
 `prompt`, `busy`, `connected`, `events` (a `{kind: 'tool' | 'text' | 'status', text}` list), `error`, `answer`, plus `wsRef`, `doneRef` and `answerRef`. No store and no service — the socket is the only transport.
 
-## Where the cron is actually validated
+## Where the cron is — and is not — checked
 
-The directive asks for five fields; the refusal is server-side. `PUT /api/v1/triggers/{id}` validates the request through `WorkflowTriggerUpdate`, whose schedule config carries a `cron` field validator requiring five parts, and the scheduler re-checks the part count before it arms a job. The panel itself checks nothing.
+The directive asks for five fields; the panel itself checks nothing, and **the API does not either**.
+`TriggerUpdateRequest.config` is a plain `dict`, and `ScheduleConfig` — the model that does require five
+parts — is imported by nothing but its own tests.
+
+What refuses a bad cron is the **scheduler**, at arm time: `add_job` splits the expression, and on a part
+count other than five it logs `❌ Invalid cron expression` and returns without adding the job. So a
+malformed cron is accepted and stored, the panel's read-back prints it as `✔ VERIFIED`, and the job never
+runs.
 
 ## Related
 
