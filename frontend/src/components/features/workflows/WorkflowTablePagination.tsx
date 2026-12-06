@@ -71,11 +71,13 @@ export default function WorkflowTablePagination({
       <div className="flex items-center justify-between">
         {/* Items per page */}
         <div className="flex items-center gap-2">
-          <span className="text-sm text-readout">Show</span>
+          <span className="text-sm text-readout" aria-hidden="true">Show</span>
           <select
             value={pageSize}
             onChange={handlePageSizeChange}
-            className="select select-bordered select-sm"
+            aria-label="Rows per page"
+            data-tip="Rows per page"
+            className="select select-bordered select-sm tooltip tooltip-top"
           >
             <option value={10}>10</option>
             <option value={25}>25</option>
@@ -94,37 +96,46 @@ export default function WorkflowTablePagination({
 
         {/* Pagination controls */}
         <div className="flex items-center gap-1">
-          {/* Previous button */}
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => goToPage(currentPage - 1)}
-            disabled={currentPage === 1}
-          >
-            ‹
-          </button>
+          {/* Previous button — the tip is on a wrapper so it still fires when the button is disabled */}
+          <span className="tooltip tooltip-top" data-tip="Previous page">
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage === 1}
+              aria-label="Previous page"
+            >
+              ‹
+            </button>
+          </span>
 
           {/* Page numbers */}
           {getPageNumbers().map((page, index) => (
             <button
               key={index}
-              className={`btn btn-sm ${
+              className={`btn btn-sm tooltip tooltip-top ${
                 page === currentPage ? 'btn-primary' : 'btn-ghost'
               }`}
               onClick={() => typeof page === 'number' && goToPage(page)}
               disabled={page === '...'}
+              aria-label={typeof page === 'number' ? `Page ${page}` : undefined}
+              aria-current={page === currentPage ? 'page' : undefined}
+              data-tip={typeof page === 'number' ? `Page ${page}` : undefined}
             >
               {page}
             </button>
           ))}
 
           {/* Next button */}
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => goToPage(currentPage + 1)}
-            disabled={currentPage === totalPages}
-          >
-            ›
-          </button>
+          <span className="tooltip tooltip-top" data-tip="Next page">
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              aria-label="Next page"
+            >
+              ›
+            </button>
+          </span>
         </div>
       </div>
     </div>

@@ -57,7 +57,7 @@ interface WorkflowSelectionModalProps {
 
 ## Layout
 
-Rows show name, description, version, category badge and up to three tags with a `+N` overflow; selected rows take the primary tint and the checkbox mirrors the selection. The header carries "Add Workflows to List" and the list name; the footer carries Cancel and "Add N Workflow(s)", disabled with an empty selection. While loading, the modal body is a centred `loading-lg` spinner.
+Rows show name, description, version, category badge and up to three tags with a `+N` overflow; selected rows take the primary tint and the checkbox mirrors the selection. The header carries "Add Workflows to List" and the list name; the footer carries Cancel and the Add button — "Add Workflows" at zero selection, "Add N Workflow(s)" once rows are checked. The search box and the category select are named through `<label htmlFor>` against `useId` ids — the visible labels are the names. While loading, the modal body is a centred `loading-lg` spinner.
 
 ## Shell
 

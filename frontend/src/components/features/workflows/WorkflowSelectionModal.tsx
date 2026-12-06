@@ -37,6 +37,10 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<string>('')
   const [categories, setCategories] = useState<string[]>([])
 
+  // Labels below are visible but were unlinked; ids give each control its name.
+  const searchId = React.useId()
+  const categoryId = React.useId()
+
   const addNotification = useNotificationStore((state) => state.addNotification)
 
   /**
@@ -184,10 +188,11 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
         <div className="border-b border-base-300 space-y-4 py-4">
           {/* Search */}
           <div>
-            <label className="block text-sm font-medium text-base-content mb-2">
+            <label htmlFor={searchId} className="block text-sm font-medium text-base-content mb-2">
               Search Workflows
             </label>
             <input
+              id={searchId}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -199,10 +204,11 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
           {/* Category Filter */}
           {categories.length > 0 && (
             <div>
-              <label className="block text-sm font-medium text-base-content mb-2">
+              <label htmlFor={categoryId} className="block text-sm font-medium text-base-content mb-2">
                 Filter by Category
               </label>
               <select
+                id={categoryId}
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="select select-bordered w-full"
