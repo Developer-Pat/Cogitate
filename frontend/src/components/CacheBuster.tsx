@@ -55,9 +55,6 @@ export const CacheBuster: React.FC = () => {
     const logUrl = `${window.location.origin}/api/v1/logs/frontend`
     navigator.sendBeacon(logUrl, logPayload)
 
-    // Also log to console (visible in DevTools Network tab)
-    console.log('[CacheBuster] Clearing cache and reloading...')
-
     // Clear all localStorage (except essential data)
     const essentialKeys = ['auth_token', 'user_preferences']
     const allKeys = Object.keys(localStorage)
