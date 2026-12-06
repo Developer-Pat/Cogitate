@@ -32,6 +32,13 @@ const WorkflowPreview: React.FC<WorkflowPreviewProps> = ({
     onEdit(template);
   };
 
+  // The refusal, carried by the disabled button's tip and its accessible name. A
+  // template can be non-customizable either because the row is a synthesized
+  // multi-agent one or because its editor's "Allow customization" box was cleared.
+  const editRefusal = template.isCustomizable
+    ? undefined
+    : 'Read-only template — editing is turned off';
+
   /**
    * Get complexity badge color
    */
@@ -279,13 +286,19 @@ const WorkflowPreview: React.FC<WorkflowPreviewProps> = ({
             Updated {new Date(template.updatedAt).toLocaleDateString()}
           </div>
           <div className="flex space-x-3">
-            <button
-              onClick={handleEditClick}
-              disabled={!template.isCustomizable}
-              className="px-4 py-2 border border-base-content/20 rounded-md shadow-sm text-sm font-medium text-base-content/90 bg-base-100 hover:bg-base-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            <span
+              className={editRefusal ? 'tooltip tooltip-top' : undefined}
+              data-tip={editRefusal}
             >
-              Edit Template
-            </button>
+              <button
+                onClick={handleEditClick}
+                disabled={!template.isCustomizable}
+                aria-label={editRefusal ? 'Edit template (read-only)' : undefined}
+                className="px-4 py-2 border border-base-content/20 rounded-md shadow-sm text-sm font-medium text-base-content/90 bg-base-100 hover:bg-base-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Edit Template
+              </button>
+            </span>
             <button
               onClick={handleExecuteClick}
               className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-base-content bg-primary hover:bg-info focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary"

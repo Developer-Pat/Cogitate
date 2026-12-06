@@ -14,7 +14,9 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Read-only modal that renders a workflow template in full: the header name and description; a Template Information grid (category, version, author, Public/Private, complexity, step count); tags; the ordered steps with type badges, agent id and next-step names; inputs with type, required marker and default; outputs with type and source step; and an Additional Information grid (estimated duration in seconds or minutes, required capabilities, execution count, success rate). The footer prints created and updated dates and carries "Edit Template" (disabled when `isCustomizable` is false) and "Execute Workflow" (always enabled). Mutations are delegated to the parent through `onEdit` and `onExecute`.
+Read-only modal that renders a workflow template in full: the header name and description; a Template Information grid (category, version, author, Public/Private, complexity, step count); tags; the ordered steps with type badges, agent id and next-step names; inputs with type, required marker and default; outputs with type and source step; and an Additional Information grid (estimated duration in seconds or minutes, required capabilities, execution count, success rate). The footer prints created and updated dates and carries "Edit Template" and "Execute Workflow" (always enabled). Mutations are delegated to the parent through `onEdit` and `onExecute`.
+
+**The Edit refusal.** "Edit Template" is disabled when `template.isCustomizable` is false, and the disabled state explains itself: the button sits inside a `tooltip` span carrying `Read-only template — editing is turned off`, and its accessible name becomes `Edit template (read-only)`. A template reaches that state two ways — a synthesized multi-agent row, or a normal template whose editor's "Allow customization by other users" box was cleared. On an editable template the span, the tip and the refusal name are all absent, so nothing changes there.
 
 ## Props Interface
 
