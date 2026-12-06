@@ -3,14 +3,14 @@ title: Workflow Selection Modal
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowSelectionModal.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # Workflow Selection Modal
 
 **Path**: `frontend/src/components/features/workflows/WorkflowSelectionModal.tsx`
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -30,7 +30,7 @@ interface WorkflowSelectionModalProps {
 
 ## Data source
 
-`workflowService.getTemplates()` loads the simple and multi-agent template endpoints in parallel and merges them by `id` (`GET /api/v1/workflows/templates` and `GET /api/v1/multi-agent/templates`). A load failure shows an error toast and leaves the picker empty.
+`workflowService.getTemplates()` loads the simple and multi-agent template endpoints in parallel (`GET /api/v1/workflows/templates` and `GET /api/v1/multi-agent/templates`) and concatenates the two lists — no dedupe by id. Multi-agent rows are synthesized rather than returned whole: `category` is `'Multi-Agent'`, `version` `'1.0.0'`, `author` `'System'`, `steps` empty. A load failure shows an error toast and leaves the picker empty.
 
 ## Dependencies
 
@@ -49,7 +49,7 @@ interface WorkflowSelectionModalProps {
 - **Category** — exact match; the dropdown appears only when categories were found.
 - **Select All** — selects the currently visible rows; **Deselect All** clears the selection.
 - **Empty states** — "All workflows are already in this list" when the exclusion count equals the loaded count, otherwise "No workflows match your search criteria", with Clear Filters when a filter is set.
-- **Save** — with nothing selected, a warning toast and no callback. Otherwise a success toast ("Selected N workflow(s) to add") and `onWorkflowsAdded(ids)`. The surrounding try/catch cannot catch the parent's async work — the callback is invoked, not awaited.
+- **Save** — a success toast ("Selected N workflow(s) to add") and `onWorkflowsAdded(ids)`. The empty-selection warning toast in the handler is unreachable: the footer's Add button is disabled while nothing is selected. The surrounding try/catch cannot catch the parent's async work — the callback is invoked, not awaited.
 
 ## State Used
 
@@ -57,7 +57,7 @@ interface WorkflowSelectionModalProps {
 
 ## Layout
 
-Fixed backdrop (`z-[9999]`) around a panel sized by `--dialog-width-md` / `--dialog-width-full` and capped at 80vh. Sticky header ("Add Workflows to List", the list name) and sticky footer (Cancel, "Add N Workflow(s)", disabled with an empty selection). Rows show name, description, version, category badge and up to three tags with a `+N` overflow; selected rows take the primary tint. While loading, the whole screen is the spinner panel.
+Rows show name, description, version, category badge and up to three tags with a `+N` overflow; selected rows take the primary tint and the checkbox mirrors the selection. The header carries "Add Workflows to List" and the list name; the footer carries Cancel and "Add N Workflow(s)", disabled with an empty selection. While loading, the modal body is a centred `loading-lg` spinner.
 
 ## Shell
 
