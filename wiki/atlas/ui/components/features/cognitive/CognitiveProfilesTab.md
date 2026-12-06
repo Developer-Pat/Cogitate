@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/cognitive/CognitiveProfilesTab.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -25,7 +25,7 @@ The component:
 - Locks built-in profiles (`is_builtin`) — Edit/Delete buttons are hidden for them (shown with a 🔒 marker).
 - Shows a spinner while loading and an error alert with a Dismiss button on any failed operation.
 
-**Note**: the component edits `name`, `description`, `context_builder`, `executor`, `response_formatter`, and `memory_profile_id`. It does **not** edit `temperature`, system prompts, or the free-form `config` blob in the UI (those are service/API-level fields only).
+**Note**: the component writes `name`, `description`, `context_builder`, `executor`, `response_formatter`, and `memory_profile_id`. `description` is **create-only** — the table has no description column and the inline edit row carries no description field, so a profile's description cannot be changed once it is created. It does **not** touch `temperature`, system prompts, or the free-form `config` blob in the UI (those are service/API-level fields only).
 
 ## Props Interface
 
