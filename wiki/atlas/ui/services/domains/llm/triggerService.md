@@ -3,35 +3,67 @@ title: Trigger Service
 type: atlas-service
 path: frontend/src/services/domains/llm/triggerService.ts
 confidence: high
-updated: 2026-08-10
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Trigger Service
 
 **Path**: `frontend/src/services/domains/llm/triggerService.ts`
-**Type**: service
+**Type**: service — `class TriggerService implements ITriggerService`, exported as the singleton `triggerService` (no default export)
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
-Control surface for workflow triggers — the data layer behind the
-[[atlas/ui/components/features/workflows/TriggerManagement|TriggerManagement]]
-control panel and the
+The control surface for workflow triggers: list them (inactive included), activate / deactivate, read the
+schedule list, and write a trigger's config. It is the data layer behind the
+[[atlas/ui/components/features/workflows/TriggerManagement|TriggerManagement]] panel and the
 [[atlas/ui/pages/WorkflowAutomation|Workflow Automation]] page.
-Wraps `/api/v1/triggers` behind a typed `ITriggerService`.
 
-**Added 2026-08-10** (with the trigger control panel + the
-direct/triggered execution split).
+## Exported API
 
-## Methods
-
-| Method | Endpoint | Purpose |
+| Method | Request | Purpose |
 |---|---|---|
-| `getTriggers()` | `GET /api/v1/triggers?include_inactive=true` | List ALL triggers (a control panel must show inactive ones too, so they can be re-activated) |
-| `activateTrigger(id)` | `POST /api/v1/triggers/{id}/activate` | Activate a trigger |
-| `deactivateTrigger(id)` | `POST /api/v1/triggers/{id}/deactivate` | Deactivate a trigger |
-| `getSchedules()` | `GET /api/v1/triggers/schedules/list` | Schedule info incl. next run time |
+| `getTriggers()` | `GET /api/v1/triggers?include_inactive=true` | list ALL triggers — a control panel must show inactive ones so they can be re-activated |
+| `activateTrigger(id)` | `POST /api/v1/triggers/{id}/activate` | activate |
+| `deactivateTrigger(id)` | `POST /api/v1/triggers/{id}/deactivate` | deactivate |
+| `getSchedules()` | `GET /api/v1/triggers/schedules/list` | schedule info incl. next run time |
+| `updateTrigger(id, body)` | `PUT /api/v1/triggers/{id}` | write `config` / `name` / `is_active` |
+
+`updateTrigger` is the scheduler modal's write path: `SchedulerModal` sends
+`{ config: { cron } }` for the trigger being edited. The body is `{ config?, name?, is_active? }` — the backend
+validates the values, this client does not.
+
+## Dependencies
+
+| Dependency | Type | Purpose |
+|---|---|---|
+| `apiClient` | `@/services/apiClient` | all requests |
+| `ApiResponse` | `@/types` | return envelope |
+| `TriggerInfoResponse`, `ScheduleListResponse` | `@/types/workflows` | response types |
+
+## Usage Example
+
+```tsx
+import { triggerService } from '@/services/domains/llm/triggerService'
+const triggers = await triggerService.getTriggers()
+```
+
+## Data Flow / Notes
+
+- `SchedulerModal` imports the service **dynamically** (`await import(...)`) at save time rather than at module
+  load, so a grep for a static import will not find that consumer.
+- Every method returns `ApiResponse<TriggerInfoResponse>` (or the schedule array) — the service does no
+  normalization; the panel reads the component's own fields.
 
 ## Related
 
-- [[atlas/ui/components/features/workflows/TriggerManagement|TriggerManagement]]
-- [[atlas/api/routers/triggers|Triggers API]]
+- [[atlas/ui/components/features/workflows/TriggerManagement|TriggerManagement]] — list / activate / deactivate
+- `frontend/src/components/features/workflows/SchedulerModal.tsx` — `updateTrigger` (dynamic import)
+- `frontend/src/hooks/useWorkflowAutomation.ts` — consumer through the automation page
+- [[atlas/api/routers/triggers|Triggers API]] — the backend
+- [[atlas/ui/services/domains/llm/workflowService|workflowService]] — the executions the triggers run
+
+## Deprecation / Obsolete Notes
+
+Active — three consumers, no deprecation markers.

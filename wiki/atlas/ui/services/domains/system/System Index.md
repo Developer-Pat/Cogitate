@@ -10,10 +10,12 @@ tags: [type/index, domain/atlas-ui]
 
 # Services — domains/system
 
-The system services — health and logs clients.
+The system services — health, logs, lifecycle and mode clients.
 
 
 ## Inventory
 
 - [[atlas/ui/services/domains/system/healthService|healthService]]
 - [[atlas/ui/services/domains/system/logsService|logsService]]
+- [[atlas/ui/services/domains/system/lifecycleService|lifecycleService]]
+- [[atlas/ui/services/domains/system/modeService|modeService]]
