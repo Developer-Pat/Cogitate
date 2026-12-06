@@ -47,11 +47,11 @@ readinessService.get(): Promise<ReadinessReport>   // GET /api/v1/setup/readines
   and from `ready`, so an install without Exa can be ready.
 - **`blocked` and `unmet` are different states.** Both keep the install from being ready; the card shows them
   with different treatment, so a caller must not collapse them.
-- **`get()` has no error branch.** It returns `res.data as ReadinessReport`; `apiClient` reports failure in the
-  envelope rather than throwing, so a failed read resolves `undefined` wearing the report's type. Every consumer's
-  `try/catch` is therefore dead, and `ReadinessCard` — whose comment says a read failure "must not present as
-  ready" — renders its perpetual `Checking…` state instead of its `failed` state. Treat an `undefined` return as
-  a failure at the call site.
+- **A failed read rejects.** `apiClient` reports failure in the envelope rather than throwing, so `get()` checks
+  it and throws `Readiness check failed: <code> — <message>`, and throws again when the body carries no verdict.
+  All four consumers catch that: `ReadinessCard` shows `Readiness unknown`, `SetupNavCard` drops its badge,
+  `SetupTiles` renders nothing, and `SetupPage` shows its own failure state. Without the check the failure
+  resolved `undefined` wearing the report's type, the catches were dead, and the card sat on `Checking…` forever.
 
 ## Dependencies
 
@@ -67,8 +67,12 @@ Four: `components/dashboard/ReadinessCard.tsx`, `components/dashboard/SetupNavCa
 ## Usage Example
 
 ```tsx
-const report = await readinessService.get()
-if (!report) { /* the read failed — say unknown, never "ready" */ }
+try {
+  const report = await readinessService.get()
+  // …
+} catch {
+  // the read failed — say unknown, never "ready"
+}
 ```
 
 ## Related
@@ -79,4 +83,4 @@ if (!report) { /* the read failed — say unknown, never "ready" */ }
 
 ## Deprecation / Obsolete Notes
 
-Active — four consumers, one request. The missing error branch is a defect of the service, not a deprecation.
+Active — four consumers, one request.
