@@ -3,8 +3,8 @@ title: Components — features/trash
 type: atlas-index
 path: frontend/src/components/features/trash
 confidence: high
-updated: 2026-10-06
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -24,6 +24,9 @@ here.
 - [[atlas/ui/components/features/trash/TrashModal|TrashModal]] — the modal shell (native `<dialog className="modal">` + house panel)
 - [[atlas/ui/components/features/trash/PurgeEntryModal|PurgeEntryModal]] — delete ONE entry forever
 - [[atlas/ui/components/features/trash/EmptyShelfModal|EmptyShelfModal]] — empty a whole shelf
+
+`shelfShape.ts` — the `{sharedNote, mixedStates}` measurement the table and the page's blurb both read
+(2 consumers) — has no page of its own.
 
 ## Related
 

@@ -3,8 +3,8 @@ title: TrashModal
 type: atlas-component
 path: frontend/src/components/features/trash/TrashModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -24,7 +24,14 @@ the trigger and the browser's top layer; the plain overlay-div template has to h
 dialogs]]) forbids it — the DaisyUI size classes resolve against the spacing namespace and squeeze
 the panel.
 
-The recipe is the working one from `components/features/providers/ProviderModal.tsx`, carried whole:
+The shell is a **copy of `components/ui/Modal.tsx`**, kept feature-scoped: the same panel, width token,
+caret rule, `close`-event sync and backdrop click. It does NOT carry `ui/Modal`'s Escape router (the
+innermost-open-dialog rule that keeps one Escape to one modal when dialogs nest), so a dialog opened
+inside one of these would close with its parent. Its header still names
+`features/providers/ProviderModal.tsx` as the source; that file is now a 20-line wrapper over
+`ui/Modal`, so the code it describes is in `ui/Modal.tsx`.
+
+The recipe, carried whole:
 
 - **Mounted is open** — no `open` prop, so nothing can disagree with the DOM.
 - **The panel takes the caret** one frame after `showModal()` (`tabIndex={-1}` +

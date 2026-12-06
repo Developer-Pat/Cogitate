@@ -3,8 +3,8 @@ title: PurgeEntryModal
 type: atlas-component
 path: frontend/src/components/features/trash/PurgeEntryModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -37,6 +37,7 @@ alternative instead of presenting destruction as the only option.
 - A `role="alert"` error banner when `error` is set — the server's refusal, verbatim.
 - Cancel (`btn-sm btn-ghost`, `aria-label="Keep {name}"`) and **Delete forever**
   (`btn-sm btn-error`), both disabled while `pending`; the primary's label becomes `Deleting…`.
+  Cancel's tip is a native `title`, not a `data-tip` — the Delete button's tip is the house tooltip.
 - Wrapped in [[atlas/ui/components/features/trash/TrashModal|TrashModal]] with the label
   `Delete {name} permanently`.
 

@@ -3,8 +3,8 @@ title: TrashShelfTable
 type: atlas-component
 path: frontend/src/components/features/trash/TrashShelfTable.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -24,9 +24,9 @@ big and how old it is, and **Restore** / **Delete forever**.
 | Entry | `entry.name`, `font-mono text-xs` |
 | Holds | `holds()` — the names when there are 1–3 files, `N files` beyond that (names on the title), `empty` for a bare directory, `—` for a file |
 | What it is | `entry.note` — rendered ONLY when the note is not shared down the column |
-| Size | `sizeLabel()` — `N B`, `N KB` (rounded), `N.N MB` |
-| Retired | `entry.retired_at` as a local date-time |
-| (actions) | Restore, where the shelf offers one; Delete forever on every row |
+| Size (`w-24`) | `sizeLabel()` — `N B`, `N KB` (rounded), `N.N MB` |
+| Retired (`w-52`) | `entry.retired_at` as a local date-time |
+| (actions, `w-56`) | Restore, where the shelf offers one; Delete forever on every row |
 
 **The column-variance rule is applied here rather than assumed.** A column that reads one value on
 every live row carries nothing, so the shelf's own sentence about its entries (`note`) is MEASURED
