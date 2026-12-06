@@ -3,14 +3,14 @@ title: NavSearchSection
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/NavSearchSection.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui, domain/navigation]
 ---
 # NavSearchSection
 
 **Path**: `frontend/src/components/features/agentInteraction/NavSearchSection.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -59,7 +59,7 @@ None. The component takes no props — a bare `<NavSearchSection />` is complete
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `useCallback`, `useEffect` (react) | Hooks | The focus-signal effect, the caret-on-arrival effect, and the memoised collapse callback |
+| `useEffect` (react) | Hook | The focus-signal effect, the two-flags mirror effect and the caret-on-arrival effect |
 | `useNavSearchOpen`, `useUIStore` (`../../../stores/uiStore`) | Zustand store | `navSearchOpen` (the open flag) + `toggleNavSearch`, `closeNavSearch`, `navSearchFocusPending`, `navSearchFocusSettled` |
 | `useCommandBox` (`./useCommandBox`) | Hook | The box's state, verbs and actions — shared with the header flyout |
 | `CommandBoxPanel` (`./CommandBoxPanel`) | Child component | The panel itself, drawn with `variant="sidebar"` (its copy and control set are keyed on that variant) |

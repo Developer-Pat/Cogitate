@@ -3,14 +3,14 @@ title: PromptHistoryList
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/PromptHistoryList.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # PromptHistoryList
 
 **Path**: `frontend/src/components/features/agentInteraction/PromptHistoryList.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -65,12 +65,10 @@ There are no data props — the list reads the store directly.
 | Copy to input | `Copy to user input` | `onUsePrompt(entry.text)` |
 | Trash | `Remove from history` | removes that entry from this list |
 
-**The delete is INLINE, not behind a ⋮.** The row used to hide it in a menu holding that one
-item, on the argument that a destructive action should not sit one mis-click from Copy. It
-is inline now because the menu charged a click for the row's only hidden action while the
-delete is not in fact dangerous — it takes the entry from **this list** and leaves the
-conversation alone, so nothing irreversible was ever one mis-click away. The real cost was a
-hidden control, and a hidden control is the thing a reader cannot find.
+**The delete is INLINE, not behind a ⋮.** A menu holding this row's one hidden action charges a
+click for it, and the delete is not dangerous: it takes the entry from **this list** and leaves the
+conversation alone, so nothing irreversible sits one mis-click from Copy. The real cost of a menu
+was a hidden control, and a hidden control is the thing a reader cannot find.
 
 ## Delete semantics
 

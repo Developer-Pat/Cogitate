@@ -3,14 +3,16 @@ title: Components — features/agentInteraction
 type: atlas-index
 path: frontend/src/components/features/agentInteraction
 confidence: high
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-06
+updated: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — features/agentInteraction
 
 The agent-interaction components — the agent list selector, the chat panel, attachment previews, and the streaming chat UI.
+
+Two inventory entries below are not sources in this directory: `AgentPanel` documents `frontend/src/components/agentPanel/`, and `QuickSettingsPanel` is a **removal record** (the file is deleted; the page is kept so the links naming it still resolve).
 
 
 ## Inventory

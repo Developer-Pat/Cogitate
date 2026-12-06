@@ -3,17 +3,17 @@ title: AvatarWithFallback
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/AvatarWithFallback.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # AvatarWithFallback
 
 **Path**: `frontend/src/components/features/agentInteraction/AvatarWithFallback.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
-Avatar image with initials fallback. The fallback is **per-src** (2026-09-08): a failed load records the failing `src`; a remount or a genuinely new `src` re-tries the image instead of trusting the old failure (the earlier one-shot `onError` stuck the initials forever after a single transient 404).
+Avatar image with initials fallback. The fallback is **per-src**: a failed load records the failing `src` in `failedSrc`, and the initials render only while `failedSrc === src`. A remount or a genuinely new `src` therefore re-tries the image instead of trusting an old failure — one transient 404 cannot pin the initials permanently.
 
 ## Props Interface
 ```typescript
