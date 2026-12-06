@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTableBulkActions.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTableBulkActions

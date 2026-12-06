@@ -3,7 +3,7 @@ title: Components — AgentProfiles
 type: atlas-index
 path: frontend/src/components/AgentProfiles
 confidence: high
-verified: 2026-12-02
+verified: 2026-12-06
 updated: 2026-12-02
 tags: [type/index, domain/atlas-ui]
 ---

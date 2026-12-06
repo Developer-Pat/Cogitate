@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/AgentProfiles/PackageTab.tsx
 confidence: high
 updated: 2026-12-03
-verified: 2026-12-03
+verified: 2026-12-06
 tags: [type/component, domain/agent-profiles]
 ---
 
