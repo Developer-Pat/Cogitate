@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Modal from '@/components/ui/Modal';
 import { Image as ImageIcon } from 'lucide-react';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -416,8 +417,13 @@ export default function ImageManagement() {
         </div>
 
         {restoreModalOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]" onClick={() => setRestoreModalOpen(false)}>
-            <div className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-lg)] max-w-[90vw] mx-4" onClick={(e) => e.stopPropagation()}>
+          <Modal
+            onClose={() => setRestoreModalOpen(false)}
+            label="Restore curated images?"
+            width="var(--dialog-width-lg)"
+            padded={false}
+            dismissible={!restoring}
+          >
               <div className="flex items-center justify-between px-6 pt-5 pb-3">
                 <h3 className="font-bold text-lg">Restore curated images?</h3>
                 <button className="btn btn-ghost btn-sm" onClick={() => setRestoreModalOpen(false)} aria-label="Close">✕</button>
@@ -432,13 +438,17 @@ export default function ImageManagement() {
                   {restoring ? 'Restoring…' : 'Restore'}
                 </button>
               </div>
-            </div>
-          </div>
+          </Modal>
         )}
 
         {bulkModalOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999]" onClick={() => setBulkModalOpen(false)}>
-            <div className="bg-base-200 rounded-lg shadow-xl w-[var(--dialog-width-lg)] max-w-[90vw] mx-4" onClick={(e) => e.stopPropagation()}>
+          <Modal
+            onClose={() => setBulkModalOpen(false)}
+            label={`Delete ${selectedIds.size} images?`}
+            width="var(--dialog-width-lg)"
+            padded={false}
+            dismissible={!bulkDeleting}
+          >
               <div className="flex items-center justify-between px-6 pt-5 pb-3">
                 <h3 className="font-bold text-lg">Delete {selectedIds.size} images?</h3>
                 <button className="btn btn-ghost btn-sm" onClick={() => setBulkModalOpen(false)} aria-label="Close">✕</button>
@@ -453,8 +463,7 @@ export default function ImageManagement() {
                   {bulkDeleting ? 'Deleting…' : `Delete ${selectedIds.size}`}
                 </button>
               </div>
-            </div>
-          </div>
+          </Modal>
         )}
       </div>
     </ErrorBoundary>

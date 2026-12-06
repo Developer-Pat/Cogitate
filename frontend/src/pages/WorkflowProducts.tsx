@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom';
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Modal from '../components/ui/Modal';
 import ReportViewer from '../components/ReportViewer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -410,12 +411,12 @@ export default function WorkflowProducts() {
 
       {/* Clear confirmation modal (the Session delete pattern) */}
       {confirmingClear && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50" onClick={() => !clearing && setConfirmingClear(false)}>
-          <div
-            className="bg-base-200 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-            style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Modal
+          onClose={() => setConfirmingClear(false)}
+          label="Clear all products?"
+          width="var(--dialog-width-md)"
+          dismissible={!clearing}
+        >
             <h3 className="font-bold text-lg">Clear all products?</h3>
             <p className="py-4 text-readout">
               This deletes <strong>{products.length} product file{products.length !== 1 ? 's' : ''}</strong>{' '}
@@ -437,8 +438,7 @@ export default function WorkflowProducts() {
                 {clearing ? 'Clearing…' : 'Delete'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Delete-selected confirm modal — the DEV-NOTE working pattern
@@ -447,12 +447,12 @@ export default function WorkflowProducts() {
           pattern is the plain styled container + the --dialog-width
           CSS vars, per modal-dialogs.md) */}
       {confirmingDelete && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50" onClick={() => !deleting && setConfirmingDelete(false)}>
-          <div
-            className="bg-base-200 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6"
-            style={{ width: 'min(var(--dialog-width-md), 95vw)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Modal
+          onClose={() => setConfirmingDelete(false)}
+          label={`Delete ${selected.size} products?`}
+          width="var(--dialog-width-md)"
+          dismissible={!deleting}
+        >
             <h3 className="font-bold text-lg">Delete {selected.size} product{selected.size !== 1 ? 's' : ''}?</h3>
             <p className="py-4 text-readout">
               This removes the selected product{selected.size !== 1 ? 's' : ''} — the report
@@ -475,8 +475,7 @@ export default function WorkflowProducts() {
                 {deleting ? 'Deleting…' : 'Delete'}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Report viewer modal */}

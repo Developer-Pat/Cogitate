@@ -32,6 +32,20 @@ export interface ModalProps {
   width?: string
   /** Extra classes for the panel (the shell owns the width token, padding and scroll). */
   panelClassName?: string
+  /**
+   * Whether Escape and a backdrop click close the surface. `false` is for a confirm whose request
+   * is in flight — the hand-rolled overlays guarded the backdrop this way (`if (!pending) onClose()`),
+   * and a dialog that vanishes mid-write would leave the caller guessing. Escape is still CONSUMED
+   * (prevented) so the browser cannot close the dialog behind our back, and the panel's own control
+   * remains the way out.
+   */
+  dismissible?: boolean
+  /**
+   * The shell's `p-6` (default). `false` is for a surface that carries its OWN section padding —
+   * a picker whose header, toolbar and body each set their own inset. Without it those panels get a
+   * 24px double inset, which is a geometry change a conversion has no business making.
+   */
+  padded?: boolean
   children: React.ReactNode
 }
 
@@ -40,6 +54,8 @@ const Modal: React.FC<ModalProps> = ({
   label,
   width = 'var(--dialog-width-md)',
   panelClassName = '',
+  dismissible = true,
+  padded = true,
   children,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -59,12 +75,15 @@ const Modal: React.FC<ModalProps> = ({
       if (e.key !== 'Escape' || e.defaultPrevented) return
       const open = [...document.querySelectorAll<HTMLDialogElement>('dialog.modal[open]')]
       if (open[open.length - 1] !== el) return
+      // Ours to route either way: preventing at the KEYDOWN is what stops Chrome closing it, so a
+      // non-dismissible surface still consumes the press without closing.
       e.preventDefault()
+      if (!dismissible) return
       el.close()
     }
     document.addEventListener('keydown', handleKeyDown, true)
     return () => document.removeEventListener('keydown', handleKeyDown, true)
-  }, [])
+  }, [dismissible])
 
   useEffect(() => {
     const el = dialogRef.current
@@ -93,6 +112,7 @@ const Modal: React.FC<ModalProps> = ({
   // A native dialog does NOT close on a backdrop click; the house template does, so keep it. The
   // panel is a child element, so a click inside it never has the dialog as its target.
   const handleClick = (e: React.MouseEvent<HTMLDialogElement>) => {
+    if (!dismissible) return
     if (e.target === dialogRef.current) onClose()
   }
 
@@ -101,7 +121,7 @@ const Modal: React.FC<ModalProps> = ({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className={`bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto p-6 focus:outline-none ${panelClassName}`.trim()}
+        className={`bg-base-100 rounded-lg shadow-xl max-h-[90vh] overflow-y-auto focus:outline-none ${padded ? 'p-6 ' : ''}${panelClassName}`.trim()}
         style={{ width: `min(${width}, 95vw)` }}
       >
         {children}

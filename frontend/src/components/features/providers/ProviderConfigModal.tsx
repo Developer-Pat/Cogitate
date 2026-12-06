@@ -16,6 +16,7 @@ import type {
   ProviderConfigUpdate,
 } from '@/types/providers';
 import { HelpButton } from '@/components/help/HelpButton'
+import Modal from '@/components/ui/Modal'
 import apiClient from '@/services/apiClient';
 
 /**
@@ -218,15 +219,12 @@ const ProviderConfigModal: React.FC<ProviderConfigModalProps> = ({
   }, [mode, location, providerTypes.length]);
 
   return (
-    <div
-      className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/50"
-      role="dialog"
-      onClick={onCancel}
+    <Modal
+      onClose={onCancel}
+      label={mode === 'add' ? 'Add Provider' : 'Edit Provider'}
+      width="56rem"
+      dismissible={!loading}
     >
-      <div
-        className="bg-base-100 rounded-box max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-xl p-6"
-        onClick={e => e.stopPropagation()}
-      >
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-base-content">
@@ -423,8 +421,7 @@ const ProviderConfigModal: React.FC<ProviderConfigModalProps> = ({
             {loading ? 'Saving...' : mode === 'add' ? 'Add Provider' : 'Save Changes'}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 
