@@ -3,8 +3,8 @@ title: DefaultProviderConfig
 type: atlas-component
 path: frontend/src/components/features/providers/DefaultProviderConfig.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # DefaultProviderConfig
@@ -67,17 +67,23 @@ API calls made by this component (read-only):
 - `GET /api/v1/providers/managed` → `{ providers: ProviderInfo[] }` — fetch managed providers on mount.
 - `GET /api/v1/providers/managed/{providerId}/models` → `{ models: ModelInfo[] }` — fetch models for the selected provider (on failure, `models` is reset to `[]`).
 
-Save behavior: saving is **not** performed here. The parent page persists the selection via `PUT /api/v1/providers/default` with body `{ provider_id, model }` (see `handleSaveDefaultConfiguration` in `ProviderDashboard.tsx`).
+Save behavior: saving is **not** performed here. The consumer (`SetupDefaultModel`) persists the
+selection via `PUT /api/v1/providers/default` with body `{ provider_id, model }` and then re-reads the
+stored default.
 
 ## Usage Example
 ```tsx
+// Rendered by components/features/setup/SetupDefaultModel.tsx (the Setup page's Model tab).
+// It mounts the selector only after the stored default has been read, keyed by that provider:
+// the selector loads its model list from the provider it is given at mount.
 <DefaultProviderConfig
-  currentProviderId={defaultProvider.provider_id}
-  currentProviderName={defaultProvider.provider_name}
-  currentProviderType={defaultProvider.provider_type}
-  currentModel={defaultProvider.model_name}
-  onProviderChange={handleDefaultProviderChange}
-  onModelChange={handleDefaultModelChange}
+  key={defaultProvider?.provider_id ?? 'none'}
+  currentProviderId={defaultProvider?.provider_id}
+  currentProviderName={defaultProvider?.provider_name}
+  currentProviderType={defaultProvider?.provider_type}
+  currentModel={defaultProvider?.model_name}
+  onProviderChange={handleProviderChange}
+  onModelChange={handleModelChange}
 />
 ```
 
@@ -90,10 +96,12 @@ Save behavior: saving is **not** performed here. The parent page persists the se
 | `selectedProviderId` | `number` | Initialized to `currentProviderId ?? 0`; re-synced from props; falls to the first provider when the current one is absent |
 | `selectedModel` | `string` | Initialized to `currentModel`; reset to `''` when the provider changes |
 | `modelSearch` | `string` | Filter text for the model picker; reset to `''` when the provider changes |
-| `selectedProviderName` | `string` | Set via `setSelectedProviderName` but never read (write-only) |
 
 All state is local via `useState`; no stores or context are used.
 
 ## Related Components
-- `frontend/src/pages/ProviderDashboard.tsx` — parent; renders the component (Overview tab, ~line 516), owns `pendingProvider`/`defaultProvider` state, and persists the selection with `PUT /api/v1/providers/default` followed by `refreshDefaultProvider()`.
+- `frontend/src/components/features/setup/SetupDefaultModel.tsx` — its only consumer; renders it on the
+  Setup page's Model tab, owns the stored default, and performs the save (`PUT /api/v1/providers/default`)
+  followed by a re-read.
+- `frontend/src/pages/SetupPage.tsx` — the page that hosts `SetupDefaultModel`.
 - `frontend/src/services/apiClient.ts` — shared HTTP client used for fetching providers and models.

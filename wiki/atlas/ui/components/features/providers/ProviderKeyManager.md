@@ -3,8 +3,8 @@ title: ProviderKeyManager
 type: atlas-component
 path: frontend/src/components/features/providers/ProviderKeyManager.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -33,7 +33,10 @@ interface ProviderKeyManagerProps {
 - **Load** — `GET /api/v1/providers/managed/keys` returns every provider's key status (`provider_id`, `provider_name`, `provider_type`, `key_source: 'env' | 'none'`, `has_key`). The install's **total** is kept before the `location` filter, so a local page with no local rows is not mistaken for an install with no providers.
 - **Table** — Provider / Type / Key Source badge / Actions. `env` is `badge-info badge-outline` "Env (.env)"; `none` is `badge-ghost` "None". Each badge carries its hint via `tooltip data-tip`.
 - **Actions** — `Set Key` when there is no key, `Rotate` when there is; `Clear` only when a source exists. An `ollama` row with no key reads "No key needed (local)" instead of buttons.
-- **Set / Rotate modal** — a password input with Show/Hide (the toggle is kept out of the Tab order), a line saying the key is written to `.env` and used on the next request, plus the precedence sentence when the provider already uses a `.env` key. `Store Key` / `Rotate Key`, `Saving...` while in flight; a blank key is refused with a toast.
+- **Set / Rotate modal** — a fixed-overlay `div` (`role="dialog"`, backdrop click, no native `<dialog>`
+  so no Escape path) around a panel sized `max-w-md w-full` — the max-width trap this project's modal
+  note records: `max-w-*` resolves against the spacing namespace here, not a content width, so the panel
+  does not measure the 600px `md` token. The form holds a password input with Show/Hide (the toggle is kept out of the Tab order), a line saying the key is written to `.env` and used on the next request, plus the precedence sentence when the provider already uses a `.env` key. `Store Key` / `Rotate Key`, `Saving...` while in flight; a blank key is refused with a toast.
 - **Clear** — a native `window.confirm`, then `DELETE …/key`, a toast, and a reload.
 - **Empty install** — `total === 0` renders "No provider on this install yet…" with **Add your first provider**, which opens `ProviderConfigModal` in `add` mode; the create payload carries `api_key`, so the provider row and its key are made in one press.
 

@@ -3,8 +3,8 @@ title: ProviderConfigModal
 type: atlas-component
 path: frontend/src/components/features/providers/ProviderConfigModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderConfigModal
@@ -14,7 +14,12 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Add / edit a provider configuration (Ollama, OpenAI, Anthropic, OpenRouter, Deepseek, …). A fixed overlay with a centered card (max-w-4xl, scrollable body), a react-hook-form form behind a Zod schema, and **no API calls of its own** — persistence is the caller's `onSave`. In `add` mode it collects a `ProviderConfigCreate`; in `edit` mode a partial `ProviderConfigUpdate` (name and provider_type are immutable once created). The API key is masked with a Show/Hide toggle; on edit the hint follows `provider.has_api_key` ("leave blank to keep it…" vs "No key stored yet…"), and on add it reads "Your API key is stored in the project's .env (gitignored)" — the same plaintext `EnvKeyStore` path `ProviderKeyManager` documents.
+Add / edit a provider configuration (Ollama, OpenAI, Anthropic, OpenRouter, Deepseek, …). A react-hook-form form behind a Zod schema, and **no API calls of its own** — persistence is the caller's `onSave`. In `add` mode it collects a `ProviderConfigCreate`; in `edit` mode a partial `ProviderConfigUpdate` (name and provider_type are immutable once created). The API key is masked with a Show/Hide toggle; on edit the hint follows `provider.has_api_key` ("leave blank to keep it…" vs "No key stored yet…"), and on add it reads "Your API key is stored in the project's .env (gitignored)" — the same plaintext `EnvKeyStore` path `ProviderKeyManager` documents.
+
+**The dialog is a hand-rolled fixed overlay**, not the shared `ui/Modal` shell — a `div` with
+`fixed inset-0` and a panel sized `max-w-4xl w-full`. `max-w-*` resolves against the spacing namespace
+in this setup (the modal procedure records `max-w-md` measuring 16px), so the panel is not the
+form-width class it reads as; there is also no native `<dialog>`, so no Escape path.
 
 **The address is prefilled from the registry.** In `add` mode the modal reads `GET /api/v1/providers` once and fills `base_url` when the picked type has a registry row; a type the registry does not carry (llama.cpp — a server the user runs) fills nothing and stays manual.
 
@@ -84,7 +89,13 @@ export interface ProviderConfigUpdate {
 
 ## Usage Example
 
-Used by `frontend/src/pages/ProviderDashboard.tsx` (rendered conditionally when the config modal is open):
+Used by three surfaces:
+
+- `pages/ProviderDashboard.tsx` — the add/edit provider form.
+- `pages/LocalProviders.tsx` — the same form for a local provider.
+- `components/features/providers/ProviderKeyManager.tsx` — the first-provider form on the empty
+  install's API Keys tab (the create payload carries `api_key`, so the row and its key are made in one
+  press).
 
 ```tsx
 import ProviderConfigModal from '../components/features/providers/ProviderConfigModal';
