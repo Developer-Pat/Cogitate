@@ -68,8 +68,9 @@ run from view and says so in its tip that the run itself stays in Runs — nothi
 deleted. One slot on the right holds it, beside Cancel while a run is going: two
 `ml-auto` items in the same flex row land in the wrong place.
 
-Cancel is the one control in the panel that explains itself with a native `title` rather
-than a `data-tip`, so it carries no house tooltip; its `aria-label` is "Stop this run".
+Cancel explains itself with a house `data-tip` — wrapped in a `tooltip` span because the button
+disables itself while a cancel is in flight, and a tip on a disabled button never fires; its
+`aria-label` is "Stop this run".
 
 ## Related
 

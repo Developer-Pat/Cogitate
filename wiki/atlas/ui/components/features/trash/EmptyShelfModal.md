@@ -36,7 +36,8 @@ picks which of the two sentences renders.
 - A `role="alert"` error banner when `error` is set — the server's refusal, verbatim.
 - Cancel (`btn-sm btn-ghost`, `aria-label="Close without emptying the shelf"`) and
   **Delete permanently** (`btn-sm btn-error`), both disabled while `pending`; the primary's label
-  becomes `Deleting…`. Cancel's tip is a native `title`; the primary is wrapped in a `tooltip` span.
+  becomes `Deleting…`. Both tips are house `data-tip`s on `tooltip` wrappers — the buttons disable
+  while `pending`, and a tip on a disabled button never fires.
 - Wrapped in [[atlas/ui/components/features/trash/TrashModal|TrashModal]] with the label
   `Empty the {shelf} shelf`.
 

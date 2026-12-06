@@ -33,7 +33,10 @@ Three lookup maps carry the columns' vocabulary: `TIER_BADGE` (colour), `TIER_SH
 | `runnable` | none (the default state needs no decoration) | — |
 | `conditional` | `badge-warning` | `cond` |
 | `quarantine` | `badge-ghost` | `quar` |
-| `selftest` | `badge-info` | `quar` — the word is chosen by `tab === 'conditional' ? 'cond' : 'quar'`, so only the conditional badge gets a truthful label |
+| `selftest` | `badge-info` | `self` |
+
+The word comes from `TAB_WORD`, one arm per tab that wears a badge, so a badge can never name
+another tab (`selftest` rows read `quar` until it was split out).
 
 Columns: a select-all checkbox (`w-10`), **Test** (`w-full` — the module path with its derived
 description beneath), **Tier** (`w-28`, the time-class badge), **Tests** (`w-24`, right-aligned count)

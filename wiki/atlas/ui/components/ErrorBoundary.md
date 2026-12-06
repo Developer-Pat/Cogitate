@@ -20,10 +20,11 @@ The class-based React error boundary. `getDerivedStateFromError` flips it to the
 
 The default fallback is a full-page card: error glyph, "Something went wrong", the line
 "We encountered an unexpected error. It has been written to the local log.", a
-`mockup-code` block with the error and component stack in DEV only, and three actions — **Try Again**
+`mockup-code` block with the error and component stack in DEV only, three actions — **Try Again**
 (clears the error state and re-renders the children), **Reload Page** (`window.location.reload()`),
-and **Go Home** (a router `Link` to `/`). A `fallback` prop replaces the card entirely, and gets no
-access to the error.
+and **Go Home** (a router `Link` to `/`) — and a closing line that points at `/logs` for the record,
+since the app has no support channel to name. A `fallback` prop replaces the card entirely, and gets
+no access to the error.
 
 ## Where it is mounted
 

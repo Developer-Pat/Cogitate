@@ -80,7 +80,7 @@ All state is local (`useState`); the component holds no global store state beyon
 ## API Calls
 
 - `AgentService.getAgents()` — the only call the component makes directly; happens inside `handleShowAddMember` when the modal opens. It loads agent profiles from the backend (through `profileService.loadFromBackend()`), returns cached results on repeat calls within the same service instance, and is wrapped in try/catch/finally that resets loading state.
-- `onAddMember(agentId, agentName)` / `onRemoveMember(memberId)` — membership mutations are delegated to these props; the parent (`TeamDetail.tsx`) performs the actual backend calls (`teamToolService.addMemberToTeam` / `removeMemberFromTeam`). A failed add notifies TWICE: the parent notifies and then re-throws, and this component's own catch notifies again — two identical "Failed to Add Member" toasts.
+- `onAddMember(agentId, agentName)` / `onRemoveMember(memberId)` — membership mutations are delegated to these props; the parent (`TeamDetail.tsx`) performs the actual backend calls (`teamToolService.addMemberToTeam` / `removeMemberFromTeam`). A failed add produces ONE toast and ONE log line: the parent logs and re-throws, and this component's catch owns the toast (it owns the form that must stay open).
 
 ## Shell
 

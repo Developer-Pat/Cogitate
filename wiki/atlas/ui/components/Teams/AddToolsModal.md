@@ -103,9 +103,8 @@ All local `useState` — no external store is consulted:
 
 The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a tool picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
-The dialog's `label` is written as a template literal WITHOUT interpolation —
-``label={`Add tools to {team.name}`}`` — so the accessible name reads literally "Add tools to
-{team.name}"; the visible heading interpolates the team correctly.
+The dialog's `label` interpolates the team — ``label={`Add tools to ${team.name}`}`` — so the
+accessible name is the same phrase the visible heading shows.
 
 ## Related Components
 

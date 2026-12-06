@@ -37,7 +37,8 @@ alternative instead of presenting destruction as the only option.
 - A `role="alert"` error banner when `error` is set — the server's refusal, verbatim.
 - Cancel (`btn-sm btn-ghost`, `aria-label="Keep {name}"`) and **Delete forever**
   (`btn-sm btn-error`), both disabled while `pending`; the primary's label becomes `Deleting…`.
-  Cancel's tip is a native `title`, not a `data-tip` — the Delete button's tip is the house tooltip.
+  Cancel carries a house `data-tip` on a `tooltip` wrapper (the button disables while `pending`),
+  as does the Delete button.
 - Wrapped in [[atlas/ui/components/features/trash/TrashModal|TrashModal]] with the label
   `Delete {name} permanently`.
 

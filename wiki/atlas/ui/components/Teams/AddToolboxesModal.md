@@ -85,9 +85,8 @@ Loading effect re-runs when `team.tools` changes, re-filtering the available lis
 
 The house shell ([[atlas/ui/components/ui/Modal|Modal]]) at `--dialog-width-lg` — a toolbox picker. Escape, the backdrop click, focus containment and the `dialog` role come from the native `<dialog>`; the panel is the plain token-width box, never `modal-box`.
 
-The dialog's `label` is written as a template literal WITHOUT interpolation —
-``label={`Add toolboxes to {team.name}`}`` — so the accessible name reads literally "Add toolboxes to
-{team.name}"; the visible heading interpolates the team correctly.
+The dialog's `label` interpolates the team — ``label={`Add toolboxes to ${team.name}`}`` — so the
+accessible name matches the visible heading.
 
 ## Related Components
 
