@@ -3,7 +3,8 @@ title: UIStateBridge
 type: atlas-service
 path: frontend/src/services/uiStateBridge.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 
@@ -23,7 +24,8 @@ WebSocket client for real-time UI state sync between the frontend and the backen
 
 It is a **transient sync channel only — it persists nothing**. There is no `localStorage`/sessionStorage write anywhere in the module; the only "persistence" is the in-memory `_latestState` cache that lets late subscribers immediately receive the last known state. The backend is the source of truth; the frontend re-pushes state on change (and the hook does an initial push after connect). Note that the bridged state covers route, sidebar, theater mode, active agent/session and theme — **modal state is NOT part of `UIState`**.
 
-Backend counterpart: `backend/app/api/v1/agent_chat/router.py:773` (per the source JSDoc).
+Backend counterpart: the `ui_state_websocket` handler in `backend/app/api/v1/agent_chat/router.py` — the
+`agent-chat` router's websocket at `/ws`.
 
 ## Exported API
 
@@ -118,14 +120,16 @@ Private helpers (not exported): `handleMessage`, `notifyStateListeners`, `notify
 |---|---|---|
 | WebSocket (ws/wss) | `ws://<VITE_API_URL host>/api/v1/agent-chat/ws` | Bidirectional UI state sync; receives `ui_state_update` / `navigation_request` / `pong` / `error`, sends `ui_state_update` / `ping` |
 
-`WS_URL` is computed as `API_BASE_URL.replace(/^http/, 'ws') + '/api/v1/agent-chat/ws'` where `API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'` — so `http`/`https` become `ws`/`wss`.
+`WS_URL` is computed as `API_BASE_URL.replace(/^http/, 'ws') + '/api/v1/agent-chat/ws'`, where `API_BASE_URL`
+is `import.meta.env.VITE_API_URL || window.location.origin` — so `http`/`https` become `ws`/`wss`, and with no
+env override the socket targets the page's own origin.
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
 | `frontendLoggingService` (`./frontendLoggingService`) | service | Structured logging — connection events, parse failures, listener errors, reconnect attempts, server errors |
-| `import.meta.env.VITE_API_URL` | env var | API base URL override for the WebSocket host (default `http://localhost:8000`) |
+| `import.meta.env.VITE_API_URL` | env var | API base URL override for the WebSocket host (the default is the page's own origin — the socket is same-origin unless overridden) |
 | Browser `WebSocket` API | platform | Underlying connection, `onopen`/`onmessage`/`onclose`/`onerror` handlers |
 | `frontend/src/hooks/useUIStateBridge.ts` | hook (consumer) | Sole consumer; wires the singleton to React (see Related) |
 
@@ -183,7 +187,7 @@ Direct singleton use (for non-hook contexts): `uiStateBridge.connect()` / `uiSta
 - **`cognitiveHubStore`** (`stores/cognitiveHubStore.ts`) — supplies `activeAgent`, `activeSession`.
 - **`settingsStore`** (`stores/settingsStore.ts`) — supplies `settings.appearance.theme`.
 - **`frontendLoggingService`** (`services/frontendLoggingService.ts`) — logging dependency.
-- **Backend** — `backend/app/api/v1/agent_chat/router.py:773` (WebSocket endpoint implementation).
+- **Backend** — the `ui_state_websocket` handler in `backend/app/api/v1/agent_chat/router.py`.
 
 ## Deprecation / Obsolete Notes
 

@@ -3,7 +3,8 @@ title: Logs Service
 type: atlas-service
 path: frontend/src/services/logsService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Logs Service
@@ -74,8 +75,8 @@ Notes:
 | GET | `/api/v1/logs/${id}` | Single log entry by ID. Timeout 10000ms. |
 | GET | `/api/v1/logs/sources` | Available log sources. Response shape `{ sources: string[]; total: number }`. Timeout 10000ms. |
 | GET | `/api/v1/logs/file/stats` | File-based stats endpoint (per source comments: "Fetch from FILE-based stats endpoint (not database)"). Response shape `{ total_size_mb: number; archive_count: number; files: Record<string, { size_mb: number; exists: boolean }> }`. Timeout 10000ms. |
-| POST | `/api/v1/logs/frontend` | Send a single frontend log entry to the backend. `retries: 0`, timeout 2000ms. Response shape `{ id: number; timestamp: string; status: string }`. |
-| POST | `/api/v1/logs/frontend/batch` | Send a batch of frontend log entries. Response shape `{ count: number; status: string }`. |
+| POST | `/api/v1/logs/frontend` | Send a single frontend log entry. `retries: 0`, timeout **5000 ms**, `excludeFromOutageTracking: true` — a dropped log POST is not a backend-down signal. Response shape `{ id: number; timestamp: string; status: string }`. |
+| POST | `/api/v1/logs/frontend/batch` | Send a batch of frontend log entries — the path `frontendLoggingService` actually uses. Default client options (3 retries, 10 s timeout, **counted** toward the outage streak). Response shape `{ count: number; status: string }`. |
 
 The database-based counterpart endpoints (used by the domain variant, not this file): `GET /api/v1/system/logs` (page/pageSize params), `GET /api/v1/system/logs/sources`, `GET /api/v1/system/logs/stats` (returns snake_case `by_level`, `by_source`, `recent_activity`, `frontend_logs`, `backend_logs`), `GET /api/v1/system/logs/:id`, `DELETE /api/v1/system/logs/clear?olderThan=...`.
 
@@ -124,9 +125,9 @@ console.log(stats.data.total, stats.data.frontendLogs, stats.data.backendLogs);
 - **File-based vs database-based**: comments in `getLogs` and `getLogStats` explicitly state the file endpoint is used ("Fetch from FILE-based endpoint (not database)" / "Fetch from FILE-based stats endpoint (not database)"), implying a database-based stats endpoint exists — that is the domain variant at `/api/v1/system/logs/stats` (snake_case fields). The root service is the file-based implementation; `services/index.ts` exports both (`logsService` = root, `domainLogsService` = domain).
 - **Pagination is emulated client-side**: the file endpoint does not paginate. `getLogs` requests `n = Math.min(pageSize * 10, 1000)` entries and returns a `PaginatedResponse` with `page: 1`, `limit: normalizedItems.length`, `total: normalizedItems.length`, `has_more: false`. In-memory fallbacks paginate with `filters.offset`/`filters.limit` (default 50) and compute `page = floor(offset / limit) + 1`.
 - **Level normalization**: response items have `level` lower-cased (`item.level?.toLowerCase()`).
-- **Source filter mapping**: `frontend`/`backend` sources map to the `log_type` query param; other sources use `source`. Only the first element is used when the filter value is an array.
+- **Source filter mapping**: `frontend`, `backend`, `console` and `vite` map to the `log_type` query param (the last two are the launcher's unmanaged captures); any other source uses `source`. `'all'` is dropped. Only the first element is used when the filter value is an array.
 - **Cache write guard**: fetched logs are added to `globalLogStore` only when the current path does not include `/logs` (prevents feedback loops while the logs page itself is rendering).
-- **`sendLogToBackend`**: enabled for debugging; posts a single entry with `retries: 0` and 2000ms timeout; on failure returns `status: 500` with `error.code = 'backend_log_error'` and `id: '0'` (no logging-service call).
+- **`sendLogToBackend`**: posts a single entry with `retries: 0`, a 5000 ms timeout and `excludeFromOutageTracking`; on failure returns `status: 500` with `error.code = 'backend_log_error'` and `id: '0'`. Nothing in the app calls it — `frontendLoggingService` batches through `sendBatchLogsToBackend` instead.
 - **`exportLogs`**: purely client-side — fetches logs via `getLogs`, builds a JSON or CSV blob (`convertLogsToCSV`; headers `Timestamp,Level,Source,Message,Context`; cells quoted, embedded `"` escaped as `""`), and returns an object URL as `download_url`. On failure returns empty `download_url` with `error.code = 'logs_error'`.
 - **`clearLogs`**: clears only the in-memory store (`globalLogStore.clearLogs()`); reports `deletedCount` from the store length before clearing. No backend endpoint is called (unlike the domain variant's `DELETE /api/v1/system/logs/clear`).
 - **`addLog`**: synchronous passthrough to `globalLogStore.addLog`, called by `frontendLoggingService`.
