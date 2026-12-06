@@ -27,8 +27,18 @@ export interface ReadinessReport {
 
 export const readinessService = {
   async get(): Promise<ReadinessReport> {
-    const res = await apiClient.get('/api/v1/setup/readiness')
-    return res.data as ReadinessReport
+    const res = await apiClient.get<ReadinessReport>('/api/v1/setup/readiness')
+    // THE ERROR BRANCH: `apiClient` reports failure in the envelope rather than throwing, so
+    // without this the failure resolves `undefined` wearing ReadinessReport and every caller's
+    // catch is dead — the dashboard then shows its "Checking…" state forever instead of saying
+    // the verdict is unknown. Throwing is what every consumer already catches.
+    if (res.error) {
+      throw new Error(`Readiness check failed: ${res.error.code} — ${res.error.message}`)
+    }
+    if (!res.data) {
+      throw new Error('Readiness check failed: the backend returned no verdict')
+    }
+    return res.data
   },
 }
 
