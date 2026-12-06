@@ -106,12 +106,14 @@ same VERIFY step proves it: **1000px, the token, no viewport overflow.** Prefer 
 style={{ width: 'min(var(--dialog-width-lg), 95vw)' }}
 ```
 
-**17 class-name usages across 15 files** of `max-w-sm|md|lg` sit in
-`frontend/src` (empty states, error boundaries, several modals that pair it with
-`modal-box`). The ROOT FIX is one thing — define
-`--container-sm/md/lg/xl/2xl/3xl` in the `@theme` block of `tokens.css` — and it
-repairs every one of them at once. It is also an app-wide layout change, so it is
-a deliberate step rather than a drive-by.
+**A census of `max-w-sm|md|lg` in `frontend/src` returns ZERO.** Every named-key site was
+converted to an explicit width — `max-w-[24rem]`, `w-56`, `--content-measure` via `style`, or
+`max-w-[var(--dialog-width-sm)]` — because a named key resolves against this project's spacing
+namespace (`max-w-md` = 16px) instead of the container scale. The alternative root fix, defining
+`--container-sm|md|lg|xl|2xl` in the `@theme` block of `tokens.css`, would repair every such
+class at once but would also re-bless the class the house rule forbids; it stays a deliberate
+option, not a drive-by. A new `max-w-*` named key in a diff is therefore a DEFECT, not a style
+choice — grep the diff for `max-w-(xs|sm|md|lg|xl|2xl)` and measure the block.
 
 ---
 

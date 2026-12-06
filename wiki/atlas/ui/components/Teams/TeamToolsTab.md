@@ -29,9 +29,9 @@ interface TeamToolsTabProps {
 - Empty team (no tools at all) → 🧰 "No tools assigned yet" with both Add buttons as the CTA.
 - Each group renders only when it has rows, headed with its count.
 - A row shows the tool's `name` — falling back to `Tool <first 8 chars of tool_id>` when the joined tool is missing — its description, the `priority` badge, an Active/Inactive badge from `is_active`, and **Remove**, which calls `onRemoveTool(tool.tool_id, source_type)`.
-- The description div is `truncate max-w-md`; in this Tailwind v4 setup `max-w-md` resolves to **16px**
-  (the spacing namespace, not the container one), so the description renders as a sliver and its full
-  text is unreachable.
+- The description div is `truncate max-w-[24rem]` (384px) — an arbitrary value, because a named
+  `max-w-*` key resolves against this project's spacing namespace (`max-w-md` is 16px), not a
+  content width.
 - The tables are presentational (`ToolsTable` in the same file); every mutation is the parent's.
 - Remove's `data-tip` carries the `tooltip` class, so the tip renders.
 

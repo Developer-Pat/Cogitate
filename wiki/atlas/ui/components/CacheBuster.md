@@ -40,7 +40,8 @@ not return for that build.
 
 - The button: a `PortalTooltip` (`side="bottom"`, "Clear browser cache and reload") around
   `btn btn-xs btn-primary gap-1` with a refresh glyph and the label `Clear Cache`.
-- The banner: `fixed bottom-4 right-4 z-50 max-w-sm`, an `alert alert-info` with an info glyph,
+- The banner: `fixed bottom-4 right-4 z-50` with `style={{ maxWidth: 'var(--content-measure)' }}`
+  (28rem), an `alert alert-info` with an info glyph,
   "New Version Available!", "Updated from v{stored} to v{current}", and the Later / Update Now pair.
 
 ## State
