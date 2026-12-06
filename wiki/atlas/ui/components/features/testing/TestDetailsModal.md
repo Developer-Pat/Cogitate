@@ -29,10 +29,9 @@ cluster (when it has one) and the test count, singular or plural.
 A module with no docstring says so in place of the description, and names where the
 catalog would have read it from.
 
-**Markup**: the modal-dialog template — fixed overlay, `var(--dialog-width-lg)` (800) with
-`p-6` — and **never** DaisyUI's `modal-box`, which renders 48px wide in this Tailwind v4
-setup (see [[dev-notes/frontend/modal-dialogs|Modal dialogs]]). The backdrop click and
-the ✕ both close it.
+**Markup**: the house shell ([[atlas/ui/components/ui/Modal|ui/Modal]]) — a native `<dialog>` +
+`showModal()`, `var(--dialog-width-lg)` (800, measured) and `p-6` — never DaisyUI's `modal-box`,
+which renders 48px wide in this Tailwind v4 setup. Escape, the backdrop click and the ✕ all close it.
 
 ## Props Interface
 

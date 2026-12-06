@@ -27,10 +27,11 @@ It names three things:
 - **the refusal, when there is one** — a run in progress is refused by the backend with
   the LOCK's own sentence, shown here rather than as a generic error.
 
-Markup follows the modal-dialog procedure verbatim (see
-[[dev-notes/frontend/modal-dialogs|Modal dialogs]]): the fixed overlay, the width var
-(`--dialog-width-md` = 600) and `p-6`. DaisyUI's `modal-box` renders 48px wide in this
-Tailwind v4 setup and is never used.
+Markup is the house shell ([[atlas/ui/components/ui/Modal|ui/Modal]]): a native `<dialog>` +
+`showModal()`, the width token (`--dialog-width-md` = 600, measured) and `p-6`. DaisyUI's
+`modal-box` renders 48px wide in this Tailwind v4 setup and is never used. The confirm is
+non-dismissible while the request is in flight (`dismissible={!pending}`), so Escape and the
+backdrop cannot drop the dialog mid-write.
 
 ## Props Interface
 

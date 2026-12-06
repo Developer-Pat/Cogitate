@@ -3,8 +3,8 @@ title: Modal
 type: atlas-component
 path: frontend/src/components/ui/Modal.tsx
 confidence: high
-updated: 2026-12-05
-verified: 2026-12-05
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -37,6 +37,8 @@ interface ModalProps {
   label: string                // aria-label for the dialog; the panel carries the visible title
   width?: string               // a --dialog-width-* value; default 'var(--dialog-width-md)'
   panelClassName?: string      // extra panel classes (the shell owns width, padding and scroll)
+  dismissible?: boolean        // Escape/backdrop close it; default true. false while a write is in flight
+  padded?: boolean             // the shell's p-6; default true. false for a panel with its own section padding
   children: React.ReactNode
 }
 ```
@@ -61,6 +63,13 @@ Widths live in `frontend/src/styles/tokens.css`: `--dialog-width-sm` 500 · `md`
   sees `defaultPrevented` and stands down.
 - **A click on the backdrop closes it** (`e.target === dialogRef.current`); the panel is a child, so
   no `stopPropagation` is needed.
+- **`dismissible={false}` holds the dialog open while a request is in flight.** The hand-rolled
+  overlays guarded the backdrop this way (`if (!pending) onClose()`); the shell expresses it once.
+  Escape is still CONSUMED (prevented) so the browser cannot close the dialog behind the caller's
+  back — the panel's own control is then the only way out, which is the intent while a write settles.
+- **`padded={false}`** drops the shell's `p-6` for a panel that carries its own section padding (a
+  picker whose header, toolbar and body each set their own inset); without it those panels get a
+  24px double inset.
 - **`dialog.modal::backdrop` in `frontend/src/index.css`** supplies the house dim
   (`rgba(0,0,0,.5)`); the browser default is `rgba(0,0,0,.1)`, too light to separate a panel from
   the page behind it.

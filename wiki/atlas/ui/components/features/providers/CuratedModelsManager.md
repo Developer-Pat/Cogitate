@@ -3,8 +3,8 @@ title: CuratedModelsManager
 type: atlas-component
 path: frontend/src/components/features/providers/CuratedModelsManager.tsx
 confidence: high
-updated: 2026-12-05
-verified: 2026-12-05
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -43,9 +43,10 @@ In-app management UI for the **curated model list** (human-owned recommendations
 - **Delete** — window.confirm + API delete + toast
 - Toasts (notificationStore) on every mutation; errors logged via
   frontendLoggingService
-- **The two dialogs are hand-rolled fixed overlays**, not the shared `ui/Modal` shell: each carries
-  `role="dialog"` and the token width (`min(var(--dialog-width-md), 95vw)`) with a backdrop click, but no
-  native `<dialog>`, so there is no Escape path and no focus containment.
+- **Both dialogs are the shared `ui/Modal` shell**, not hand-rolled overlays: a native `<dialog>` +
+  `showModal()`, the `--dialog-width-md` token (600, measured), with Escape, focus containment and the
+  top layer from the browser — including the shell's one-Escape-one-modal routing. Each dialog is
+  non-dismissible while its request is in flight (`dismissible={!saving}`, `{!verifying}`).
 
 ## Data flow
 

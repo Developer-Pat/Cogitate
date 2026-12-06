@@ -3,8 +3,8 @@ title: LifecycleCard
 type: atlas-component
 path: frontend/src/components/dashboard/LifecycleCard.tsx
 confidence: high
-updated: 2026-12-05
-verified: 2026-12-05
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -43,9 +43,8 @@ Stop (`btn-outline btn-error`) and Restart (`btn-outline btn-warning`) open a pl
 is the typed-name gate, since a shutdown is recoverable. The confirm panel states what stops and what
 happens to this page, and that the exit is recorded either way.
 
-The confirm is a **fixed-overlay `<div>` stack, not the shared `ui/Modal` shell** — the one modal
-family in the app that still has no native `<dialog>`, no dialog role and no Escape path; dismissal is
-Cancel or a backdrop click. (Filed for conversion.)
+The confirm is the shared `ui/Modal` shell — a native `<dialog>` + `showModal()`, the
+`--dialog-width-sm` token (500), with Escape, focus containment and the top layer from the browser.
 
 ## The request that kills its own connection
 

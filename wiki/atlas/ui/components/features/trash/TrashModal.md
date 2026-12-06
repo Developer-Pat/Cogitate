@@ -14,9 +14,15 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-The trash feature's modal SHELL — a native `<dialog className="modal">` opened with
-`showModal()`, containing the house PLAIN panel (a `--dialog-width-*` token plus `p-6`).
-Never DaisyUI's `modal-box`.
+The trash feature's entry point to the house modal shell, [[atlas/ui/components/ui/Modal|ui/Modal]]:
+a native `<dialog className="modal">` opened with `showModal()`, the house PLAIN panel (a
+`--dialog-width-*` token plus `p-6`). Never DaisyUI's `modal-box`.
+
+**It is a thin wrapper, not a second implementation.** The file used to be a COPY of the shell, and
+the copy had drifted: it carried no Escape router, so a dialog opened inside a trash confirm would
+have closed with its parent (Chrome fires `cancel` on every open shell when they nest). The router —
+one Escape, one modal — now comes from the shell, as do the caret rule, the `close`-event sync and
+the backdrop click. `ProviderModal` is the same shape for the providers family.
 
 **Why native:** `showModal()` is what gives Escape-to-close, focus containment, focus RETURN to
 the trigger and the browser's top layer; the plain overlay-div template has to hand-roll all four.
@@ -24,14 +30,7 @@ the trigger and the browser's top layer; the plain overlay-div template has to h
 dialogs]]) forbids it — the DaisyUI size classes resolve against the spacing namespace and squeeze
 the panel.
 
-The shell is a **copy of `components/ui/Modal.tsx`**, kept feature-scoped: the same panel, width token,
-caret rule, `close`-event sync and backdrop click. It does NOT carry `ui/Modal`'s Escape router (the
-innermost-open-dialog rule that keeps one Escape to one modal when dialogs nest), so a dialog opened
-inside one of these would close with its parent. Its header still names
-`features/providers/ProviderModal.tsx` as the source; that file is now a 20-line wrapper over
-`ui/Modal`, so the code it describes is in `ui/Modal.tsx`.
-
-The recipe, carried whole:
+The recipe it inherits, carried whole by the shell:
 
 - **Mounted is open** — no `open` prop, so nothing can disagree with the DOM.
 - **The panel takes the caret** one frame after `showModal()` (`tabIndex={-1}` +
@@ -43,9 +42,6 @@ The recipe, carried whole:
   compares `event.target` with the dialog element, so a click inside the panel never closes.
 - The **backdrop dim** comes from `dialog.modal::backdrop` in `frontend/src/index.css`; the browser
   default is too light to separate a confirm from the page behind it.
-
-Promoting this shell into `components/ui/` and converting the other hand-rolled overlays is a
-separate, user-called move — not a drive-by.
 
 ## Props
 

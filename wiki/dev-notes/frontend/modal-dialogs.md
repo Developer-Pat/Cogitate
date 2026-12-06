@@ -10,13 +10,38 @@ tags: [type/dev-notes, domain/frontend]
 
 # Modal Dialogs — THE PROCEDURE
 
-> **THE 4TH/5TH RECURRENCE (2026-08-25, the PackageTab modals).**
-> This note leads with the ONE working procedure. When you build a
-> modal, COPY the template below verbatim — do not improvise, do
-> not reach for `modal-box`. The history of how we learned this is
-> at the bottom.
+> **THE HOUSE SHELL IS THE PATTERN.** `components/ui/Modal` — a native
+> `<dialog className="modal">` opened with `showModal()` — is what a modal in this
+> app renders through. It carries Escape, focus containment, focus return, the top
+> layer and the one-Escape-one-modal router, which the hand-rolled overlay had to
+> re-earn every time — and, in the copies, did not. REACH FOR IT FIRST; the
+> history of how the hand-rolled template was learned is at the bottom.
 
-## The ONLY working pattern (copy verbatim)
+## The pattern (copy this, do not hand-roll)
+
+```tsx
+<Modal
+  onClose={onClose}
+  label="Delete this run"                    // the dialog's aria-label
+  width="var(--dialog-width-md)"             // sm 500 · md 600 · lg 800 · xl 1000
+  dismissible={!pending}                     // Escape/backdrop off while a write is in flight
+>
+  {/* the content — the title, the body, the actions */}
+</Modal>
+```
+
+Mounted is open: render it only while the surface should be up, never pass an `isOpen` prop.
+The shell owns the panel (`p-6`, the width token, `max-h-[90vh]` and the scroll) — pass
+`padded={false}` only for a surface whose sections carry their own inset, and `panelClassName`
+for the rest.
+
+**When a plain overlay is still right:** a surface that is not a dialog at all — a right-side
+drawer ([[atlas/ui/components/help/HelpModal|HelpModal]]), a report viewer built as a fixed
+header + scrolling body, or a transparent click-capture layer behind a dropdown or flyout. Those
+have no centred panel to shell; the rule for them is unchanged (never `modal-box`, never a named
+`max-w-*`, and measure the panel).
+
+## The legacy template (superseded, keep for reference only)
 
 ```tsx
 <div

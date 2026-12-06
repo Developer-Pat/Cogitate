@@ -3,8 +3,8 @@ title: ProviderConfigModal
 type: atlas-component
 path: frontend/src/components/features/providers/ProviderConfigModal.tsx
 confidence: high
-updated: 2026-12-05
-verified: 2026-12-05
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderConfigModal
@@ -16,10 +16,9 @@ tags: [type/component, domain/atlas-ui]
 
 Add / edit a provider configuration (Ollama, OpenAI, Anthropic, OpenRouter, Deepseek, …). A react-hook-form form behind a Zod schema, and **no API calls of its own** — persistence is the caller's `onSave`. In `add` mode it collects a `ProviderConfigCreate`; in `edit` mode a partial `ProviderConfigUpdate` (name and provider_type are immutable once created). The API key is masked with a Show/Hide toggle; on edit the hint follows `provider.has_api_key` ("leave blank to keep it…" vs "No key stored yet…"), and on add it reads "Your API key is stored in the project's .env (gitignored)" — the same plaintext `EnvKeyStore` path `ProviderKeyManager` documents.
 
-**The dialog is a hand-rolled fixed overlay**, not the shared `ui/Modal` shell — a `div` with
-`fixed inset-0` and a panel sized `max-w-4xl w-full`. `max-w-*` resolves against the spacing namespace
-in this setup (the modal procedure records `max-w-md` measuring 16px), so the panel is not the
-form-width class it reads as; there is also no native `<dialog>`, so no Escape path.
+**The dialog is the shared `ui/Modal` shell** — a native `<dialog>` + `showModal()`, the panel
+sized `56rem` (the width the old `max-w-4xl` meant; measured 896px), with Escape and focus
+containment from the browser. It is non-dismissible while `loading`.
 
 **The address is prefilled from the registry.** In `add` mode the modal reads `GET /api/v1/providers` once and fills `base_url` when the picked type has a registry row; a type the registry does not carry (llama.cpp — a server the user runs) fills nothing and stays manual.
 
