@@ -63,7 +63,7 @@ export default function ToolsTableRow({
           <div className="flex-1 min-w-0">
             <div className="font-medium text-sm truncate">{tool.name}</div>
             {tool.description && (
-              <div className="text-xs text-readout truncate max-w-md">
+              <div className="text-xs text-readout truncate max-w-[24rem]">
                 {tool.description}
               </div>
             )}

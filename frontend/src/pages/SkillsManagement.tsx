@@ -159,7 +159,7 @@ export default function SkillsManagement() {
                         <tr key={skill.name} className={expanded === skill.name ? 'bg-base-300/40' : ''}>
                           <td className="min-w-56">
                             <div className="font-medium">{skill.name}</div>
-                            <div className="text-xs text-readout line-clamp-2 max-w-md">{skill.description || '—'}</div>
+                            <div className="text-xs text-readout line-clamp-2 max-w-[28rem]">{skill.description || '—'}</div>
                           </td>
                           <td className="text-sm">
                             {skill.curated ? (

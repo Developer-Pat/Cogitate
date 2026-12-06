@@ -64,7 +64,7 @@ const WorkflowKinds: React.FC = () => {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search kinds…"
-          className="input input-sm input-bordered max-w-xs"
+          className="input input-sm input-bordered w-56"
           aria-label="Search kinds"
         />
         <select

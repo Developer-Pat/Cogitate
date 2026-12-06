@@ -181,7 +181,7 @@ const ModelTable: React.FC<ModelTableProps> = ({
                       )}
                     </div>
                     {model.description && (
-                      <div className="text-xs text-readout truncate max-w-xs">
+                      <div className="text-xs text-readout truncate max-w-[20rem]">
                         {model.description}
                       </div>
                     )}

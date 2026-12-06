@@ -256,7 +256,7 @@ export default function ProviderKeyManager({ loading: _loading, location }: Prov
           onClick={() => { if (!saving) setEditing(null) }}
         >
           <div
-            className="bg-base-100 rounded-box max-w-md w-full shadow-xl"
+            className="bg-base-100 rounded-box w-full max-w-[var(--dialog-width-sm)] shadow-xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="p-5">

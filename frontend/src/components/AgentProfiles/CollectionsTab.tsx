@@ -203,7 +203,7 @@ export default function CollectionsTab({ profileId, profileName }: CollectionsTa
           {!kitsLoading && allToolCollections.length > 0 && (
             <div className="flex items-center gap-2 mt-3">
               <select
-                className="select select-sm select-bordered max-w-xs"
+                className="select select-sm select-bordered w-56"
                 value={attachKitId}
                 onChange={(e) => setAttachKitId(e.target.value)}
               >

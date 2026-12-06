@@ -45,7 +45,7 @@ export default function WorkflowTableRow({
           <div className="flex-1 min-w-0">
             <div className="font-medium text-sm truncate">{list.name}</div>
             {list.description && (
-              <div className="text-xs text-readout truncate max-w-xs">
+              <div className="text-xs text-readout truncate max-w-[16rem]">
                 {list.description}
               </div>
             )}
@@ -55,7 +55,7 @@ export default function WorkflowTableRow({
 
       {/* Description - Show on larger screens */}
       <td className="hidden lg:table-cell">
-        <div className="text-sm truncate max-w-xs text-readout">
+        <div className="text-sm truncate max-w-[16rem] text-readout">
           {list.description || <span className="text-readout">—</span>}
         </div>
       </td>

@@ -235,7 +235,7 @@ export default function PackageTab({ profile }: PackageTabProps) {
                             <span className="badge badge-xs badge-ghost ml-2">current</span>
                           )}
                           {pkg.description && (
-                            <div className="text-xs text-readout max-w-xs truncate">{pkg.description}</div>
+                            <div className="text-xs text-readout max-w-[20rem] truncate">{pkg.description}</div>
                           )}
                         </td>
                         <td className="text-xs">{pkg.kit_id ? kitNameOf(pkg.kit_id) : '—'}</td>

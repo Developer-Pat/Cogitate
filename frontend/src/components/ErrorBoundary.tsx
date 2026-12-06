@@ -71,7 +71,13 @@ export class ErrorBoundary extends Component<Props, State> {
 
       return (
         <div className="min-h-screen bg-base-200 flex items-center justify-center p-4">
-          <div className="card bg-base-100 shadow-xl max-w-md w-full shadow-[var(--card-shadow)] rounded-[var(--card-radius)] p-[var(--card-padding)]">
+          {/* `max-w-md` resolves to 16px in this Tailwind v4 setup (the `--container-*`
+              keys are undefined, so the utility reads the spacing scale). Size the card
+              with the house measure token — `w-full` + a max-width is the documented form. */}
+          <div
+            className="card bg-base-100 shadow-xl w-full shadow-[var(--card-shadow)] rounded-[var(--card-radius)] p-[var(--card-padding)]"
+            style={{ maxWidth: 'var(--content-measure)' }}
+          >
             <div className="card-body text-center">
               <div className="flex justify-center mb-4">
                 <div className="w-16 h-16 bg-error text-error-content rounded-full flex items-center justify-center">

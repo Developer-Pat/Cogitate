@@ -110,7 +110,7 @@ export const CenteredPageBanner: React.FC<PageBannerProps> = ({
           {title}
         </h1>
         {description && (
-          <p className="text-lg text-readout max-w-2xl mx-auto leading-relaxed">
+          <p className="text-lg text-readout mx-auto leading-relaxed" style={{ maxWidth: 'var(--content-measure-wide)' }}>
             {description}
           </p>
         )}

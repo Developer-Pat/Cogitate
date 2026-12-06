@@ -521,7 +521,7 @@ export default function AgentProfiles() {
             />
           ) : (
             <div className="flex-1 flex items-center justify-center bg-base-50">
-              <div className="text-center w-full max-w-md px-6">
+              <div className="text-center w-full px-6" style={{ maxWidth: 'var(--content-measure)' }}>
                 <div className="text-6xl mb-4">👤</div>
                 <h2 className="text-2xl font-bold mb-2">No Profile Selected</h2>
                 <p className="text-readout mb-6">
