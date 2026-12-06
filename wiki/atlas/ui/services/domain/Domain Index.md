@@ -3,8 +3,8 @@ title: Services — domain
 type: atlas-index
 path: frontend/src/services/domain
 confidence: high
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-06
+updated: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -42,3 +42,7 @@ The domain services — the per-domain API clients (agents, chat, collections, w
 - [[atlas/ui/services/domain/ToolPermissionsService|ToolPermissionsService]]
 - [[atlas/ui/services/domain/ToolService|ToolService]]
 - [[atlas/ui/services/domain/TraceService|TraceService]]
+- [[atlas/ui/services/domain/TrashService|TrashService]] — the trash shelves, restore, purge and empty
+
+Five modules in this folder have no page: `agentPackages`, `notificationConfigService`, `soundsService`,
+`TestingService` and `ttsConfigService`.

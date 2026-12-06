@@ -3,7 +3,8 @@ title: StreamingService
 type: atlas-service
 path: frontend/src/services/domain/StreamingService.ts
 confidence: high
-updated: 2026-09-25
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # StreamingService
@@ -252,8 +253,8 @@ await startStream('Hello', undefined, attachmentIds)
 ## Related
 
 - **`useChatStreaming` hook** (`frontend/src/hooks/useChatStreaming.ts`) — the primary consumer. Instantiates a `StreamingService` per hook instance (`useRef`), wires `StreamingCallbacks` to React state, polls `getState()` + `getCognitiveState()` on a 100 ms interval, exposes `startStream(content, overrideModel?, attachmentIds?)`, `stopStream`, `sendMessage` (alias of startStream), `isStreaming`, `streamingMessage`, `error`, `cognitiveState`, `getCognitiveState`. Exported from `hooks/index.ts`.
-- **`useAgentInteraction` hook** (`frontend/src/hooks/useAgentInteraction.ts`) — consumes `useChatStreaming` (line 414) and imports `CognitiveEvent`/`CognitiveState` types; relies on StreamingService's `onAddMessage` to add the user message.
-- **`useAIHub` hook** (`frontend/src/hooks/useAIHub.ts`) — consumes `useChatStreaming` (line 124).
+- **`useAgentInteraction` hook** (`frontend/src/hooks/useAgentInteraction.ts`) — consumes `useChatStreaming` and imports the `CognitiveEvent`/`CognitiveState` types; relies on StreamingService's `onAddMessage` to add the user message. This is the one live path: `useChatStreaming` → `useAgentInteraction`.
+- **Other importers**: `hooks/useTracePanel.ts` and `components/features/agentInteraction/MessageBubble.tsx` import the module directly (types and the event shapes).
 - **Components (type-only consumers)**: `CognitiveIndicator.tsx`, `CognitiveTraceDebugOverlay.tsx` (also `CognitiveTraceCompleteEvent`), `ResponseStream.tsx` (`CognitiveState`).
 - **`cogitateDevTools.ts`** (`frontend/src/utils/`) — type-only (`CognitiveState`).
 - **Tests**: `frontend/src/services/domain/__tests__/StreamingService.test.ts`.
@@ -264,7 +265,10 @@ await startStream('Hello', undefined, attachmentIds)
 - **Unused exports**: `StreamingResult` and `StreamChunk` are exported but have no importers anywhere in `frontend/src` — candidates for removal, though harmless.
 - **`sessionSyncService.syncMessage` is a no-op** (backend auto-saves messages when the chat endpoint is called). The `syncMessages` + `addToPendingQueue` path in `finalizeMessage` is therefore effectively vestigial — it logs and queues but never performs a network call.
 - **Commented-out tracing**: all `traceService.trace(...)` calls are commented out (diagnostic tracing disabled); `frontendLoggingService` is the active logging path.
-- **`generate_title: false`** is hardcoded in the stream request ("DISABLED FOR DEBUGGING" per source comment) — backend title generation is off; titles are generated in the background elsewhere.
+- **`generate_title` is no longer on the request.** The flag was hardcoded `false` as a debugging leftover — which
+  left chat-created sessions permanently untitled, because the background title job fired on the temp id and 404'd.
+  The backend now generates the title during finalization and self-limits to a placeholder title, so the field is
+  gone from the request body entirely; the surrounding comment explains why.
 - **Legacy diagnostic block**: the `// [DIAGNOSTIC]` commented log in `startStream` references a removed `traceService` import pattern; the import itself has already been removed.
 
 ## SSE Error Events (F1 — fixed 2026-08-03)
