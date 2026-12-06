@@ -30,7 +30,7 @@ interface TeamToolsTabProps {
 - Each group renders only when it has rows, headed with its count.
 - A row shows the tool's `name` — falling back to `Tool <first 8 chars of tool_id>` when the joined tool is missing — its truncated description, the `priority` badge, an Active/Inactive badge from `is_active`, and **Remove**, which calls `onRemoveTool(tool.tool_id, source_type)`.
 - The tables are presentational (`ToolsTable` in the same file); every mutation is the parent's.
-- Remove's `data-tip` has no `tooltip` class, so the tip does not render.
+- Remove's `data-tip` carries the `tooltip` class, so the tip renders.
 
 ## Dependencies
 | Dependency | Type | Purpose |

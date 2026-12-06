@@ -3,14 +3,14 @@ title: EditCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/EditCollectionModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # EditCollectionModal
 
 **Path**: `frontend/src/components/features/collections/EditCollectionModal.tsx`
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-06
 
 ## Purpose
 Edits an existing collection: a form seeded from the `collection` prop (name, description, entity type, colour, icon), the read-only Items/Created stats, and Save Changes. No API call of its own — the parent persists through `onSave`.
@@ -36,7 +36,7 @@ interface EditCollectionModalProps {
 | `react` (`useState`, `useEffect`) | Hook | Local form state; resets the form when the `collection` prop changes |
 | `@/types/collections` (`Collection`, `CollectionEntityType`, `CollectionUpdate`) | Type | Prop typing, entity-type option typing, and the update payload type |
 | `collectionsService.updateCollection(id, data)` — `frontend/src/services/domain/CollectionsService.ts` | Service | `PUT /collections/{id}`; persists the edit. Called by the parent inside `onSave`, not by this modal |
-| DaisyUI / Tailwind utility classes | Styling | Modal overlay, buttons, inputs, color swatches, stats panels |
+| DaisyUI / Tailwind utility classes | Styling | Buttons, inputs, color swatches, the icon grid, stats panels |
 
 ## Usage Example
 ```tsx

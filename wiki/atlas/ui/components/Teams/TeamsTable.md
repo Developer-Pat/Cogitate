@@ -15,7 +15,7 @@ tags: [type/component, domain/atlas-ui]
 ## Purpose
 Teams listing table — one row per team (a Collection with `entity_type: 'team'`): icon, name, description, member count, updated date, and Open/Edit/Delete actions. Clicking anywhere on the row opens the team; the action cell stops propagation so its buttons do not double-fire the open.
 
-The action buttons carry `data-tip` but no `tooltip` class, so those tips never render.
+The action buttons carry `data-tip` with the `tooltip` class, so those tips render.
 
 ## Props Interface
 ```typescript

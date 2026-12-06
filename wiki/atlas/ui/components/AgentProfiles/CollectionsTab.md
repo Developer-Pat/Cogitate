@@ -27,7 +27,7 @@ The tab opens with the agent's **owned toolkits** — the `agent_kits` join, whi
 - The attach control lists **tool collections the agent does not already own** (`collectionsService.listCollections({ entity_type: 'tool' })` minus the owned ids); **Attach toolkit** calls `agentKitService.attachKit`, then reloads.
 - **Detach** asks a native `confirm()` and calls `agentKitService.detachKit`, then reloads.
 - Both toasts name the union policy on attach ("the agent's surface is now the union of all its kits") and the loss on detach.
-- The detach ✕ carries `data-tip` with no `tooltip` class, so the tip does not render.
+- The detach ✕ carries `data-tip` with the `tooltip` class, so the tip renders.
 
 ## Props Interface
 

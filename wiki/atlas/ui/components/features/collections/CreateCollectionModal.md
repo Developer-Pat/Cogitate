@@ -3,14 +3,14 @@ title: CreateCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/CreateCollectionModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # CreateCollectionModal
 
 **Path**: `frontend/src/components/features/collections/CreateCollectionModal.tsx`
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -50,7 +50,7 @@ Note: the type selector only offers `tool`, `provider`, `macro_set`, and `templa
 | `react` (`useState`) | Hook | Local form state: `entityType`, `name`, `description`, `color`, `selectedIcon` |
 | `@/types/collections` (`CollectionEntityType`) | Type import | Typing for the entity type state, props, and `onCreate` signature |
 | `collectionsService.createCollection` (invoked by parent via `onCreate`) | Service (indirect) | Persists the collection as `CollectionCreate` `{ name, description?, entity_type, color, icon }`; the modal itself performs no API calls |
-| DaisyUI classes (`btn`, `btn-primary`, `input input-bordered`, `bg-base-200`) | CSS framework | Modal shell, form controls, and color swatches |
+| DaisyUI / Tailwind utility classes | Styling | Form controls, color swatches, the icon grid, and the selected-state ring |
 
 ## Usage Example
 
