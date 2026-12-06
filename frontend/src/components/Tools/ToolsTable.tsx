@@ -108,6 +108,10 @@ export default function ToolsTable({
           aValue = a.is_active ? 'active' : 'inactive'
           bValue = b.is_active ? 'active' : 'inactive'
           break
+        case 'capability':
+          aValue = (a.capability || '').toLowerCase()
+          bValue = (b.capability || '').toLowerCase()
+          break
         default:
           aValue = a.name.toLowerCase()
           bValue = b.name.toLowerCase()
@@ -119,8 +123,7 @@ export default function ToolsTable({
     })
 
     return result
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tools, state.searchQuery, state.typeFilter, state.statusFilter, state.sortColumn, state.sortDirection])
+  }, [tools, state.searchQuery, state.typeFilter, state.tagFilter, state.statusFilter, state.sortColumn, state.sortDirection])
 
   // Apply pagination
   const paginatedTools = useMemo(() => {
