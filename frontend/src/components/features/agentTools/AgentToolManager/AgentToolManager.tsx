@@ -8,6 +8,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { agentToolService } from '@/services/domain/AgentToolService';
 import { toolService } from '@/services/domain/ToolService';
+import { frontendLoggingService } from '@/services/frontendLoggingService';
+import { useNotificationStore } from '@/stores/notificationStore';
 import type { AgentToolResponse, ToolResponse } from '@/types/tools';
 import { ToolConfigModal } from './ToolConfigModal';
 import {
@@ -96,6 +98,14 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  /** Every write on this surface reports its own failure: the load panel is the only other error
+   *  surface, and a refused enable/disable/priority used to end in a console line. */
+  const failWrite = (what: string, err: unknown) => {
+    const message = err instanceof Error ? err.message : 'The change was not saved';
+    frontendLoggingService.error('AgentToolManager', `Failed to ${what}`, err instanceof Error ? err : new Error(message));
+    useNotificationStore.getState().addError(`Could not ${what}`, message);
+  };
+
   // Load agent tools and all available tools
   useEffect(() => {
     const loadData = async () => {
@@ -112,7 +122,7 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
         setAllTools(allToolsResponse.tools);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load tools');
-        console.error('Failed to load agent tools:', err);
+        frontendLoggingService.error('AgentToolManager', 'Failed to load agent tools', err as Error);
       } finally {
         setLoading(false);
       }
@@ -199,7 +209,7 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
       setAgentTools(agentToolsResponse.tools);
       onToolsChanged?.();
     } catch (err) {
-      console.error('Failed to enable tool:', err);
+      failWrite('enable the tool', err);
     }
   };
 
@@ -212,7 +222,7 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
       setAgentTools(agentToolsResponse.tools);
       onToolsChanged?.();
     } catch (err) {
-      console.error('Failed to disable tool:', err);
+      failWrite('disable the tool', err);
     }
   };
 
@@ -228,7 +238,7 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
       );
       onToolsChanged?.();
     } catch (err) {
-      console.error('Failed to update priority:', err);
+      failWrite('change the priority', err);
     }
   };
 
@@ -256,7 +266,7 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
       onConfigUpdate?.(toolId, config);
       handleCloseConfig();
     } catch (err) {
-      console.error('Failed to save config:', err);
+      failWrite('save the tool config', err);
     }
   };
 
@@ -279,7 +289,7 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
       setAgentTools(agentToolsResponse.tools);
       onToolsChanged?.();
     } catch (err) {
-      console.error('Failed to bulk enable tools:', err);
+      failWrite('enable all tools', err);
     } finally {
       setBulkOperation(null);
     }
@@ -295,7 +305,7 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
       setAgentTools(agentToolsResponse.tools);
       onToolsChanged?.();
     } catch (err) {
-      console.error('Failed to bulk disable tools:', err);
+      failWrite('disable all tools', err);
     } finally {
       setBulkOperation(null);
     }
@@ -639,8 +649,16 @@ export const AgentToolManager: React.FC<AgentToolManagerProps> = ({
                           type="number"
                           min="0"
                           max="100"
-                          value={tool.priority}
-                          onChange={(e) => handleUpdatePriority(tool.id, parseInt(e.target.value) || 0)}
+                          defaultValue={tool.priority}
+                          aria-label={`Priority for ${tool.name}`}
+                          onBlur={(e) => {
+                            const next = parseInt(e.target.value, 10)
+                            const value = Number.isNaN(next) ? 0 : next
+                            if (value !== tool.priority) void handleUpdatePriority(tool.id, value)
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+                          }}
                           className="input input-bordered input-xs w-16"
                         />
                       ) : (

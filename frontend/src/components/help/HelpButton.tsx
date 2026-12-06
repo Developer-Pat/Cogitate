@@ -85,7 +85,7 @@ export function HelpButton({
     <button
       onClick={handleClick}
       className={`btn rounded-lg bg-primary/20 text-primary border-primary/30 hover:bg-primary/30 hover:border-primary/40 ${sizeClasses[size]} gap-1.5 tooltip tooltip-${tooltipPosition} ${className}`}
-      aria-label="Help"
+      aria-label={label}
       data-tip={label}
     >
       {showIcon && <HelpCircle size={size === 'sm' ? 16 : size === 'lg' ? 24 : 20} />}

@@ -65,14 +65,34 @@ export default function AgentMemoryTab() {
     setStatuses(results)
   }
 
+  /** The body of a response the caller must actually check: a JSON refusal (`{detail}`) is an
+   *  ERROR, not a success payload — this tab clears and exports memory. */
+  async function jsonOrThrow(res: Response): Promise<Record<string, unknown>> {
+    let body: unknown = null
+    try {
+      body = await res.json()
+    } catch {
+      // a non-JSON body (an HTML 500) still carries a status worth reporting
+    }
+    if (!res.ok) {
+      const detail =
+        body && typeof body === 'object' && 'detail' in body
+          ? String((body as { detail: unknown }).detail)
+          : `${res.status} ${res.statusText}`.trim()
+      throw new Error(detail)
+    }
+    return (body ?? {}) as Record<string, unknown>
+  }
+
   async function doAction(action: string, folder: string, extra = '') {
     try {
       const url = extra
         ? `${API}/${action}/${folder}/${extra}`
         : `${API}/${action}/${folder}`
-      const res = await fetch(url, { method: action.includes('prune') ? 'POST' : 'DELETE' })
-      const data = await res.json()
-      useNotificationStore.getState().addSuccess('Memory Action', data.message || JSON.stringify(data))
+      const data = await jsonOrThrow(
+        await fetch(url, { method: action.includes('prune') ? 'POST' : 'DELETE' })
+      )
+      useNotificationStore.getState().addSuccess('Memory Action', String(data.message ?? 'Done'))
       // Refresh
       setTimeout(() => loadStatuses(agents.map((a) => a.folder)), 500)
     } catch (e: any) { // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
@@ -82,8 +102,7 @@ export default function AgentMemoryTab() {
 
   async function doExport(folder: string) {
     try {
-      const res = await fetch(`${API}/cognitive/memory/${folder}/export`)
-      const data = await res.json()
+      const data = await jsonOrThrow(await fetch(`${API}/cognitive/memory/${folder}/export`))
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -177,11 +196,13 @@ export default function AgentMemoryTab() {
                         className="btn btn-xs btn-warning"
                         onClick={async () => {
                           try {
-                            await fetch(`${API}/cognitive/memory/prune`, {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ max_days: 30 }),
-                            })
+                            await jsonOrThrow(
+                              await fetch(`${API}/cognitive/memory/prune`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ max_days: 30 }),
+                              })
+                            )
                             useNotificationStore.getState().addSuccess('Prune', 'Pruned entries older than 30 days')
                             setTimeout(() => loadStatuses(agents.map((a) => a.folder)), 500)
                           } catch (e: any) { // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any

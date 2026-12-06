@@ -34,4 +34,10 @@ describe('HelpButton', () => {
     expect(event.detail.context).toBe('help_page');
     dispatchSpy.mockRestore();
   });
+
+  it('names itself with the label a caller passes, not always "Help"', () => {
+    render(<HelpButton label="Provider help" />);
+    const button = screen.getByRole('button', { name: 'Provider help' });
+    expect(button.getAttribute('data-tip')).toBe('Provider help');
+  });
 });
