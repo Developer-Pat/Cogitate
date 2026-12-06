@@ -3,14 +3,13 @@ title: ToggleSwitch
 type: atlas-component
 path: frontend/src/components/ui/ToggleSwitch.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # ToggleSwitch
 
 **Path**: `frontend/src/components/ui/ToggleSwitch.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -57,6 +56,8 @@ Sizes: `sm` `w-10 h-5` / `md` `w-14 h-8` / `lg` `w-16 h-9`, each with its own kn
 
 Controlled — no internal state.
 
-## Related
+## Consumers
 
-- `frontend/src/components/ui/settings/PreferenceToggle.tsx` — the settings wrapper
+Three modules import it: `components/ui/settings/ThemeSelector.tsx` (the four enhancement toggles —
+Enable Animations, Reduced Motion, High Contrast, Auto Theme), `components/settings/LoggingConfigPanel.tsx`
+(the logging switches) and `components/AgentProfiles/ProfileDetail.tsx`.

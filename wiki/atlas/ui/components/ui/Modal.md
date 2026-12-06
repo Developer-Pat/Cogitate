@@ -3,8 +3,8 @@ title: Modal
 type: atlas-component
 path: frontend/src/components/ui/Modal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -80,10 +80,21 @@ Measure the panel, never eyeball it:
 
 ## Consumers
 
-- [[atlas/ui/components/features/providers/ProviderModal|ProviderModal]] — the providers feature's
-  wrapper (defaults `xl`); its three consumers render through it.
-- [[atlas/ui/components/features/agentTools/AgentToolManager/ToolConfigModal|ToolConfigModal]] —
-  the per-tool configuration editor (`lg`).
+Thirty-three modules render a surface through the shell. By area:
+
+- **collections** (5): `AddToCollectionModal`, `AddToolsToToolboxModal`, `CreateCollectionModal`,
+  `EditCollectionModal`, `DeleteConfirmationModal`
+- **workflows** (6): `WorkflowEditor`, `WorkflowImport`, `WorkflowListEditor`, `WorkflowListPreview`,
+  `WorkflowPreview`, `WorkflowSelectionModal`
+- **agentInteraction** (2): `SessionListItem` (the view modal), `PromptHistoryList`
+- **debugging** (2): `DebugControls`, `ErrorAnalysis`
+- **Teams** (3): `AddToolsModal`, `AddToolboxesModal`, `TeamMembersTab`
+- **pages** (5): `AgentProfiles`, `AgentTemplates`, `LocalProviders`, `Messages`, `Sessions`
+- **single surfaces** (7): `dashboard/AboutModal`, `agentTools/AgentToolManager/ToolConfigModal` (`lg`),
+  `logs/LogDetailsModal`, `sessions/SessionDetailsModal`, `features/exa/ExaModelAskDialog`,
+  `features/rag/IngestablesTab`, `Tools/ToolPermissionsManager`
+- wrappers built on the shell: `features/providers/ProviderModal` (defaults `xl`),
+  `AgentProfiles/ProfileDetail`, `BuildModeSwitch`
 
 ## Related
 

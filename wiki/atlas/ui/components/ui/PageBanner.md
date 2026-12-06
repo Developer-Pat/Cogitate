@@ -3,14 +3,13 @@ title: PageBanner
 type: atlas-component
 path: frontend/src/components/ui/PageBanner.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # PageBanner
 
 **Path**: `frontend/src/components/ui/PageBanner.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 Reusable page banner for consistent page headers across the app (matches sidebar styling). Exports `PageBanner` (left-aligned) and `CenteredPageBanner` (centered layout). Supports icon, title, description, optional info tooltip, children slot, an `action` slot (puts a control on the title row itself instead of wasting a row below), and `hideCommand`.
@@ -38,7 +37,7 @@ icon-row, no tooltip button, no action slot and no command widget.
 
 `PageBanner` seats the app-wide ask-Exa widget (`ExaPromptFlyout`, the "Exa"
 pill) at the right end of its own title row — app chrome belongs to the shell,
-and passing it in from ~26 pages would be 26 places to forget. `hideCommand`
+and passing it in from all 27 importing pages would be 27 places to forget. `hideCommand`
 suppresses it for a banner that seats the widget itself.
 
 **When to use `hideCommand`.** The banner shrinks to its content, so a page that

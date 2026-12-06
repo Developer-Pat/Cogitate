@@ -20,7 +20,6 @@ The shared application components — error handling, loading states, and the pa
 - [[atlas/ui/components/CacheBuster|CacheBuster]]
 - [[atlas/ui/components/ErrorBoundary|ErrorBoundary]]
 - [[atlas/ui/components/LoadingSkeleton|LoadingSkeleton]]
-- [[atlas/ui/components/MarkdownText|MarkdownText]]
 - [[atlas/ui/components/NewUserTips|NewUserTips]] (REMOVED)
 - [[atlas/ui/components/NotificationContainer|NotificationContainer]]
 - **AgentProfiles/** — directory

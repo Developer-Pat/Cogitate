@@ -3,14 +3,13 @@ title: FormCheckbox
 type: atlas-component
 path: frontend/src/components/forms/FormCheckbox.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-05
+verified: 2026-12-05
 tags: [type/component, domain/atlas-ui]
 ---
 # FormCheckbox
 
 **Path**: `frontend/src/components/forms/FormCheckbox.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -54,4 +53,5 @@ export interface FormCheckboxProps {
 ## Related
 
 - `frontend/src/components/forms/FormInput.tsx`, `FormSelect.tsx` — sibling fields
-- `frontend/src/components/ui/settings/SettingsForm.tsx` — the form wrapper that injects register/errors
+- `frontend/src/components/forms/index.ts` — the barrel that exports all three; it is the only
+  importer of each, so no module in the app consumes them.

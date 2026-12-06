@@ -10,7 +10,6 @@ tags: [type/component, domain/atlas-ui]
 # PortalTooltip
 
 **Path**: `frontend/src/components/ui/PortalTooltip.tsx`
-**Last Updated**: 2026-12-02
 
 ## Purpose
 
@@ -78,6 +77,8 @@ interface PortalTooltipProps {
   title on hover; the display itself stays truncated
 - [[atlas/ui/components/features/agentInteraction/PromptHistoryList]] — the longer cut of
   a past prompt (see that doc's three-tier rule)
+- `components/features/agentInteraction/SessionManager.tsx` — the session controls
+- `components/dashboard/AboutModal.tsx` — the about box's version and build readouts
 - `components/dashboard/ReadinessCard.tsx` — the three edge tips (the header's explanation,
   the re-check button, the Setup link): the card sits in the shell's scroll column
 - `components/BuildModeSwitch.tsx`, `components/CacheBuster.tsx` — the Dashboard header's
