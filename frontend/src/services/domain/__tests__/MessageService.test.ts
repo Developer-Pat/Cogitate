@@ -197,12 +197,18 @@ describe('MessageService', () => {
     })
   })
 
+  // THE REFUSAL IS THE CONTRACT (comp 129): the backend has no message-delete route, so the
+  // transport refuses. The wrapper must surface that — it used to log "Message deleted
+  // successfully" over a call that resolved without deleting anything.
   describe('deleteMessage', () => {
-    it('should delete message from backend', async () => {
-      vi.mocked(sessionSyncService.deleteMessage).mockResolvedValue()
+    it('propagates the transport refusal instead of reporting a success', async () => {
+      vi.mocked(sessionSyncService.deleteMessage).mockRejectedValue(
+        new Error('Message deletion is not supported')
+      )
 
-      await service.deleteMessage('session-1', 'msg-1')
-
+      await expect(service.deleteMessage('session-1', 'msg-1')).rejects.toThrow(
+        'Failed to delete message: Message deletion is not supported'
+      )
       expect(sessionSyncService.deleteMessage).toHaveBeenCalledWith('session-1', 'msg-1')
     })
 

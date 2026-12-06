@@ -21,7 +21,7 @@ Explicitly **not** responsible for:
 - State management / caching (delegated to `SessionsService` in `services/domain/SessionsService.ts`)
 - Context tracking (delegated to `CurrentSessionService`)
 
-It is a stateless request/response client: no polling loop, no event subscription, no cache of its own. The sync model is **lazy / on-demand**: session titles are loaded without messages (`include_messages=false`), and full message history is fetched per-session only when a session is opened. Message persistence is handled by the backend auto-saving during chat — the service's message-write methods are explicit no-ops with a logged note.
+It is a stateless request/response client: no polling loop, no event subscription, no cache of its own. The sync model is **lazy / on-demand**: session titles are loaded without messages (`include_messages=false`), and full message history is fetched per-session only when a session is opened. Message persistence is handled by the backend auto-saving during chat — the service's message-write methods are explicit no-ops with a logged note, and **`deleteMessage` refuses outright**: there is no route, and reporting success over a no-op is the one thing a delete must not do.
 
 ## Exported API
 
@@ -124,7 +124,9 @@ DELETEs `{basePath}/{sessionId}`. Logs + rethrows on failure.
 ```ts
 async deleteMessage(sessionId: string, messageId: string): Promise<void>
 ```
-**No-op** — backend does not support individual message deletion; logs a warning.
+**Refuses.** There is no message-delete route: the method logs the attempt and rejects with
+`Message deletion is not supported: the backend has no message-delete route — messages are saved with the chat
+turn`. It used to resolve as a no-op, which let every caller above it report a deletion that never happened.
 
 ```ts
 convertToFrontendSession(backendSession: SessionSyncResponse): ConversationSession
@@ -173,7 +175,7 @@ unset).
 | PUT | `/api/v1/sessions/{sessionId}` | Update session title | Body `{ title }`; ID converted to backend integer |
 | DELETE | `/api/v1/sessions/{sessionId}` | Delete session | |
 
-There are **no message-level endpoints**: no add/update/delete message routes exist — messages are created implicitly by the backend chat endpoint, and `addMessage`/`deleteMessage`/`syncMessage`/`syncAllMessages` are no-ops.
+There are **no message-level endpoints**: no add/update/delete message routes exist — messages are created implicitly by the backend chat endpoint, so `addMessage`/`syncMessage`/`syncAllMessages` are no-ops and `deleteMessage` **rejects**.
 
 ## Dependencies
 

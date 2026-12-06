@@ -45,9 +45,11 @@ class MessageService {
 - **The three session transforms are pure and synchronous.** They return a new `ConversationSession` with
   `updatedAt` refreshed; `update` and `remove` return **`null`** when the message id is absent (and log a warning),
   so a caller that ignores the null keeps the old session silently.
-- **`deleteMessage` deletes nothing.** It delegates to `sessionSyncService.deleteMessage()`, which is a logged
-  no-op — the backend has no message-delete route. The method awaits that, logs "Message deleted successfully" and
-  resolves, so a UI wired to it reports a deletion that never happened (see [[atlas/ui/services/sessionSyncService|Session Sync Service]]).
+- **`deleteMessage` always rejects, and that is the contract.** It delegates to
+  `sessionSyncService.deleteMessage()`, which refuses because the backend has no message-delete route; the wrapper
+  rethrows it as `Failed to delete message: …`. It also does not touch local state — the caller owns the session
+  object. Before the fix it logged "Message deleted successfully" over a call that resolved without deleting
+  anything (see [[atlas/ui/services/sessionSyncService|Session Sync Service]]).
 - **Message ids are `msg-<Date.now()>-<role>`** — two messages of the same role created inside one millisecond
   would collide.
 - **`finalizeStreamingMessage` computes the metrics** through `MetricsService.calculateStreamMetrics()` and attaches
@@ -62,7 +64,7 @@ class MessageService {
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `sessionSyncService` | `@/services/sessionSyncService` | `deleteMessage` — the no-op above |
+| `sessionSyncService` | `@/services/sessionSyncService` | `deleteMessage` — the refusal above |
 | `MetricsService` | `@/services/domain/MetricsService` | the stream metrics finalization attaches |
 | `frontendLoggingService` | `@/services/frontendLoggingService` | a debug/warning line per transform |
 | `ConversationMessage`, `ConversationSession` | `@/types/agentInteraction` | the shapes |
@@ -87,4 +89,5 @@ const done = messageService.finalizeStreamingMessage(placeholder, text, elapsedM
 
 ## Deprecation / Obsolete Notes
 
-Active, with one dead edge: `deleteMessage` can only report success, because the call behind it is a no-op.
+Active. `deleteMessage` cannot succeed while the backend has no route: it refuses, which is what the callers above
+ it needed to hear.

@@ -142,11 +142,15 @@ export class MessageService {
   }
 
   /**
-   * Delete a message from backend and update local state
+   * Delete a message through the transport.
+   *
+   * It does NOT update local state — the caller owns the session object — and today the transport
+   * REFUSES (the backend has no message-delete route), so this rejects rather than reporting a
+   * deletion that never happened (comp 129).
    *
    * @param sessionId - The session ID
    * @param messageId - The message ID to delete
-   * @throws Error if backend deletion fails
+   * @throws Error if the deletion fails — which, until the backend grows a route, is always
    */
   async deleteMessage(sessionId: string, messageId: string): Promise<void> {
     try {
