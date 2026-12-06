@@ -274,8 +274,27 @@ class TriggerService:
                 params.append(update.trigger_type)
 
             if update.config is not None:
+                # `config` is a whole-object field, but its writers send only the keys they
+                # touch — the schedule modal sends {cron}, the Exa directive {cron, timezone}.
+                # Store the MERGED dict: a replacement silently drops `timezone`/`enabled`, and
+                # the scheduler reads a missing timezone as "UTC" and a missing enabled as
+                # True — the job would move clock, and a paused one would re-arm. Every other
+                # field in this method already treats None as "leave alone"; config now
+                # matches, so a PUT can add or change a key but never erase one it omits.
+                existing = cursor.execute(
+                    "SELECT config FROM workflow_triggers WHERE id = ?", (trigger_id,)
+                ).fetchone()
+                merged: dict = {}
+                if existing is not None and existing["config"]:
+                    try:
+                        loaded = json.loads(existing["config"])
+                    except (TypeError, ValueError):
+                        loaded = None
+                    if isinstance(loaded, dict):
+                        merged = loaded
+                merged.update(update.config)
                 updates.append("config = ?")
-                params.append(json.dumps(update.config))
+                params.append(json.dumps(merged))
 
             if update.is_active is not None:
                 updates.append("is_active = ?")
