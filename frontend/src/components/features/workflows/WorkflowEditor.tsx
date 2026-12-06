@@ -114,7 +114,7 @@ const WorkflowEditor: React.FC<WorkflowEditorProps> = ({
   const currentTags = watch('tags') || [];
 
   return (
-    <Modal onClose={onCancel} label="Edit workflow template" width="var(--dialog-width-lg)">
+    <Modal onClose={handleCancel} label="Edit workflow template" width="var(--dialog-width-lg)" dismissible={!isDirty}>
           {/* Header */}
           <div className="pb-4 mb-4 border-b border-base-content/20">
             <h2 className="text-lg font-semibold text-base-content">Edit Workflow Template</h2>

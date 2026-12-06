@@ -14,7 +14,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-The workflow table's filter bar: a search input with a magnifier icon, a Tags dropdown whose checkbox list toggles each tag and whose trigger carries a count badge while filters are active, and a Clear filters button that appears only when a search or a tag is set. The Tags dropdown renders only when the parent passes a non-empty `tags` list. Selecting a tag appends or removes it from the list; the OR matching itself happens in the table, which is also where a tag change leaves `currentPage` alone — only the search resets it.
+The workflow table's filter bar: a search input with a magnifier icon, a Tags dropdown whose checkbox list toggles each tag and whose trigger carries a count badge while filters are active, and a Clear filters button that appears only when a search or a tag is set. The Tags dropdown renders only when the parent passes a non-empty `tags` list. Selecting a tag appends or removes it from the list, and the change returns the table to page 1; the OR matching itself happens in the table.
 
 ## Props Interface
 

@@ -49,7 +49,7 @@ interface WorkflowSelectionModalProps {
 - **Category** — exact match; the dropdown appears only when categories were found.
 - **Select All** — selects the currently visible rows; **Deselect All** clears the selection.
 - **Empty states** — "All workflows are already in this list" when the exclusion count equals the loaded count, otherwise "No workflows match your search criteria", with Clear Filters when a filter is set.
-- **Save** — a success toast ("Selected N workflow(s) to add") and `onWorkflowsAdded(ids)`. The empty-selection warning toast in the handler is unreachable: the footer's Add button is disabled while nothing is selected. The surrounding try/catch cannot catch the parent's async work — the callback is invoked, not awaited.
+- **Save** — with nothing selected, a warning toast ("Please select at least one workflow") and no callback; the footer's Add button reads "Add Workflows" until a row is checked, then "Add N Workflow(s)". Otherwise a success toast and `onWorkflowsAdded(ids)`. The surrounding try/catch cannot catch the parent's async work — the callback is invoked, not awaited.
 
 ## State Used
 

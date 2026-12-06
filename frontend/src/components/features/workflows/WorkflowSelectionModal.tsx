@@ -325,9 +325,10 @@ export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
           <button
             onClick={handleSave}
             className="btn btn-primary"
-            disabled={selectedWorkflowIds.length === 0}
           >
-            Add {selectedWorkflowIds.length} Workflow{selectedWorkflowIds.length !== 1 ? 's' : ''}
+            {selectedWorkflowIds.length > 0
+              ? <>Add {selectedWorkflowIds.length} Workflow{selectedWorkflowIds.length !== 1 ? 's' : ''}</>
+              : 'Add Workflows'}
           </button>
         </div>
     </Modal>

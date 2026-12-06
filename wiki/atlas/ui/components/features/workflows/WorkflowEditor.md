@@ -3,14 +3,14 @@ title: WorkflowEditor
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowEditor.tsx
 confidence: high
-updated: 2026-12-01
+updated: 2026-12-06
 verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowEditor
 
 **Path**: `frontend/src/components/features/workflows/WorkflowEditor.tsx`
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Modal form for a template's **metadata**: name, description, category, tags, pub
 
 Submit merges the form data, stamps `updatedAt`, calls `onValidate(updatedTemplate)` and calls `onSave` only when validation resolves true; otherwise it renders "Template validation failed". Thrown validation errors are shown in the same error panel. `validationWarnings` is reset on submit but nothing populates it, so the warning panel never renders.
 
-Cancel asks for confirmation through `window.confirm` when the form is dirty. The backdrop's click calls `onCancel` directly, so it leaves without that confirmation.
+Cancel asks for confirmation through `window.confirm` when the form is dirty, and the shell is mounted with `dismissible={!isDirty}` — while the form is dirty, Escape and a backdrop click are consumed and the dialog stays up, so the only exits are Cancel (which confirms) and Save.
 
 ## Props Interface
 
