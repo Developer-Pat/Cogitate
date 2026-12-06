@@ -3,7 +3,7 @@ title: Components — features/workflows
 type: atlas-index
 path: frontend/src/components/features/workflows
 confidence: high
-updated: 2026-08-10
+updated: 2026-12-06
 verified: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
@@ -35,3 +35,5 @@ The workflow components — the editor, cards, import, and the workflow list UI.
 - [[atlas/ui/components/features/workflows/WorkflowTemplateTableRow|WorkflowTemplateTableRow]]
 - [[atlas/ui/components/features/workflows/RetentionCard|RetentionCard]]
 - [[atlas/ui/components/features/workflows/TriggerManagement|TriggerManagement]]
+- [[atlas/ui/components/features/workflows/ExaSchedulePanel|ExaSchedulePanel]]
+- [[atlas/ui/components/features/workflows/SchedulerModal|SchedulerModal]]

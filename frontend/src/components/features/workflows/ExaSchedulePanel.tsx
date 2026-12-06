@@ -1,10 +1,11 @@
 /**
  * ExaSchedulePanel — the Exa-managed-ops experiment (2026-08-18).
  *
- * "Tell Exa to set a schedule" — natural language → the typed
- * set-trigger-schedule tool. The panel streams the ACP events and
- * SHOWS THE TOOL CALLS (the guard: the user sees exactly what Exa
- * did). The tool cannot write a bad cron — the guard at the tool.
+ * "Tell Exa to set a schedule" — natural language → the trigger
+ * API (PUT /api/v1/triggers/{id}). The panel streams the ACP events
+ * and SHOWS THE TOOL CALLS (the guard: the user sees exactly what
+ * Exa did). A bad cron is refused by the request schema's cron
+ * validator, not by the panel.
  *
  * Uses the same /api/v1/external-agent/ws bridge as the Agent
  * Panel / ConsultComposer.
