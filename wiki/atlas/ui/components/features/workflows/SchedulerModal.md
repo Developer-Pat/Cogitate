@@ -36,7 +36,9 @@ Two lines sit under the field: the readout when the value is valid, and `Cron mu
 
 `save()` imports `triggerService` dynamically, then `updateTrigger(id, { config: { cron } })` → `PUT /api/v1/triggers/{id}`. On success it calls `onSaved(cron.trim())` and leaves the closing to the parent (`TriggerManagement` reloads its rows, fires `onRefresh` and raises the toast `Schedule saved` with `<name> → <cron>`).
 
-**The body is a replacement, not a patch.** `TriggerService.update_trigger` writes the received dict as the trigger's whole `config` column, so a save from this modal leaves `{cron}` and nothing else — a schedule trigger's `timezone` (and any other config key) does not survive the write.
+**The body carries only the cron; the store merges it.** `TriggerService.update_trigger` merges the
+received dict onto the trigger's stored `config`, so a save changes the cron and leaves `timezone`,
+`enabled` and any other key as they were. The one thing a `PUT` cannot do is erase a key by omitting it.
 
 **A failed save is silent.** The catch stores a message in an error state whose value is never destructured — nothing in the modal renders it — so the modal stays open with Save re-enabled and no visible reason.
 

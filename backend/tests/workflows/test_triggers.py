@@ -278,6 +278,56 @@ class TestTriggerService:
         assert updated.name == "Updated Name"
         assert updated.is_active is False
 
+    def test_partial_config_update_preserves_the_other_keys(self, trigger_service, cleanup_triggers):
+        """A schedule save sends only the cron; `timezone` and `enabled` must survive.
+
+        The scheduler reads a missing `timezone` as UTC and a missing `enabled` as True,
+        so a replacement write would move the job's clock and re-arm a paused one.
+        """
+        config = WorkflowTriggerCreate(
+            id=f"config-merge-{uuid.uuid4().hex[:8]}",
+            workflow_id="test-workflow",
+            trigger_type="schedule",
+            config={"cron": "0 9 * * *", "timezone": "America/New_York", "enabled": False},
+            is_active=True,
+            name="New York, paused"
+        )
+
+        created = cleanup_triggers(config)
+
+        updated = trigger_service.update_trigger(
+            created.id,
+            WorkflowTriggerUpdate(config={"cron": "0 10 * * *"})
+        )
+
+        assert updated is not None
+        assert updated.config["cron"] == "0 10 * * *"
+        assert updated.config["timezone"] == "America/New_York"
+        assert updated.config["enabled"] is False
+
+    def test_config_update_still_changes_and_adds_keys(self, trigger_service, cleanup_triggers):
+        """Merging must not stop a key from being overwritten, or a new one being added."""
+        config = WorkflowTriggerCreate(
+            id=f"config-merge-add-{uuid.uuid4().hex[:8]}",
+            workflow_id="test-workflow",
+            trigger_type="schedule",
+            config={"cron": "0 9 * * *", "timezone": "UTC"},
+            is_active=True,
+            name="Plain"
+        )
+
+        created = cleanup_triggers(config)
+
+        updated = trigger_service.update_trigger(
+            created.id,
+            WorkflowTriggerUpdate(config={"timezone": "Europe/Berlin", "jitter_seconds": 30})
+        )
+
+        assert updated is not None
+        assert updated.config["timezone"] == "Europe/Berlin"
+        assert updated.config["jitter_seconds"] == 30
+        assert updated.config["cron"] == "0 9 * * *"
+
     def test_delete_trigger(self, trigger_service):
         """Test deleting a trigger."""
         config = WorkflowTriggerCreate(
