@@ -3,18 +3,18 @@ title: WorkflowTableFilters
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTableFilters.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTableFilters
 
 **Path**: `frontend/src/components/features/workflows/WorkflowTableFilters.tsx`
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
-The workflow table's filter bar: a search input with a magnifier icon, a Tags dropdown whose checkbox list toggles each tag and whose trigger carries a count badge while filters are active, and a Clear filters button that appears only when a search or a tag is set. Selecting a tag appends or removes it from the list; the OR matching itself happens in the table.
+The workflow table's filter bar: a search input with a magnifier icon (placeholder names the search, `aria-label` is `Search workflow lists`), a Tags dropdown whose checkbox list toggles each tag and whose trigger carries a count badge while filters are active, and a Clear filters button that appears only when a search or a tag is set. The Tags dropdown renders only when the parent passes a non-empty `tags` list. Selecting a tag appends or removes it from the list, and the change returns the table to page 1; the OR matching itself happens in the table.
 
 ## Props Interface
 

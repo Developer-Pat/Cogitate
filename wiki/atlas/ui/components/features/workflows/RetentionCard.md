@@ -3,8 +3,8 @@ title: RetentionCard
 type: atlas-component
 path: frontend/src/components/features/workflows/RetentionCard.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -32,7 +32,7 @@ The preview's report renders below the actions: rows, checkpoint journals, snaps
 
 ## The destructive verb
 
-A native `<dialog className="modal">` with the plain panel (not DaisyUI's `modal-box`), a confirm with buttons and no typed phrase, and a dialog that names what dies and what cannot come back. A refusal keeps the dialog open with the server's own sentence. The panel takes the caret one frame after `showModal()`; clicking the backdrop or Cancel closes it. The apply request always carries `confirm=true`, and the endpoint refuses an apply without it.
+A native `<dialog className="modal">` with the plain panel (not DaisyUI's `modal-box`), a confirm with buttons and no typed phrase, and a dialog that names what dies and what cannot come back. A refusal keeps the dialog open with the server's own sentence. The panel takes the caret one frame after `showModal()`; clicking the backdrop or Cancel closes it. Escape closes it too, and the card listens for the dialog's `close` event to drop its own state — so Prune now reopens a fresh confirmation rather than finding a dialog already shut. The apply request always carries `confirm=true`, and the endpoint refuses an apply without it.
 
 ## Data flow
 

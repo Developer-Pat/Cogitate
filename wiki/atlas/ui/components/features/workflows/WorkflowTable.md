@@ -3,14 +3,14 @@ title: WorkflowTable
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTable.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTable
 
 **Path**: `frontend/src/components/features/workflows/WorkflowTable.tsx`
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -18,8 +18,8 @@ The workflow-lists table. Filtering, sorting and pagination all run client-side 
 
 - **Search** — case-insensitive substring over the list `name` and `description`.
 - **Tag filter** — a list survives when it carries **any** of the selected tags (OR, not AND).
-- **Sort** — `name`, `workflow_count`, `updated_at` (as timestamps) or tag count; clicking the active column flips the direction.
-- **Pagination** — 25 rows a page by default; changing the page size returns to page 1, and searching does too.
+- **Sort** — `name`, `workflow_count` or `updated_at` (as timestamps); clicking the active column flips the direction.
+- **Pagination** — 25 rows a page by default; changing the page size, searching or changing the tag filter returns to page 1.
 
 It renders the filter bar, a zebra table with a sticky header and the pagination footer. Empty states are separate: "No workflow lists yet" when the source list is empty, "No workflow lists match your filters" when the filters emptied it. `onViewModeChange` is accepted but unused.
 

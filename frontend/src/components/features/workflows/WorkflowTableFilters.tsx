@@ -37,6 +37,7 @@ export default function WorkflowTableFilters({
             <input
               type="text"
               placeholder="Search workflow lists by name or description..."
+              aria-label="Search workflow lists"
               value={searchQuery}
               onChange={(e) => onSearch(e.target.value)}
               className="input input-bordered input-sm w-full pl-10 rounded-[var(--form-input-radius)] px-[var(--form-input-padding)] bg-[var(--form-input-bg)] border-[var(--form-input-border)] text-[var(--form-input-text)] focus:border-[var(--form-input-focus-border)] transition-all duration-[var(--button-transition)]"

@@ -72,7 +72,7 @@ const WorkflowListCard: React.FC<WorkflowListCardProps> = ({
               </span>
             )}
             <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-base-200 text-base-content">
-              {list.workflow_count} workflows
+              {list.workflow_count} {list.workflow_count === 1 ? 'workflow' : 'workflows'}
             </span>
           </div>
         </div>

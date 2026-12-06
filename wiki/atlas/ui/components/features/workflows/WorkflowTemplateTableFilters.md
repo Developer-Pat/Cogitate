@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTemplateTableFilters.tsx
 confidence: high
 updated: 2026-12-01
-verified: 2026-12-01
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTemplateTableFilters
@@ -14,7 +14,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-The template table's filter bar. A search input ("Search by name, description, or tag...") and a Clear button that appears only while a filter is active; below it, a Category dropdown ("All Categories" plus the distinct categories), a Type dropdown ("All Types" plus the distinct types), a "+ Tag" dropdown that appends an unused tag to the active set, and the active tags as removable ✕ badges. Tag matching is the table's OR test.
+The template table's filter bar. A search input (placeholder "Search by name, description, or tag...", named `Search templates`) and a Clear button that appears only while a filter is active; below it, a Category dropdown ("All Categories" plus the distinct categories, named `Filter by category`), a Type dropdown ("All Types" plus the distinct types, `Filter by type`), a "+ Tag" dropdown (`Add a tag filter`) that appends an unused tag to the active set, and the active tags as removable ✕ badges, each button named and tipped `Remove <tag> filter`. Every select carries the same sentence as its `data-tip`, since its current value ("All Categories") reads as a label but is not one. Tag matching is the table's OR test.
 
 ## Props Interface
 

@@ -1,3 +1,4 @@
+import SortableTh from '@/components/ui/tables/SortableTh'
 import type { SortColumn, SortDirection } from './WorkflowTable'
 
 interface WorkflowTableHeaderProps {
@@ -11,29 +12,17 @@ export default function WorkflowTableHeader({
   sortDirection,
   onSort
 }: WorkflowTableHeaderProps) {
-  const renderSortIcon = (column: SortColumn) => {
-    if (sortColumn !== column) {
-      return <span className="opacity-0 group-hover:opacity-30">↕</span>
-    }
-    return sortDirection === 'asc' ? <span>↑</span> : <span>↓</span>
-  }
-
-  const handleSortClick = (column: SortColumn) => {
-    onSort(column)
-  }
-
   return (
     <tr>
       {/* Name Column */}
-      <th
-        className="cursor-pointer group hover:bg-base-300 transition-colors"
-        onClick={() => handleSortClick('name')}
+      <SortableTh
+        className="hover:bg-base-300 transition-colors"
+        active={sortColumn === 'name'}
+        direction={sortDirection}
+        onSort={() => onSort('name')}
       >
-        <div className="flex items-center gap-2">
-          Name
-          <span className="text-xs">{renderSortIcon('name')}</span>
-        </div>
-      </th>
+        Name
+      </SortableTh>
 
       {/* Description Column */}
       <th className="hidden lg:table-cell">
@@ -41,15 +30,14 @@ export default function WorkflowTableHeader({
       </th>
 
       {/* Workflow Count Column */}
-      <th
-        className="cursor-pointer group hover:bg-base-300 transition-colors"
-        onClick={() => handleSortClick('workflow_count')}
+      <SortableTh
+        className="hover:bg-base-300 transition-colors"
+        active={sortColumn === 'workflow_count'}
+        direction={sortDirection}
+        onSort={() => onSort('workflow_count')}
       >
-        <div className="flex items-center gap-2">
-          Workflows
-          <span className="text-xs">{renderSortIcon('workflow_count')}</span>
-        </div>
-      </th>
+        Workflows
+      </SortableTh>
 
       {/* Tags Column */}
       <th className="hidden md:table-cell">
@@ -57,15 +45,14 @@ export default function WorkflowTableHeader({
       </th>
 
       {/* Updated At Column */}
-      <th
-        className="cursor-pointer group hover:bg-base-300 transition-colors hidden xl:table-cell"
-        onClick={() => handleSortClick('updated_at')}
+      <SortableTh
+        className="hover:bg-base-300 transition-colors hidden xl:table-cell"
+        active={sortColumn === 'updated_at'}
+        direction={sortDirection}
+        onSort={() => onSort('updated_at')}
       >
-        <div className="flex items-center gap-2">
-          Updated
-          <span className="text-xs">{renderSortIcon('updated_at')}</span>
-        </div>
-      </th>
+        Updated
+      </SortableTh>
 
       {/* Actions Column */}
       <th className="w-24">Actions</th>

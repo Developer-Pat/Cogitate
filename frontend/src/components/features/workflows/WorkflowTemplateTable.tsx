@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import type { WorkflowTemplate } from '@/types/workflows'
 import WorkflowTemplateTableHeader from './WorkflowTemplateTableHeader'
 import WorkflowTemplateTableRow from './WorkflowTemplateTableRow'
@@ -62,6 +62,13 @@ export default function WorkflowTemplateTable({
   onFilterTagsChange
 }: WorkflowTemplateTableProps) {
   const [state, setState] = useState<State>(DEFAULT_STATE)
+
+  // The tag filter arrives as a prop (the search, category and type filters own their handlers).
+  // Return to page 1 on a tag change, or a filtered match on page 1 reads as "No templates match
+  // your filters" while the body sits on a page the filter emptied.
+  useEffect(() => {
+    setState(prev => (prev.currentPage === 1 ? prev : { ...prev, currentPage: 1 }))
+  }, [filterTags])
 
   // Extract unique categories and types from templates
   const categories = useMemo(() => {

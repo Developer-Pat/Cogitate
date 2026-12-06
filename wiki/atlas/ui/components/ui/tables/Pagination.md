@@ -101,5 +101,6 @@ Derived values: `totalPages = totalItems ? Math.ceil(totalItems / pageSize) : 0`
   `Pagination`.
 
 > Note: `usePagination` has no consumer in the codebase — it is available for server-side pagination
-> use cases. The four sibling table primitives once planned for this directory (`DataTable`,
-> `TableActions`, `TableFilters`, `SortableHeader`) are not in the tree.
+> use cases. Of the four sibling table primitives once planned for this directory (`DataTable`,
+> `TableActions`, `TableFilters`, `SortableHeader`), only the sortable header exists, as
+> [[atlas/ui/components/ui/tables/SortableTh|SortableTh]]; the other three are not in the tree.

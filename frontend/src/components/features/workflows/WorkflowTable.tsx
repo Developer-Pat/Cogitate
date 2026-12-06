@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import type { WorkflowList } from '@/types/workflows'
 import WorkflowTableHeader from './WorkflowTableHeader'
 import WorkflowTableRow from './WorkflowTableRow'
@@ -18,7 +18,7 @@ interface WorkflowTableProps {
   onFilterTagsChange?: (tags: string[]) => void
 }
 
-export type SortColumn = 'name' | 'workflow_count' | 'updated_at' | 'tags'
+export type SortColumn = 'name' | 'workflow_count' | 'updated_at'
 export type SortDirection = 'asc' | 'desc'
 
 interface WorkflowTableState {
@@ -55,6 +55,13 @@ export default function WorkflowTable({
   onFilterTagsChange
 }: WorkflowTableProps) {
   const [state, setState] = useState<WorkflowTableState>(DEFAULT_STATE)
+
+  // A TAG CHANGE ARRIVES AS A PROP, so it has no handler of its own to reset the page in. Without
+  // this, filtering on page 3 leaves `paginatedLists` empty while the matches sit on page 1, and the
+  // body states "No workflow lists match your filters" about a list that does match.
+  useEffect(() => {
+    setState(prev => (prev.currentPage === 1 ? prev : { ...prev, currentPage: 1 }))
+  }, [filterTags])
 
   // Filter and sort workflow lists
   const filteredAndSortedLists = useMemo(() => {
@@ -94,10 +101,6 @@ export default function WorkflowTable({
         case 'updated_at':
           aValue = new Date(a.updated_at).getTime()
           bValue = new Date(b.updated_at).getTime()
-          break
-        case 'tags':
-          aValue = (a.tags?.length || 0)
-          bValue = (b.tags?.length || 0)
           break
         default:
           aValue = a.name.toLowerCase()
@@ -175,7 +178,7 @@ export default function WorkflowTable({
           <tbody>
             {paginatedLists.length === 0 ? (
               <tr>
-                <td colSpan={5} className="text-center py-8 text-readout">
+                <td colSpan={6} className="text-center py-8 text-readout">
                   {workflowLists.length === 0 ? (
                     <div>
                       <p className="text-sm">No workflow lists yet</p>

@@ -1,3 +1,4 @@
+import SortableTh from '@/components/ui/tables/SortableTh'
 import type { SortColumn, SortDirection } from './WorkflowTemplateTable'
 
 interface Props {
@@ -15,27 +16,19 @@ const COLUMNS: { key: SortColumn; label: string }[] = [
   { key: 'updated_at', label: 'Updated' },
 ]
 
-function SortIcon({ column, activeColumn, direction }: { column: SortColumn; activeColumn: SortColumn; direction: SortDirection }) {
-  if (column !== activeColumn) {
-    return <span className="opacity-30 ml-1">↕</span>
-  }
-  return <span className="ml-1">{direction === 'asc' ? '↑' : '↓'}</span>
-}
-
 export default function WorkflowTemplateTableHeader({ sortColumn, sortDirection, onSort }: Props) {
   return (
     <tr>
       {COLUMNS.map(col => (
-        <th
+        <SortableTh
           key={col.key}
-          className="cursor-pointer select-none hover:bg-base-300"
-          onClick={() => onSort(col.key)}
+          className="hover:bg-base-300"
+          active={sortColumn === col.key}
+          direction={sortDirection}
+          onSort={() => onSort(col.key)}
         >
-          <span className="flex items-center">
-            {col.label}
-            <SortIcon column={col.key} activeColumn={sortColumn} direction={sortDirection} />
-          </span>
-        </th>
+          {col.label}
+        </SortableTh>
       ))}
       <th className="w-32">Actions</th>
     </tr>

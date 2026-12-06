@@ -89,6 +89,17 @@ const RetentionCard: React.FC<RetentionCardProps> = ({ dialogWidth = 'var(--dial
     requestAnimationFrame(() => panelRef.current?.focus())
   }, [confirming])
 
+  // THE STATE SYNC — a native dialog closes ITSELF on Escape, and `confirming` has to follow. Without
+  // this the dialog stays "open" in state while the element is closed, `showModal()` never runs again
+  // (the open effect is keyed on `confirming`), and Prune now looks inert for the rest of the mount.
+  useEffect(() => {
+    const el = dialogRef.current
+    if (!el) return
+    const handleClose = () => setConfirming(false)
+    el.addEventListener('close', handleClose)
+    return () => el.removeEventListener('close', handleClose)
+  }, [confirming])
+
   if (loading && !policy) {
     return (
       <div className="card bg-base-100 shadow-xl">

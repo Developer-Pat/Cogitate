@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTemplateTableRow.tsx
 confidence: high
 updated: 2026-12-01
-verified: 2026-12-01
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTemplateTableRow
@@ -14,9 +14,12 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-One template row. The whole row is the selection target (`onClick={onSelect}`); a selected row takes the primary tint. Cells: name with the description beneath it, category, a type badge, version, up to three tag badges plus a `+N` overflow, and the updated date (falling back to the created date, `—` when neither exists).
+One template row. The name is a **button** and is the selection target — `onSelect` — so the row is
+reachable from the keyboard; a selected row takes the primary tint. Cells: name with the description
+beneath it, category, a type badge, version, up to three tag badges plus a `+N` overflow, and the updated
+date (falling back to the created date, `—` when neither exists).
 
-The actions cell stops propagation and holds:
+The actions cell holds:
 
 - **Run** (▶) — `onExecute`.
 - **Edit** (✏️) — rendered disabled with the tooltip "Edit"; workflow-step editing is not implemented.
