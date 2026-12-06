@@ -18,7 +18,7 @@ interface WorkflowTableProps {
   onFilterTagsChange?: (tags: string[]) => void
 }
 
-export type SortColumn = 'name' | 'workflow_count' | 'updated_at' | 'tags'
+export type SortColumn = 'name' | 'workflow_count' | 'updated_at'
 export type SortDirection = 'asc' | 'desc'
 
 interface WorkflowTableState {
@@ -101,10 +101,6 @@ export default function WorkflowTable({
         case 'updated_at':
           aValue = new Date(a.updated_at).getTime()
           bValue = new Date(b.updated_at).getTime()
-          break
-        case 'tags':
-          aValue = (a.tags?.length || 0)
-          bValue = (b.tags?.length || 0)
           break
         default:
           aValue = a.name.toLowerCase()
