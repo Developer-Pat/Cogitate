@@ -3,7 +3,8 @@ title: Workflow Service
 type: atlas-service
 path: frontend/src/services/domains/llm/workflowService.ts
 confidence: high
-updated: 2026-08-10
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Workflow Service
@@ -13,7 +14,7 @@ tags: [type/service, domain/atlas-ui]
 
 ## Purpose
 
-Service abstraction layer for workflow management with proper domain boundaries. Wraps the `/api/v1/workflows` (and `/api/v1/multi-agent/*`) backend endpoints behind a typed `IWorkflowService` interface, exposing template CRUD, template discovery & filtering (categories, tags, search), execution management (execute, status, list, cancel, retry), import/export, and validation. It also normalizes backend response shapes into the frontend `WorkflowTemplate` / `WorkflowExecution` formats (multi-agent template mapping, status `'started'` → `'running'`, category/tag object → string normalization).
+Service abstraction layer for workflow management with proper domain boundaries. Wraps the `/api/v1/workflows` (and `/api/v1/multi-agent/*`) backend endpoints behind a typed `IWorkflowService` interface, exposing template CRUD, template discovery & filtering (categories, tags, search), execution management (execute, status, list, cancel, retry), run retention, the delivered-products / toast reads, monitor checkpoints, import/export, and validation. It also normalizes backend response shapes into the frontend `WorkflowTemplate` / `WorkflowExecution` formats (multi-agent template mapping, status `'started'` → `'running'` and `'error'` → `'failed'`, category/tag object → string normalization).
 
 ## Exported API
 
@@ -44,6 +45,18 @@ getExecutions(templateId?: string, triggerId?: string): Promise<ApiResponse<Work
 cancelExecution(executionId: string): Promise<ApiResponse<{ message: string }>>
 retryExecution(executionId: string): Promise<ApiResponse<WorkflowExecution>>
 
+// Run retention — the windows are config, so this surface reads and writes them
+getRetention(): Promise<ApiResponse<RetentionState>>
+updateRetention(policy: Partial<RetentionPolicy>): Promise<ApiResponse<{ policy: RetentionPolicy }>>
+pruneRetention(dryRun = true): Promise<ApiResponse<RetentionReport>>
+
+// Run products, toasts and monitor checkpoints
+getWorkflowToasts(since?: string): Promise<ApiResponse<{ toasts: unknown[]; total: number }>>
+getWorkflowProducts(limit?: number): Promise<ApiResponse<WorkflowProductsResponse>>
+clearWorkflowProducts(): Promise<ApiResponse<{ cleared: number }>>
+deleteWorkflowProduct(productId: string): Promise<ApiResponse<{ deleted: string }>>
+resetMonitorCheckpoint(templateId: string): Promise<ApiResponse<{ reset: string; cleared_feeds: string[]; cleared_count: number }>>
+
 // Import/Export
 importTemplate(data: WorkflowImportData): Promise<ApiResponse<WorkflowImportResponse>>
 exportTemplate(id: string, format: 'json' | 'yaml', includeExecutions?: boolean): Promise<ApiResponse<WorkflowExportResponse>>
@@ -70,7 +83,14 @@ validateExecution(templateId: string, inputs: Record<string, unknown>): Promise<
 | GET | `/api/v1/workflows/templates/search?q=...&<filter>=...` | `searchTemplates()` (query + filters as query params) |
 | POST | `/api/v1/workflows/execute` (simple) / `/api/v1/multi-agent/execute` (multi_agent) | `executeTemplate()` — 120000 ms timeout |
 | GET | `/api/v1/workflows/{executionId}/status` | `getExecution()` |
-| GET | `/api/v1/workflows/executions` (`template_id` / `trigger_id` / `limit`) | `getExecutions(templateId?, triggerId?)` — reads `workflow_execution_history`; `trigger_id` filters scheduled runs (Automation page per-trigger history). Altered 2026-08-10: was hitting a non-existent route; now real. |
+| GET | `/api/v1/workflows/executions` (`template_id` / `trigger_id` / `limit`) | `getExecutions(templateId?, triggerId?)` — reads `workflow_execution_history`; `trigger_id` filters scheduled runs (Automation page per-trigger history) |
+| GET | `/api/v1/workflows/products?limit=` | `getWorkflowProducts()` — the display index of delivered products |
+| DELETE | `/api/v1/workflows/products` | `clearWorkflowProducts()` — every product file + the index |
+| DELETE | `/api/v1/workflows/products/{productId}` | `deleteWorkflowProduct()` — one product, by its `created_at` id |
+| GET | `/api/v1/workflows/toasts[?since=]` | `getWorkflowToasts()` — the unread toast queue since a cursor |
+| POST | `/api/v1/workflows/monitors/reset` `{ template_id }` | `resetMonitorCheckpoint()` — the next run treats every item as new |
+| GET / PUT | `/api/v1/workflows/retention` | `getRetention()` / `updateRetention()` |
+| POST | `/api/v1/workflows/retention/prune?dry_run=&confirm=true` | `pruneRetention()` — see Retention below |
 | POST | `/api/v1/workflows/executions/{executionId}/cancel` | `cancelExecution()` |
 | POST | `/api/v1/workflows/executions/{executionId}/retry` | `retryExecution()` |
 | POST | `/api/v1/workflows/templates/import` | `importTemplate()` |
@@ -82,7 +102,7 @@ validateExecution(templateId: string, inputs: Record<string, unknown>): Promise<
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `../shared/apiClient` (`apiClient`) | internal shared service | HTTP client (`EnhancedApiClient`) used for all GET/POST/PUT/DELETE calls; base URL from `VITE_API_URL` or `http://localhost:8000`; supports timeout, retries, auth token |
+| `apiClient` | `@/services/apiClient` | HTTP client (the ONE client) used for all GET/POST/PUT/DELETE calls; base URL from `VITE_API_URL` or `http://localhost:8000`; supports timeout, retries, auth token |
 | `../../../types/index` (`ApiResponse`) | type | Generic `ApiResponse<T>` envelope (`data`, `status`, `timestamp`, `error`) returned by every method |
 | `../../../types/workflows` | types | `WorkflowTemplate`, `WorkflowExecution`, `WorkflowTemplatesResponse`, `WorkflowExecutionsResponse`, `WorkflowCategoriesResponse`, `WorkflowImportResponse`, `WorkflowExportResponse`, `WorkflowImportData` |
 
@@ -109,26 +129,36 @@ const exec = await workflowService.executeTemplate(
 
 - **`getTemplates()`** fetches simple (`/api/v1/workflows/templates`) and multi-agent (`/api/v1/multi-agent/templates`) templates in parallel, maps multi-agent records into the frontend `WorkflowTemplate` shape (category `'Multi-Agent'`, version `'1.0.0'`, author `'System'`, empty steps/inputs/outputs, synthetic timestamps), then deduplicates by `id` — multi-agent templates appear in both endpoints.
 - **`getTemplateById()`** tries the simple endpoint first; if no data, falls back to the multi-agent endpoint with the same shape mapping.
-- **`getTemplateCategories()` normalization**: the backend returns `{ categories: [{id, name, description, template_count}], tags: [{name, count}] }` objects, but `WorkflowCategoriesResponse` expects `string[]`. The service maps objects to name strings (`c.name ?? c.id ?? ''` / `t.name ?? ''`) and filters empties. A legacy array-shaped response yields empty arrays. Before this fix the raw objects flowed through, causing 'Objects are not valid as a React child' and duplicate-key errors in `WorkflowTemplateTableFilters`; verified with 383 passing tests.
-- **`executeTemplate()`** posts `{ template_id, initial_message, inputs }` with a 120 s timeout, then transforms the backend response: status `'started'` → `'running'`, id taken from `workflow_id`, execution time computed from `started_at`/`completed_at` (seconds), plus a synthetic single-element `stepExecutions` array and initial `logs` entry.
-- **`getExecution()`** hits `/{executionId}/status` and normalizes status the same way, extracts the error from `error` / `execution_result.error_details.message` / `execution_result.error`, maps `execution_result` into `stepExecutions`/`logs`, and uses the dedicated `outputs` field (not `execution_result`) for outputs.
+- **`getTemplateCategories()` normalization**: the backend returns `{ categories: [{id, name, description, template_count}], tags: [{name, count}] }` objects, but `WorkflowCategoriesResponse` expects `string[]`. The service maps objects to name strings (`c.name ?? c.id ?? ''` / `t.name ?? ''`) and filters empties, so the raw objects never reach a React child or a list key. A legacy array-shaped response yields empty arrays.
+- **`executeTemplate()`** posts `{ template_id, initial_message, inputs }` with a 120 s timeout, then transforms the backend response: status `'started'` → `'running'`, id taken from `workflow_id`, execution time computed from `started_at`/`completed_at` (seconds), plus a synthetic single-element `stepExecutions` array and initial `logs` entry. `degraded` is carried straight off the run's own record.
+- **`getExecution()`** hits `/{executionId}/status` and normalizes status the same way — `'started'` → `'running'` and **`'error'` → `'failed'`**, which is the word every `=== 'failed'` branch in the UI keys on (the runner's completion effect, `ResultViewer`, the list badge). It extracts the error from `error` / `execution_result.error_details.message` / `execution_result.error`, carries `failure_statement` through as `failureStatement` (the panel's single wording; the raw exception stays in `error`), maps `execution_result` into `stepExecutions`/`logs`, and uses the dedicated `outputs` field (not `execution_result`) for outputs.
+- **`degraded` is a SECOND AXIS, not a status.** `status` is the execution outcome; `degraded` says whether the run was worse for it. It is never derived from the status word.
+- **Products and toasts** are two different reads of the distribution layer: `getWorkflowProducts()` lists what was delivered (digests, alerts, reports — the display index, `limit` default 50), while `getWorkflowToasts()` reads the unread toast queue since a cursor. `clearWorkflowProducts()` drops every product file plus the index; `deleteWorkflowProduct()` removes one, keyed by its `created_at` id.
+- **`resetMonitorCheckpoint(templateId)`** clears a monitor's dedup checkpoint so the next run treats every item as new — a full run on demand.
 - The service is instantiated once (`new WorkflowService()`) and exported both as a named const (`workflowService`) and as default (dependency injection). It is also re-exported from `frontend/src/services/index.ts`.
 
 ## Related
 
-- `frontend/src/hooks/useWorkflowTemplates.ts` — primary consumer; wraps `getTemplates`, `getTemplateCategories`, `createTemplate`, `updateTemplate`, `deleteTemplate` with filter/selection state, react-hook-form, and zod validation (`workflowTemplateFormSchema`).
-- `frontend/src/hooks/useWorkflowExecution.ts` — uses `workflowService` for execution lifecycle.
-- `frontend/src/hooks/useWorkflowValidation.ts` — uses `workflowService` for validation.
-- `frontend/src/components/features/workflows/WorkflowSelectionModal.tsx` — imports `workflowService`.
-- `frontend/src/pages/WorkflowTemplates.tsx` — template management page, driven by `useWorkflowTemplates`.
-- `frontend/src/pages/WorkflowExecution.tsx` — execution page, also uses `useWorkflowTemplates`.
-- `frontend/src/services/index.ts` — services barrel; imports and re-exports `workflowService` and type `IWorkflowService`.
+- `frontend/src/hooks/useWorkflowTemplates.ts` — consumer: `getTemplates`, `getTemplateCategories`, `createTemplate`, `updateTemplate`, `deleteTemplate` with filter/selection state, react-hook-form, and zod validation (`workflowTemplateFormSchema`)
+- `frontend/src/hooks/useWorkflowExecution.ts` — execution lifecycle
+- `frontend/src/hooks/useWorkflowValidation.ts` — `validateTemplate` / `validateExecution`
+- `frontend/src/hooks/useWorkflowRetention.ts` — `getRetention`, `updateRetention`, `pruneRetention`
+- `frontend/src/hooks/useWorkflowToasts.ts` — `getWorkflowToasts`
+- `frontend/src/hooks/useWorkflowAutomation.ts` — the automation page's execution + product reads
+- `frontend/src/components/features/workflows/WorkflowSelectionModal.tsx` — imports `workflowService`
+- `frontend/src/pages/WorkflowProducts.tsx` — the products page: list, delete one, clear
+- `frontend/src/pages/ProductViewer.tsx` — a single product's viewer
+- `frontend/src/pages/WorkflowTemplates.tsx` — template management page, driven by `useWorkflowTemplates`
+- `frontend/src/pages/WorkflowExecution.tsx` — execution page, also uses `useWorkflowTemplates`
+- `frontend/src/services/index.ts` — services barrel; imports and re-exports `workflowService` and type `IWorkflowService`
 
 ## Deprecation / Obsolete Notes
 
-- **Not deprecated.** No `@deprecated`, "deprecated", "legacy", or "unused" markers in the source. The only "Legacy" occurrence is a code comment about an old array-shaped categories response inside `getTemplateCategories()` — that describes a historical API response format, not a deprecation of the service itself.
-- **Actively consumed**: imported by 3 hooks (`useWorkflowTemplates`, `useWorkflowExecution`, `useWorkflowValidation`), 1 component (`WorkflowSelectionModal`), and the services barrel (`services/index.ts`); the `WorkflowTemplates` and `WorkflowExecution` pages consume it via the hooks. The zero-consumer concern does not apply.
-- Recent changes are maintenance-only: the categories/tags normalization, tsc error fixes, and ESLint `no-explicit-any` cleanups.
+- **Not deprecated.** No `@deprecated`, "deprecated", "legacy", or "unused" markers in the source. The only
+  "Legacy" occurrence is a code comment about an old array-shaped categories response inside
+  `getTemplateCategories()` — it describes a response format the service still tolerates, not a deprecation.
+- **Actively consumed**: the six hooks above, `WorkflowSelectionModal`, two pages directly (`WorkflowProducts`,
+  `ProductViewer`) and two through hooks (`WorkflowTemplates`, `WorkflowExecution`), plus the services barrel.
 
 ## Retention (the run windows)
 
