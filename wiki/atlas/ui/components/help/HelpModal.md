@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/help/HelpModal.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # HelpModal
@@ -14,7 +14,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-The core of the wiki-backed help system. Renders a right-drawer overlay (converted from an earlier center-modal layout) that displays help documentation served by the wiki API (`/api/v1/wiki/help` markdown pages). It is context-sensitive: it opens help content for the page the user is currently on, keyed by a `context` string that maps to wiki `help/` pages matched by their frontmatter `category`.
+The core of the wiki-backed help system. Renders a right-drawer overlay that displays help documentation served by the wiki API (`/api/v1/wiki/help` markdown pages). It is context-sensitive: it opens help content for the page the user is currently on, keyed by a `context` string that maps to wiki `help/` pages matched by their frontmatter `category`.
 
 The component is **uncontrolled** — it listens for a global `open-help-modal` CustomEvent (dispatched by `HelpButton`) rather than being driven by props. The optional `isOpen` prop is accepted but deliberately ignored (renamed `_controlledIsOpen`).
 
