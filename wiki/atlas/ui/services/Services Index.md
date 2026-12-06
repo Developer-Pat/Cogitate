@@ -27,25 +27,30 @@ and the two leaves that make the layering possible — [[atlas/ui/services/notif
 - [[atlas/ui/services/agentService|agentService (root)]] — superseded; the barrel's `legacyAgentService`, no consumers
 - [[atlas/ui/services/apiClient|apiClient]] — the one HTTP client and the `API_BASE_URL` locator
 - [[atlas/ui/services/appNavigation|appNavigation]] — the "take me there" resolver and command verbs
+- [[atlas/ui/services/eventBus|eventBus]] — the frontend's pub-sub; one emitter, thirteen subscribers
+- [[atlas/ui/services/exaSocketPolicy|exaSocketPolicy]] — the Exa reconnect rule, shared by both sockets
 - [[atlas/ui/services/externalAgentService|externalAgentService]] — the Exa agent's surface
+- [[atlas/ui/services/focusContract|focusContract]] — who owns the caret, and the ask-to-arrive handoff
 - [[atlas/ui/services/frontendLoggingService|Frontend Logging Service]] — the logging funnel (floor, limiter, queue)
 - [[atlas/ui/services/logStoreInstance|logStoreInstance]] — the in-memory log buffer both logging services share
 - [[atlas/ui/services/logsService|Logs Service]] — the file-based log reads and the batch transport
+- [[atlas/ui/services/messagingFeed|messagingFeed]] — the one SSE feed into the event bus
 - [[atlas/ui/services/navHistory|navHistory]] — the command box's shortcut list
 - [[atlas/ui/services/notifyBus|notifyBus]] — the toast/log edge under the client (leaf)
 - [[atlas/ui/services/offlineSyncQueue|offlineSyncQueue]] — the retry timer for pending messages
 - [[atlas/ui/services/outageGate|outageGate]] — the one-announcement-per-outage latch (leaf)
 - [[atlas/ui/services/ragService|ragService]] — the RAG index client
+- [[atlas/ui/services/readinessService|readinessService]] — the install readiness verdict
 - [[atlas/ui/services/sessionSyncService|Session Sync Service]] — the sessions and messages client
+- [[atlas/ui/services/skillAssetService|skillAssetService]] — the skills catalogue (read-only)
 - [[atlas/ui/services/sseClient|sseClient]] — the `EventSource` wrapper and its four factories
+- [[atlas/ui/services/sttService|sttService]] — the speech-to-text config and transcribe
+- [[atlas/ui/services/ttsService|ttsService]] — read-aloud, its playback state and its queue policy
 - [[atlas/ui/services/uiStateBridge|UIStateBridge]] — the UI-state WebSocket
 - [[atlas/ui/services/userSettingsService|userSettingsService]] — settings persistence
+- [[atlas/ui/services/workflowKindsService|workflowKindsService]] — the code-defined workflow-kind registry
 
-## Not yet documented
-
-Nine modules in this folder have no page: `eventBus`, `exaSocketPolicy`, `focusContract`, `messagingFeed`,
-`readinessService`, `skillAssetService`, `sttService`, `ttsService`, `workflowKindsService`. (`index.ts` is the
-barrel and has none by design.)
+`index.ts` is the barrel and has no page by design.
 
 ## Removed
 
