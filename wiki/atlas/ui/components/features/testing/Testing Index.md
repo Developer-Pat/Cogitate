@@ -3,16 +3,18 @@ title: Components — features/testing
 type: atlas-index
 path: frontend/src/components/features/testing
 confidence: high
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-06
+updated: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — features/testing
 
-The testing components — the table, the reports list, and the detail modal behind
-the user-testing page. Every number the page shows comes from a file: the catalog
-is DERIVED from the test tree and the reports are READ from disk.
+The testing components — the two tables, the live panel and the three modals behind the
+user-testing page. Every number the page shows comes from a file: the catalog is DERIVED
+from the test tree and the reports are READ from disk.
+
+All seven live modules have exactly one consumer: the page.
 
 ## Inventory
 
@@ -21,6 +23,10 @@ is DERIVED from the test tree and the reports are READ from disk.
 - [[atlas/ui/components/features/testing/ReportsTable|ReportsTable]] — the reports on disk
 - [[atlas/ui/components/features/testing/TestDetailsModal|TestDetailsModal]] — one module in full
 - [[atlas/ui/components/features/testing/DeleteRunModal|DeleteRunModal]] — the delete confirmation
+
+Two live sources have no page of their own: `SaveRunModal.tsx` (the destination dialog
+behind the reports table's Save) and `RetireRunsModal.tsx` (the batch retire behind the
+ticked rows).
 
 ## Removed
 

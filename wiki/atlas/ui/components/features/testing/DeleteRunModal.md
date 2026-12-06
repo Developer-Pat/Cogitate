@@ -3,8 +3,8 @@ title: DeleteRunModal
 type: atlas-component
 path: frontend/src/components/features/testing/DeleteRunModal.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -50,9 +50,10 @@ interface DeleteRunModalProps {
 <name>"`, label "Deleting…" while pending). Both are disabled while `pending`. The refusal alert
 carries `role="alert"` so it is announced, not just shown.
 
-One seam to know: the overlay's backdrop click still calls `onClose` while `pending` is true, so a
-click-away mid-request dismisses the confirmation while the page's request carries on — and the
-error, if there is one, lands on a modal the reader has already closed.
+Backdrop clicks are guarded: the overlay closes the modal only while no request is in
+flight — the handler reads `if (!pending) onClose()`, so a click-away cannot dismiss
+a confirmation whose request is still running. The inner panel stops propagation, so a
+click on the sentence does nothing.
 
 ## Related
 
