@@ -382,12 +382,21 @@ class SessionSyncService {
   }
 
   /**
-   * Delete a specific message from a session
-   * Note: Backend doesn't support individual message deletion yet
+   * Delete a specific message from a session.
+   *
+   * THE BACKEND HAS NO ROUTE FOR THIS (comp 129). This used to log a warning and resolve, which is the
+   * one thing a delete must never do: every caller above it then reported a deletion that never
+   * happened, and a message removed in the UI came back on the next load. A refusal is the honest
+   * answer — messages are saved with the chat turn, so there is nothing here to delete.
    */
   async deleteMessage(sessionId: string, messageId: string): Promise<void> {
-    frontendLoggingService.warning('SessionSyncService', `deleteMessage not implemented on backend`, { sessionId, messageId })
-    // No-op for now - backend doesn't support this
+    frontendLoggingService.error('SessionSyncService', 'deleteMessage: not supported by the backend', {
+      sessionId,
+      messageId,
+    })
+    throw new Error(
+      'Message deletion is not supported: the backend has no message-delete route — messages are saved with the chat turn',
+    )
   }
 
   /**
