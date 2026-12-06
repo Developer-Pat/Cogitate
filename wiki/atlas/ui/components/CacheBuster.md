@@ -3,8 +3,8 @@ title: CacheBuster
 type: atlas-component
 path: frontend/src/components/CacheBuster.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -38,8 +38,8 @@ not return for that build.
 
 ## What it renders
 
-- The button: `Tooltip` (position `bottom`, "Clear browser cache and reload") around
-  `btn btn-xs btn-primary` with a refresh glyph and the label `Clear Cache`.
+- The button: a `PortalTooltip` (`side="bottom"`, "Clear browser cache and reload") around
+  `btn btn-xs btn-primary gap-1` with a refresh glyph and the label `Clear Cache`.
 - The banner: `fixed bottom-4 right-4 z-50 max-w-sm`, an `alert alert-info` with an info glyph,
   "New Version Available!", "Updated from v{stored} to v{current}", and the Later / Update Now pair.
 
@@ -56,4 +56,5 @@ None — zero-argument component.
 
 - `pages/Dashboard.tsx` — the only consumer; the version span beside it reads the same
   `app_version` key (with the build constant as its first source).
-- [[atlas/ui/components/ui/Tooltip|Tooltip]] — presentational wrapper.
+- [[atlas/ui/components/ui/PortalTooltip|PortalTooltip]] — the portal form of the tip, for controls inside a
+  clipping ancestor.

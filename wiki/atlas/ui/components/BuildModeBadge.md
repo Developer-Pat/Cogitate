@@ -3,8 +3,8 @@ title: BuildModeBadge
 type: atlas-component
 path: frontend/src/components/BuildModeBadge.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # BuildModeBadge
@@ -14,10 +14,11 @@ tags: [type/component, domain/atlas-ui]
 ## Purpose
 
 A one-word badge in the Dashboard header naming which build is being served — `DEV` or `PROD`.
-The two builds are otherwise behaviourally identical (the only mode-gated code is the Zustand
-devtools bridge), yet production is dramatically faster — measured during a stream at ~6× less
-non-idle main-thread work, 41 long tasks down to 2. The badge is what tells a reader which one they
-are looking at.
+The two builds are otherwise nearly behaviourally identical — `import.meta.env.DEV` gates five Zustand
+`devtools` bridges (user, agent-profiles, system, cognitive-hub, settings), the React Query devtools
+panel, the ErrorBoundary's DEV-only error block, and the two build-mode components themselves — yet
+production is dramatically faster — measured during a stream at ~6× less non-idle main-thread work,
+41 long tasks down to 2. The badge is what tells a reader which one they are looking at.
 
 **It reports the BUILD, not the host.** `import.meta.env.DEV` is substituted by Vite at build time,
 so the badge cannot drift from what was compiled. `DEV` is `badge-warning` and `PROD` is

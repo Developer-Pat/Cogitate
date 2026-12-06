@@ -3,8 +3,8 @@ title: LoadingSkeleton
 type: atlas-component
 path: frontend/src/components/LoadingSkeleton.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 

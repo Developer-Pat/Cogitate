@@ -3,8 +3,8 @@ title: NotificationContainer
 type: atlas-component
 path: frontend/src/components/NotificationContainer.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -44,7 +44,8 @@ The config comes from `notificationConfigStore` (`load()` once on mount); `stick
 
 - **Gated on** `audio_enabled` plus a `sound_id`.
 - **Class level**: `info < success < warning < error` ranked; a toast sounds only when its rank
-  reaches `config.sound_level` (the store's default is `warning`), so info stays silent by default.
+  reaches `config.sound_level` (the config's default is `warning`, so info stays silent out of the
+  box; a missing value falls back to rank 2, also warning).
 - **Which wav**: `sound_success` / `sound_warning` / `sound_error`, each falling back to `sound_id`,
   then `gentle-ping.wav`. An empty string is the class's deliberate silence and plays nothing.
 - **One play per toast id**, at `config.volume`. Sticky toasts are skipped here because the sticky
