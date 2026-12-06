@@ -45,15 +45,20 @@ export default function WorkflowTemplateTableRow({
 
   return (
     <tr
-      className={`cursor-pointer hover:bg-base-200 ${isSelected ? 'bg-primary/10' : ''}`}
-      onClick={onSelect}
+      className={`hover:bg-base-200 ${isSelected ? 'bg-primary/10' : ''}`}
     >
-      {/* Name */}
+      {/* Name — the selection target is a real button so the row is reachable from the keyboard */}
       <td>
-        <div className="flex flex-col">
-          <span className="font-medium">{template.name}</span>
-          <span className="text-xs opacity-60 truncate max-w-[16rem]">{template.description}</span>
-        </div>
+        <button
+          type="button"
+          onClick={onSelect}
+          className="flex w-full items-center gap-3 text-left hover:bg-base-200 p-2 rounded -ml-2"
+        >
+          <div className="flex-1 min-w-0">
+            <div className="font-medium truncate">{template.name}</div>
+            <div className="text-xs opacity-60 truncate max-w-[16rem]">{template.description}</div>
+          </div>
+        </button>
       </td>
 
       {/* Category */}
@@ -86,7 +91,7 @@ export default function WorkflowTemplateTableRow({
 
       {/* Actions */}
       <td>
-        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-1">
           <div className="tooltip" data-tip="Run">
             <button
               className="btn btn-ghost btn-xs"

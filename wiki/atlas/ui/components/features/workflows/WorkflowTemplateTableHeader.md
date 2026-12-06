@@ -14,7 +14,10 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-The template table's header row. Six sortable columns — Name, Category, Type, Version, Tags, Updated — each showing an up or down arrow when active and a faint up/down glyph otherwise; clicking one sorts by it. A seventh, unsortable Actions column closes the row.
+The template table's header row. Six sortable columns — Name, Category, Type, Version, Tags, Updated —
+each a [[atlas/ui/components/ui/tables/SortableTh|SortableTh]]: `aria-sort` on the cell, a real button
+inside it, `↑`/`↓` on the active column and a faint `↕` on the rest, always drawn. A seventh, unsortable
+Actions column closes the row.
 
 ## Props Interface
 

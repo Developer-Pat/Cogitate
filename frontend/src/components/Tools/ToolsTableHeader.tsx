@@ -1,4 +1,5 @@
 // import React from 'react'
+import SortableTh from '@/components/ui/tables/SortableTh'
 import type { SortColumn, SortDirection } from './ToolsTable'
 
 interface ToolsTableHeaderProps {
@@ -16,33 +17,15 @@ export default function ToolsTableHeader({
   onSort,
   onSelectAll
 }: ToolsTableHeaderProps) {
-  const renderSortIcon = (column: SortColumn) => {
-    if (sortColumn !== column) {
-      return <span className="text-xs text-readout">↕</span>
-    }
-    return <span className="text-xs">{sortDirection === 'asc' ? '↑' : '↓'}</span>
-  }
-
   const sortHeader = (column: SortColumn, label: string, className = '') => (
-    <th
+    <SortableTh
       className={className}
-      aria-sort={
-        sortColumn === column
-          ? sortDirection === 'asc'
-            ? 'ascending'
-            : 'descending'
-          : 'none'
-      }
+      active={sortColumn === column}
+      direction={sortDirection}
+      onSort={() => onSort(column)}
     >
-      <button
-        type="button"
-        onClick={() => onSort(column)}
-        className="flex w-full items-center gap-2 text-left hover:text-primary transition-colors"
-      >
-        {label}
-        {renderSortIcon(column)}
-      </button>
-    </th>
+      {label}
+    </SortableTh>
   )
 
   return (

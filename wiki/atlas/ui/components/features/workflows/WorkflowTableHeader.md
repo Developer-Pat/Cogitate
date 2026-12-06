@@ -14,7 +14,11 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-The workflow table's header row. Name, Workflows and Updated sort (clicking the active column flips the direction); Description, Tags and Actions do not. The active column shows an up or down arrow; an inactive sortable column shows a faint up/down glyph while its own header cell is hovered — the `group` class sits on the `<th>`, so hovering the row elsewhere does not reveal it. Description hides below `lg`, Tags below `md` and Updated below `xl`, matching the row's cells.
+The workflow table's header row. Name, Workflows and Updated sort; Description, Tags and Actions do not.
+Each sortable column is a [[atlas/ui/components/ui/tables/SortableTh|SortableTh]] — `aria-sort` on the
+cell, a real `<button>` inside it, and a faint `↕` on the columns that are not the active one — so the
+whole row is reachable from the keyboard. The active column shows `↑` or `↓`. Description hides below
+`lg`, Tags below `md` and Updated below `xl`, matching the row's cells.
 
 ## Props Interface
 
