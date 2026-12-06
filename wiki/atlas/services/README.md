@@ -32,6 +32,20 @@ and how they call each other.
 - [[atlas/services/platform|Platform]] — sessions, chat, logs,
   macros, collections, settings, analytics, rag, runtime-config
 
+## Module-level pages
+
+A family page is a TABLE over a folder. When one module earns a page of its own — a browser with its own
+transport and credentials rule, a discovery path that feeds the cache — the page lives in a subfolder named for
+the family:
+
+```
+atlas/services/<family>/<ModuleName>.md      e.g. atlas/services/providers/providerDiscoveryService.md
+```
+
+A leaf carries `type: atlas-api` and a `path:` naming ONE module file (never a folder); the family page links it
+from its Services table and its Related block. A page documents its subject where the subject lives — a backend
+module is never filed under `atlas/ui/`.
+
 ## The calling pattern
 
 ```
