@@ -3,15 +3,15 @@ title: LiveMonitoring
 type: atlas-component
 path: frontend/src/components/features/debugging/LiveMonitoring.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
 # LiveMonitoring
 
 **Path**: `frontend/src/components/features/debugging/LiveMonitoring.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -21,7 +21,7 @@ Data flow: on mount it starts the singleton `liveMonitoringService` (WebSocket c
 
 ## Props Interface
 
-The component takes **no props** — it is a plain `React.FC` with an empty props type. The `Session` interface below is internal to the file (used for the mock session list and local selection state); it is not exported and not part of any public props contract.
+The component takes **no props** — it is `React.FC` with no props generic. The `Session` interface below is internal to the file (used for the mock session list and local selection state); it is not exported and not part of any public props contract.
 
 ```typescript
 // Internal (not exported) — used for the mock session list and selection state
@@ -48,11 +48,11 @@ export const LiveMonitoring: React.FC = () => {
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `ErrorBoundary` (`../../ErrorBoundary`) | Component | Wraps the entire panel; catches and contains render errors |
+| `ErrorBoundary` (`@/components/ErrorBoundary`) | Component | Wraps the entire panel; catches and contains render errors |
 | `useState`, `useEffect` (`react`) | Hook | Local state management; mount/unmount lifecycle for service start/stop and subscriptions |
-| `frontendLoggingService` (`../../../services/frontendLoggingService`) | Service (singleton) | Structured browser logging for component mount/unmount, events received, metrics updated, session select/terminate |
-| `liveMonitoringService` (`../../../services/domain/LiveMonitoringService`) | Service (singleton) | WebSocket connection + REST polling for real-time activity events and monitoring metrics; subscriber pattern |
-| `ActivityEvent`, `MonitoringMetrics` (`../../../services/domain/LiveMonitoringService`) | Type | Typing for the events feed and metrics overview |
+| `frontendLoggingService` (`@/services/frontendLoggingService`) | Service (singleton) | Structured browser logging for component mount/unmount, events received, metrics updated, session select/terminate |
+| `liveMonitoringService` (`@/services/domain/LiveMonitoringService`) | Service (singleton) | WebSocket connection + REST polling for real-time activity events and monitoring metrics; subscriber pattern |
+| `ActivityEvent`, `MonitoringMetrics` (`@/services/domain/LiveMonitoringService`) | Type | Typing for the events feed and metrics overview |
 
 ## Usage Example
 

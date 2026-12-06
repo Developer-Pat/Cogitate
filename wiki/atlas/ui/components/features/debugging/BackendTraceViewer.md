@@ -3,19 +3,19 @@ title: BackendTraceViewer
 type: atlas-component
 path: frontend/src/components/features/debugging/BackendTraceViewer.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
 # BackendTraceViewer
 
 **Path**: `frontend/src/components/features/debugging/BackendTraceViewer.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
-Backend trace viewer for the debugging UI. Fetches and displays **execution traces** recorded by the backend cognitive pipeline (request traces: one summary row per pipeline run, expandable to the individual observations/spans inside that run). It shows a filterable trace list (time, mode, session, duration, observation count, warning count) and a drill-down detail table of trace observations (name, kind, duration, level, status message). Data comes from a **real backend API** — the component fetches JSON from `/api/v1/traces/...` via the browser `fetch` API; it does not use simulated/mock data.
+Backend trace viewer for the debugging UI. Fetches and displays **execution traces** recorded by the backend cognitive pipeline (request traces: one summary row per pipeline run, expandable to the individual observations/spans inside that run). It shows a filterable trace list (time, mode, session, duration, observation count, warning count) and a drill-down detail table of trace observations (name, kind, duration, level, status message). Data comes from a **real backend API** — the component fetches JSON from `/api/v1/traces/...` via the browser `fetch` API; it does not use simulated/mock data. It is laid out with inline `style` objects rather than the DaisyUI card pattern the rest of the folder uses.
 
 ## Props Interface
 
@@ -32,7 +32,7 @@ export default function BackendTraceViewer({ defaultSource, title, sourceLabel }
 | Prop | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `defaultSource` | `string \| undefined` | `undefined` | Passed as the `source` query parameter on the initial trace fetch, filtering traces by pipeline source. |
-| `title` | `string \| undefined` | built-in default heading | Heading text rendered in an `<h3>`; a built-in label ("... Request Traces") is used when omitted. |
+| `title` | `string \| undefined` | `"Request Traces"` | Heading text rendered in an `<h3>`; the literal `Request Traces` is used when omitted. |
 | `sourceLabel` | `string \| undefined` | built-in default description | Descriptive paragraph under the heading; a built-in label ("Recent traces from the cognitive pipeline.") is used when omitted. |
 
 ## Dependencies
@@ -83,14 +83,15 @@ interface TraceObservation {
 
 ## Usage Example
 
+Its one consumer is the Debugging page, where it is the **default tab** (`activeTab` starts at `'agent-traces'`), parameterised for the agent pipeline:
+
 ```tsx
 import BackendTraceViewer from "@/components/features/debugging/BackendTraceViewer"
 
-// Inside a debugging page:
 <BackendTraceViewer
-  defaultSource="cognitive-pipeline"
-  title="Pipeline Traces"
-  sourceLabel="Recent execution traces from the cognitive pipeline."
+  defaultSource="agent"
+  title="Agent Request Traces"
+  sourceLabel="Recent traces from the Agent Chat pipeline."
 />
 
 // Minimal usage — all props optional:

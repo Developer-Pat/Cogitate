@@ -3,25 +3,25 @@ title: TraceAnalysis
 type: atlas-component
 path: frontend/src/components/features/debugging/TraceAnalysis.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
 # TraceAnalysis
 
 **Path**: `frontend/src/components/features/debugging/TraceAnalysis.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
-TraceAnalysis is the largest component in the debugging feature set (837 lines). It is a real-time trace viewer and analysis tool for **FlowTrace** logs emitted by the cognitive pipeline / agent flows. It fetches recent trace logs from the backend API (`GET /api/v1/logs/recent?source=FlowTrace`), transforms each raw log record into a `TraceEntry` (parsing `flow` and `step` out of the log message prefix `[prefix] Flow:Step(...)`), and renders them as a filterable, scrollable timeline.
+TraceAnalysis is the largest component in the debugging feature set (840 lines). It is a real-time trace viewer and analysis tool for **FlowTrace** logs emitted by the cognitive pipeline / agent flows. It fetches recent trace logs from the backend API (`GET /api/v1/logs/recent?source=FlowTrace`), transforms each raw log record into a `TraceEntry` (parsing `flow` and `step` out of the log message prefix `[prefix] Flow:Step(...)`), and renders them as a filterable, scrollable timeline.
 
 Analysis features:
 
-- **Timeline list**: each trace renders as a card with a sequence badge, `flow:step` identifier, formatted timestamp, relative "time ago", and a delta-from-previous-trace timing (+μs/ms/s) when high-precision `perfTime` is available.
+- **Timeline list**: each trace renders as a card with a sequence badge, `flow:step` identifier, formatted timestamp, relative "time ago", and a delta-from-previous-trace timing (+μs/ms/s). The delta never renders: it needs `perfTime`, the transform does not copy it from the log context, and nothing else sets it.
 - **Live auto-refresh**: polls the API every `refreshInterval` ms, but only while the container element is on screen (`IntersectionObserver`) and auto-refresh is enabled.
-- **Filtering**: flow name substring, step search, sequence range, time range, tag selection (ANY-of semantics), and include/exclude free-text (comma-delimited, OR logic matched against message/flow/step).
+- **Filtering**: flow name substring, step search, sequence range, tag selection (ANY-of semantics), and include/exclude free-text (comma-delimited, OR logic matched against message/flow/step). `timeFrom`/`timeTo` are honoured by the filter predicate, but no control sets them.
 - **Presets**: include presets (Chat Flows, Session Flows, Agent Flows, Errors Only) and exclude presets (System Noise, Background Tasks, Notifications, All Noise) that pre-fill the include/exclude text filters.
 - **Tag/flow aggregation**: per-tag counts on the tag filter buttons and per-flow counts in the summary header, computed by `calculateStats`.
 - **Expandable context inspection**: each trace's `context` object can be expanded, pretty-printed, and copied to the clipboard (Copy Context / Copy Trace).
@@ -74,9 +74,9 @@ interface TraceFilters {
 | Dependency | Type | Purpose |
 |---|---|---|
 | `useState`, `useEffect`, `useRef` | React hooks | Traces/filters/stats state; initial load + auto-refresh effects; visibility ref |
-| `ErrorBoundary` | Component (`../../ErrorBoundary`) | Wraps the whole tree so a rendering error in a trace card cannot crash the page |
-| `frontendLoggingService` | Service (`../../../services/frontendLoggingService`) | Logs load errors, export results, filter changes, and clipboard copies |
-| `TraceTag` | Type (`../../../services/domain/TraceService`) | Tag union: lifecycle, data, api-call, streaming, error, performance, user-action, state-change, validation, cache, sync |
+| `ErrorBoundary` | Component (`@/components/ErrorBoundary`) | Wraps the whole tree so a rendering error in a trace card cannot crash the page |
+| `frontendLoggingService` | Service (`@/services/frontendLoggingService`) | Logs load errors, export results, filter changes, and clipboard copies |
+| `TraceTag` | Type (`@/services/domain/TraceService`) | Tag union: lifecycle, data, api-call, streaming, error, performance, user-action, state-change, validation, cache, sync |
 | `fetch` (backend API) | Browser API | Load: `GET {baseUrl}/api/v1/logs/recent?n={initialLimit}&source=FlowTrace`; Export: `GET {baseUrl}/api/v1/logs/traces/export?format=&limit=&flow=` (blob download) |
 | `IntersectionObserver` | Browser API | Observes `#trace-analysis-container`; gates auto-refresh when off-screen |
 | `navigator.clipboard` | Browser API | Copies trace / context JSON to the clipboard |
@@ -88,13 +88,10 @@ API base URL: the shared `API_BASE_URL` from `services/apiClient` (imported at t
 ```tsx
 import { TraceAnalysis } from '../components/features/debugging/TraceAnalysis'
 
-// Rendered in the "traces" tab of the Debugging page
+// Rendered in the "traces" tab of the Debugging page, under TraceControls.
+// The page passes only onExport; refreshInterval (2000) and initialLimit (500) keep their defaults.
 <TraceControls onConfigChange={handleTraceConfigChange} />
-<TraceAnalysis
-  onExport={handleTraceExport}
-  refreshInterval={2000}
-  initialLimit={500}
-/>
+<TraceAnalysis onExport={handleTraceExport} />
 
 // Parent-provided export handler
 const handleTraceExport = (format: 'json' | 'csv') => {

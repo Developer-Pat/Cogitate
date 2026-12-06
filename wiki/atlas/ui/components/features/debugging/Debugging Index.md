@@ -3,14 +3,14 @@ title: Components — features/debugging
 type: atlas-index
 path: frontend/src/components/features/debugging
 confidence: high
-updated: 2026-08-01
-verified: 2026-11-30
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Components — features/debugging
 
-The debugging components — trace viewers, database tools, and the diagnostics UI.
+The debugging components — the trace viewers and analysis tools, the log/error panels, live monitoring, and the database tools behind the Debugging page's eight tabs. All nine are consumed by `frontend/src/pages/Debugging.tsx` and nowhere else.
 
 
 ## Inventory

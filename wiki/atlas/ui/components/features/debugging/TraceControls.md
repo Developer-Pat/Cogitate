@@ -3,14 +3,14 @@ title: TraceControls
 type: atlas-component
 path: frontend/src/components/features/debugging/TraceControls.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # TraceControls
 
 **Path**: `frontend/src/components/features/debugging/TraceControls.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -39,21 +39,22 @@ interface TraceConfig {
 }
 ```
 
+Neither interface is exported: a consumer cannot `import type { TraceConfig }` from this module.
+
 ## Dependencies
 
 | Dependency | Type | Purpose |
 | --- | --- | --- |
-| `loggingConfigService` (`../../../services/domain/LoggingConfigService`) | Singleton service | Source of truth for logging config; `getConfig()` hydrates state on mount, `updateConfig()` persists changes, `reset()` restores defaults |
-| `frontendLoggingService` (`../../../services/frontendLoggingService`) | Singleton service | Emits `info` log entries when trace config is updated or reset |
+| `loggingConfigService` (`@/services/domain/LoggingConfigService`) | Singleton service | Source of truth for logging config; `getConfig()` hydrates state on mount, `updateConfig()` persists changes, `reset()` restores defaults |
+| `frontendLoggingService` (`@/services/frontendLoggingService`) | Singleton service | Emits `info` log entries when trace config is updated or reset |
 | `useState`, `useEffect` | React hooks | Local `TraceConfig` state; `useEffect` loads the current config once on mount |
 
 ## Usage Example
 
 ```tsx
 import { TraceControls } from '../../../components/features/debugging/TraceControls'
-import type { TraceConfig } from '../../../components/features/debugging/TraceControls'
 
-const handleTraceConfigChange = (config: TraceConfig) => {
+const handleTraceConfigChange = (config: { enableTracing: boolean; enableFlowTraces: boolean; traceSamplingRate: number }) => {
   // React to trace config changes (e.g., refresh trace views)
 }
 

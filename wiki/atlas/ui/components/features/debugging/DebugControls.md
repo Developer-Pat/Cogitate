@@ -3,14 +3,14 @@ title: DebugControls
 type: atlas-component
 path: frontend/src/components/features/debugging/DebugControls.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-03
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # DebugControls
 
 **Path**: `frontend/src/components/features/debugging/DebugControls.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -60,9 +60,9 @@ interface DebugControlsProps {
 | Dependency | Type | Purpose |
 | --- | --- | --- |
 | `useState`, `useEffect` | React hooks | Local UI state (actions, breakpoints, modal, results, loading) and lifecycle wiring (load on mount, subscribe, cleanup on unmount) |
-| `ErrorBoundary` | Component (`../../ErrorBoundary`, i.e. `frontend/src/components/ErrorBoundary`) | Wraps both the loading and main card renders so render errors are contained |
-| `debugActionsService`, `DebugAction`, `DebugActionStatus`, `ActionResult` | Domain service + types (`../../../services/domain/DebugActionsService.ts`) | Lists debug actions (`loadActions`), executes them (`executeAction`), queries per-action status (`getActionStatus`), and pushes updates via `subscribe` / `subscribeToStatus` |
-| `frontendLoggingService` | Frontend logging service (`../../../services/frontendLoggingService`) | Structured `info` / `debug` / `error` logging for mount, unmount, action execution, breakpoint toggling, and backend failures |
+| `ErrorBoundary` | Component (`@/components/ErrorBoundary`) | Wraps both the loading and main card renders so render errors are contained |
+| `debugActionsService`, `DebugAction`, `DebugActionStatus`, `ActionResult` | Domain service + types (`@/services/domain/DebugActionsService.ts`) | Lists debug actions (`loadActions`), executes them (`executeAction`), queries per-action status (`getActionStatus`), and pushes updates via `subscribe` / `subscribeToStatus` |
+| `frontendLoggingService` | Frontend logging service (`@/services/frontendLoggingService`) | Structured `info` / `debug` / `error` logging for mount, unmount, action execution, breakpoint toggling, and backend failures |
 
 ## Usage Example
 
@@ -96,4 +96,4 @@ The service (`DebugActionsService`) owns the authoritative action list, per-acti
 
 - `frontend/src/pages/Debugging.tsx` — hosting page; renders `DebugControls` in the "Debug Actions" tab and supplies the `onActionExecute` / `onBreakpointToggle` callbacks.
 - `frontend/src/components/ErrorBoundary` — error boundary wrapping the component's render output.
-- Sibling components in `frontend/src/components/features/debugging/`: `TraceControls.tsx`, `LogViewer.tsx`, `CognitiveTraceViewer.tsx`, `BackendTraceViewer.tsx`, `TraceAnalysis.tsx`, `SystemDiagnostics.tsx`, `ErrorAnalysis.tsx`, `LiveMonitoring.tsx`, `DatabaseTools.tsx` — other panels of the Debugging feature.
+- Sibling components in `frontend/src/components/features/debugging/`: `TraceControls.tsx`, `LogViewer.tsx`, `CognitiveTraceViewer.tsx`, `BackendTraceViewer.tsx`, `TraceAnalysis.tsx`, `ErrorAnalysis.tsx`, `LiveMonitoring.tsx`, `DatabaseTools.tsx` — other panels of the Debugging feature.

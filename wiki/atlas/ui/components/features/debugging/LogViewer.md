@@ -3,14 +3,14 @@ title: LogViewer
 type: atlas-component
 path: frontend/src/components/features/debugging/LogViewer.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # LogViewer
 
 **Path**: `frontend/src/components/features/debugging/LogViewer.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -83,9 +83,10 @@ const handleFilter = (filters: LogFilters) => {
 - **Search**: free-text input matching `log.message.toLowerCase().includes(search.toLowerCase())`.
 - **Scroll behavior**: **not virtualized** — all filtered rows are rendered with a plain `.map()` inside a `<div className="space-y-2 max-h-96 overflow-y-auto">` (CSS-only scroll region capped at 24rem). The list is bounded by the 100-log `loadRecentLogs(100)` limit.
 - **Data source**: real backend logs (`/api/v1/logs` family) — initial load of the most recent 100 entries, background sync + SSE streaming via the service, and an explicit fail-loud error path when the backend is unreachable. Not simulated.
+- **Filter forwarding is a cast, not a translation**: refresh and export pass `filters as unknown as LogFilter`. The component's own `timeRange: { start, end }` has no counterpart on `LogFilter` (which takes `startDate` / `endDate`), so the time range shown on screen is not sent to the backend for either operation; `level` and `source` do translate.
 
 ## Related Components
 
 - `LoggingConfigPanel` — `frontend/src/components/settings/LoggingConfigPanel.tsx` (rendered inline when Settings is open)
 - `ErrorBoundary` — `frontend/src/components/ErrorBoundary.tsx`
-- Consumed by the `Debugging` page — `frontend/src/pages/Debugging.tsx` (imports `LogViewer` and `LogFilters`)
+- Consumed by the `Debugging` page — `frontend/src/pages/Debugging.tsx` — in its **Settings** tab (imports `LogViewer` and the `LogFilters` type)
