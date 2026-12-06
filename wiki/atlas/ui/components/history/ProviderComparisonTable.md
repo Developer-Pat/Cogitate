@@ -3,14 +3,14 @@ title: ProviderComparisonTable
 type: atlas-component
 path: frontend/src/components/history/ProviderComparisonTable.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # ProviderComparisonTable
 
 **Path**: `frontend/src/components/history/ProviderComparisonTable.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -20,8 +20,10 @@ Note: the component compares *usage and performance* (messages, tokens, latency,
 
 Columns are Provider, Model, Messages, Avg Tokens, Avg Time, Tokens/Sec; the ⚡/★ markers are lucide
 `Zap`/`Star` inside a small badge, each wrapped in a `tooltip tooltip-top` with `data-tip` "Fastest"
-/"Most used", and the footer repeats them as a legend. The highlight is a reduce over the array, so
-in a table where every `avgTokensPerSecond` is 0 the first row still carries the Fastest badge.
+/"Most used", and the footer repeats them as a legend. Only the fastest row gets a row tint
+(`bg-success/10`) and coloured Tokens/Sec; the most-used marker is the ★ badge on the provider cell
+alone. The highlight is a reduce over the array, so in a table where every `avgTokensPerSecond` is 0
+the first row still carries the Fastest badge.
 
 ## Props Interface
 

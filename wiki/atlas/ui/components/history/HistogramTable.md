@@ -3,15 +3,15 @@ title: HistogramTable
 type: atlas-component
 path: frontend/src/components/history/HistogramTable.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
 # HistogramTable
 
 **Path**: `frontend/src/components/history/HistogramTable.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -31,16 +31,18 @@ interface HistogramTableProps {
 - `isLoading` — when `true`, renders a spinner card instead of the table.
 - `maxRows` — maximum number of rows to render (default `100`). When `data` is longer, a footer reads "Showing {maxRows} of {data.length} messages".
 
-Columns: **Count** (right-aligned, `w-20`), **Message** (the grouping text, truncating), **Sources**
-(`badge badge-sm badge-outline` per source), **Levels** (`badge badge-xs` coloured per level —
-`debug` ghost, `info` info-outline, `warning` warning-outline, `error`/`critical` error-outline,
-unknown falls back to ghost), **Time Range** (first seen → last seen, `w-48`).
+Columns: **Count** (right-aligned, `w-20`, mono bold), **Message** (the grouping text, `break-all` so
+it wraps rather than truncates), **Sources** (at most three `badge badge-sm badge-outline`, each cut at
+15 characters with the full name on `title`, then a `badge-ghost` "+N" for the remainder), **Levels**
+(`badge badge-xs` coloured per level — `debug` ghost, `info` info-outline, `warning` warning-outline,
+`error`/`critical` error-outline, unknown falls back to ghost), **Time Range** (first seen → last seen,
+`w-48`).
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `LogHistogram` (from `../../services/domain/HistoryService`) | Type import | Row shape for the table: `message`, `count`, `firstSeen`, `lastSeen`, `sources: string[]`, `levels: string[]` |
+| `LogHistogram` (from `@/services/domain/HistoryService`) | Type import | Row shape for the table: `message`, `count`, `firstSeen`, `lastSeen`, `sources: string[]`, `levels: string[]` |
 
 No hooks, stores, or services are used internally — the component is a pure presentational component. It also defines a local `formatDate(date: Date)` helper (not exported) that renders timestamps as e.g. "Aug 1, 2:30 PM" (short month, day, hour, minute).
 

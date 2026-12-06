@@ -3,14 +3,14 @@ title: SessionCards
 type: atlas-component
 path: frontend/src/components/history/SessionCards.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-02
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # SessionCards
 
 **Path**: `frontend/src/components/history/SessionCards.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-06
 
 ## Purpose
 
@@ -22,7 +22,8 @@ the first eight characters of the session id in mono, the agent id (`N/A` when e
 grid (**Messages**, **Tokens**, **Avg Time**, **Speed**), a session-duration line rendered only when
 `duration > 0`, and Created/Updated stamps.
 
-Formatting worth knowing: Avg Time is `Nms` below a second and `N.NNs` above; duration steps
+Formatting worth knowing: Avg Time is a raw `Nms` below a second and `N.NNs` above (`N/A` at 0);
+Speed is a raw `N t/s` (`N/A` at 0); Tokens is `toLocaleString()` (`0` at zero); duration steps
 `Ns → Nm Ss → Nh Nm`; both timestamps go through a local `formatDate` (`toLocaleString('en-US',
 { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })`).
 
