@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/agentTools/AgentToolManager/AgentToolManager.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -19,8 +19,10 @@ that agent's associations, so a tool can be assigned, enabled, disabled, priorit
 in place. It also carries search / tag / status filters, four live counts, bulk enable and disable,
 pagination, and the `ToolConfigModal` door for tools that publish a `config_schema`.
 
-Data comes from two calls on mount and is re-fetched after every mutation:
-`agentToolService.listAgentTools(agentId)` and `toolService.listTools()`.
+Data comes from two calls on mount: `agentToolService.listAgentTools(agentId)` and
+`toolService.listTools()`. Only the agent's associations are re-fetched after a mutation, and not
+after every one — assign/enable/disable and both bulk buttons re-read the list, while a priority edit
+and a config save patch the local row instead.
 
 ## Header
 

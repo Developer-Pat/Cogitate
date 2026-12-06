@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/cognitive/AgentMemoryTab.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentMemoryTab
@@ -14,7 +14,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Memory profile tab for deep agents ("Agent Memory" tab on the Cognitive Pipeline page). Loads the list of provisioned deep agents from the server and shows a per-agent memory card containing: session/turn counts, summary count, fact count, and vector-index status (the badge row). Expanding a card (`Details`) reveals maintenance actions: Clear Sessions, Clear All Memory, Prune (30d), Clear Vectors, plus a facts-extracted note. An Export button downloads the agent's memory as JSON.
+Memory profile tab for deep agents ("Agent Memory" tab on the Cognitive Pipeline page). Loads the list of provisioned deep agents from the server and shows a per-agent memory card containing: session/turn counts, summary count, fact count, and vector-index status (the badge row). Expanding a card (`Details`) reveals the maintenance actions: Clear Sessions, Clear All Memory, Prune (30d), and Clear Vectors (only when `has_vector_index`), plus a facts-extracted note that appears only when `fact_count > 0`. **Prune is not scoped to the card**: `POST /api/v1/cognitive/memory/prune` runs once for every agent, so pressing it inside one agent's card reports one result for all of them. An Export button downloads the agent's memory as JSON.
 
 The component takes **no props** — it is self-contained. Agents are fetched dynamically from the backend and keyed by their `folder` (the per-agent directory, e.g. the deep-agent folder that backs the per-agent `cognitive_memory.db` and `agent_{id}:facts` fact store); the UI surfaces those facts via the `fact_count` field of each agent's status payload.
 

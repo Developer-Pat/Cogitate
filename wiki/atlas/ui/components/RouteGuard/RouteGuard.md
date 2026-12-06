@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/RouteGuard/index.tsx
 confidence: high
 updated: 2026-12-04
-verified: 2026-12-04
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # RouteGuard
@@ -25,8 +25,9 @@ enough — the array is not an intersection.
 
 ## Where it is mounted
 
-`App.tsx` wraps **every routed element** in a `RouteGuard` (inside a page-level `ErrorBoundary`), so
-each route's `requiresAuth` / `permissions` metadata is consulted. It passes two constants:
+`App.tsx` wraps **every routed element** in a `RouteGuard`, and each guarded element sits in its own
+page-level `ErrorBoundary` **inside** the guard — so a page that throws keeps the guard's frame. Every
+route's `requiresAuth` / `permissions` metadata is consulted. It passes two constants:
 
 ```tsx
 const userPermissions = ['admin', 'config_manager', 'developer'];

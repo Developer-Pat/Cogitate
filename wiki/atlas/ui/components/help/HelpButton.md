@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/help/HelpButton.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # HelpButton
@@ -13,7 +13,7 @@ tags: [type/component, domain/atlas-ui]
 **Last Updated**: 2026-12-02
 
 ## Purpose
-Context-aware help trigger — dispatches an `open-help-modal` CustomEvent that `HelpModal`'s right-drawer listens for. The `context` prop names the `wiki/help/` page (matched by the page's frontmatter category). The button carries the HelpCircle icon and, from the `sm` breakpoint up, its label (default "Help"); the tip and `aria-label` say the same word.
+Context-aware help trigger — dispatches an `open-help-modal` CustomEvent that `HelpModal`'s right-drawer listens for. The `context` prop names the `wiki/help/` page (matched by the page's frontmatter category). The button carries the HelpCircle icon and, from the `sm` breakpoint up, its label (default "Help"); the tip carries `label`, while the accessible name is always the literal `Help`.
 
 ## Props Interface
 ```typescript
@@ -44,4 +44,5 @@ None — the click is an event dispatch.
 
 ## Related Components
 - `frontend/src/components/help/HelpModal.tsx` — listens for `open-help-modal`, renders the wiki help in a right drawer
-- `frontend/src/components/ui/PageBanner.tsx` — the usual mount point, beside `ExaPromptFlyout`
+- Pages mount it directly — ~25 call sites beside each page's own header or banner; `PageBanner` does not
+  carry it (it mounts `ExaPromptFlyout` only).

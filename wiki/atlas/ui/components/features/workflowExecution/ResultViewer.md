@@ -3,8 +3,8 @@ title: ResultViewer (workflowExecution)
 type: atlas-component
 path: frontend/src/components/features/workflowExecution/ResultViewer.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 # ResultViewer (workflowExecution)
@@ -17,7 +17,7 @@ tags: [type/component, domain/atlas-ui]
 The execution-results card: three tabs, an Export action, per-item copy, and a summary row.
 
 - **Outputs** — one block per output key, pretty-printed (strings verbatim, objects as indented JSON), each with a Copy button.
-- **Logs (n)** — level icon and colour, optional step id, timestamp and message; a log that carries `data` gets a Show data / Hide data toggle over a JSON block.
+- **Logs (n)** — level icon and colour, optional step id, timestamp and message; a log that carries `data` gets a Show Data / Hide Data toggle over a JSON block.
 - **Steps (n)** — status colour, duration, retry count, the error and the step output inside a `<details>`.
 - **Export** — downloads the whole execution as `workflow-execution-<id>.json`; disabled when there are no outputs and no logs.
 - **Summary** — status, duration and completion time.

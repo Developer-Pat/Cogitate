@@ -4,7 +4,7 @@ type: atlas-component
 path: frontend/src/components/features/setup/SetupDefaultModel.tsx
 confidence: high
 updated: 2026-12-02
-verified: 2026-12-02
+verified: 2026-12-06
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -32,9 +32,10 @@ summaries, workflow steps and memory read.
 ## Pending until saved
 
 The selection is local state and the readout says so: *"Not saved yet — press Save…"* until it differs
-from the stored default, *"Stored: <model> via <provider>."* otherwise. The Save button is disabled when the
-selection equals what is stored, because the selector fires its change callbacks once on MOUNT and that
-mount must not read as unsaved edits.
+from the stored default, *"Stored: <model> via <provider>."* otherwise, and *"No default is set."* while
+the install has none. The Save button is disabled when the selection equals what is stored,
+because the selector fires its change callbacks once on MOUNT and that mount must not read as unsaved
+edits.
 
 ## Two mounted-order rules it pays for
 
