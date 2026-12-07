@@ -3,7 +3,7 @@ title: Error Tracking Service
 type: atlas-service
 path: frontend/src/services/domain/ErrorTrackingService.ts
 confidence: high
-updated: 2026-12-06
+updated: 2026-12-07
 verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
@@ -149,7 +149,7 @@ unsubscribe()
 2. **Cache-first reads**: `getErrors`/`getError` read from the in-memory `errors` array; writes (`resolveError`, `ignoreError`, `reportError`, `clearResolved`) optimistically update the cache after the backend call succeeds, then call `notifySubscribers()`.
 3. **Subscriber pattern**: `subscribe()` returns an unsubscribe closure; subscribers are stored in a `Set<ErrorSubscriber>` and receive the full errors array on every change. Components must unsubscribe on unmount (see `destroy()` for full teardown).
 4. **Concurrency guard**: `loadFromBackend` no-ops while `isLoading` is true; it throws on failure (callers decide how to surface it — `ErrorAnalysis.tsx` re-throws to fail loudly).
-5. **Backend wiring is effectively client-side only**: the service makes real HTTP calls, but every matching backend endpoint is a stub returning empty lists or canned success, and `reportError` / `getErrorStats` target routes that do not exist in the backend at all. There is no real error persistence or retrieval — the cache will always be empty in practice unless the backend debug router is implemented. `clearResolved`'s `DELETE /errors/resolved` is also **shadowed**: `DELETE /errors/{error_id}` is declared first in `debug/router.py`, so the parameterised route answers and the handler receives `error_id="resolved"`.
+5. **Backend wiring is effectively client-side only**: the service makes real HTTP calls, but every matching backend endpoint is a stub returning empty lists or canned success, and `reportError` / `getErrorStats` target routes that do not exist in the backend at all. There is no real error persistence or retrieval — the cache will always be empty in practice unless the backend debug router is implemented. `clearResolved`'s `DELETE /errors/resolved` reaches its own handler: the static path is declared before `DELETE /errors/{error_id}` in `debug/router.py`, so it is not read as an id.
 
 ## Related
 
