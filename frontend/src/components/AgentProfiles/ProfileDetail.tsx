@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import type { Profile, ProfileCreate, ProfileUpdate, OllamaModel } from '@/services/domain/ProfileService'
-import { profileService, archiveFolderName, budgetReasonLabel } from '@/services/domain/ProfileService'
+import { profileService, budgetReasonLabel } from '@/services/domain/ProfileService'
 import ProfileImageUpload from './ProfileImageUpload'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
@@ -12,6 +12,7 @@ import type { ModelInfo } from '@/services/domains/providers/modelBrowserService
 import { useProviderConfig } from '@/hooks/useProviderConfig'
 import CollectionsTab from './CollectionsTab'
 import AgentToolsTab from './AgentToolsTab'
+import DeleteProfileDialog from './DeleteProfileDialog'
 import CognitiveProfileSelector from '../features/cognitive/CognitiveProfileSelector'
 import PackageTab from './PackageTab'
 import ToggleSwitch from '../ui/ToggleSwitch'
@@ -110,11 +111,7 @@ export default function ProfileDetail({
     : samplingSummary
       ? `Sends ${samplingSummary} with every turn.`
       : 'Set a value below, or click a preset.'
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean
-    deleting: boolean
-    report: Record<string, unknown> | null
-  }>({ open: false, deleting: false, report: null })
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [availableModels, setAvailableModels] = useState<(OllamaModel | ModelInfo | CuratedModel)[]>([])
   const [loadingModels, setLoadingModels] = useState(false)
   const [modelError, setModelError] = useState<string | null>(null)
@@ -463,33 +460,14 @@ export default function ProfileDetail({
   const handleDelete = async () => {
     if (!profile || !onDelete) return
     // the BOM dialog: what the agent HAS, disclosed before deletion
-    setDeleteDialog({ open: true, deleting: false, report: null })
+    setShowDeleteDialog(true)
   }
 
-  const confirmDelete = async () => {
-    if (!profile || !onDelete) return
-    setDeleteDialog(d => ({ ...d, deleting: true }))
-    try {
-      // the delete response IS the result report (BOM + archive)
-      const report = await onDelete(profile.id)
-      setDeleteDialog({ open: true, deleting: false, report: report })
-      if (report) {
-        addSuccess('Profile deleted — the workspace was archived.')
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to delete profile'
-      setError(message)
-      setDeleteDialog({ open: false, deleting: false, report: null })
-    }
-  }
-
-  // The delete dialog closes from Cancel, Done, a backdrop click or Escape; never while the delete
-  // is in flight, and it clears the editor's selection once the report has been acknowledged.
-  const closeDeleteDialog = () => {
-    if (deleteDialog.deleting) return
-    const hadReport = !!deleteDialog.report
-    setDeleteDialog({ open: false, deleting: false, report: null })
-    if (hadReport) resetSelection()
+  // The delete dialog closes from Cancel, Done, a backdrop click or Escape; once the report has
+  // been shown the editor's selection is cleared, because the profile it described is gone.
+  const closeDeleteDialog = (didDelete?: boolean) => {
+    setShowDeleteDialog(false)
+    if (didDelete) resetSelection()
   }
 
   // RESET MEMORY (2026-08-19): the deep agent's watch-it-learn
@@ -1441,7 +1419,7 @@ export default function ProfileDetail({
             <button
               type="button"
               onClick={handleDelete}
-              disabled={deleteDialog.deleting || isSaving}
+              disabled={isSaving}
               className="btn btn-error btn-outline rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]">
               Delete Profile
             </button>
@@ -1489,68 +1467,13 @@ export default function ProfileDetail({
         </Modal>
       )}
 
-      {/* The delete dialog — the BOM disclosed (Phase D), in the house shell */}
-      {deleteDialog.open && (
-        <Modal
+      {/* The delete dialog — the BOM disclosed (Phase D), shared with the row menu */}
+      {showDeleteDialog && profile && onDelete && (
+        <DeleteProfileDialog
+          profile={profile}
+          onDelete={onDelete}
           onClose={closeDeleteDialog}
-          label={deleteDialog.report ? 'Profile deleted' : `Delete ${profile?.name}`}
-          width="var(--dialog-width-md)"
-        >
-              {!deleteDialog.report ? (
-                <>
-                  <h3 className="text-lg font-bold">Delete {profile?.name}?</h3>
-                  <p className="text-sm text-readout mt-2">
-                    This removes the profile and its workspace:
-                  </p>
-                  <ul className="list-disc list-inside text-sm space-y-1 mt-2">
-                    <li>{profile?.tools?.length ?? 0} tool link(s)</li>
-                    <li>Memory {profile?.memory ? 'store' : '(none)'}</li>
-                    {profile?.workspace_key ? (
-                      <li>Workspace folder (agent.json, skills)</li>
-                    ) : (
-                      <li>No workspace folder</li>
-                    )}
-                  </ul>
-                  <p className="text-xs text-readout mt-3">
-                    The workspace is archived (agents/.archived/) and can
-                    be restored later — the profile record is recoverable.
-                  </p>
-                  <div className="flex justify-end gap-2 mt-4">
-                    <button className="btn btn-ghost btn-sm"
-                            onClick={closeDeleteDialog}>
-                      Cancel
-                    </button>
-                    <button className="btn btn-error btn-sm"
-                            onClick={confirmDelete} disabled={deleteDialog.deleting}>
-                      {deleteDialog.deleting ? 'Deleting…' : 'Delete Profile'}
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h3 className="text-lg font-bold">Profile deleted</h3>
-                  <p className="text-sm text-readout mt-2">
-                    Removed: {String((deleteDialog.report.bom as Record<string, number> | undefined)?.tool_links ?? 0)} tool link(s),{' '}
-                    {String((deleteDialog.report.bom as Record<string, number> | undefined)?.collections ?? 0)} collection(s),{' '}
-                    {String((deleteDialog.report.bom as Record<string, number> | undefined)?.chat_sessions ?? 0)} chat session(s).
-                  </p>
-                  {deleteDialog.report.archived_path ? (
-                    <p className="text-xs text-readout break-all mt-2">
-                      Archived at: {archiveFolderName(String(deleteDialog.report.archived_path ?? ''))}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-readout mt-2">
-                      No workspace to archive (the profile had none).
-                    </p>
-                  )}
-                  <div className="flex justify-end gap-2 mt-4">
-                    <button className="btn btn-primary btn-sm" onClick={closeDeleteDialog}>
-                      Done
-                    </button>
-                  </div>
-                </>
-              )}
-        </Modal>
+        />
       )}
     </div>
   )

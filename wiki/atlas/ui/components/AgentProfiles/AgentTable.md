@@ -3,14 +3,14 @@ title: AgentTable
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTable.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTable
 
 **Path**: `frontend/src/components/AgentProfiles/AgentTable.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-07
 
 ## Purpose
 
@@ -123,12 +123,12 @@ External state: none read directly — `viewMode`, `selectedTeamId`, `selectedPr
 1. **Filtering** — `AgentTableFilters` reports changes via `onSearch` / `onProviderFilter` / `onStatusFilter`; each handler updates state and resets `currentPage` to 1. The status filter reads `Profile.is_active`: `'active'` keeps every profile whose flag is not `false`, `'inactive'` keeps those where it is `false`.
 2. **Sorting** — `AgentTableHeader` calls `onSort(column)`; `handleSort` toggles asc → desc when the same column is re-clicked. Sorting compares lowercased `name` / `provider` / `model`; the `status` column compares `'active'` against `'inactive'` from the same flag.
 3. **Pagination** — `AgentTablePagination` renders nothing when `totalItems === 0`; otherwise a page-size select (10/25/50/100), a max-5 window of page numbers with `...` ellipses, prev/next buttons, and a "Showing X to Y" readout. Page-size changes reset to page 1.
-4. **Selection** — row checkboxes toggle ids in `selectedAgentIds`. Select-all (`handleSelectAll`) selects only the **current page**'s rows, or deselects everything when all are already selected. When the set is non-empty, `AgentTableBulkActions` appears; bulk delete maps `onDelete` over every selected id with `Promise.all` (parallel deletes) after a native `confirm()`, then clears the selection. Two selection concepts coexist: checkbox `isSelected` (bulk ops) vs `isRowSelected` (`selectedProfileId` — highlights the row and opens the detail pane via `onSelectProfile`).
+4. **Selection** — row checkboxes toggle ids in `selectedAgentIds`. Select-all (`handleSelectAll`) selects only the **current page**'s rows, or deselects everything when all are already selected. When the set is non-empty, `AgentTableBulkActions` appears; bulk delete maps `onDelete` over every selected id with `Promise.allSettled` after a native `confirm()`, then clears the selection — `allSettled`, so one refused delete does not abandon the rest (a failed row stays in the table, its cache entry never dropped). Two selection concepts coexist: checkbox `isSelected` (bulk ops) vs `isRowSelected` (`selectedProfileId` — highlights the row and opens the detail pane via `onSelectProfile`).
 5. **Team filter** — parent-owned: `onTeamChange` writes `selectedTeamId` to the store; the parent pre-filters `filteredProfiles` by `team.items[].entity_id` before passing them in. The dropdown label shows per-team agent counts (`team.items?.length`) and an "All Agents (totalProfiles)" option.
 
 Empty states: "No agents yet" (+ "Create one to get started") when `profiles` is empty, otherwise "No agents match your filters" — both in a `colSpan={4}` row matching the four columns.
 
-> ⚠️ **Dead control found while documenting**: the row-level "Delete" item in `AgentTableActions` has no `onClick` handler (it does not receive an `onDelete` prop at all) — only the bulk-delete path actually deletes. Backlog candidate: wire it to `onDelete(profile.id)` or remove it.
+**Three delete paths, two gates.** The bulk bar confirms with the browser's `confirm()`; the detail pane's Delete Profile and the row menu's Delete both open `DeleteProfileDialog` (the BOM disclosure, the house `Modal`) and the row menu's path receives the same `onDelete` handler this table hands the bulk bar. The row menu is the third surface: `onDelete` is threaded `AgentTable` → `AgentTableRow` → `AgentTableActions`.
 
 ## API Endpoints
 

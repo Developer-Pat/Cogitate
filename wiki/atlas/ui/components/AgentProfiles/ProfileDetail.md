@@ -3,15 +3,15 @@ title: ProfileDetail
 type: atlas-component
 path: frontend/src/components/AgentProfiles/ProfileDetail.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 
 # ProfileDetail
 
 **Path**: `frontend/src/components/AgentProfiles/ProfileDetail.tsx`
-**Last Updated**: 2026-12-06
+**Last Updated**: 2026-12-07
 
 ## Purpose
 
@@ -155,7 +155,7 @@ Local `useState`:
 - `resetCounter` — bumped on profile switch to reset `ProfileImageUpload`.
 - `availableModels`, `loadingModels`, `modelError` — 3-tier model resolution state.
 - `templates`, `loadingTemplates`, `selectedTemplateId` — system prompt template list plus current selection.
-- `deleteDialog` — the BOM delete overlay's open state plus the request's in-flight flag and result report.
+- `showDeleteDialog` — whether the BOM delete confirm is mounted; the in-flight flag and the result report live inside `DeleteProfileDialog`.
 - `resetDialog` / `isResetting` — the Reset Memory confirm's open state and its in-flight guard.
 
 Local `useRef`: `importFileInputRef` (hidden file input for Import Agent). (The earlier dead `fileInputRef` is gone — image upload is owned entirely by `ProfileImageUpload`.)
@@ -225,19 +225,21 @@ The create/update/delete rows are parent-owned: ProfileDetail only invokes the p
 
 - **Depth marker** — the "deep" badge next to the title when the
   profile has a `workspace_key` (the on-disk identity exists).
-- **The BOM delete dialog** — Delete Profile opens a state-driven
-  overlay (`deleteDialog`) that DISCLOSES what will be removed
+- **The BOM delete dialog** — Delete Profile mounts
+  `DeleteProfileDialog`, which DISCLOSES what will be removed
   (tool links, memory, workspace folder) + the archive note
   (recovery is possible). Confirming calls `onDelete` — the
   response is the result REPORT, shown in the dialog ("Profile
-  deleted" + where the workspace went). Built on the recoverable
-  delete: the workspace MOVES onto the trash's agents shelf
-  (`trash/agents/`), the row is soft-deleted, history is kept.
+  deleted" + where the workspace went). The component is shared:
+  the agent table's row menu opens the same one. Built on the
+  recoverable delete: the workspace MOVES onto the trash's agents
+  shelf (`trash/agents/`), the row is soft-deleted, history is
+  kept.
 - Both lifecycle confirms render through the house shell
   ([[atlas/ui/components/ui/Modal|Modal]]) — the delete dialog at `md`, the Reset Memory confirm at
   `sm` — so Escape, the backdrop click and the dialog role come from the native element. The delete
   dialog refuses to close while the request is in flight, and acknowledging the report clears the
-  editor's selection.
+  editor's selection (`closeDeleteDialog` receives whether a report was shown).
 - The dialog is deliberate: it opens on a confirm click, the
   confirm button shows "Deleting…" while the request runs, and
   the result reports where recovery lives (additive, explicit).

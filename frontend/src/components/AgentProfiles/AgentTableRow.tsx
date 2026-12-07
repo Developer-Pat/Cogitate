@@ -10,6 +10,7 @@ interface AgentTableRowProps {
   onDuplicate: () => void
   isLoading: boolean
   onManageTools?: (agentId: string) => void
+  onDelete?: (profileId: string) => Promise<Record<string, unknown> | null>
 }
 
 export default function AgentTableRow({
@@ -20,7 +21,8 @@ export default function AgentTableRow({
   onSelectProfile,
   onDuplicate,
   isLoading,
-  onManageTools
+  onManageTools,
+  onDelete
 }: AgentTableRowProps) {
 
   return (
@@ -107,6 +109,7 @@ export default function AgentTableRow({
             onDuplicate={onDuplicate}
             isLoading={isLoading}
             onManageTools={onManageTools}
+            onDelete={onDelete}
           />
       </td>
     </tr>

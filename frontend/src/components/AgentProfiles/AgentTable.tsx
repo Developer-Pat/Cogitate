@@ -349,6 +349,7 @@ export default function AgentTable({
                   onDuplicate={() => onDuplicate(profile)}
                   isLoading={isLoading}
                   onManageTools={onManageTools}
+                  onDelete={onDelete}
                 />
               ))
             )}

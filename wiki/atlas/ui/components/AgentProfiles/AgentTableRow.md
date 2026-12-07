@@ -3,14 +3,14 @@ title: AgentTableRow
 type: atlas-component
 path: frontend/src/components/AgentProfiles/AgentTableRow.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentTableRow
 
 **Path**: `frontend/src/components/AgentProfiles/AgentTableRow.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-07
 
 ## Purpose
 One agent row: the bulk-select checkbox, the agent cell (thumbnail or 👤, name, description as a hover tip), the status cell, and the row's actions.
@@ -26,6 +26,7 @@ interface AgentTableRowProps {
   onDuplicate: () => void
   isLoading: boolean
   onManageTools?: (agentId: string) => void
+  onDelete?: (profileId: string) => Promise<Record<string, unknown> | null>  // the page's delete; the row menu's Delete opens the shared confirm
 }
 ```
 
@@ -35,7 +36,7 @@ interface AgentTableRowProps {
 - **Status cell** — `badge badge-success badge-outline` **Active** when `profile.is_active` is not
   false, `badge badge-neutral badge-outline` **Inactive** when it is. The flag rides through
   `ProfileService.convertToProfile` from the agent row's `is_active`.
-- **Actions** — `AgentTableActions` in the last cell.
+- **Actions** — `AgentTableActions` in the last cell, handed `onDelete` so the menu can delete this row.
 
 ## Dependencies
 | Dependency | Type | Purpose |
