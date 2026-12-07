@@ -5,7 +5,7 @@
  * Allows users to set sync intervals and trigger manual syncs.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { SyncScheduleResponse, SyncStatusResponse } from '@/types/providers';
 
 interface ModelSyncSchedulerProps {
@@ -38,6 +38,17 @@ const ModelSyncScheduler: React.FC<ModelSyncSchedulerProps> = ({
     schedule?.sync_interval_hours || 168
   );
   const [isSyncing, setIsSyncing] = useState(false);
+
+  /**
+   * THE SCHEDULE ARRIVES AFTER MOUNT — the hook fetches it. A seed that ran only on the first render
+   * left the control on 168 for a provider the server says runs every 1h, so Enable/Save would write
+   * the wrong interval. The control follows the served value whenever that value changes.
+   */
+  useEffect(() => {
+    if (schedule?.sync_interval_hours) {
+      setSelectedInterval(schedule.sync_interval_hours);
+    }
+  }, [schedule?.sync_interval_hours]);
 
   /**
    * Sync interval options
@@ -149,13 +160,16 @@ const ModelSyncScheduler: React.FC<ModelSyncSchedulerProps> = ({
       <div className="space-y-4">
         {/* Interval Selector */}
         <div>
-          <label className="block text-sm font-medium text-label  mb-2">
+          <label htmlFor="sync-interval" className="block text-sm font-medium text-label  mb-2">
             Sync Interval
           </label>
+          {/* The interval is chosen BEFORE enabling: the control is available whenever the panel is
+              idle, so the first Enable sends the interval the user picked, not the form's default. */}
           <select
+            id="sync-interval"
             value={selectedInterval}
             onChange={handleIntervalChange}
-            disabled={loading || !schedule?.sync_enabled}
+            disabled={loading}
             className="w-full px-3 py-2 border border-base-content/20 dark:border-base-content/20 rounded-lg focus:ring-2 focus:ring-primary dark:bg-base-200 dark:text-base-content disabled:opacity-50"
           >
             {intervalOptions.map((option) => (

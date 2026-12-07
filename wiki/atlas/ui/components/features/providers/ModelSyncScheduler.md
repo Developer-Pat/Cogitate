@@ -16,9 +16,11 @@ tags: [type/component, domain/atlas-ui]
 
 A controlled panel for one provider's automatic model-sync schedule: the interval (`1 hour … 7 days`), Save Schedule / Disable (or **Enable Sync** when off), **Sync Now**, the current status block (status, message, models synced) and last/next sync times plus the last result. It makes no network calls — every operation is a callback prop the parent wires from `useSyncSchedule`.
 
-**The interval is locked while sync is off.** The select is `disabled` while `loading` or when the
-schedule is not enabled, so the **Enable Sync** path sends whatever `selectedInterval` currently holds —
-the `168` (7 days) default on a disabled schedule — without a way to change it first.
+**The interval is chosen before sync exists.** The select is `disabled` only while `loading` (or a sync
+already runs), and it is labelled through `htmlFor`/`id`. Its value follows the served
+`sync_interval_hours` whenever that changes, so a schedule that arrives after mount replaces the seed
+rather than leaving the control on a stale default; both **Enable Sync** and **Save Schedule** send
+whatever `selectedInterval` currently holds.
 
 ## Props Interface
 
