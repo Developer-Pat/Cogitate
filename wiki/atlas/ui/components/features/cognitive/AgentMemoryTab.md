@@ -3,18 +3,20 @@ title: AgentMemoryTab
 type: atlas-component
 path: frontend/src/components/features/cognitive/AgentMemoryTab.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentMemoryTab
 
 **Path**: `frontend/src/components/features/cognitive/AgentMemoryTab.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-07
 
 ## Purpose
 
-Memory profile tab for deep agents ("Agent Memory" tab on the Cognitive Pipeline page). Loads the list of provisioned deep agents from the server and shows a per-agent memory card containing: session/turn counts, summary count, fact count, and vector-index status (the badge row). Expanding a card (`Details`) reveals the maintenance actions: Clear Sessions, Clear All Memory, Prune (30d), and Clear Vectors (only when `has_vector_index`), plus a facts-extracted note that appears only when `fact_count > 0`. **Prune is not scoped to the card**: `POST /api/v1/cognitive/memory/prune` runs once for every agent, so pressing it inside one agent's card reports one result for all of them. An Export button downloads the agent's memory as JSON.
+Memory profile tab for deep agents ("Agent Memory" tab on the Cognitive Pipeline page). Loads the list of provisioned deep agents from the server and shows a per-agent memory card containing: session/turn counts, summary count, fact count, and vector-index status (the badge row). Expanding a card (`Details`) reveals the maintenance actions: Clear Sessions, Clear All Memory, Prune (30d), and Clear Vectors (only when `has_vector_index`), plus a facts-extracted note that appears only when `fact_count > 0`. **Prune acts on the card's agent**: the request carries the card's `agent_folder`, and the endpoint prunes
+that agent's own `cognitive_memory.db` only — it used to send `max_days` alone and wipe every agent's memory.
+The toast names the folder; the button's `data-tip` says the same. An Export button downloads the agent's memory as JSON.
 
 Every action reads its response before reporting: a refusal that carries a JSON body (`{detail}`) is an
 **error** toast carrying that detail, and a failed export downloads no file. Only a 2xx toasts success.
@@ -69,7 +71,7 @@ interface DeepAgent {
 | `GET` | `/api/v1/cognitive/memory/{folder}/status` | Load per-agent `MemoryStatus` for each agent folder |
 | `DELETE` | `/api/v1/cognitive/memory/{folder}/clear/sessions` | Clear session history for an agent (via `doAction`) |
 | `DELETE` | `/api/v1/cognitive/memory/{folder}/clear/all` | Clear all memory for an agent (via `doAction`) |
-| `POST` | `/api/v1/cognitive/memory/prune` | Prune entries older than 30 days; body `{ "max_days": 30 }` |
+| `POST` | `/api/v1/cognitive/memory/prune` | Prune entries older than 30 days FOR THIS AGENT; body `{ "max_days": 30, "agent_folder": "<folder>" }` |
 | `DELETE` | `/api/v1/cognitive/vectors/{folder}/all` | Clear the agent's vector index (shown only when `has_vector_index`) |
 | `GET` | `/api/v1/cognitive/memory/{folder}/export` | Fetch agent memory as JSON; downloaded client-side as `{folder}-memory-export.json` |
 
