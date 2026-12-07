@@ -42,6 +42,23 @@ the Site Index links this section, never its pages.
 
 ## In flight
 
+- [[issues/team-toolbox-flow-cannot-assign|The team toolbox flow cannot assign anything — a toolkit id goes to the tool route, and the schema refuses the source]] —
+  **OPEN — needs a ruling.** "Add toolboxes" lists toolkits (`entity_type: 'tool'`) and posts each id as
+  `tool_id` with `source_type: 'toolbox'`: the schema's pattern `^(direct)$` answers **422** (measured), and
+  spelled `direct` the domain service finds no `Tool` row (**400**). The `team_tools` table holds **0 rows**;
+  its `source_type`/`source_id` columns and index exist for a toolbox source and no writer uses them;
+  `TeamToolService`'s toolbox section is an empty banner. Recommendation: **B, staged** — `POST`/`DELETE
+  /teams/{id}/toolboxes` expanding `collection_items` into one row per tool with `source_id` = the toolkit,
+  then the page, then the tests.
+
+- [[issues/system-diagnostics-client-has-no-consumer|The system-diagnostics client is 402 lines nothing imports — and three of its five calls disagree with the live API]] —
+  **OPEN — needs a ruling.** The only import is `import { type DiagnosticResult }` (`Debugging.tsx:5`), erased
+  at build, so the 10 s poll never starts. Three of five calls are wrong: `GET /diagnostics/history` is **405**
+  (no route), `POST /{id}/run` and `GET /health` are read through a `data` wrapper the live responses do not
+  have, so the health read answers `overall: 'healthy'` from a literal. The API itself works — CPU 49–56 %,
+  memory 14.2 %, disk 76.6 %, **3** checks. Recommendation: **B** — a Diagnostics tab (metrics + Run), delete
+  the two broken methods, poll on the tab's mount.
+
 - [[issues/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
   **RULED — A, staged; differ + generator LANDED, completeness in B4** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
   **179** exact, **256** mount-unverified (router-relative), **4** name no route — the whole
