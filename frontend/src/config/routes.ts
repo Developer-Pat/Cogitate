@@ -52,6 +52,20 @@ const Debugging = lazy(() => import('../pages/Debugging'));
 const WikiViewer = lazy(() => import('../pages/WikiViewer'));
 const SetupPage = lazy(() => import('../pages/SetupPage'));
 
+// THE LAST TEN (comp 137, 2026-12-07): these were imported EAGERLY at the bottom of the file — after
+// `export default routes`, where hoisting still put them in the main bundle — while every other page is
+// code-split. Same rule for all of them now.
+const WorkflowAutomation = lazy(() => import('../pages/WorkflowAutomation'));
+const WorkflowProducts = lazy(() => import('../pages/WorkflowProducts'));
+const ProductViewer = lazy(() => import('../pages/ProductViewer'));
+const ImageManagement = lazy(() => import('../pages/ImageManagement'));
+const SkillsManagement = lazy(() => import('../pages/SkillsManagement'));
+const SoundsManagement = lazy(() => import('../pages/SoundsManagement'));
+const SystemConfigsPage = lazy(() => import('../pages/SystemConfigsPage'));
+const SpeechPage = lazy(() => import('../pages/SpeechPage'));
+const NotificationsConfigPage = lazy(() => import('../pages/NotificationsConfigPage'));
+const WorkflowKinds = lazy(() => import('../pages/WorkflowKinds'));
+
 // `requiresAuth` and `permissions` are DECLARATIVE METADATA, and nothing enforces them today: App.tsx
 // hands RouteGuard a constant permission list and `isAuthenticated = true` (see
 // components/RouteGuard/index.tsx), and there is no auth backend. One route declares `permissions`
@@ -589,14 +603,4 @@ export const generateBreadcrumbs = (currentPath: string): Array<{ path: string; 
   return breadcrumbs;
 };
 
-import WorkflowAutomation from '../pages/WorkflowAutomation';
-import WorkflowProducts from '../pages/WorkflowProducts';
-import ProductViewer from '../pages/ProductViewer';
 export default routes
-import ImageManagement from '../pages/ImageManagement';
-import SkillsManagement from '../pages/SkillsManagement';
-import SoundsManagement from '../pages/SoundsManagement';
-import SystemConfigsPage from '../pages/SystemConfigsPage';
-import SpeechPage from '../pages/SpeechPage';
-import NotificationsConfigPage from '../pages/NotificationsConfigPage';
-import WorkflowKinds from '../pages/WorkflowKinds';

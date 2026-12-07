@@ -87,10 +87,11 @@ Two structural details matter for routing:
 ))}
 ```
 
-The table holds **52 entries**: **37 backed by a lazy page bundle** (36 `lazy()` imports; `WikiViewer` serves
-both `/docs/*` and `/wiki/*`), **10 eager page components**, and **5 redirect entries** (`/providers`,
-`/provider-dashboard` and `/toolboxes` as inline `Navigate` components; `/toolboxes/:collectionId` and
-`/tool-collections/:collectionId` through `ToolboxPathRedirect`, which keeps the id).
+The table holds **52 entries**: **47 backed by a lazy page bundle** (**46** `lazy()` imports — every page
+component in the folder is code-split; `WikiViewer` serves both `/docs/*` and `/wiki/*`), and **5 redirect
+entries** (`/providers`, `/provider-dashboard` and `/toolboxes` as inline `Navigate` components;
+`/toolboxes/:collectionId` and `/tool-collections/:collectionId` through `ToolboxPathRedirect`, which keeps
+the id). No page is imported eagerly.
 
 ### Full route table
 
@@ -121,9 +122,9 @@ in-page links only.
 | `/exa` | `ExaChat` (lazy) | Exa Agent | yes | — | Agents | |
 | `/agent-integration` | `AgentIntegration` (lazy) | Exa Config | yes | — | Agents | |
 | `/workflow-execution` | `WorkflowExecution` (lazy) | Workflow Execution | yes | — | Workflows (Execution) | |
-| `/workflow-automation` | `WorkflowAutomation` (eager) | Workflow Automation | yes | — | Workflows (Automation) | |
-| `/workflow-products` | `WorkflowProducts` (eager) | Workflow Products | yes | — | Workflows (Products) | |
-| `/products/:path` | `ProductViewer` (eager) | Report | yes | — | (links) | the report viewer |
+| `/workflow-automation` | `WorkflowAutomation` (lazy) | Workflow Automation | yes | — | Workflows (Automation) | |
+| `/workflow-products` | `WorkflowProducts` (lazy) | Workflow Products | yes | — | Workflows (Products) | |
+| `/products/:path` | `ProductViewer` (lazy) | Report | yes | — | (links) | the report viewer |
 | `/testing-dashboard` | `TestingDashboard` (lazy) | Testing Dashboard | yes | — | Development | |
 | `/trash` | `TrashPage` (lazy) | Trash | yes | — | System | |
 | `/components` | `ComponentGallery` (lazy) | Gallery | yes | — | Development | |
@@ -133,14 +134,14 @@ in-page links only.
 | `/collections/:collectionId` | `CollectionDetail` (lazy) | Collection Detail | yes | — | (links) | detail route |
 | `/toolkits` | `ToolkitsManagement` (lazy) | Toolkits | yes | — | Utilities | |
 | `/toolboxes` | inline `Navigate` | Toolboxes | yes | — | (none) | redirect → `/toolkits` (the pre-2026-09-04 path) |
-| `/images` | `ImageManagement` (eager) | Image Management | yes | — | Assets | |
-| `/skills` | `SkillsManagement` (eager) | Skills Management | yes | — | Assets | |
-| `/notifications-config` | `NotificationsConfigPage` (eager) | Notifications | no | — | Configuration | declares `requiresAuth: false` |
-| `/system-configs` | `SystemConfigsPage` (eager) | System Configs | yes | — | Configuration | |
-| `/speech` | `SpeechPage` (eager) | Speech | no | — | Configuration | declares `requiresAuth: false` |
+| `/images` | `ImageManagement` (lazy) | Image Management | yes | — | Assets | |
+| `/skills` | `SkillsManagement` (lazy) | Skills Management | yes | — | Assets | |
+| `/notifications-config` | `NotificationsConfigPage` (lazy) | Notifications | no | — | Configuration | declares `requiresAuth: false` |
+| `/system-configs` | `SystemConfigsPage` (lazy) | System Configs | yes | — | Configuration | |
+| `/speech` | `SpeechPage` (lazy) | Speech | no | — | Configuration | declares `requiresAuth: false` |
 | `/local-services` | `LocalServicesPage` (lazy) | Local Services | no | — | Configuration | declares `requiresAuth: false` |
-| `/sounds` | `SoundsManagement` (eager) | Sounds | yes | — | Assets | |
-| `/workflow-kinds` | `WorkflowKinds` (eager) | Templates | yes | — | Workflows (Templates) | the workflow kinds |
+| `/sounds` | `SoundsManagement` (lazy) | Sounds | yes | — | Assets | |
+| `/workflow-kinds` | `WorkflowKinds` (lazy) | Templates | yes | — | Workflows (Templates) | the workflow kinds |
 | `/toolkits/:collectionId` | `ToolkitDetail` (lazy) | Toolkit Detail | yes | — | (links) | detail route |
 | `/toolboxes/:collectionId` | `ToolboxPathRedirect` | Toolboxes | yes | — | (none) | redirect → `/toolkits/:id` |
 | `/tool-collections/:collectionId` | `ToolboxPathRedirect` | Tool Collections | yes | — | (none) | redirect → `/toolkits/:id` |
@@ -312,15 +313,12 @@ production consumers — only its own unit tests.
 
 ## Lazy loading
 
-36 page components are code-split with `React.lazy`; `App.tsx` wraps the whole `<Routes>` block in a single
-`<Suspense fallback={<PageLoader />}>`, so a chunk still in flight renders the shared loader instead of a blank
-screen.
-
-**Ten pages are NOT lazy.** `config/routes.ts` imports them eagerly at the bottom of the file —
-`WorkflowAutomation`, `WorkflowProducts`, `ProductViewer`, `ImageManagement`, `SkillsManagement`,
-`SoundsManagement`, `SystemConfigsPage`, `SpeechPage`, `NotificationsConfigPage` and `WorkflowKinds` — so they
-ship in the main bundle instead of their own chunks. Every other page follows the lazy convention; these ten are
-the exception, and any of them being rendered is the moment its weight was already paid.
+**All 46 page components are code-split with `React.lazy`**; `App.tsx` wraps the whole `<Routes>` block in a
+single `<Suspense fallback={<PageLoader />}>`, so a chunk still in flight renders the shared loader instead of a
+blank screen. Ten pages used to be imported eagerly at the bottom of `config/routes.ts` (after
+`export default routes`, where hoisting still put them in the main bundle): `WorkflowAutomation`,
+`WorkflowProducts`, `ProductViewer`, `ImageManagement`, `SkillsManagement`, `SoundsManagement`,
+`SystemConfigsPage`, `SpeechPage`, `NotificationsConfigPage` and `WorkflowKinds`. They are lazy like the rest now.
 
 Non-lazy by design: the three inline `Navigate` redirects (no bundle, instant redirect) and
 `ToolboxPathRedirect`.
@@ -367,8 +365,8 @@ itself is two real routes: `/wiki/*` (the wiki proper) and `/docs/*` (the UI atl
 
 - **One flat, data-driven route table.** Add a page by adding a `RouteConfig` in `config/routes.ts`; `App.tsx`
   picks it up automatically. No nested routes, no per-page `<Route>` declarations.
-- **New pages are lazy.** `React.lazy(() => import(...))`; the single `Suspense` in `App.tsx` provides the
-  fallback. Ten pages predate the rule and still import eagerly (see [Lazy loading](#lazy-loading)).
+- **Every page is lazy.** `React.lazy(() => import(...))`; the single `Suspense` in `App.tsx` provides the
+  fallback. There are no eager page imports left (see [Lazy loading](#lazy-loading)).
 - **`requiresAuth: true` by default for real pages.** `permissions` is an any-of role list; omit it for
   any-authenticated-user access.
 - **Guard, don't pre-filter.** Access is enforced by wrapping each routed element in `RouteGuard` at render
