@@ -15,6 +15,8 @@ The domain services — the per-domain API clients (agents, chat, collections, w
 
 ## Inventory
 
+- [[atlas/ui/services/domain/AgentKitService|AgentKitService]] — the agent_kits join (kits an agent owns, agents that own a kit)
+- [[atlas/ui/services/domain/agentPackages|agentPackages]] — the package catalogue client (list, get, adopt)
 - [[atlas/ui/services/domain/AgentService|AgentService]]
 - [[atlas/ui/services/domain/AgentToolService|AgentToolService]]
 - [[atlas/ui/services/domain/AttachmentService|AttachmentService]]
@@ -44,5 +46,5 @@ The domain services — the per-domain API clients (agents, chat, collections, w
 - [[atlas/ui/services/domain/TraceService|TraceService]]
 - [[atlas/ui/services/domain/TrashService|TrashService]] — the trash shelves, restore, purge and empty
 
-Five modules in this folder have no page: `agentPackages`, `notificationConfigService`, `soundsService`,
+Four modules in this folder have no page: `notificationConfigService`, `soundsService`,
 `TestingService` and `ttsConfigService`.

@@ -3,7 +3,8 @@ title: Agent Service
 type: atlas-service
 path: frontend/src/services/domain/AgentService.ts
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Agent Service

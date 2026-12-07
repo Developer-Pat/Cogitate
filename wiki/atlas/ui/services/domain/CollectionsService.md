@@ -3,7 +3,8 @@ title: Collections Service
 type: atlas-service
 path: frontend/src/services/domain/CollectionsService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Collections Service
@@ -107,7 +108,7 @@ Base path: `/api/v1/collections`
 | Dependency | Type | Purpose |
 |---|---|---|
 | `frontend/src/types/collections` | import type | Domain types (`Collection`, `CollectionItem`, `CollectionCreate`, `CollectionUpdate`, `CollectionItemCreate`, `CollectionListResponse`, `CollectionContainsResponse`, `CollectionFilters`, `CollectionEntityType`) |
-| `../apiClient` (`apiClient`) | module singleton (`EnhancedApiClient`) | HTTP client. Returns `ApiResponse<T>` shaped `{ error?, data? }`; sends `Authorization: Bearer <token>` from localStorage; 10s timeout, 3 retries; base URL from `VITE_API_URL` (default `http://localhost:8000`) |
+| `../apiClient` (`apiClient`) | module singleton (`EnhancedApiClient`) | HTTP client returning `ApiResponse<T>` (`{ error?, data? }`); attaches the `Authorization` bearer header; `timeout = 10000`, `retries = 3` (a timed-out request is not retried); base URL from `VITE_API_URL`, else `window.location.origin` |
 | `../frontendLoggingService` | module singleton | `debug` / `info` / `error` logging for cache hits, successful ops, and failures |
 
 ## Usage Example
@@ -142,21 +143,43 @@ const { collections: containing } = await collectionsService.findCollectionsCont
 
 - All calls go through `apiClient` (fetch wrapper); every method checks `response.error` and throws `new Error(response.error.message)` on failure, logging via `frontendLoggingService` before rethrowing (except `isEntityInAnyCollection`, which returns `false` on error).
 - **Teams are modeled as collections.** There is no separate team entity type — `CollectionEntityType` is `'agent' | 'tool' | 'provider' | 'macro_set' | 'template' | 'workflow'` (no `'team'`). `TeamsManagement.tsx` states "Lists all teams (agent collections)" and loads/creates teams as collections with `entity_type: 'agent'` (`listCollections({ entity_type: 'agent' })`, `createCollection({ ... entity_type: 'agent' })`). Team routes navigate to `/teams/:collectionId`.
-- `entity_type` values in use by consumers: `'agent'` (teams, agent lists, agent profiles), `'tool'` (toolboxes, tool collections), `'provider'` (provider cards).
+- `entity_type` values in use by consumers: `'agent'` (teams, agent lists, agent profiles), `'tool'`
+  (toolboxes, tool collections). `'provider'` is a legal value of `CollectionEntityType` and appears in
+  the mocks, but no provider surface reads collections.
 - Cache: only the unfiltered `listCollections()` listing is cached (2-minute TTL). Every mutation (collection or item create/update/delete) invalidates the cache. `clearCache()` exposes manual invalidation (e.g., for tests).
 - Item identity: an item is keyed by `entity_id` + `entity_type`; `removeItemFromCollection(collectionId, itemId)` takes the item's own `id` (not `entity_id`) — callers pass `item.id` from the item list.
 - `item_count` on `Collection` is populated by the backend (list responses include it; the frontend sorts by it in `TeamsManagement`).
 
 ## Related
 
-Consumers (16 files import `collectionsService`):
+Consumers — **14 files import `collectionsService`** (measured across `frontend/src`, `__tests__` excluded):
 
-- Pages: `frontend/src/pages/CollectionsManagement.tsx` (list + create/update/delete), `frontend/src/pages/CollectionDetail.tsx` (get, remove item, update, delete), `frontend/src/pages/ToolCollectionsManagement.tsx` (tool collections CRUD), `frontend/src/pages/ToolCollectionDetail.tsx` (get, remove item, update, delete), `frontend/src/pages/TeamsManagement.tsx` (teams-as-`agent`-collections CRUD), `frontend/src/pages/AgentInteraction.tsx` (`getCollectionItems` for the selected agent list).
-- Components: `frontend/src/components/features/collections/AddToCollectionModal.tsx` (list by `entity_type` + `addItemToCollection`), `frontend/src/components/features/collections/AddToolsToToolboxModal.tsx` (`addItemToCollection`), `frontend/src/components/features/agentTools/ToolBrowser/ToolCard.tsx` (`findCollectionsContainingEntity('tool', ...)`), `frontend/src/components/features/providers/ProviderCard.tsx` (`findCollectionsContainingEntity('provider', ...)`), `frontend/src/components/features/agentInteraction/AgentListSelector.tsx` (`listCollections({ entity_type: 'agent' })`), `frontend/src/components/Tools/ToolCollectionsTab.tsx`, `frontend/src/components/AgentProfiles/CollectionsTab.tsx`, `frontend/src/components/AgentProfiles/CollectionsBadges.tsx`, `frontend/src/components/Teams/AddToolboxesModal.tsx` (`listCollections({ entity_type: 'tool' })`).
+- Pages (6): `pages/CollectionsManagement.tsx` (list + create/update/delete), `pages/CollectionDetail.tsx`
+  (get, update, delete, remove item), `pages/ToolCollectionsManagement.tsx` and
+  `pages/ToolCollectionDetail.tsx` (the same tool-collection pair), `pages/TeamsManagement.tsx`
+  (teams-as-`agent`-collections CRUD), `pages/AgentInteraction.tsx` (`getCollectionItems` for the
+  selected agent list).
+- Components (7): `components/features/collections/AddToCollectionModal.tsx` (list by `entity_type`,
+  `createCollection`, `addItemToCollection`), `AddToolsToToolboxModal.tsx` (`addItemToCollection`),
+  `components/features/agentInteraction/AgentListSelector.tsx` (`listCollections({ entity_type: 'agent' })`),
+  `components/Teams/AddToolboxesModal.tsx` (`listCollections({ entity_type: 'tool' })`),
+  `components/AgentProfiles/CollectionsTab.tsx` (list, containing-entity lookup, remove item),
+  `components/AgentProfiles/CollectionsBadges.tsx` (`findCollectionsContainingEntity('agent', …)`),
+  `components/AgentProfiles/PackageTab.tsx` (`getCollection`).
+- Services (1): `services/domain/ToolPermissionsService.ts` — a dynamic
+  `import('./CollectionsService')` inside a function, then `listCollections({ entity_type: 'tool' })`.
+  This dependency does not appear in a static import graph.
+
+There is no `ToolCard.tsx` or `ProviderCard.tsx` consumer: provider-typed collections exist in
+`types/collections.ts` and in the mocks, but no provider surface reads them.
 
 ## Deprecation / Obsolete Notes
 
-- **No deprecation markers** (`@deprecated`, "legacy", "no longer used") exist in the source; the service is actively consumed by 16 files across pages and components.
-- **`isEntityInAnyCollection` has zero consumers** — it is defined and exported but never called outside the service itself. Likely a candidate for removal or future use; flag for review.
-- **`clearCache()` has no external callers** in the frontend (only its definition; the pattern exists elsewhere — e.g. `AgentService.clearCache()` is called by `useAgentSelection`). Retained as a public utility (tests may use it).
+- **No deprecation markers** (`@deprecated`, "legacy", "no longer used") exist in the source; the
+  service is actively consumed by 14 files across pages, components and one sibling service.
+- **`isEntityInAnyCollection` has zero consumers** — defined and exported, called nowhere outside the
+  service (not by `__tests__` either). Likely a candidate for removal or future use; flag for review.
+- **`clearCache()` has no external callers** in the frontend (only its definition; the pattern exists
+  elsewhere — e.g. `AgentService.clearCache()` is called by `useAgentSelection`). Retained as a public
+  utility (tests may use it).
 - The old atlas at `docs/atlas/` was NOT used as a source for this doc; content is derived from the current source only.
