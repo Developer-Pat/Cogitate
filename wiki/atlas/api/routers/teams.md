@@ -14,10 +14,15 @@ tags: [type/api, domain/teams, status/active]
 
 ## Purpose
 
-Teams of agents (collectives): CRUD, members, tool assignment,
-tool sync. The toolbox-assignment layer was removed (the tooling
-canonical upgrade) — tools attach to AGENTS via the single
-`agent_tools` gate; teams/collections are organizational.
+Teams of agents (collectives): CRUD, members, tool assignment — direct
+tools AND toolkits — and the sync that propagates a team's tools to its
+members. The team→toolkit assignment was removed once as dead (the
+tooling canonical upgrade) and re-opened by a ruling on 2026-12-07: a
+toolkit (a collection with `entity_type: 'tool'`) expands into per-tool
+`team_tools` rows carrying the toolkit as `source_id`, and the whole set
+is removed as one act. `agent_tools` remains the gate on an agent's own
+tool surface; the team layer is the organizational source the sync feeds
+it from.
 
 ## Endpoints
 

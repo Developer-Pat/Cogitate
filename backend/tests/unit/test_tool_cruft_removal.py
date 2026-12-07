@@ -5,9 +5,12 @@ and code levels so they can't silently return.
 
 - 9 cruft tools: removed from the tools table (not NULLed)
 - tool-crib: handler + registration + skill instructions gone
-- toolbox assignment: service methods + router endpoints + frontend
-  service methods gone (the many-to-many layer, study 08)
 - Boris-era description prose: gone from DB + seed script
+
+The toolbox tombstone is GONE, replaced by its inverse: the team→toolkit assignment was removed once as
+dead (the many-to-many cut, study page 08) and re-opened by a ruling on 2026-12-07 — the capability was
+wanted, so the flow was rebuilt on `team_tools` (`source_type='toolbox'`, `source_id` = the toolkit).
+`TestToolkitLayerPinned` now asserts the names are PRESENT, so the shape cannot vanish silently again.
 """
 
 import sqlite3
@@ -88,19 +91,29 @@ class TestRegistryClean:
             assert "tool-crib" not in text, f"crib ref in {py.name}"
 
 
-class TestToolboxLayerGone:
-    def test_service_methods_gone(self):
+class TestToolkitLayerPinned:
+    """The team→toolkit assignment EXISTS — the inverse of the old tombstone.
+
+    It was removed as dead (the many-to-many cut) and re-opened by a ruling: the capability was wanted,
+    rebuilt on `team_tools` with the toolkit as `source_id`. The behaviour (expansion, provenance,
+    one-act removal) is covered by the API tests; this class matters because it is what a reader checks
+    to learn whether the layer is meant to be here.
+    """
+
+    def test_service_methods_present(self):
         from app.domain.tools import team_tools_service
         src = open(team_tools_service.__file__).read()
-        assert "assign_toolbox_to_team" not in src
-        assert "remove_toolbox_from_team" not in src
+        assert "assign_toolbox_to_team" in src
+        assert "remove_toolbox_from_team" in src
 
-    def test_router_endpoints_gone(self):
+    def test_router_endpoints_present(self):
         import app.api.v1.teams.router as r
         src = open(r.__file__).read()
-        assert "toolboxes" not in src
+        assert '"/{team_id}/toolboxes"' in src
+        assert '"/{team_id}/toolboxes/{collection_id}"' in src
 
-    def test_frontend_service_methods_gone(self):
+    def test_frontend_service_methods_present(self):
         svc = ROOT / "frontend/src/services/domain/TeamToolService.ts"
         src = svc.read_text(errors="replace")
-        assert "assignToolboxToTeam" not in src
+        assert "assignToolboxToTeam" in src
+        assert "removeToolboxFromTeam" in src
