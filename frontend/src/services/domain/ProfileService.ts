@@ -583,7 +583,13 @@ export class ProfileService {
    */
   async restoreProfile(profileId: string): Promise<boolean> {
     const resp = await apiClient.post(`${this.basePath}/${profileId}/restore`)
-    if (resp && resp.status >= 200 && resp.status < 300) {
+    // THE ENVELOPE (comp 132): apiClient resolves `{error}`, so a refusal used to fall through to
+    // `false` into a caller with no else branch — a restore that did not happen said nothing at all.
+    // Refuse with the server's reason and let the caller's catch show it.
+    if (resp.error) {
+      throw new Error(resp.error.message)
+    }
+    if (resp.status >= 200 && resp.status < 300) {
       await this.loadFromBackend()
       return true
     }
@@ -605,6 +611,13 @@ export class ProfileService {
       // result report — what was removed + where the archive lives
       const resp = await apiClient.delete(`${this.basePath}/${profileId}`)
 
+      // THE ENVELOPE (comp 132): apiClient RESOLVES `{error}`. Reading only the body after dropping the
+      // row from the cache made a refused delete look done — the row vanished, the dialog said nothing,
+      // and the next sync put it back. Refuse BEFORE the cache is touched.
+      if (resp.error) {
+        throw new Error(resp.error.message)
+      }
+
       // Remove from cache
       this.profiles = this.profiles.filter(p => p.id !== profileId)
       this.notifySubscribers()
@@ -620,7 +633,10 @@ export class ProfileService {
       // })
     } catch (error) {
       frontendLoggingService.error('ProfileService', `Failed to delete profile ${profileId}`, error)
-      const message = (error as ApiErrorResponse)?.response?.data?.detail || `Failed to delete profile ${profileId}`
+      const message =
+        (error as ApiErrorResponse)?.response?.data?.detail ||
+        (error instanceof Error ? error.message : '') ||
+        `Failed to delete profile ${profileId}`
       throw new Error(message)
     }
   }
@@ -650,12 +666,20 @@ export class ProfileService {
       const resp = await apiClient.delete(`${this.basePath}/${profileId}`, {
         params: { hard: true },
       })
+      // THE ENVELOPE (comp 132) — see deleteProfile: a refused scrub must not empty the cache, or the
+      // row disappears from a list the server still holds and returns on the next sync.
+      if (resp.error) {
+        throw new Error(resp.error.message)
+      }
       // remove from the caches (active + deleted lists)
       this.profiles = this.profiles.filter(p => p.id !== profileId)
       this.notifySubscribers()
       return (resp?.data as Record<string, unknown>) ?? null
     } catch (error) {
-      const message = (error as ApiErrorResponse)?.response?.data?.detail || `Failed to permanently delete profile ${profileId}`
+      const message =
+        (error as ApiErrorResponse)?.response?.data?.detail ||
+        (error instanceof Error ? error.message : '') ||
+        `Failed to permanently delete profile ${profileId}`
       throw new Error(message)
     }
   }

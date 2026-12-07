@@ -3,7 +3,7 @@ title: Profile Service
 type: atlas-service
 path: frontend/src/services/domain/ProfileService.ts
 confidence: high
-updated: 2026-12-06
+updated: 2026-12-07
 verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
@@ -109,13 +109,15 @@ export const profileService = new ProfileService()
 - **Image URLs stay relative** (`/static/<name>.png`): `convertToProfile` keeps what the row carries,
   and `updateProfile` strips any origin before saving so a dev origin cannot round-trip into the DB.
   `uploadProfileImage` accepts PNG/JPEG/WebP only and returns the stored URL.
-- **`deleteProfile` does not check the envelope.** It reads the DELETE response's `data` as the
-  report and drops the id from the cache either way; a failed DELETE therefore leaves the list missing
-  a row the backend still holds (the next sync puts it back) and returns `null`. An id absent from the
-  cache returns `null` without a request.
+- **The delete pair reads the envelope, and a refusal throws BEFORE the cache is touched.** `deleteProfile`
+  rejects with the server's message and leaves the row in the cache; on a 2xx it drops the id, notifies,
+  and returns the DELETE body as the archive report (`null` when the body is empty). An id absent from the
+  cache returns `null` without a request. `hardDeleteProfile` follows the same order — refuse first, then
+  drop the row from the active cache. `restoreProfile` rejects on a refused restore instead of returning
+  `false` into a caller with no else branch; on a 2xx it reloads the pool and resolves `true`.
 - **Reads that may fail softly return nothing rather than throwing**: `getOllamaModels` → `[]`,
-  `getTemplates` → `[]`, `applyTemplate` → `''`. CRUD failures throw `Error(detail)` from the response
-  body. `duplicateAgent` and `createProfile` prepend the new profile; `updateProfile` rebuilds the
+  `getTemplates` → `[]`, `applyTemplate` → `''`. CRUD failures throw `Error(<the server's detail>)` read
+  from the response envelope. `duplicateAgent` and `createProfile` prepend the new profile; `updateProfile` rebuilds the
   entry **from the response**, not from the request.
 - **`budgetCeiling` is a served value, not a constant**: `convertToProfile` remembers each row's
   `budget_ceiling` (it rides on every agent read), and the getter is `null` until one has been seen.
