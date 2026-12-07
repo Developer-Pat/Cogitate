@@ -42,10 +42,19 @@ export const agentPackagesService = {
   /** THE ADOPT (Phase 3, 2026-08-25): copy the package's kit +
       skills + llm_spec into the agent's OWN fields + set the
       provenance. The agent owns its copies; the package never owns
-      the agent. */
+      the agent.
+
+      THE ENVELOPE IS THE ANSWER (comp 131): `apiClient` RESOLVES
+      `{error}` — it never throws — so discarding the response let a
+      refused adopt resolve, and `PackageTab` toasted "Package
+      adopted" over a profile the server never changed. Refuse, and
+      let the caller's catch be the only success branch. */
   async adopt(agentId: string, packageId: string): Promise<void> {
-    await apiClient.post<ApiResponse<unknown>>(`/api/v1/agents/${agentId}/adopt-package`, {
+    const r = await apiClient.post<ApiResponse<unknown>>(`/api/v1/agents/${agentId}/adopt-package`, {
       package_id: packageId,
     })
+    if (r.error) {
+      throw new Error(r.error.message)
+    }
   },
 }

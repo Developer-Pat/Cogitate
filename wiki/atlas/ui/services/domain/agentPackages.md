@@ -3,8 +3,8 @@ title: agentPackages
 type: atlas-service
 path: frontend/src/services/domain/agentPackages.ts
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/service, domain/atlas-ui]
 ---
 # agentPackages
@@ -43,9 +43,9 @@ interface AgentPackage {
 - **`get()` returns `null` on a missing body** — its `try/catch` cannot fire for a transport failure,
   because `apiClient` resolves an error envelope rather than throwing; the `null` comes from the
   absent body instead.
-- **`adopt()` does not inspect the response.** The POST's envelope is discarded, so the promise
-  resolves whether the server copied anything or answered 4xx/5xx. Its only caller treats resolution
-  as success and shows a success toast — see Consumers.
+- **`adopt()` reads the response envelope.** `apiClient` resolves `{error}` rather than throwing, so
+  the method rejects with the server's message on a refused POST and resolves only on a 2xx. Its only
+  caller takes the rejection as its failure branch — see Consumers.
 - The routes are split across two routers: packages live at `/api/v1/agent-packages`, the adopt at
   `/api/v1/agents/{agentId}/adopt-package`. The backend also exposes package create, update, delete and
   `provision`; no frontend path calls them.
@@ -62,9 +62,10 @@ interface AgentPackage {
 **One render site**, measured across `frontend/src` (`__tests__` excluded):
 `components/AgentProfiles/PackageTab.tsx` — the agent's Package tab. It calls `list()` on mount and
 again on every `useDomainSync('agent-package', …)` event (the packages' own CRUD elsewhere reloads
-this tab's catalogue), and calls `adopt` from the confirm dialog. On resolution of the adopt it shows
-"Package adopted — the kit, skills, and llm_spec are now the agent's own", then reloads the profiles
-through `profileService.loadFromBackend()`.
+this tab's catalogue), and calls `adopt` from the confirm dialog. A resolved adopt shows "Package
+adopted — the kit, skills, and llm_spec are now the agent's own" and reloads the profiles through
+`profileService.loadFromBackend()`; a rejection shows "Package adopt failed" carrying the server's
+message and leaves the confirm open.
 
 ## Usage Example
 

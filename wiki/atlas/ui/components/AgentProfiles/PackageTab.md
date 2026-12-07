@@ -3,7 +3,7 @@ title: PackageTab
 type: atlas-component
 path: frontend/src/components/AgentProfiles/PackageTab.tsx
 confidence: high
-updated: 2026-12-03
+updated: 2026-12-07
 verified: 2026-12-06
 tags: [type/component, domain/agent-profiles]
 ---
@@ -11,7 +11,7 @@ tags: [type/component, domain/agent-profiles]
 # PackageTab
 
 **Path**: `frontend/src/components/AgentProfiles/PackageTab.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-07
 
 ## Purpose
 
@@ -31,7 +31,7 @@ interface PackageTabProps {
 - **Available packages table** — Name (with a `current` badge and the truncated description), **Toolkit** (the resolved collection NAME — the raw UUID is unreadable, so the ids are resolved once into a map and the id is only the fallback), Skills (count), LLM spec (`kind · thinking · location`). Empty state: "No packages defined yet". A row click opens the detail modal.
 - **Detail modal** — the full contents via `PackageContents`: the toolkit name, the skillset chips, the LLM spec (`kind`, `thinking`, `location`, optional `min_context`), then Close and — unless this package is already current — **Adopt this package**.
 - **Confirm modal** — "Now" (the agent's `kit_id` and `tools`) beside "After" (the package's `kit_id` and `skills`), then Cancel / Adopt (`Adopting…` while in flight). Both kit ids resolve to their collection names through the same `kitNames` map the table uses.
-- **Adopt** — `agentPackagesService.adopt(profile.id, package.id)`, a success toast, then `profileService.loadFromBackend()` so the subscribed pages repaint with the agent's new own copies.
+- **Adopt** — `agentPackagesService.adopt(profile.id, package.id)`. A success toast and `profileService.loadFromBackend()` follow a resolved adopt, so the subscribed pages repaint with the agent's new own copies; a rejection shows "Package adopt failed" with the server's message and leaves the confirm open for a retry.
 
 Both modals follow the scheduler pattern (a plain `fixed` overlay + a styled container at `min(var(--dialog-width-md), 95vw)`, `p-6`) — **never `modal-box`**, which renders 48 px wide in this Tailwind v4 setup. The procedure lives at `wiki/dev-notes/frontend/modal-dialogs.md`.
 
