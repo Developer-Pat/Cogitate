@@ -3,8 +3,8 @@ title: soundsService
 type: atlas-service
 path: frontend/src/services/domain/soundsService.ts
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/service, domain/atlas-ui]
 ---
 # soundsService
@@ -23,7 +23,7 @@ playable sound URL is built.
 |---|---|---|
 | `soundFileUrl(filename)` | — (builds `${API_BASE_URL}/api/v1/sounds/{filename}/file`) | `string` |
 | `soundsService.listSounds(page, pageSize, curated, sortBy, sortDir)` | `GET /api/v1/sounds?…` | `SoundListResponse` |
-| `soundsService.uploadSound(file)` | `POST /api/v1/sounds/upload` | `SoundUploadResult` |
+| `soundsService.uploadSound(file)` | `POST /api/v1/sounds/upload` (multipart via `apiClient.upload`) | `SoundUploadResult`; rejects on a refused upload |
 | `soundsService.deleteSound(filename)` | `DELETE /api/v1/sounds/{filename}` (204) | `void` |
 | `soundsService.restoreCurated()` | `POST /api/v1/sounds/restore-curated` | `{ restored, skipped, total }` |
 
@@ -42,14 +42,15 @@ interface SoundListResponse { sounds: SoundAsset[]; total: number; page: number;
 - **`soundFileUrl` is the only sound URL builder.** The served bytes ride the API
   (`/api/v1/sounds/{filename}/file`); there is no static mount, so a play site that concatenates its
   own path would hit a dead one. Three play sites in `NotificationContainer` call this function.
-- **`uploadSound` cannot deliver a file as written.** It passes a `FormData` to `apiClient.post`,
-  which serialises every body with `JSON.stringify` — so the request carries the string `{}` under a
-  `multipart/form-data` header with no boundary. The backend's `upload_sound(file: UploadFile)` needs
-  the part. `apiClient.upload()` is the helper that sends `FormData` intact (it is what
-  `ProfileService.uploadProfileImage` uses).
-- **None of the four calls checks the envelope.** Each returns `resp.data as …`; a failed read or write
-  resolves `undefined`, so the caller either throws on a property access or reports success over a
-  failure. `deleteSound` discards the response entirely.
+- **`uploadSound` sends the file through the multipart helper.** It builds a `FormData` and passes it
+  to `apiClient.upload()`, the helper that sends `FormData` intact — `apiClient.post` JSON-stringifies
+  every body, so the same call through it would reach the backend as the string `{}` under a multipart
+  content type with no boundary, and `upload_sound(file: UploadFile)` would receive no part. The
+  method rejects with the server's message on an error envelope and resolves only with a 2xx body; a
+  2xx with no body rejects too, so the caller never receives `undefined` under the non-optional type.
+- **The other three calls do not check the envelope.** `listSounds`, `restoreCurated` and
+  `deleteSound` return `resp.data as …` (or discard the response), so a failed read or write resolves
+  `undefined` and the caller either throws on a property access or reports success over a failure.
 - `restoreCurated` returns the server's restored/skipped/total counts so the page can say how many
   were put back.
 
@@ -81,5 +82,5 @@ const audio = new Audio(soundFileUrl(sounds[0].filename))
 
 ## Deprecation / Obsolete Notes
 
-Active — three consumers, no deprecation markers. The upload path is the entry that cannot work: see
-the bank entry for the missing-envelope and body-serialisation findings.
+Active — three consumers, no deprecation markers. The upload is the one call that refuses on failure;
+the list, delete and restore paths still resolve `undefined` over a refused request.

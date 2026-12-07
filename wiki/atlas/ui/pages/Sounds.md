@@ -3,8 +3,8 @@ title: Sounds
 type: atlas-page
 path: frontend/src/pages/SoundsManagement.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/page, domain/atlas-ui]
 ---
 
@@ -12,7 +12,7 @@ tags: [type/page, domain/atlas-ui]
 
 **Component**: `frontend/src/pages/SoundsManagement.tsx`
 **Route**: `/sounds` (`frontend/src/config/routes.ts`, title "Sounds", `requiresAuth: true`, icon `music`, breadcrumb "Sounds"); sidebar **Assets** → "Sounds"
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-07
 
 ## Purpose
 
@@ -27,7 +27,7 @@ The store is the filesystem: `data/notification-sounds/` (gitignored). Bytes are
 
 - **The catalog table** — Play (▶ off the Audio API, no libraries), Filename (mono), Size, Source, Actions. Source shows a **curated** badge for shipped assets and an **in use** badge for the sound the notifications config points at.
 - **The filter** — All / Curated / Uploads, server-side (`?curated=`): the page asks for page 1 with `page_size=50`.
-- **Upload** — the header's "Upload WAV" opens a hidden multi-file picker (`.wav`); each file is checked for the `.wav` suffix app-side and uploaded individually, one toast per file.
+- **Upload** — the header's "Upload WAV" opens a hidden multi-file picker (`.wav`); each file is checked for the `.wav` suffix app-side and uploaded individually through the multipart helper. Each file carries its own outcome: a success toast names it, and a refusal names the file with the server's message while the rest of the batch still uploads.
 - **Preview** — ▶ plays the file at full volume; a second preview stops the first. The configured volume is a Notifications-page setting and does not apply to this audition.
 - **Restore curated** — a confirm modal re-copies the curated files from `assets/notification-sounds/` into the store. Additive: uploads are untouched and existing files are not overwritten. The toast reports how many were restored, or "All curated sounds present".
 - **Delete** — per-row ✕. The sound referenced by the notifications config is protected: the backend refuses the delete and its detail is surfaced in an error toast.
@@ -36,7 +36,7 @@ The store is the filesystem: `data/notification-sounds/` (gitignored). Bytes are
 ## Data Flow
 
 - **Load** — `soundsService.listSounds(1, 50, curatedFilter)` → `GET /api/v1/sounds?page=1&page_size=50&curated=&sort_by=filename&sort_dir=asc`
-- **Upload** — `soundsService.uploadSound(file)` → `POST /api/v1/sounds/upload` (multipart)
+- **Upload** — `soundsService.uploadSound(file)` → `POST /api/v1/sounds/upload` (multipart, sent by `apiClient.upload`)
 - **Delete** — `soundsService.deleteSound(filename)` → `DELETE /api/v1/sounds/{filename}`
 - **Restore** — `soundsService.restoreCurated()` → `POST /api/v1/sounds/restore-curated` → `{restored[], skipped, total}`
 
