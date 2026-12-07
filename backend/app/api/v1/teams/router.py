@@ -28,6 +28,8 @@ from app.domain.tools.team_tools_schemas import (
     TeamToolUpdate,
     TeamSyncRequest,
     TeamSyncWithConflicts,
+    TeamToolboxAssignResponse,
+    TeamToolboxCreate,
 )
 from app.domain.tools.team_tools_service import TeamToolsService
 
@@ -475,6 +477,60 @@ async def remove_tool_from_team(
 # =============================================================================
 
 
+@router.post(
+    "/{team_id}/toolboxes",
+    response_model=TeamToolboxAssignResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def assign_toolbox_to_team(
+    team_id: str,
+    body: TeamToolboxCreate,
+    db: AsyncSession = Depends(get_db_session),
+) -> TeamToolboxAssignResponse:
+    """Assign a toolkit to a team — expanded into one team-tool row per contained tool.
+
+    Every created row carries `source_type='toolbox'` and the toolkit id as `source_id`, so the set
+    can be removed as one act and the team-tool sync can name where a tool came from. Idempotent: a
+    repeat assign creates nothing, and that is a 400 rather than a silent no-op — the caller asked for
+    something that did not happen.
+    """
+    service = _get_team_tools_service(db)
+
+    created = await service.assign_toolbox_to_team(team_id, body.collection_id, body.priority)
+    if not created:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Nothing assigned — the collective or the toolkit does not exist, or every tool in it is already assigned",
+        )
+
+    # Auto-sync to team members, like the single-tool assign
+    await service.sync_team_tools_to_agents(team_id=team_id)
+
+    return TeamToolboxAssignResponse(
+        team_id=team_id,
+        collection_id=body.collection_id,
+        created=len(created),
+        tool_ids=[row.tool_id for row in created],
+    )
+
+
+@router.delete("/{team_id}/toolboxes/{collection_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_toolbox_from_team(
+    team_id: str,
+    collection_id: str,
+    db: AsyncSession = Depends(get_db_session),
+) -> None:
+    """Remove a whole toolkit assignment from a team — every row it created."""
+    service = _get_team_tools_service(db)
+
+    removed = await service.remove_toolbox_from_team(team_id, collection_id)
+    if removed == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No toolbox assignment for {collection_id} in collective {team_id}",
+        )
+
+
 # =============================================================================
 # Team Sync
 # =============================================================================
@@ -516,4 +572,3 @@ async def sync_team_tools(
     return result
 
 
-# Import for toolbox assign response

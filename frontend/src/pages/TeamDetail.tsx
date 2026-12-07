@@ -16,6 +16,7 @@ import { TeamToolsTab } from '@/components/Teams/TeamToolsTab'
 import { AddToolsModal } from '@/components/Teams/AddToolsModal'
 import { AddToolboxesModal } from '@/components/Teams/AddToolboxesModal'
 import { frontendLoggingService } from '../services/frontendLoggingService'
+import { useNotificationStore } from '../stores/notificationStore'
 
 type ActiveTab = 'members' | 'tools'
 
@@ -31,6 +32,7 @@ export default function TeamDetail() {
   const [showAddToolsModal, setShowAddToolsModal] = useState(false)
   const [showAddToolboxesModal, setShowAddToolboxesModal] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
+  const { addSuccess, addError } = useNotificationStore()
 
   // Load team from backend
   const loadTeam = useCallback(async () => {
@@ -138,18 +140,35 @@ export default function TeamDetail() {
     }
   }
 
+  // THE TOOLKIT ASSIGN (comp 133): the server expands the toolkit into one team-tool row per tool,
+  // carrying the toolkit as source_id. It used to post the toolkit id to the TOOL route, where the
+  // schema refused the source (422) and the service found no Tool row (400) — into console.error.
   const handleAssignToolbox = async (toolboxId: string, priority: number) => {
     if (!team) return
     try {
-      await teamToolService.assignToolToTeam(team.id, {
-        tool_id: toolboxId,
-        source_type: 'toolbox',
+      const assigned = await teamToolService.assignToolboxToTeam(team.id, {
+        collection_id: toolboxId,
         priority,
       })
+      addSuccess(
+        'Collective',
+        `Toolkit added — ${assigned.created} tool${assigned.created === 1 ? '' : 's'} assigned to the collective.`,
+      )
       await loadTeam()
       setShowAddToolboxesModal(false)
     } catch (err) {
-      console.error('Failed to assign toolbox:', err)
+      addError('Collective', `The toolkit could not be added: ${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+
+  const handleRemoveToolbox = async (collectionId: string) => {
+    if (!team) return
+    try {
+      await teamToolService.removeToolboxFromTeam(team.id, collectionId)
+      addSuccess('Collective', 'Toolkit removed — every tool it assigned is gone from the collective.')
+      await loadTeam()
+    } catch (err) {
+      addError('Collective', `The toolkit could not be removed: ${err instanceof Error ? err.message : String(err)}`)
     }
   }
 
@@ -317,6 +336,7 @@ export default function TeamDetail() {
             onAddTools={handleAddTools}
             onAddToolboxes={handleAddToolboxes}
             onRemoveTool={handleRemoveTool}
+            onRemoveToolbox={handleRemoveToolbox}
           />
         )}
       </div>

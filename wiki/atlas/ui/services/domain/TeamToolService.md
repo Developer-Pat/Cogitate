@@ -3,8 +3,8 @@ title: Team Tool Service
 type: atlas-service
 path: frontend/src/services/domain/TeamToolService.ts
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/service, domain/atlas-ui]
 ---
 # Team Tool Service
@@ -43,15 +43,15 @@ carries `source_type: 'direct' | 'toolbox'` and `source_id`; types live in `type
 
 ## Data Flow / Notes
 
-- **There is no toolbox assignment in this service.** The module has an empty "Team Toolbox
-  Management" banner (`TeamToolService.ts:404-408`) with no methods under it, and the backend has no
-  `/api/v1/teams/{id}/toolboxes` route. `ToolboxAssignCreate` and `ToolboxAssignResponse` still exist
-  in `types/team_tools.ts` but nothing produces them.
-- **The team page's "add toolbox" path aims at the tool route.** `TeamDetail.handleAssignToolbox`
-  calls `assignToolToTeam` with `tool_id: <toolbox id>, source_type: 'toolbox'`. The backend's
-  `assign_tool_to_team` verifies the id against the `Tool` table first and answers 400 when it is
-  not a tool — which a toolbox id never is. The handler catches and logs to the console only, so the
-  modal stays open with no message.
+- **The toolbox pair is `assignToolboxToTeam` / `removeToolboxFromTeam`.** A toolkit (a collection with
+  `entity_type: 'tool'`) goes to `POST /api/v1/teams/{id}/toolboxes` with `{collection_id, priority}`;
+  the server expands its `collection_items` into one team-tool row per tool, each with
+  `source_type='toolbox'` and the toolkit as `source_id`, and refuses with a 400 when it could create
+  nothing (unknown collective/kit, or everything already assigned). Removal is one call —
+  `DELETE /api/v1/teams/{id}/toolboxes/{collection_id}` — and a 404 when there is no such assignment.
+  Both read the envelope, so a refusal rejects with the server's message.
+- **The tool route stays direct-only.** `TeamToolCreate.source_type` keeps its `^(direct)$` pattern:
+  the toolkit path has its own route rather than widening the single-tool one.
 - **`getTeam` is all-or-nothing.** Three parallel GETs; any one error rethrows and the merged team is
   never returned. A missing tools list is *not* an error (`tools: response.data?.tools || []`).
 - **Only the team list is cached** (`CACHE_TTL` 2 minutes, `const useCache = true` — a vestigial
@@ -65,7 +65,7 @@ carries `source_type: 'direct' | 'toolbox'` and `source_id`; types live in `type
 |---|---|---|
 | `apiClient` | `../apiClient` | all requests |
 | `frontendLoggingService` | `../frontendLoggingService` | debug on cache hits/reads, info on mutations, error before rethrow |
-| `types/team_tools` | import type | `TeamTool*`, `ToolboxAssign*` (unused), `TeamSync*`, `Team` |
+| `types/team_tools` | import type | `TeamTool*`, `TeamToolboxAssign` + `TeamToolboxAssignResponse`, `TeamSync*`, `Team` |
 | `types/collections` | import type | `Collection`, `CollectionItem`, `CollectionCreate`, `CollectionUpdate`, `CollectionItemCreate` |
 
 ## Consumers
@@ -73,9 +73,9 @@ carries `source_type: 'direct' | 'toolbox'` and `source_id`; types live in `type
 Two pages (measured across `frontend/src`, `__tests__` excluded):
 
 - `pages/TeamDetail.tsx` — `getTeam`, `updateTeam`, `deleteTeam`, `addMemberToTeam`,
-  `removeMemberFromTeam`, `assignToolToTeam` (twice: the tool picker and the toolbox picker),
-  `removeToolFromTeam`, `syncTeamTools`. Owns the tab state; the Teams components below receive
-  callbacks rather than the service.
+  `removeMemberFromTeam`, `assignToolToTeam` (the tool picker), `assignToolboxToTeam` (the toolkit
+  picker), `removeToolFromTeam`, `removeToolboxFromTeam`, `syncTeamTools`. Owns the tab state; the
+  Teams components below receive callbacks rather than the service.
 - `pages/AgentProfiles.tsx` — `listTeams()` for the team filter dropdown.
 
 `components/Teams/TeamToolsTab.tsx`, `TeamMembersTab.tsx`, `AddToolsModal.tsx` and
@@ -102,6 +102,6 @@ const result = await teamToolService.syncTeamTools(team.id)   // omit agentIds f
 
 ## Deprecation / Obsolete Notes
 
-Active — two pages, no deprecation markers. The documented toolbox surface is absent: the types
-remain, the methods and routes do not, and the page's toolbox button fails server-side without a
-message.
+Active — two pages, no deprecation markers. The toolkit surface the types anticipated now exists end to
+end: the two methods above, the two routes, and the page's toolkit grouping with a remove-the-set
+action.

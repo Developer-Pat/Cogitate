@@ -4,14 +4,16 @@
  * Displays and manages team tools and toolboxes.
  */
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import type { Team, TeamTool } from '@/types/team_tools'
+import { collectionsService } from '@/services/domain/CollectionsService'
 
 interface TeamToolsTabProps {
   team: Team
   onAddTools: () => void
   onAddToolboxes: () => void
   onRemoveTool: (toolId: string, sourceType?: 'direct' | 'toolbox') => Promise<void>
+  onRemoveToolbox: (collectionId: string) => Promise<void>
 }
 
 export const TeamToolsTab: React.FC<TeamToolsTabProps> = ({
@@ -19,10 +21,19 @@ export const TeamToolsTab: React.FC<TeamToolsTabProps> = ({
   onAddTools,
   onAddToolboxes,
   onRemoveTool,
+  onRemoveToolbox,
 }) => {
   // Group tools by source type
   const directTools = team.tools.filter(t => t.source_type === 'direct')
   const toolboxTools = team.tools.filter(t => t.source_type === 'toolbox')
+  // Toolbox rows carry the toolkit (collection) as source_id — group so one toolkit reads as one entry.
+  const toolboxGroups = Object.entries(
+    toolboxTools.reduce<Record<string, TeamTool[]>>((acc, tool) => {
+      const key = tool.source_id ?? 'unknown'
+      ;(acc[key] ??= []).push(tool)
+      return acc
+    }, {})
+  )
 
   if (team.tools.length === 0) {
     return (
@@ -82,13 +93,78 @@ export const TeamToolsTab: React.FC<TeamToolsTabProps> = ({
         </div>
       )}
 
-      {/* Toolbox Tools */}
-      {toolboxTools.length > 0 && (
+      {/* Toolbox Tools — one entry per toolkit, removable as a set */}
+      {toolboxGroups.length > 0 && (
         <div className="space-y-3">
-          <h3 className="font-semibold text-base-content">Tools from Toolboxes ({toolboxTools.length})</h3>
-          <ToolsTable tools={toolboxTools} onRemove={onRemoveTool} />
+          <h3 className="font-semibold text-base-content">
+            Toolkits ({toolboxGroups.length} · {toolboxTools.length} tools)
+          </h3>
+          {toolboxGroups.map(([collectionId, tools]) => (
+            <ToolboxGroup
+              key={collectionId}
+              collectionId={collectionId}
+              tools={tools}
+              onRemoveTool={onRemoveTool}
+              onRemoveToolbox={onRemoveToolbox}
+            />
+          ))}
         </div>
       )}
+    </div>
+  )
+}
+
+interface ToolboxGroupProps {
+  collectionId: string
+  tools: TeamTool[]
+  onRemoveTool: (toolId: string, sourceType?: 'direct' | 'toolbox') => Promise<void>
+  onRemoveToolbox: (collectionId: string) => Promise<void>
+}
+
+/** One toolkit's contribution: its name, its tools, and a remove-the-whole-set action. */
+const ToolboxGroup: React.FC<ToolboxGroupProps> = ({ collectionId, tools, onRemoveTool, onRemoveToolbox }) => {
+  const [name, setName] = useState<string | null>(null)
+  const [removing, setRemoving] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    collectionsService
+      .getCollection(collectionId)
+      .then((collection) => {
+        if (alive) setName(collection?.name ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [collectionId])
+
+  const handleRemove = async () => {
+    setRemoving(true)
+    try {
+      await onRemoveToolbox(collectionId)
+    } finally {
+      setRemoving(false)
+    }
+  }
+
+  return (
+    <div className="bg-base-100 border border-base-300 rounded-lg">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-base-300">
+        <div>
+          <span className="font-medium">{name ?? `Toolkit ${collectionId.slice(0, 8)}`}</span>
+          <span className="text-xs text-readout ml-2">{tools.length} tool{tools.length === 1 ? '' : 's'}</span>
+        </div>
+        <button
+          className="btn btn-xs btn-ghost text-error tooltip tooltip-left"
+          data-tip="Remove this toolkit and every tool it assigned to the team"
+          onClick={handleRemove}
+          disabled={removing}
+        >
+          {removing ? 'Removing…' : 'Remove toolkit'}
+        </button>
+      </div>
+      <ToolsTable tools={tools} onRemove={onRemoveTool} />
     </div>
   )
 }

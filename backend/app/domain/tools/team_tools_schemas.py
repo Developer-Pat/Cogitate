@@ -46,6 +46,30 @@ class TeamToolCreate(TeamToolBase):
     )
 
 
+class TeamToolboxCreate(BaseModel):
+    """Assign a toolkit (a collection of tools) to a team.
+
+    The server expands the toolkit's `collection_items` into one team-tool row per tool, all carrying
+    `source_type='toolbox'` and this collection id as `source_id` — the provenance the table was built
+    to hold, and what lets the whole set be removed as one act.
+    """
+
+    collection_id: str = Field(..., description="Toolkit (a collection with entity_type 'tool')")
+    priority: int = Field(
+        0,
+        description="Priority for conflict resolution (higher = more important)",
+    )
+
+
+class TeamToolboxAssignResponse(BaseModel):
+    """What a toolkit assignment created."""
+
+    team_id: str
+    collection_id: str
+    created: int
+    tool_ids: List[str]
+
+
 class TeamToolUpdate(BaseModel):
     """Schema for updating a team-tool assignment."""
 

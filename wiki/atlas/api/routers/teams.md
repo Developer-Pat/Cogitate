@@ -5,7 +5,8 @@ path: backend/app/api/v1/teams/router.py
 category: api-atlas
 order: 10
 confidence: medium
-updated: 2026-08-07
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/api, domain/teams, status/active]
 ---
 
@@ -35,6 +36,8 @@ canonical upgrade) — tools attach to AGENTS via the single
 | `POST` | `/api/v1/teams/{team_id}/tools` | Assign Tool To Team |
 | `DELETE` | `/api/v1/teams/{team_id}/tools/{tool_id}` | Remove Tool From Team |
 | `PUT` | `/api/v1/teams/{team_id}/tools/{tool_id}` | Update Team Tool |
+| `POST` | `/api/v1/teams/{team_id}/toolboxes` | Assign a toolkit — expands its `collection_items` into one team-tool row per tool, `source_type='toolbox'` and `source_id` = the toolkit; 400 when nothing could be created (unknown collective/kit, or all already assigned) |
+| `DELETE` | `/api/v1/teams/{team_id}/toolboxes/{collection_id}` | Remove the whole toolkit assignment (every row it created); 404 when there is none |
 
 
 ## Status

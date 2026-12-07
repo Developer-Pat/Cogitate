@@ -12,6 +12,8 @@ import type {
   TeamSyncRequest,
   TeamSyncResponse,
   Team,
+  TeamToolboxAssign,
+  TeamToolboxAssignResponse,
 } from '@/types/team_tools';
 import type { Collection, CollectionItem, CollectionCreate, CollectionUpdate, CollectionItemCreate } from '@/types/collections';
 import { apiClient } from '../apiClient';
@@ -405,6 +407,63 @@ export class TeamToolService {
   // Team Toolbox Management
   // =========================================================================
 
+  /**
+   * Assign a toolkit to a team (comp 133).
+   *
+   * The server expands the toolkit's contents into one team-tool row per tool, each carrying the
+   * toolkit as its `source_id`. A repeat assign creates nothing and refuses.
+   */
+  async assignToolboxToTeam(
+    teamId: string,
+    body: TeamToolboxAssign
+  ): Promise<TeamToolboxAssignResponse> {
+    try {
+      const response = await apiClient.post<TeamToolboxAssignResponse>(
+        `${this.teamsPath}/${teamId}/toolboxes`,
+        body
+      );
+
+      if (response.error) {
+        frontendLoggingService.error('TeamToolService', 'Failed to assign toolbox to team', response.error);
+        throw new Error(response.error.message);
+      }
+
+      frontendLoggingService.info('TeamToolService', 'Assigned toolbox to team', {
+        teamId,
+        collectionId: body.collection_id,
+        created: response.data?.created
+      });
+
+      return response.data as TeamToolboxAssignResponse;
+    } catch (error) {
+      frontendLoggingService.error('TeamToolService', 'Failed to assign toolbox to team', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Remove a whole toolkit assignment — every row it created.
+   */
+  async removeToolboxFromTeam(teamId: string, collectionId: string): Promise<void> {
+    try {
+      const response = await apiClient.delete(
+        `${this.teamsPath}/${teamId}/toolboxes/${encodeURIComponent(collectionId)}`
+      );
+
+      if (response.error) {
+        frontendLoggingService.error('TeamToolService', 'Failed to remove toolbox from team', response.error);
+        throw new Error(response.error.message);
+      }
+
+      frontendLoggingService.info('TeamToolService', 'Removed toolbox from team', {
+        teamId,
+        collectionId
+      });
+    } catch (error) {
+      frontendLoggingService.error('TeamToolService', 'Failed to remove toolbox from team', error);
+      throw error;
+    }
+  }
 
 
   // =========================================================================

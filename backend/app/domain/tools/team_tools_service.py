@@ -209,6 +209,95 @@ class TeamToolsService:
     # Toolbox Assignment Operations
     # =========================================================================
 
+    async def assign_toolbox_to_team(
+        self,
+        team_id: str,
+        collection_id: str,
+        priority: int = 0,
+    ) -> List[TeamTool]:
+        """Expand a toolkit into team-tool rows — one per contained tool.
+
+        Every created row carries `source_type='toolbox'` and the toolkit's id as `source_id`, so a
+        reader can see where a tool came from and the whole set can be removed as one act. Idempotent:
+        a tool already assigned from this toolkit is skipped, so a repeat assign creates nothing.
+        """
+        team = await self.db.get(Collection, team_id)
+        if not team or team.entity_type != "agent":
+            logger.warning(f"Team not found or invalid entity type: {team_id}")
+            return []
+
+        kit = await self.db.get(Collection, collection_id)
+        if not kit or kit.entity_type != "tool":
+            logger.warning(f"Toolbox not found or not a tool collection: {collection_id}")
+            return []
+
+        item_rows = await self.db.execute(
+            select(CollectionItem.entity_id).where(
+                and_(
+                    CollectionItem.collection_id == collection_id,
+                    CollectionItem.entity_type == "tool",
+                )
+            )
+        )
+        created: List[TeamTool] = []
+        for (tool_id,) in item_rows.all():
+            tool = await self.db.get(Tool, tool_id)
+            if not tool:
+                logger.warning(f"Toolbox {collection_id} names a tool that does not exist: {tool_id}")
+                continue
+            existing = await self.db.execute(
+                select(TeamTool).where(
+                    and_(
+                        TeamTool.team_id == team_id,
+                        TeamTool.tool_id == tool_id,
+                        TeamTool.source_type == "toolbox",
+                        TeamTool.source_id == collection_id,
+                    )
+                )
+            )
+            if existing.scalar_one_or_none():
+                continue
+            team_tool = TeamTool(
+                id=str(uuid.uuid4()),
+                team_id=team_id,
+                tool_id=tool_id,
+                source_type="toolbox",
+                source_id=collection_id,
+                priority=priority,
+                is_active=True,
+                config={},
+            )
+            self.db.add(team_tool)
+            created.append(team_tool)
+
+        if created:
+            await self.db.commit()
+            for row in created:
+                await self.db.refresh(row)
+
+        logger.info(f"Assigned toolbox {collection_id} to team {team_id}: {len(created)} tool(s)")
+        return created
+
+    async def remove_toolbox_from_team(self, team_id: str, collection_id: str) -> int:
+        """Remove every team-tool row that came from one toolkit. Returns the number removed."""
+        result = await self.db.execute(
+            select(TeamTool).where(
+                and_(
+                    TeamTool.team_id == team_id,
+                    TeamTool.source_type == "toolbox",
+                    TeamTool.source_id == collection_id,
+                )
+            )
+        )
+        rows = result.scalars().all()
+        for row in rows:
+            await self.db.delete(row)
+        if rows:
+            await self.db.commit()
+
+        logger.info(f"Removed toolbox {collection_id} from team {team_id}: {len(rows)} tool(s)")
+        return len(rows)
+
 
     # =========================================================================
     # Auto-Assignment Logic

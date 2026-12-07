@@ -3,18 +3,18 @@ title: AddToolboxesModal
 type: atlas-component
 path: frontend/src/components/Teams/AddToolboxesModal.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # AddToolboxesModal
 
 **Path**: `frontend/src/components/Teams/AddToolboxesModal.tsx`
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-07
 
 ## Purpose
 
-Modal dialog for selecting and assigning toolboxes to a team. On mount it fetches the available toolbox collections (`entity_type: 'tool'`) via `collectionsService.listCollections`, filters out toolboxes already assigned to the team, and renders a searchable, checkbox-driven list. The user selects one or more toolboxes, optionally sets a priority (higher = precedence), and confirms — the modal then calls `onAssign(toolboxId, priority)` for each selected toolbox before closing itself.
+Modal dialog for selecting and assigning toolboxes to a team. On mount it fetches the available toolbox collections (`entity_type: 'tool'`) via `collectionsService.listCollections`, filters out toolboxes already assigned to the team, and renders a searchable, checkbox-driven list. The user selects one or more toolboxes, optionally sets a priority (higher = precedence), and confirms — the modal then calls `onAssign(toolboxId, priority)` for each selected toolbox before closing itself, and ONE call per toolkit expands the whole set server-side (`POST /teams/{id}/toolboxes`).
 
 ## Props Interface
 
@@ -46,15 +46,14 @@ import { AddToolboxesModal } from '@/components/Teams/AddToolboxesModal'
 
 const [showAddToolboxesModal, setShowAddToolboxesModal] = useState(false)
 
-// TeamDetail's real handler: a toolbox is assigned through `assignToolToTeam` with
-// `source_type: 'toolbox'` — there is no `assignToolboxToTeam` method.
+// TeamDetail's real handler: one call, one expansion — the server writes a row per contained tool.
 const handleAssignToolbox = async (toolboxId: string, priority: number) => {
   if (!team) return
-  await teamToolService.assignToolToTeam(team.id, {
-    tool_id: toolboxId,
-    source_type: 'toolbox',
+  const assigned = await teamToolService.assignToolboxToTeam(team.id, {
+    collection_id: toolboxId,
     priority,
   })
+  addSuccess('Collective', `Toolkit added — ${assigned.created} tool(s) assigned.`)
   await loadTeam()
   setShowAddToolboxesModal(false)
 }
@@ -90,9 +89,8 @@ accessible name matches the visible heading.
 
 ## Related Components
 
-- `frontend/src/pages/TeamDetail.tsx` — sole consumer; owns the `showAddToolboxesModal` flag and provides `onClose` / `onAssign` (wired to `teamToolService.assignToolToTeam` with `source_type: 'toolbox'`).
+- `frontend/src/pages/TeamDetail.tsx` — sole consumer; owns the `showAddToolboxesModal` flag and provides `onClose` / `onAssign` (wired to `teamToolService.assignToolboxToTeam`, which expands the toolkit server-side).
 - `frontend/src/components/Teams/AddToolsModal.tsx` — sibling modal for directly assigning individual tools to a team.
 - `frontend/src/services/domain/CollectionsService.ts` — service providing `listCollections`, used to load the toolbox list.
-- `frontend/src/types/team_tools.ts` — defines `Team` and `TeamTool`; the toolbox assignment travels as
-  the same `TeamTool` create shape with `source_type: 'toolbox'`.
+- `frontend/src/types/team_tools.ts` — defines `Team`, `TeamTool` and the assignment pair (`TeamToolboxAssign`, `TeamToolboxAssignResponse`).
 - `frontend/src/components/Teams/TeamToolsTab.tsx` — where the toolbox-assigned rows are listed.
