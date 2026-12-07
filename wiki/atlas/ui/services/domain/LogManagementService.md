@@ -3,7 +3,8 @@ title: Log Management Service
 type: atlas-service
 path: frontend/src/services/domain/LogManagementService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Log Management Service
@@ -83,7 +84,7 @@ Notes on behavior:
 - `clearFrontendLogs` / `clearAllLogs` surface backend errors via the nested `response.data.detail` message.
 
 ## Endpoints
-HTTP endpoints use the relative base path `/api/v1/logs`; the SSE endpoint uses the absolute `baseUrl` (`import.meta.env.VITE_API_URL || 'http://localhost:8000'`).
+HTTP endpoints use the relative base path `/api/v1/logs`; the SSE endpoint uses the absolute `baseUrl` (`API_BASE_URL` — `VITE_API_URL`, else `window.location.origin`).
 
 | Method | Endpoint | Purpose | Response shape |
 |---|---|---|---|
@@ -103,7 +104,7 @@ HTTP endpoints use the relative base path `/api/v1/logs`; the SSE endpoint uses 
 | `logsService` (`../domains/system/logsService`) | `ILogsService` implementation (class `LogsService`) | `getLogsFromBackend()` delegates paginated backend log fetching |
 | `LogEntry`, `LogFilter` (`../../types`) | TypeScript types | Log entry shape and filter options |
 | `EventSource` | Browser API | SSE streaming of live logs |
-| `import.meta.env.VITE_API_URL` | Build-time env var | Backend base URL for the SSE stream (default `http://localhost:8000`) |
+| `API_BASE_URL` (`../apiClient`) | build-time constant | Origin for the SSE stream (`VITE_API_URL`, else `window.location.origin`) |
 
 ## Usage Example
 ```ts

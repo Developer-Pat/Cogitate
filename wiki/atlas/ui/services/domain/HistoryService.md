@@ -3,7 +3,8 @@ title: History Service
 type: atlas-service
 path: frontend/src/services/domain/HistoryService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # History Service
@@ -179,7 +180,7 @@ const { data: issues } = useHistoryIssues()
 - The file contains many commented-out `traceService.trace(...)` calls (dead code).
 
 ## Related
-- `frontend/src/hooks/useHistory.ts` — exports `useLogsHistogram`, `useHistoryStats`, `useHistoryIssues`, `useMessageAnalysis`, `useMessagePerformance`, `useMessageDistribution`, `useProviderModelStats`, `useSessionAnalysis`, `useSessionSummary`; all wrap `historyService` in `useQuery`.
+- `frontend/src/hooks/useHistory.ts` — exports `useLogsHistogram`, `useHistoryStats`, `useHistoryIssues`, `useMessageAnalysis`, `useMessagePerformance`, `useMessageDistribution`, `useProviderModelStats`, `useSessionAnalysis`, `useSessionSummary`; all wrap `historyService` in `useQuery`. The barrel `hooks/index.ts` re-exports the file, but that re-export has no consumer of its own.
 - `frontend/src/pages/SystemHistory.tsx` — the only page consuming the hooks (`useHistoryStats`, `useHistoryIssues`).
 - Depends on `logsService` (`services/logsService.ts`), `SessionsService` (`services/domain/SessionsService.ts`), `cognitiveHubStore` (Zustand), `sessionSyncService`.
 

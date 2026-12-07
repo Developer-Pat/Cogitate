@@ -3,7 +3,8 @@ title: System Diagnostics Service
 type: atlas-service
 path: frontend/src/services/domain/SystemDiagnosticsService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # System Diagnostics Service
@@ -20,7 +21,7 @@ Real system diagnostics and health checks for the frontend. The service:
 - Tracks diagnostic history.
 - Pushes reactive updates to UI subscribers (subscriber pattern, decoupled from React/Zustand).
 
-Backend status: the `/api/v1/diagnostics/*` and `/api/v1/health` endpoints are **implemented and mounted** (`backend/app/api/v1/diagnostics/router.py`, psutil-backed real data — not a mock). However, the only UI consumer component (`SystemDiagnostics.tsx`) is **orphaned — nothing renders it**, so in practice the service's frontend chain is unwired (see [Deprecation / Obsolete Notes](#deprecation--obsolete-notes)).
+Backend status: the `/api/v1/diagnostics/*` and `/api/v1/health` endpoints are **implemented and mounted** (`backend/app/api/v1/diagnostics/router.py`, psutil-backed real data — not a mock). The frontend chain, however, is **unwired**: no file imports `systemDiagnosticsService` at runtime — the only reference is a type-only import of `DiagnosticResult` in `pages/Debugging.tsx` (see [Deprecation / Obsolete Notes](#deprecation--obsolete-notes)).
 
 ## Exported API
 
@@ -121,7 +122,7 @@ Instantiated at module load — importing this module starts the 10-second backg
 
 ## Endpoints
 
-All requests go through `apiClient` (`frontend/src/services/apiClient.ts`, base URL from `VITE_API_URL` defaulting to `http://localhost:8000`).
+All requests go through `apiClient` (`frontend/src/services/apiClient.ts`, base URL from `VITE_API_URL`, else `window.location.origin`).
 
 | Method | Endpoint | Purpose | Backend status |
 |--------|----------|---------|----------------|
@@ -137,12 +138,12 @@ Backend-only endpoints the service does NOT call (present in `diagnostics/router
 
 | Dependency | Type | Purpose |
 |------------|------|---------|
-| `apiClient` (`../apiClient`) | singleton client | All HTTP calls (`EnhancedApiClient`; 10s timeout, 3 retries, Bearer auth) |
+| `apiClient` (`../apiClient`) | singleton client | All HTTP calls (`EnhancedApiClient`; `timeout = 10000`, `retries = 3`, Bearer auth) |
 | `frontendLoggingService` (`../frontendLoggingService`) | singleton service | info/error/debug logging for every operation |
 
 ## Usage Example
 
-From `components/features/debugging/SystemDiagnostics.tsx` (the only functional consumer):
+From a consumer of this service — there is none today; the shape below is what the unwired component would call:
 
 ```typescript
 // On mount: load metrics, subscribe for reactive updates
@@ -168,25 +169,23 @@ onDiagnosticComplete?.(results)
 - **Response shape mismatch — `runDiagnostic`**: the service types the response as `{ data: DiagnosticResult }` and reads `response.data?.data`, but the backend returns the diagnostic object **unwrapped** (`{id, name, status, message, timestamp, duration}`). `result` is therefore `undefined`, and the cache entry pushed + delivered to subscribers is `undefined`. The method would need to read `response.data` directly.
 - **Response shape mismatch — `getSystemHealth`**: the service expects `{ data: SystemHealth }`, but `GET /api/v1/health` returns `{"status": "healthy"}`. The optional chain yields `undefined` on success too, so the method **always** returns a hardcoded fallback (`{overall: 'healthy', ...}` on success, `{overall: 'critical', ...}` on error) — real backend health data never surfaces.
 - **Missing endpoint — history**: `getDiagnosticHistory()` targets `/api/v1/diagnostics/history`, which the backend router does not define. The 404 is swallowed, so history is always `[]`.
-- **Timestamp units**: the backend sends `timestamp` as a Unix-seconds float (`time.time()`), while the frontend types declare `timestamp: string`; the component's `new Date(diagnostic.timestamp)` would interpret the seconds value as milliseconds (1970-era dates) if it were wired up.
-- **Stale UI copy**: the `SystemDiagnostics` component header shows a "Mock Data - Coming Soon" badge and a "simulated metrics" alert, but the backend endpoints are real and implemented (psutil). The badge is stale, not the backend.
+- **Timestamp units**: the backend sends `timestamp` as a Unix-seconds float (`time.time()`), while the frontend types declare `timestamp: string`; a consumer's `new Date(diagnostic.timestamp)` would interpret the seconds value as milliseconds (1970-era dates).
 
 ## Related
 
 | Consumer | Path | Relationship |
 |----------|------|--------------|
-| `SystemDiagnostics` component | `frontend/src/components/features/debugging/SystemDiagnostics.tsx` | Sole functional consumer: calls `loadMetrics()`, `subscribeToMetrics`, `subscribeToDiagnostics`, `runDiagnostics()` — itself **orphaned** (nothing imports/renders it; the Debugging page has no diagnostics tab) |
-| `Debugging` page | `frontend/src/pages/Debugging.tsx` | Type-only import of `DiagnosticResult` (erased at compile time); holds unused `_diagnosticResults` state (no UI wiring) |
+| `Debugging` page | `frontend/src/pages/Debugging.tsx` | **Type-only** import of `DiagnosticResult` (erased at compile time); also holds an unused `_diagnosticResults` state |
 | Unit tests | `frontend/src/services/domain/__tests__/SystemDiagnosticsService.test.ts` | Instantiates `new SystemDiagnosticsService()` directly |
 
-`TraceAnalysis.tsx` mentions `SystemDiagnosticsService` only as a string (trace-filter suggestions / placeholder) — not a consumer.
+There is no runtime consumer, and no `SystemDiagnostics.tsx` exists in the tree. `TraceAnalysis.tsx` mentions `SystemDiagnosticsService` only as a string in trace-filter suggestions.
 
 ## Deprecation / Obsolete Notes
 
 **Three-check verdict — not formally deprecated, but the frontend chain is orphaned (backend-live + frontend-dead):**
 
 1. **Markers**: none. No `@deprecated` tags, no legacy/unused comments; the only inert code is commented-out `traceService` calls.
-2. **Live consumers**: the service is imported by the `SystemDiagnostics` component, but that component has **zero import/render sites** across `frontend/src` — the Debugging page (its natural home) renders other tools/tabs and no diagnostics tab, and holds an unused `_diagnosticResults` state suggesting dropped wiring. `Debugging.tsx` imports only the `DiagnosticResult` type; unit tests instantiate the class. The running app never mounts the diagnostics UI.
+2. **Live consumers**: none. No file imports `systemDiagnosticsService`; `pages/Debugging.tsx` imports only the `DiagnosticResult` type, and the unit tests instantiate the class. No component in the tree renders a diagnostics surface.
 3. **Functional reality**: the backend endpoints are fully implemented and mounted (real psutil metrics — not a mock), so the service is not dead on the backend side. But two of its five methods are broken against the real contract (`runDiagnostic` unwrap mismatch, `getSystemHealth` shape mismatch — always fallback) and one hits a missing route (`getDiagnosticHistory` — 404, always `[]`).
 
 **Verdict**: obsolete candidate on the frontend — wire the service + component into the Debugging page (or a diagnostics surface) or remove them from the frontend; the backend router stays. If wiring is pursued, also fix the stale "Mock Data - Coming Soon" badge, the two response-shape mismatches, and the missing `/history` route. Note the module-level singleton: merely importing the module starts a 10s polling interval.

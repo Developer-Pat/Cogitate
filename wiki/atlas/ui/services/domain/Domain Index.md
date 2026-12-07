@@ -33,18 +33,21 @@ The domain services — the per-domain API clients (agents, chat, collections, w
 - [[atlas/ui/services/domain/MemoryProfileService|MemoryProfileService]]
 - [[atlas/ui/services/domain/MessageService|MessageService]]
 - [[atlas/ui/services/domain/MetricsService|MetricsService]]
+- [[atlas/ui/services/domain/notificationConfigService|notificationConfigService]]
 - [[atlas/ui/services/domain/ProfileService|ProfileService]]
 - [[atlas/ui/services/domain/SessionService|SessionService]]
 - [[atlas/ui/services/domain/SessionsService|SessionsService]]
+- [[atlas/ui/services/domain/soundsService|soundsService]]
 - [[atlas/ui/services/domain/StreamingService|StreamingService]]
 - [[atlas/ui/services/domain/SystemDiagnosticsService|SystemDiagnosticsService]]
 - [[atlas/ui/services/domain/TeamToolService|TeamToolService]]
+- [[atlas/ui/services/domain/TestingService|TestingService]]
 - [[atlas/ui/services/domain/TitleGenerationService|TitleGenerationService]]
 - [[atlas/ui/services/domain/TitleService|TitleService]]
 - [[atlas/ui/services/domain/ToolPermissionsService|ToolPermissionsService]]
 - [[atlas/ui/services/domain/ToolService|ToolService]]
 - [[atlas/ui/services/domain/TraceService|TraceService]]
 - [[atlas/ui/services/domain/TrashService|TrashService]] — the trash shelves, restore, purge and empty
+- [[atlas/ui/services/domain/ttsConfigService|ttsConfigService]]
 
-Four modules in this folder have no page: `notificationConfigService`, `soundsService`,
-`TestingService` and `ttsConfigService`.
+Every module in this folder has a page.

@@ -3,7 +3,8 @@ title: Error Tracking Service
 type: atlas-service
 path: frontend/src/services/domain/ErrorTrackingService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Error Tracking Service
@@ -97,7 +98,7 @@ Constructor side effect: `startBackgroundSync()` runs `loadFromBackend()` every 
 
 ## Endpoints
 
-All calls go through `apiClient` (base URL `import.meta.env.VITE_API_URL || 'http://localhost:8000'`), with `basePath = '/api/v1/debug/errors'`.
+All calls go through `apiClient` (base URL `import.meta.env.VITE_API_URL || window.location.origin`), with `basePath = '/api/v1/debug/errors'`.
 
 | Method | Path | Service method | Backend status |
 |---|---|---|---|
@@ -114,7 +115,7 @@ Backend router: `backend/app/api/v1/debug/router.py` (`APIRouter(prefix="/debug"
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `apiClient` (`../apiClient`) | HTTP client | All backend calls; base URL `VITE_API_URL` or `http://localhost:8000` |
+| `apiClient` (`../apiClient`) | HTTP client | All backend calls; base URL `VITE_API_URL` or `window.location.origin` |
 | `frontendLoggingService` (`../frontendLoggingService`) | logging service | `info`/`error` logging of service operations (load, resolve, ignore, report, clear) |
 | `traceService` | tracing service | **Commented out** — all `traceService.trace(...)` calls are disabled in source; not an active dependency |
 
@@ -148,7 +149,7 @@ unsubscribe()
 2. **Cache-first reads**: `getErrors`/`getError` read from the in-memory `errors` array; writes (`resolveError`, `ignoreError`, `reportError`, `clearResolved`) optimistically update the cache after the backend call succeeds, then call `notifySubscribers()`.
 3. **Subscriber pattern**: `subscribe()` returns an unsubscribe closure; subscribers are stored in a `Set<ErrorSubscriber>` and receive the full errors array on every change. Components must unsubscribe on unmount (see `destroy()` for full teardown).
 4. **Concurrency guard**: `loadFromBackend` no-ops while `isLoading` is true; it throws on failure (callers decide how to surface it — `ErrorAnalysis.tsx` re-throws to fail loudly).
-5. **Backend wiring is effectively client-side only**: the service makes real HTTP calls, but every matching backend endpoint is a stub returning empty lists or canned success, and `reportError` / `getErrorStats` target routes that do not exist in the backend at all. There is no real error persistence or retrieval — the cache will always be empty in practice unless the backend debug router is implemented.
+5. **Backend wiring is effectively client-side only**: the service makes real HTTP calls, but every matching backend endpoint is a stub returning empty lists or canned success, and `reportError` / `getErrorStats` target routes that do not exist in the backend at all. There is no real error persistence or retrieval — the cache will always be empty in practice unless the backend debug router is implemented. `clearResolved`'s `DELETE /errors/resolved` is also **shadowed**: `DELETE /errors/{error_id}` is declared first in `debug/router.py`, so the parameterised route answers and the handler receives `error_id="resolved"`.
 
 ## Related
 
