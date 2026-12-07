@@ -11,9 +11,10 @@ tags: [type/issue, domain/debugging, domain/diagnostics]
 
 # The system-diagnostics client is 402 lines nothing imports — and three of its five calls disagree with the live API
 
-**Status**: **OPEN — needs a ruling.** `SystemDiagnosticsService` has no runtime consumer: the one import of it
-is a TYPE import, erased at build, so its 10-second poll has never started. Behind that, three of its five
-backend calls do not match the API that is running. Wire it into the Debugging page or remove it.
+**Status**: **LANDED — `1bbbe1d`** *(ruled 2026-12-07: B, kept as the manual surface)*. The manual, backup
+surface a user reaches when the app misbehaves — not the automatic sweep. Exa was meant to run a diagnostic
+sweep on application initialisation/activation; that is a separate mechanism, off for now, and it cannot run
+at all without a configured provider. The client now has its surface.
 **Found**: 2026-12-07, reading the traces/logs/metrics family against the atlas, then probing the running API.
 Every line number below was re-measured today; the HTTP shapes are live responses from `localhost:8000`.
 **Where**: `frontend/src/services/domain/SystemDiagnosticsService.ts`,
@@ -144,6 +145,10 @@ importing the module can never start a timer. `getDiagnosticHistory` goes (no ro
 (its only honest implementation would be `/health`'s `{status}` string, which says less than the metrics cards
 already do), and `runDiagnostic`'s unwrap is fixed or the method deleted if nothing runs a single check.
 
+**Ruled: B** *(2026-12-07)* — the client is kept and wired as the manual/backup surface. A lost because the
+diagnostics API would keep no in-app client at all; C lost because a history view needs a store that does not
+exist yet. The automatic sweep stays a separate mechanism (Exa, off, provider-dependent).
+
 ## What is already settled (do not re-litigate)
 
 - **A service page must name its consumers, and a service with none is a finding** — the atlas rule; this
@@ -155,18 +160,25 @@ already do), and `runDiagnostic`'s unwrap is fixed or the method deleted if noth
   removing the method is part of the recommendation rather than a tidy-up.
 - **The Debugging page owns diagnostics** — eight tabs (`Debugging.tsx:38`), Live Monitoring already there and
   built on mock session data; a real-metrics tab is the first honest thing that page would carry.
-- **Deliberately out of scope:** Live Monitoring's mock sessions, and the error-tracking client's own stubs —
-  both are separate mechanisms with their own records.
+- **This is the MANUAL surface, not the automatic sweep** (the user's framing, 2026-12-07): Exa was meant to run
+  a diagnostic sweep on application initialisation/activation. That is a separate mechanism — currently off,
+  and it cannot run at all without a configured provider — and a user-visible switch for it is a deferred
+  requirement, not part of this page.
+- **Deliberately out of scope:** Exa's initialisation sweep and its future enable/disable toggle; Live
+  Monitoring's mock sessions; the error-tracking client's own stubs — each a separate mechanism with its own
+  record.
 
-## Where the work would live if this is taken up
+## What shipped (`1bbbe1d`)
 
-A new `frontend/src/components/features/debugging/DiagnosticsTab.tsx` (metric cards, Run button, results list;
-house tooltips; labels never dimmed), mounted from `frontend/src/pages/Debugging.tsx` (a ninth tab, and the
-`_diagnosticResults` state either used or removed). `frontend/src/services/domain/SystemDiagnosticsService.ts`:
-delete `getDiagnosticHistory` and `getSystemHealth`, fix `runDiagnostic`'s unwrap, drop the constructor's
-`startMetricsSync()` and expose `startMetricsSync`/`stopMetricsSync` for the tab. The atlas page
-`wiki/atlas/ui/services/domain/SystemDiagnosticsService.md` records the new consumer and the removed methods.
-Tests: `SystemDiagnosticsService.test.ts` loses the two deleted methods' cases and gains the tab's mount/start
-pair; the new component gets `DiagnosticsTab.test.tsx`. The check is
-`npx vitest run src/services/domain/__tests__/SystemDiagnosticsService.test.ts src/components/features/debugging`
-plus `npx tsc -b`.
+`DiagnosticsTab.tsx` (metric cards with their threshold bars, **Run diagnostics**, the results table, both
+empty states) mounted as the Debugging page's ninth tab; `SystemDiagnosticsService` keeps only the two
+calls the panel uses — `loadMetrics` and `runDiagnostics`, both envelope-checked — with the poll started and
+stopped by the tab's mount/unmount and the constructor emptied of side effects. `getDiagnosticHistory`,
+`getSystemHealth` and `runDiagnostic` are deleted with their types; the Debugging page's type-only import and
+its dead `_diagnosticResults` state went with them. Atlas: the service page rewritten, a new `DiagnosticsTab`
+component page, the folder index and the Debugging page both say nine tabs.
+
+**Verification:** the service test pins the no-poll constructor, a single poll after `startMetricsSync`, and
+both envelope refusals; `DiagnosticsTab.test.tsx` pins the metric rendering, the mount/unmount pair, the run
+with its pushed results and the empty states. Measured live: three cards (CPU 56.5 %, memory 16.0 %, disk
+76.6 %) and a run returning pass/pass/pass with its toast.

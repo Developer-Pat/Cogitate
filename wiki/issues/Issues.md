@@ -5,7 +5,7 @@ category: issues
 order: 1
 confidence: high
 created: 2026-10-10
-updated: 2026-12-04
+updated: 2026-12-07
 tags: [type/index, domain/issues]
 ---
 
@@ -41,23 +41,6 @@ once is a sign the previous arc was cut one step early.
 the Site Index links this section, never its pages.
 
 ## In flight
-
-- [[issues/team-toolbox-flow-cannot-assign|The team toolbox flow cannot assign anything — a toolkit id goes to the tool route, and the schema refuses the source]] —
-  **OPEN — needs a ruling.** "Add toolboxes" lists toolkits (`entity_type: 'tool'`) and posts each id as
-  `tool_id` with `source_type: 'toolbox'`: the schema's pattern `^(direct)$` answers **422** (measured), and
-  spelled `direct` the domain service finds no `Tool` row (**400**). The `team_tools` table holds **0 rows**;
-  its `source_type`/`source_id` columns and index exist for a toolbox source and no writer uses them;
-  `TeamToolService`'s toolbox section is an empty banner. Recommendation: **B, staged** — `POST`/`DELETE
-  /teams/{id}/toolboxes` expanding `collection_items` into one row per tool with `source_id` = the toolkit,
-  then the page, then the tests.
-
-- [[issues/system-diagnostics-client-has-no-consumer|The system-diagnostics client is 402 lines nothing imports — and three of its five calls disagree with the live API]] —
-  **OPEN — needs a ruling.** The only import is `import { type DiagnosticResult }` (`Debugging.tsx:5`), erased
-  at build, so the 10 s poll never starts. Three of five calls are wrong: `GET /diagnostics/history` is **405**
-  (no route), `POST /{id}/run` and `GET /health` are read through a `data` wrapper the live responses do not
-  have, so the health read answers `overall: 'healthy'` from a literal. The API itself works — CPU 49–56 %,
-  memory 14.2 %, disk 76.6 %, **3** checks. Recommendation: **B** — a Diagnostics tab (metrics + Run), delete
-  the two broken methods, poll on the tab's mount.
 
 - [[issues/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
   **RULED — A, staged; differ + generator LANDED, completeness in B4** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
@@ -96,6 +79,22 @@ the Site Index links this section, never its pages.
   one announced run of four jobs.
 
 ## Resolved
+
+- [[issues/resolved/atlas-detour/team-toolbox-flow-cannot-assign|The team toolbox flow cannot assign anything — a toolkit id goes to the tool route, and the schema refuses the source]] —
+  **LANDED — `d3eb420`** *(ruled 2026-12-07: "Both look like option B — the recommended.")*. "Add toolboxes"
+  posts a toolkit id as `tool_id` with `source_type: 'toolbox'`: the schema answered **422** and, spelled
+  `direct`, the domain service **400** — into `console.error`, over a `team_tools` table with **0 rows**. Now
+  `POST /teams/{id}/toolboxes` expands the toolkit's `collection_items` into one row per tool carrying the
+  toolkit as `source_id`, and `DELETE /teams/{id}/toolboxes/{collection_id}` removes the set as one act. The
+  page groups the result into one entry per toolkit with a **Remove toolkit** action, toasted either way.
+
+- [[issues/resolved/atlas-detour/system-diagnostics-client-has-no-consumer|The system-diagnostics client is 402 lines nothing imports — and three of its five calls disagree with the live API]] —
+  **LANDED — `1bbbe1d`** *(ruled 2026-12-07: B, kept as the MANUAL surface — Exa's automatic init sweep is a
+  separate mechanism, off and provider-dependent)*. The only reference was a type-only import, so the 10 s
+  poll never started; the history route did not exist and two reads used a `data` wrapper the responses do not
+  carry. The client now feeds a **Diagnostics** tab on the Debugging page (metric cards + **Run diagnostics**
+  + results), owns no constructor side effect, and the three broken methods are deleted rather than repaired.
+  Measured live: three cards and a pass/pass/pass run.
 
 - [[issues/resolved/atlas-detour/create-new-collection-creates-nothing|"Create new collection" creates nothing — the Add to Collection modal's one offer ends in onClose]] —
   **LANDED — `f0c445e`**. The modal offered **Create new collection** exactly where a reader had found

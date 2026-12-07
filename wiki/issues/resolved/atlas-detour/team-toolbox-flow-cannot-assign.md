@@ -11,9 +11,9 @@ tags: [type/issue, domain/teams, domain/tools]
 
 # The team toolbox flow cannot assign anything — a toolkit id goes to the tool route, and the schema refuses the source
 
-**Status**: **OPEN — needs a ruling.** The Collectives page offers "Add toolboxes", and every press fails before
-it changes a row: the page sends a TOOLKIT id to the team's TOOL route, and the request schema accepts only
-`source_type: 'direct'`.
+**Status**: **LANDED — `d3eb420`** *(ruled 2026-12-07: "Both look like option B — the recommended.")*. The
+toolbox flow is a real backend seam: a toolkit assignment expands into per-tool rows carrying the toolkit as
+their `source_id`, and a toolkit is removed as one act.
 **Found**: 2026-12-07, reading the teams/tools family against the atlas, then probed against the running app.
 Every line number below was re-measured today, not carried over; the two HTTP outcomes are live responses from
 `localhost:8000`.
@@ -147,6 +147,9 @@ Option C is the temptation and the wrong half: it makes the button appear to wor
 (`source_id`) the table was given to hold, and the team-tool SYNC's conflict reporting has no way to name a
 group of tools that arrived together.
 
+**Ruled: B, staged** *(2026-12-07)*. A lost because it takes away a designed capability the table already
+carries; C lost because it keeps the button and silently drops the provenance the table exists to hold.
+
 ## What is already settled (do not re-litigate)
 
 - **A team is a Collection with `entity_type: 'agent'`** — the router enforces it (`teams/router.py:392-397`),
@@ -159,13 +162,18 @@ group of tools that arrived together.
   remove-by-tool `source_type` query on `DELETE /tools/{tool_id}` — both behave, and both would only be
   re-read if B lands.
 
-## Where the work would live if this is taken up
+## What shipped (`d3eb420`)
 
-`backend/app/domain/tools/team_tools_schemas.py` (the pattern + an optional `tool_id`), a new
-`TeamToolboxCreate` schema; `backend/app/api/v1/teams/router.py` (the two routes, beside `:376` and `:438`);
-`backend/app/domain/tools/team_tools_service.py` (an `assign_toolbox_to_team` that reads `collection_items`
-and `remove_toolbox_from_team`); `frontend/src/services/domain/TeamToolService.ts` (the empty section at
-`:404`); `frontend/src/pages/TeamDetail.tsx:141` (the handler) and the Tools & Toolboxes card (`:282`).
-Tests: `backend/tests/api/v1/` for the two routes, and a first test for the two modals —
-`frontend/src/components/Teams/` holds six components and no `__tests__` folder today. The check is
-`uv run pytest backend/tests/api/v1 -q` plus `npx vitest run src/components/Teams`.
+`TeamToolboxCreate` + `TeamToolboxAssignResponse` in `team_tools_schemas.py`;
+`TeamToolsService.assign_toolbox_to_team` / `remove_toolbox_from_team` in `team_tools_service.py`;
+the two routes in `teams/router.py` (400 when nothing could be created, 404 when a removal names no
+assignment), each assign auto-syncing members like the single-tool path. On the page:
+`TeamToolService.assignToolboxToTeam` / `removeToolboxFromTeam`, `TeamDetail`'s toolkit handler and its
+remove action (both toasted), and `TeamToolsTab`'s one-entry-per-toolkit grouping with **Remove toolkit**.
+`TeamToolCreate` was NOT widened — the toolkit path has its own route.
+
+**Verification:** three API tests (expansion with provenance; idempotent 400 + whole-set removal + 404;
+unknown collective / non-toolkit refusal), the service's two envelope cases, and the Teams folder's first
+component test (the grouping and the remove action). Measured live in the dev app: a 6-tool kit assigned
+to a memberless collective made 6 rows with `source_id` = the kit, the page showed one `Workspace · 6 tools`
+block, and removing it took all six rows and toasted.
