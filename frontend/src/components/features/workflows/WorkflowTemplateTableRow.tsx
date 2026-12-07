@@ -4,10 +4,10 @@ interface Props {
   template: WorkflowTemplate
   isSelected: boolean
   onSelect: () => void
+  /** Opens the metadata editor — the same one WorkflowPreview's "Edit Template" opens. */
   onEdit: () => void
   onExecute: () => void
   onReset?: () => void
-  onDelete?: () => void
   isLoading: boolean
 }
 
@@ -32,10 +32,9 @@ export default function WorkflowTemplateTableRow({
   template,
   isSelected,
   onSelect,
-  onEdit: _onEdit,
+  onEdit,
   onExecute,
   onReset,
-  onDelete: _onDelete,
   isLoading
 }: Props) {
   const updated = template.updatedAt || template.createdAt
@@ -102,11 +101,14 @@ export default function WorkflowTemplateTableRow({
               ▶
             </button>
           </div>
-          <div className="tooltip" data-tip="Edit">
+          {/* THE EDIT DOOR — the metadata editor the preview opens. It used to be a permanently
+              disabled ✏️ promising a STEP editor that exists nowhere. */}
+          <div className="tooltip" data-tip="Edit template">
             <button
-              className="btn btn-ghost btn-xs opacity-40 cursor-not-allowed"
-              aria-label="Edit workflow steps (not yet implemented)"
-              disabled
+              className="btn btn-ghost btn-xs"
+              onClick={onEdit}
+              aria-label="Edit template"
+              disabled={isLoading}
             >
               ✏️
             </button>

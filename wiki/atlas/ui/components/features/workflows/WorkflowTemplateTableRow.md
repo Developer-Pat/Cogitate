@@ -3,8 +3,8 @@ title: WorkflowTemplateTableRow
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTemplateTableRow.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTemplateTableRow
@@ -22,10 +22,12 @@ date (falling back to the created date, `—` when neither exists).
 The actions cell holds:
 
 - **Run** (▶) — `onExecute`.
-- **Edit** (✏️) — rendered disabled with the tooltip "Edit"; workflow-step editing is not implemented.
+- **Edit** (✏️) — opens the metadata editor: the row calls `onEdit`, which the table wires to the
+  page's handler — the same editor `WorkflowPreview`'s "Edit Template" opens. Tooltip and accessible
+  name both read "Edit template"; the old label promised step editing, which exists nowhere.
 - **Reset** (↺) — only when the parent passes `onReset`, which `WorkflowTemplateTable` does for monitor templates; `aria-label` reads "Reset the dedup checkpoint".
 
-`onDelete` is accepted but unused — the row renders no delete action.
+The row renders no delete action.
 
 ## Type badge colours
 
@@ -48,12 +50,11 @@ interface Props {
   onEdit: () => void
   onExecute: () => void
   onReset?: () => void
-  onDelete?: () => void
   isLoading: boolean
 }
 ```
 
-`onEdit` and `onDelete` are destructured but unused.
+`onEdit` is the row's edit door; every other prop is rendered.
 
 ## Dependencies
 

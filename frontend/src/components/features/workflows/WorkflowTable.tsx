@@ -12,7 +12,6 @@ interface WorkflowTableProps {
   onEdit: (list: WorkflowList) => void
   onDelete: (list: WorkflowList) => Promise<void>
   isLoading?: boolean
-  onViewModeChange?: (mode: string) => void
   tags?: string[]
   filterTags?: string[]
   onFilterTagsChange?: (tags: string[]) => void
@@ -49,7 +48,6 @@ export default function WorkflowTable({
   onEdit,
   onDelete,
   isLoading = false,
-  onViewModeChange: _onViewModeChange,
   tags = [],
   filterTags = [],
   onFilterTagsChange

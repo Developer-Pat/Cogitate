@@ -3,8 +3,8 @@ title: WorkflowTable
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTable.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTable
@@ -21,7 +21,7 @@ The workflow-lists table. Filtering, sorting and pagination all run client-side 
 - **Sort** — `name`, `workflow_count` or `updated_at` (as timestamps); clicking the active column flips the direction.
 - **Pagination** — 25 rows a page by default; changing the page size, searching or changing the tag filter returns to page 1.
 
-It renders the filter bar, a zebra table with a sticky header and the pagination footer. Empty states are separate: "No workflow lists yet" when the source list is empty, "No workflow lists match your filters" when the filters emptied it. `onViewModeChange` is accepted but unused.
+It renders the filter bar, a zebra table with a sticky header and the pagination footer. Empty states are separate: "No workflow lists yet" when the source list is empty, "No workflow lists match your filters" when the filters emptied it.
 
 ## Props Interface
 
@@ -33,7 +33,6 @@ interface WorkflowTableProps {
   onEdit: (list: WorkflowList) => void
   onDelete: (list: WorkflowList) => Promise<void>
   isLoading?: boolean
-  onViewModeChange?: (mode: string) => void   // accepted, unused
   tags?: string[]
   filterTags?: string[]
   onFilterTagsChange?: (tags: string[]) => void

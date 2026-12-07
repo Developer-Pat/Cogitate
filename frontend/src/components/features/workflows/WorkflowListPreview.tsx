@@ -236,7 +236,6 @@ const WorkflowListPreview: React.FC<WorkflowListPreviewProps> = ({
       {/* Add Workflow Modal */}
       {showAddModal && (
         <WorkflowSelectionModal
-          listId={list.id}
           listName={list.name}
           existingWorkflowIds={existingWorkflowIds}
           onClose={() => setShowAddModal(false)}
