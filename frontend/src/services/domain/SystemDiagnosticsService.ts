@@ -23,24 +23,9 @@ interface DiagnosticsRunResponse {
   results: DiagnosticResult[]
 }
 
-/** Response shape from POST /api/v1/diagnostics/{id}/run */
-interface DiagnosticRunResponse {
-  data: DiagnosticResult
-}
-
 /** Response shape from GET /api/v1/diagnostics/metrics */
 interface MetricsResponse {
   metrics: SystemMetric[]
-}
-
-/** Response shape from GET /api/v1/diagnostics/history */
-interface HistoryResponse {
-  history: DiagnosticHistory[]
-}
-
-/** Response shape from GET /api/v1/health */
-interface HealthResponse {
-  data: SystemHealth
 }
 
 export type DiagnosticStatus = 'pass' | 'fail' | 'warning'
@@ -53,7 +38,8 @@ export interface SystemMetric {
   status: 'healthy' | 'warning' | 'critical'
   threshold: number
   trend: MetricTrend
-  timestamp: string
+  /** Not sent by GET /diagnostics/metrics today; the response carries one top-level `timestamp`. */
+  timestamp?: string
 }
 
 export interface DiagnosticResult {
@@ -72,34 +58,14 @@ export interface DiagnosticResult {
   duration?: number
 }
 
-export interface DiagnosticHistory {
-  id: string
-  diagnosticId: string
-  name: string
-  status: DiagnosticStatus
-  timestamp: string
-  duration: number
-}
-
-export interface SystemHealth {
-  overall: 'healthy' | 'degraded' | 'critical'
-  services: {
-    name: string
-    status: 'healthy' | 'degraded' | 'unhealthy'
-    message?: string
-  }[]
-  resources: {
-    cpu: number
-    memory: number
-    disk: number
-    network: number
-  }
-  timestamp: string
-}
-
 type MetricSubscriber = (metrics: SystemMetric[]) => void
 type DiagnosticSubscriber = (results: DiagnosticResult[]) => void
 
+/**
+ * The system-diagnostics client — the MANUAL surface (metrics + one run of the three checks), mounted by
+ * the Debugging page's Diagnostics tab. It is the backup a user reaches when the app misbehaves; Exa's
+ * automatic sweep on initialisation is a separate mechanism.
+ */
 export class SystemDiagnosticsService {
   private metrics: SystemMetric[] = []
   private diagnostics: DiagnosticResult[] = []
@@ -111,11 +77,9 @@ export class SystemDiagnosticsService {
   private metricsPath = '/api/v1/diagnostics/metrics'
   private diagnosticsPath = '/api/v1/diagnostics'
 
-  constructor() {
-    // Start background metrics sync
-    this.startMetricsSync()
-    // traceService.trace('SystemDiagnosticsService', 'initialized', {}, ['lifecycle', 'sync'])
-  }
+  // NO POLL ON CONSTRUCTION (comp 135): the constructor used to start the 10-second sync, so merely
+  // importing the module started a timer. The consumer (the Debugging page's Diagnostics tab) owns the
+  // lifecycle — `startMetricsSync()` on mount, `stopMetricsSync()` on unmount.
 
   /**
    * Get current system metrics from cache
@@ -190,6 +154,10 @@ export class SystemDiagnosticsService {
       frontendLoggingService.info('SystemDiagnosticsService', 'Running all diagnostics')
 
       const response = await apiClient.post<DiagnosticsRunResponse>(`${this.diagnosticsPath}/run`)
+      // THE ENVELOPE (comp 135): a refused run used to resolve with the old cache and no signal at all.
+      if (response.error) {
+        throw new Error(response.error.message)
+      }
 
       this.diagnostics = response.data?.results || []
       this.notifyDiagnosticSubscribers()
@@ -223,42 +191,15 @@ export class SystemDiagnosticsService {
   }
 
   /**
-   * Run specific diagnostic
-   */
-  async runDiagnostic(diagnosticId: string): Promise<DiagnosticResult> {
-    try {
-      frontendLoggingService.info('SystemDiagnosticsService', 'Running diagnostic', {
-        diagnosticId
-      })
-
-      const response = await apiClient.post<DiagnosticRunResponse>(`${this.diagnosticsPath}/${diagnosticId}/run`)
-
-      const result = response.data?.data as DiagnosticResult
-
-      // Update cache
-      this.diagnostics = this.diagnostics.filter(d => d.id !== diagnosticId)
-      this.diagnostics.push(result)
-      this.notifyDiagnosticSubscribers()
-
-      frontendLoggingService.info('SystemDiagnosticsService', 'Diagnostic completed', {
-        diagnosticId,
-        status: result.status
-      })
-
-      return result
-    } catch (error) {
-      frontendLoggingService.error('SystemDiagnosticsService', `Failed to run diagnostic ${diagnosticId}`, error)
-      const message = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail || `Failed to run diagnostic ${diagnosticId}`
-      throw new Error(message)
-    }
-  }
-
-  /**
    * Get system metrics from backend
    */
   async loadMetrics(): Promise<void> {
     try {
       const response = await apiClient.get<MetricsResponse>(this.metricsPath)
+      // THE ENVELOPE: apiClient resolves {error}; a refused read must not render as "no metrics".
+      if (response.error) {
+        throw new Error(response.error.message)
+      }
 
       this.metrics = response.data?.metrics || []
       this.lastSyncTime = new Date()
@@ -278,42 +219,6 @@ export class SystemDiagnosticsService {
       // }, ['error'])
 
       throw error
-    }
-  }
-
-  /**
-   * Get diagnostic history
-   */
-  async getDiagnosticHistory(): Promise<DiagnosticHistory[]> {
-    try {
-      const response = await apiClient.get<HistoryResponse>(`${this.diagnosticsPath}/history`)
-      return response.data?.history || []
-    } catch (error) {
-      frontendLoggingService.error('SystemDiagnosticsService', 'Failed to fetch diagnostic history', error)
-      return []
-    }
-  }
-
-  /**
-   * Get system health status
-   */
-  async getSystemHealth(): Promise<SystemHealth> {
-    try {
-      const response = await apiClient.get<HealthResponse>('/api/v1/health')
-      return response.data?.data || {
-        overall: 'healthy',
-        services: [],
-        resources: { cpu: 0, memory: 0, disk: 0, network: 0 },
-        timestamp: new Date().toISOString()
-      }
-    } catch (error) {
-      frontendLoggingService.error('SystemDiagnosticsService', 'Failed to fetch system health', error)
-      return {
-        overall: 'critical',
-        services: [],
-        resources: { cpu: 0, memory: 0, disk: 0, network: 0 },
-        timestamp: new Date().toISOString()
-      }
     }
   }
 
@@ -341,7 +246,9 @@ export class SystemDiagnosticsService {
    * Start background metrics sync
    * Syncs every 10 seconds to keep metrics fresh
    */
-  private startMetricsSync(): void {
+  /** Start the 10 s metrics poll — the CONSUMER's call (mount), never the constructor's. */
+  startMetricsSync(): void {
+    if (this.metricsInterval) return
     this.metricsInterval = setInterval(async () => {
       // traceService.trace('SystemDiagnosticsService', 'background sync:started', {}, ['sync'])
       await this.loadMetrics().catch(() => {}) // Silently fail to avoid noise

@@ -111,35 +111,16 @@ describe('SystemDiagnosticsService', () => {
       expect(apiClient.post).toHaveBeenCalledWith('/api/v1/diagnostics/run')
     })
 
-    it('should throw error when diagnostics fail', async () => {
-      const { apiClient } = await import('@/services/apiClient')
-      vi.mocked(apiClient.post).mockRejectedValue(new Error('Diagnostics failed'))
-
-      await expect(service.runDiagnostics())
-        .rejects
-        .toThrow('Diagnostics failed')
-    })
-  })
-
-  describe('runDiagnostic', () => {
-    it('should run specific diagnostic', async () => {
+    // apiClient RESOLVES {error} and never throws — the refusal must surface, not the old cache.
+    it('should reject with the server message when the run is refused', async () => {
       const { apiClient } = await import('@/services/apiClient')
       vi.mocked(apiClient.post).mockResolvedValue({
-        data: {
-          data: {
-            id: 'db-check',
-            name: 'Database Check',
-            status: 'pass' as const,
-            message: 'OK',
-            timestamp: new Date().toISOString()
-          }
-        }
+        error: { code: 'HTTP_500', message: 'psutil unavailable', timestamp: new Date().toISOString() },
+        status: 500,
+        timestamp: new Date().toISOString()
       } as unknown as ApiResponse<unknown>)
 
-      const result = await service.runDiagnostic('db-check')
-      
-      expect(result.id).toBe('db-check')
-      expect(apiClient.post).toHaveBeenCalledWith('/api/v1/diagnostics/db-check/run')
+      await expect(service.runDiagnostics()).rejects.toThrow('psutil unavailable')
     })
   })
 
@@ -169,78 +150,45 @@ describe('SystemDiagnosticsService', () => {
       expect(metrics[0].name).toBe('CPU Usage')
     })
 
-    it('should throw error when loading fails', async () => {
+    it('should reject with the server message when the read is refused', async () => {
       const { apiClient } = await import('@/services/apiClient')
-      vi.mocked(apiClient.get).mockRejectedValue(new Error('Network error'))
+      vi.mocked(apiClient.get).mockResolvedValue({
+        error: { code: 'HTTP_503', message: 'Metrics unavailable', timestamp: new Date().toISOString() },
+        status: 503,
+        timestamp: new Date().toISOString()
+      } as unknown as ApiResponse<unknown>)
 
-      await expect(service.loadMetrics())
-        .rejects
-        .toThrow('Network error')
+      await expect(service.loadMetrics()).rejects.toThrow('Metrics unavailable')
     })
   })
 
-  describe('getDiagnosticHistory', () => {
-    it('should return diagnostic history', async () => {
-      const { apiClient } = await import('@/services/apiClient')
-      vi.mocked(apiClient.get).mockResolvedValue({
-        data: {
-          history: [
-            {
-              id: '1',
-              diagnosticId: 'db-check',
-              name: 'Database Check',
-              status: 'pass' as const,
-              timestamp: new Date().toISOString(),
-              duration: 150
-            }
-          ]
-        }
-      } as unknown as ApiResponse<unknown>)
+  // comp 135: the constructor used to start the poll, so importing the module started a timer.
+  describe('construction', () => {
+    it('starts no metrics poll — the consumer owns the lifecycle', () => {
+      vi.useFakeTimers()
+      const loadSpy = vi.spyOn(SystemDiagnosticsService.prototype, 'loadMetrics')
+      const fresh = new SystemDiagnosticsService()
 
-      const history = await service.getDiagnosticHistory()
-      
-      expect(history).toHaveLength(1)
+      vi.advanceTimersByTime(30001)
+
+      expect(loadSpy).not.toHaveBeenCalled()
+      fresh.destroy()
+      loadSpy.mockRestore()
+      vi.useRealTimers()
     })
 
-    it('should return empty array when backend fails', async () => {
-      const { apiClient } = await import('@/services/apiClient')
-      vi.mocked(apiClient.get).mockRejectedValue(new Error('Network error'))
+    it('polls once startMetricsSync is called', () => {
+      vi.useFakeTimers()
+      const loadSpy = vi.spyOn(SystemDiagnosticsService.prototype, 'loadMetrics').mockResolvedValue()
+      const fresh = new SystemDiagnosticsService()
 
-      const history = await service.getDiagnosticHistory()
-      
-      expect(history).toHaveLength(0)
-    })
-  })
+      fresh.startMetricsSync()
+      vi.advanceTimersByTime(10001)
 
-  describe('getSystemHealth', () => {
-    it('should return system health status', async () => {
-      const { apiClient } = await import('@/services/apiClient')
-      vi.mocked(apiClient.get).mockResolvedValue({
-        data: {
-          data: {
-            overall: 'healthy' as const,
-            services: [
-              { name: 'API', status: 'healthy' as const }
-            ],
-            resources: { cpu: 45, memory: 60, disk: 30, network: 10 },
-            timestamp: new Date().toISOString()
-          }
-        }
-      } as unknown as ApiResponse<unknown>)
-
-      const health = await service.getSystemHealth()
-      
-      expect(health.overall).toBe('healthy')
-      expect(health.resources.cpu).toBe(45)
-    })
-
-    it('should return critical health when backend fails', async () => {
-      const { apiClient } = await import('@/services/apiClient')
-      vi.mocked(apiClient.get).mockRejectedValue(new Error('Network error'))
-
-      const health = await service.getSystemHealth()
-      
-      expect(health.overall).toBe('critical')
+      expect(loadSpy).toHaveBeenCalledTimes(1)
+      fresh.destroy()
+      loadSpy.mockRestore()
+      vi.useRealTimers()
     })
   })
 
