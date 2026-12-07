@@ -26,7 +26,6 @@ interface ChatInterfaceProps {
   onDeselectSession?: () => void
   onTossSession?: () => void
   agentId?: string
-  sessionId?: string
   // THE EXA-ONLY (2026-08-28, the user's ask): the ACP-actions +
   // the prompt-history live in the INPUT toolbar (just left of the
   // right-panel toggle!) — the agent-chat doesn't pass them → the
@@ -55,7 +54,6 @@ function ChatInterface({
   // pass-through remains legal, and to keep the removal greppable.
   // onDeselectSession,
   onTossSession,
-  sessionId,
   agentId,
   exaConnected,
   onExaAction,
@@ -659,22 +657,22 @@ function ChatInterface({
                 <div className="flex items-center justify-between gap-2">
                   {/* Right group: attachment, sessions toggle */}
                   <div className="flex items-center gap-1">
-                    {/* Attachment Button */}
-                    {!!sessionId && (
-                      <div className="tooltip tooltip-top" data-tip="Attach file">
-                        <BadgeButton 
-                          size="sm" 
-                          onClick={() => fileInputRef.current?.click()} 
-                          aria-label="Attach file"
-                          className={attachedFiles.length > 0 ? 'text-primary' : ''}
-                        >
-                          <Paperclip className="w-4 h-4" />
-                          {attachedFiles.length > 0 && (
-                            <span className="text-[10px] ml-0.5">{attachedFiles.length}</span>
-                          )}
-                        </BadgeButton>
-                      </div>
-                    )}
+                    {/* Attachment Button — no session gate: files stage here and the SEND resolves the
+                        active session (useAgentInteraction.handleSendMessage uploads against it), so the
+                        control belongs wherever the composer does. */}
+                    <div className="tooltip tooltip-top" data-tip="Attach file">
+                      <BadgeButton 
+                        size="sm" 
+                        onClick={() => fileInputRef.current?.click()} 
+                        aria-label="Attach file"
+                        className={attachedFiles.length > 0 ? 'text-primary' : ''}
+                      >
+                        <Paperclip className="w-4 h-4" />
+                        {attachedFiles.length > 0 && (
+                          <span className="text-[10px] ml-0.5">{attachedFiles.length}</span>
+                        )}
+                      </BadgeButton>
+                    </div>
 
                     {/* Hidden file input */}
                     <input
@@ -704,7 +702,6 @@ export default memo(ChatInterface, (prevProps, nextProps) => {
   const disabledSame = prevProps.disabled === nextProps.disabled
   const placeholderSame = prevProps.placeholder === nextProps.placeholder
   const agentIdSame = prevProps.agentId === nextProps.agentId
-  const sessionIdSame = prevProps.sessionId === nextProps.sessionId
   const onSendMessageSame = prevProps.onSendMessage === nextProps.onSendMessage
   const onStopStreamingSame = prevProps.onStopStreaming === nextProps.onStopStreaming
   const onToggleRightPanelSame = prevProps.onToggleRightPanel === nextProps.onToggleRightPanel
@@ -714,7 +711,6 @@ export default memo(ChatInterface, (prevProps, nextProps) => {
     disabledSame &&
     placeholderSame &&
     agentIdSame &&
-    sessionIdSame &&
     onSendMessageSame &&
     onStopStreamingSame &&
     onToggleRightPanelSame

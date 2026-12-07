@@ -3,8 +3,8 @@ title: ChatInterface
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/ChatInterface.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # ChatInterface
@@ -34,7 +34,6 @@ interface ChatInterfaceProps {
   onDeselectSession?: () => void
   onTossSession?: () => void
   agentId?: string
-  sessionId?: string
   exaConnected?: boolean
   onExaAction?: (prompt: string) => void
   exaPromptHistory?: string[]
@@ -47,7 +46,10 @@ Defaults: `disabled = false`, `placeholder = "Type your message..."`.
 
 - `isStreaming` drives the Send/Stop swap, the `Generating...` row and the textarea's `disabled`.
 - `agentId` selects the macro **surface** (`'exa'` when `agentId === 'exa'`, else `'agent'`), pushed into the macro store on mount/change.
-- `sessionId` gates the attach button — it renders only when truthy, and **the agent page passes none**, so attaching is an Exa-page capability in practice.
+- **The attach button is not gated.** It renders wherever the composer does: files stage in the
+  composer's own state and the send resolves the active session (`useAgentInteraction.handleSendMessage`
+  uploads against it), so a `sessionId` prop would guard nothing — the one that existed gated the
+  paperclip out of both call sites.
 - `onTossSession` hides the Toss button when absent; `onToggleRightPanel` keeps the Layout flyout rendered and disables only its "Toggle sessions panel" item ("Toggle navigation" stays live). The agent page passes both, the Exa page neither.
 
 ## Dependencies
@@ -107,7 +109,7 @@ Local `useRef`: `fileInputRef` (the hidden multiple-file input), `textareaRef` (
 
 External: `useUIStore.toggleSidebar`; the macro store fields above.
 
-The `memo` comparator compares `isStreaming`, `disabled`, `placeholder`, `agentId`, `sessionId`, `onSendMessage`, `onStopStreaming`, `onToggleRightPanel` — inline lambdas from the parent defeat it, which the source accepts as a trade-off.
+The `memo` comparator compares `isStreaming`, `disabled`, `placeholder`, `agentId`, `onSendMessage`, `onStopStreaming`, `onToggleRightPanel` — inline lambdas from the parent defeat it, which the source accepts as a trade-off.
 
 ## Controls
 
@@ -120,7 +122,7 @@ The `memo` comparator compares `isStreaming`, `disabled`, `placeholder`, `agentI
 | Toss | `onTossSession` — deletes the session and opens a fresh one with the same agent, no confirm (the blank session is the confirmation), disabled mid-stream. |
 | Collapse long responses | DOM-driven: toggles every `.report-fold` except the last; the folds' actual open state picks the direction; a toast + a frontend-log entry report the result. |
 | Layout flyout | Opens upward: "Toggle sessions panel" (`onToggleRightPanel`, disabled without a handler) and "Toggle navigation" (`toggleSidebar`). |
-| Attach | Only with `sessionId`; opens the hidden file input; the count rides the button. |
+| Attach | Always rendered; opens the hidden file input; staged files are uploaded at send; the count rides the button. |
 | Exa toolbar (`afterAKeys`, Exa page only) | The commands-doc button (opens `/wiki/dev-notes/exa-commands` in a new tab), the `⚡ ACP` dropdown of 14 curated commands (disabled while offline or streaming), and the History dropdown of past prompts; both call `onExaAction`. |
 
 ## Send Flow
