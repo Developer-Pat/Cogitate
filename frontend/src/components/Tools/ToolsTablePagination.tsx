@@ -69,11 +69,13 @@ export default function ToolsTablePagination({
       <div className="flex items-center justify-between">
         {/* Items per page */}
         <div className="flex items-center gap-2">
-          <span className="text-sm text-readout">Show</span>
+          <span className="text-sm text-readout" aria-hidden="true">Show</span>
           <select
             value={pageSize}
             onChange={handlePageSizeChange}
-            className="select select-bordered select-sm"
+            aria-label="Rows per page"
+            data-tip="Rows per page"
+            className="select select-bordered select-sm tooltip tooltip-top"
           >
             <option value={10}>10</option>
             <option value={25}>25</option>
@@ -106,11 +108,14 @@ export default function ToolsTablePagination({
           {getPageNumbers().map((page, index) => (
             <button
               key={index}
-              className={`btn btn-sm ${
+              className={`btn btn-sm tooltip tooltip-top ${
                 page === currentPage ? 'btn-active btn-selected' : 'btn-outline'
               }`}
               onClick={() => typeof page === 'number' && goToPage(page)}
               disabled={page === '...'}
+              aria-label={typeof page === 'number' ? `Page ${page}` : undefined}
+              aria-current={page === currentPage ? 'page' : undefined}
+              data-tip={typeof page === 'number' ? `Page ${page}` : undefined}
             >
               {page}
             </button>
