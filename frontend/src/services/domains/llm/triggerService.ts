@@ -50,7 +50,13 @@ class TriggerService implements ITriggerService {
     id: string,
     body: { config?: Record<string, unknown>; name?: string; is_active?: boolean }
   ): Promise<ApiResponse<TriggerInfoResponse>> {
-    return apiClient.put<TriggerInfoResponse>(`${this.basePath}/${id}`, body);
+    const resp = await apiClient.put<TriggerInfoResponse>(`${this.basePath}/${id}`, body);
+    // THE ENVELOPE (comp 105): apiClient resolves {error}. Returning it as if it were the answer made a
+    // refused save indistinguishable from a saved one at every caller — the scheduler modal confirmed it.
+    if (resp.error) {
+      throw new Error(resp.error.message);
+    }
+    return resp;
   }
 }
 
