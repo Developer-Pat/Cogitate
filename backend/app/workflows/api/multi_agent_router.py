@@ -69,6 +69,10 @@ class MultiAgentTemplateInfo(BaseModel):
     description: str
     tags: List[str]
     workflow_type: str
+    # The row's own flags — the editor's read-only state is a property of the
+    # template, so the list carries it rather than letting a client assume it.
+    is_public: bool = True
+    is_customizable: bool = True
 
 
 class MultiAgentTemplateDetail(BaseModel):
@@ -207,7 +211,9 @@ async def list_multi_agent_templates():
                 name=t["name"],
                 description=t["description"],
                 tags=t["tags"],
-                workflow_type=t["workflow_type"]
+                workflow_type=t["workflow_type"],
+                is_public=bool(t.get("is_public", True)),
+                is_customizable=bool(t.get("is_customizable", True))
             )
             for t in templates
         ]

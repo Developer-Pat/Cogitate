@@ -350,7 +350,8 @@ class MultiAgentOrchestrationService:
         cursor = conn.cursor()
 
         cursor.execute(
-            "SELECT id, name, description, tags, workflow_type FROM workflow_templates WHERE workflow_type = 'multi_agent'"
+            "SELECT id, name, description, tags, workflow_type, is_public, is_customizable "
+            "FROM workflow_templates WHERE workflow_type = 'multi_agent'"
         )
 
         templates = []

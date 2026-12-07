@@ -50,6 +50,86 @@ describe('workflowService.getExecution — the run-level failure', () => {
 
 // THE SECOND AXIS: a run that COMPLETED with a failure absorbed inside it. The status word stays
 // the execution outcome — the flag rides beside it, never folded into one word.
+// THE THIRD AXIS: the template list. The two endpoints serve the database's own row — snake_case
+// for the flags and the workflow type — so a raw push leaves `isCustomizable`, `isPublic` and
+// `workflowType` undefined on every row. The list then reads every template as read-only and every
+// type as "simple", and the runner dispatches a multi-agent template down the simple path.
+describe('workflowService.getTemplates — the served row reaches the UI', () => {
+  const SIMPLE_ROW = {
+    id: 'rss-monitor',
+    name: 'RSS News Monitor',
+    description: 'Hourly digest',
+    category: 'monitoring',
+    version: '1.0.0',
+    author: 'system',
+    tags: ['monitor'],
+    workflow_type: 'monitor',
+    is_public: true,
+    is_customizable: true,
+    createdAt: '2026-08-10T00:00:00Z',
+    updatedAt: '2026-08-10T00:00:00Z',
+    executionCount: 0,
+    successRate: 0.0,
+    averageExecutionTime: 0,
+    metadata: { complexity: 'advanced' },
+    inputs: [],
+  }
+
+  const MULTI_AGENT_ROW = {
+    id: 'parallel-review',
+    name: 'Parallel Review',
+    description: 'Three agents review in parallel',
+    tags: ['multi-agent'],
+    workflow_type: 'multi_agent',
+    is_public: false,
+    is_customizable: false,
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve({
+      ok: true,
+      json: async () => (String(url).includes('/multi-agent/templates')
+        ? [MULTI_AGENT_ROW]
+        : { templates: [SIMPLE_ROW], total: 1 }),
+    })))
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the served customizability — the list is not uniformly read-only', async () => {
+    const res = await workflowService.getTemplates()
+
+    const monitor = res.data?.find(t => t.id === 'rss-monitor')
+    expect(monitor?.isCustomizable).toBe(true)
+  })
+
+  it('keeps the served public flag', async () => {
+    const res = await workflowService.getTemplates()
+
+    expect(res.data?.find(t => t.id === 'rss-monitor')?.isPublic).toBe(true)
+  })
+
+  it('keeps the served workflow type, so the type column and the runner dispatch are real', async () => {
+    const res = await workflowService.getTemplates()
+
+    expect(res.data?.find(t => t.id === 'rss-monitor')?.workflowType).toBe('monitor')
+  })
+
+  it('carries a multi-agent row the simple list does not serve, on its own flags', async () => {
+    const res = await workflowService.getTemplates()
+
+    const row = res.data?.find(t => t.id === 'parallel-review')
+    expect(row).toMatchObject({
+      category: 'Multi-Agent',
+      workflowType: 'multi_agent',
+      isCustomizable: false,
+      isPublic: false,
+      steps: [],
+    })
+    expect(row?.metadata.complexity).toBe('complex')
+  })
+})
+
 describe('workflowService.getExecution — a degraded run', () => {
   afterEach(() => vi.unstubAllGlobals())
 
