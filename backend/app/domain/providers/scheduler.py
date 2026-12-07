@@ -19,6 +19,18 @@ from app.core.config import get_settings
 logger = logging.getLogger(__name__)
 
 
+def _as_utc(value: datetime) -> datetime:
+    """Treat a stored datetime as UTC.
+
+    SQLite hands back a NAIVE datetime for a timezone-aware column — the offset is dropped on the way
+    in — so a stored `next_sync_at` compared directly against `datetime.now(UTC)` raised
+    `TypeError: can't compare offset-naive and offset-aware datetimes`, and the status endpoint
+    answered 500 for every provider that had a schedule. A naive value here was written from
+    `datetime.now(UTC)`, so it IS UTC; an aware one is left alone.
+    """
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
 class SyncSchedule:
     """Sync schedule data class."""
 
@@ -414,7 +426,8 @@ class ModelSyncScheduler:
 
         # Determine current status
         now = datetime.now(UTC)
-        if schedule.sync_enabled and schedule.next_sync_at and schedule.next_sync_at < now:
+        next_sync_at = _as_utc(schedule.next_sync_at) if schedule.next_sync_at else None
+        if schedule.sync_enabled and next_sync_at and next_sync_at < now:
             status = "pending"
             message = "Sync is due"
         elif not schedule.sync_enabled:

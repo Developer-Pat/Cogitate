@@ -3,8 +3,8 @@ title: ModelSyncScheduler
 type: atlas-component
 path: frontend/src/components/features/providers/ModelSyncScheduler.tsx
 confidence: high
-updated: 2026-12-05
-verified: 2026-12-05
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # ModelSyncScheduler
@@ -81,7 +81,7 @@ The component itself makes no network calls; its callback props map 1:1 to `sche
 | `onRefreshStatus()` | `getSyncStatus(providerId)` | `GET /api/v1/providers/sync-schedule/status/{providerId}` |
 | — (loaded on mount by the hook) | `getSyncSchedule(providerId)` | `GET /api/v1/providers/sync-schedule/{providerId}` |
 
-`getSyncSchedule` and `getSyncStatus` fall back to mock data (and `runSync` to a mock error status) when the backend endpoint is unavailable or `providerId` is invalid; `setSyncSchedule` / `disableSync` throw on failure.
+Nothing here is synthesised: `schedulerService` reports "no schedule" as `null` (the backend's 404) and throws on a failed read, so the panel renders the backend's own `not_configured` / `ok` / `pending` / `disabled` / `error` status and, with `schedule` null, only the Enable path.
 
 ## Usage Example
 

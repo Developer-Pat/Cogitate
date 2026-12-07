@@ -503,7 +503,8 @@ export interface IUsageService {
  * Scheduler Service Interface
  */
 export interface ISchedulerService {
-  getSyncSchedule(providerId: number): Promise<SyncScheduleResponse>;
+  /** `null` = the provider has no schedule (the backend's 404); any other failure throws. */
+  getSyncSchedule(providerId: number): Promise<SyncScheduleResponse | null>;
   setSyncSchedule(providerId: number, intervalHours: number): Promise<SyncScheduleResponse>;
   disableSync(providerId: number): Promise<void>;
   runSync(providerId: number): Promise<SyncStatusResponse>;

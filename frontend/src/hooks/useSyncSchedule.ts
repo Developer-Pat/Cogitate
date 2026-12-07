@@ -24,8 +24,19 @@ export const useSyncSchedule = (providerId: number): UseSyncScheduleReturn => {
 
   /**
    * Load sync schedule from the API
+   *
+   * `null` from the service means the provider HAS no schedule — the panel's "not configured" state,
+   * never an error. A throw is a real failed read and becomes the hook's error.
    */
   const loadSchedule = useCallback(async () => {
+    if (!providerId) {
+      // Nothing selected: there is no schedule to read, and no request worth making.
+      setScheduleState(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -33,10 +44,7 @@ export const useSyncSchedule = (providerId: number): UseSyncScheduleReturn => {
       const scheduleData = await schedulerService.getSyncSchedule(providerId);
       setScheduleState(scheduleData);
     } catch (err) {
-      // 404 means no schedule configured yet, which is OK
-      if (err instanceof Error && !err.message.includes('404')) {
-        setError(err.message);
-      }
+      setError(err instanceof Error ? err.message : 'Failed to read the sync schedule');
       setScheduleState(null);
     } finally {
       setLoading(false);
@@ -47,15 +55,16 @@ export const useSyncSchedule = (providerId: number): UseSyncScheduleReturn => {
    * Load sync status from the API
    */
   const loadSyncStatus = useCallback(async () => {
-    setError(null);
+    if (!providerId) {
+      setSyncStatus(null);
+      return;
+    }
 
     try {
       const statusData = await schedulerService.getSyncStatus(providerId);
       setSyncStatus(statusData);
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      }
+      setError(err instanceof Error ? err.message : 'Failed to read the sync status');
       setSyncStatus(null);
     }
   }, [providerId]);
