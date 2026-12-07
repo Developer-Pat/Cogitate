@@ -73,7 +73,6 @@ titleService.generateTitleInBackground(sessionId, assistantText, model)   // ret
 
 ## Related
 
-- [[atlas/ui/services/domain/TitleGenerationService|TitleGenerationService]] — the obsolete client-side generator
   this service replaced
 - [[atlas/ui/services/domain/CurrentSessionService|CurrentSessionService]] — read for the verification line
 - [[atlas/ui/services/sessionSyncService|Session Sync Service]] — where the rename is persisted

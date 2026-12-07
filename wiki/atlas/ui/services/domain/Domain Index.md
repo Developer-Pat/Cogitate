@@ -42,7 +42,6 @@ The domain services — the per-domain API clients (agents, chat, collections, w
 - [[atlas/ui/services/domain/SystemDiagnosticsService|SystemDiagnosticsService]]
 - [[atlas/ui/services/domain/TeamToolService|TeamToolService]]
 - [[atlas/ui/services/domain/TestingService|TestingService]]
-- [[atlas/ui/services/domain/TitleGenerationService|TitleGenerationService]]
 - [[atlas/ui/services/domain/TitleService|TitleService]]
 - [[atlas/ui/services/domain/ToolPermissionsService|ToolPermissionsService]]
 - [[atlas/ui/services/domain/ToolService|ToolService]]
