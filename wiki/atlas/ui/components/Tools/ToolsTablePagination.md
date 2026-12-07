@@ -3,8 +3,8 @@ title: ToolsTablePagination
 type: atlas-component
 path: frontend/src/components/Tools/ToolsTablePagination.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-05
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # ToolsTablePagination
@@ -20,10 +20,13 @@ numbers, `›` next.
 
 Page numbers are a five-slot window: every page when there are five or fewer; otherwise `1`, an
 ellipsis when the current page is past 3, the current page ±1, an ellipsis near the end, and the last
-page. Ellipses render as disabled buttons with `…` as their label. The prev/next buttons are the
-compliant ones in this family — each is wrapped in a `tooltip tooltip-top` and carries an
-`aria-label`. The numbered buttons carry no label beyond their digit, and the current page is marked
-only by `btn-active btn-selected`.
+page. Ellipses render as disabled buttons whose text is the ellipsis character. Every control carries
+its accessible name and a tip: the arrows sit inside a `tooltip tooltip-top` wrapper (so the tip still
+fires while the button is disabled) and are labelled **Previous page** / **Next page**; each numbered
+button is labelled **Page N**, marks the active page with `aria-current="page"`, and carries the
+matching tip; the page-size `<select>` is labelled **Rows per page**, and the visible "Show" caption is
+hidden from the accessible tree so the name is not read twice. The active page is styled
+`btn-active btn-selected`.
 
 Renders **nothing at all** when `totalItems === 0`, so the footer disappears rather than showing
 "Showing 0 to 0".

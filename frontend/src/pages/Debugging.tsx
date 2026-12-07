@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { PageBanner } from '../components/ui/PageBanner'
-import { type DiagnosticResult } from '../services/domain/SystemDiagnosticsService';
 import { ErrorAnalysis } from '../components/features/debugging/ErrorAnalysis'
 import { type ErrorEntry } from '../services/domain/ErrorTrackingService'
 import { LogViewer, type LogFilters } from '../components/features/debugging/LogViewer'
 import { DebugControls } from '../components/features/debugging/DebugControls'
 import { type DebugAction } from '../services/domain/DebugActionsService'
 import { LiveMonitoring } from '../components/features/debugging/LiveMonitoring'
+import { DiagnosticsTab } from '../components/features/debugging/DiagnosticsTab'
 import { TraceAnalysis } from '../components/features/debugging/TraceAnalysis'
 import { TraceControls } from '../components/features/debugging/TraceControls'
 import { DatabaseTools } from '../components/features/debugging/DatabaseTools'
@@ -33,8 +33,7 @@ import CognitiveTraceViewer from '../components/features/debugging/CognitiveTrac
 export default function Debugging() {
   usePageTitle('Debugging', 'Advanced debugging and troubleshooting tools')
   
-  const [activeTab, setActiveTab] = useState<'agent-traces' | 'cognitive' | 'errors' | 'actions' | 'monitoring' | 'settings' | 'database' | 'traces'>('agent-traces')
-  const [_diagnosticResults, _setDiagnosticResults] = useState<DiagnosticResult[]>([])
+  const [activeTab, setActiveTab] = useState<'agent-traces' | 'cognitive' | 'errors' | 'actions' | 'monitoring' | 'diagnostics' | 'settings' | 'database' | 'traces'>('agent-traces')
   const [_activeErrors, _setActiveErrors] = useState<ErrorEntry[]>([])
 
   const handleErrorResolve = (errorId: string) => {
@@ -119,6 +118,12 @@ export default function Debugging() {
             📊 Live Monitoring
           </button>
           <button
+            className={`tab ${activeTab === 'diagnostics' ? 'tab-active' : ''}`}
+            onClick={() => setActiveTab('diagnostics')}
+          >
+            🩺 Diagnostics
+          </button>
+          <button
             className={`tab ${activeTab === 'settings' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('settings')}
           >
@@ -164,6 +169,13 @@ export default function Debugging() {
         {activeTab === 'monitoring' && (
           <div className="space-y-6">
             <LiveMonitoring />
+          </div>
+        )}
+
+        {/* Diagnostics Tab - the manual system checks (comp 135) */}
+        {activeTab === 'diagnostics' && (
+          <div className="space-y-6">
+            <DiagnosticsTab />
           </div>
         )}
 

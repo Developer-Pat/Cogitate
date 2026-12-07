@@ -3,8 +3,8 @@ title: EditCollectionModal
 type: atlas-component
 path: frontend/src/components/features/collections/EditCollectionModal.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # EditCollectionModal
@@ -15,7 +15,10 @@ tags: [type/component, domain/atlas-ui]
 ## Purpose
 Edits an existing collection: a form seeded from the `collection` prop (name, description, entity type, colour, icon), the read-only Items/Created stats, and Save Changes. No API call of its own — the parent persists through `onSave`.
 
-**The type picker is decorative.** `entityType` seeds the picker but is not in the `CollectionUpdate` payload, and the Save-disabled check compares only name/description/color/icon — so changing the type alone leaves Save disabled and would never be sent.
+**The type is read-only.** It seeds nothing and is not in the `CollectionUpdate` payload: the modal
+shows it as a badge with one line of why ("the type is fixed once the collection exists — it decides
+which items the collection accepts"), because the backend's `CollectionUpdate` carries no
+`entity_type` and the type governs which items the collection will accept.
 
 ## Props Interface
 ```typescript
@@ -51,7 +54,7 @@ interface EditCollectionModalProps {
 (From `frontend/src/pages/CollectionsManagement.tsx`; `handleSaveEditCollection` calls `collectionsService.updateCollection(id, updates)`, reloads the list, and closes the modal.)
 
 ## State Used
-- `entityType` (`CollectionEntityType`) — selected entity type, seeded from `collection.entity_type`. Shown as a picker, but **not** included in the `CollectionUpdate` payload passed to `onSave`.
+- `entityType` — read from `collection.entity_type` (no state): shown as a badge, never edited.
 - `name` (`string`) — collection name; required (submit is guarded by `name.trim()`).
 - `description` (`string`) — optional description text.
 - `color` (`string`) — selected swatch from `COLOR_OPTIONS`.

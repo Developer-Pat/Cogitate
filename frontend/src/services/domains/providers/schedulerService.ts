@@ -21,42 +21,30 @@ class SchedulerService implements ISchedulerService {
   private readonly basePath = '/api/v1/providers/sync-schedule';
 
   /**
-   * Get sync schedule for a provider
+   * Get sync schedule for a provider.
+   *
+   * The backend answers 404 when the provider has no schedule — that is "not configured", not a
+   * failure, and it is reported as `null`. Every OTHER failure throws, because a read that failed and
+   * a provider with no schedule used to be the same fabricated `{24h, disabled, idle}` object.
    */
-  async getSyncSchedule(providerId: number): Promise<SyncScheduleResponse> {
-    // Return mock data for invalid providerId or when backend not available
-    if (!providerId || providerId === 0) {
-      frontendLoggingService.debug('SchedulerService', 'Returning mock data for invalid providerId', { providerId })
-      return {
-        provider_id: providerId,
-        sync_interval_hours: 24,
-        last_sync_at: null,
-        next_sync_at: null,
-        sync_enabled: false,
-        last_sync_status: 'idle'
-      }
+  async getSyncSchedule(providerId: number): Promise<SyncScheduleResponse | null> {
+    if (!providerId) {
+      throw new Error('Invalid provider ID: a schedule is read for a provider, and none was given.')
     }
 
-    try {
-      const response = await apiClient.get<SyncScheduleResponse>(`${this.basePath}/${providerId}`);
+    const response = await apiClient.get<SyncScheduleResponse>(`${this.basePath}/${providerId}`);
 
-      if (response.error) {
-        throw new Error(response.error.message);
-      }
-
-      return response.data!;
-    } catch (error) {
-      // Return mock data if backend endpoint not available
-      frontendLoggingService.warning('SchedulerService', 'Backend endpoint not available, using mock data', { providerId, error })
-      return {
-        provider_id: providerId,
-        sync_interval_hours: 24,
-        last_sync_at: null,
-        next_sync_at: null,
-        sync_enabled: false,
-        last_sync_status: 'idle'
-      }
+    if (response.status === 404) {
+      return null;
     }
+    if (response.error) {
+      throw new Error(response.error.message);
+    }
+    if (!response.data) {
+      throw new Error('The provider answered without a schedule body.');
+    }
+
+    return response.data;
   }
 
   /**
@@ -111,75 +99,56 @@ class SchedulerService implements ISchedulerService {
   }
 
   /**
-   * Run model synchronization now
+   * Run model synchronization now.
+   *
+   * A failure THROWS. It used to come back as `{status: 'error', message: 'Backend endpoint not
+   * available'}` — a sync RESULT, which reads as a run that started and failed rather than one that
+   * never started at all.
    */
   async runSync(providerId: number): Promise<SyncStatusResponse> {
-    if (!providerId || providerId === 0) {
-      frontendLoggingService.warning('SchedulerService', 'Cannot run sync for invalid providerId', { providerId })
-      throw new Error('Invalid provider ID')
+    if (!providerId) {
+      throw new Error('Invalid provider ID: a sync is run for a provider, and none was given.')
     }
 
-    try {
-      const response = await apiClient.post<SyncStatusResponse>(
-        `${this.basePath}/${providerId}/run`
-      );
+    const response = await apiClient.post<SyncStatusResponse>(
+      `${this.basePath}/${providerId}/run`
+    );
 
-      if (response.error) {
-        throw new Error(response.error.message);
-      }
-
-      return response.data!;
-    } catch (error) {
-      frontendLoggingService.error('SchedulerService', 'Failed to run sync', { providerId, error })
-      // Return mock status on error
-      return {
-        provider_id: providerId,
-        status: 'error',
-        message: 'Backend endpoint not available',
-        models_synced: 0,
-        last_sync_at: null,
-        next_sync_at: null
-      }
+    if (response.error) {
+      throw new Error(response.error.message);
     }
+    if (!response.data) {
+      throw new Error('The provider answered without a sync result.');
+    }
+
+    return response.data;
   }
 
   /**
-   * Get current sync status for a provider
+   * Get current sync status for a provider.
+   *
+   * The backend answers 200 for both states a provider can be in — `not_configured` when there is no
+   * schedule, otherwise `ok` / `pending` / `disabled` / `error`. A failed read throws: it used to
+   * answer `{status: 'idle', message: 'Backend not available'}`, which a reader sees as "nothing
+   * scheduled" — the same thing a healthy provider with no schedule shows.
    */
   async getSyncStatus(providerId: number): Promise<SyncStatusResponse> {
-    if (!providerId || providerId === 0) {
-      frontendLoggingService.debug('SchedulerService', 'Returning mock status for invalid providerId', { providerId })
-      return {
-        provider_id: providerId,
-        status: 'idle',
-        message: 'No sync configured',
-        models_synced: 0,
-        last_sync_at: null,
-        next_sync_at: null
-      }
+    if (!providerId) {
+      throw new Error('Invalid provider ID: a status is read for a provider, and none was given.')
     }
 
-    try {
-      const response = await apiClient.get<SyncStatusResponse>(
-        `${this.basePath}/status/${providerId}`
-      );
+    const response = await apiClient.get<SyncStatusResponse>(
+      `${this.basePath}/status/${providerId}`
+    );
 
-      if (response.error) {
-        throw new Error(response.error.message);
-      }
-
-      return response.data!;
-    } catch (error) {
-      frontendLoggingService.warning('SchedulerService', 'Backend endpoint not available, using mock status', { providerId, error })
-      return {
-        provider_id: providerId,
-        status: 'idle',
-        message: 'Backend not available',
-        models_synced: 0,
-        last_sync_at: null,
-        next_sync_at: null
-      }
+    if (response.error) {
+      throw new Error(response.error.message);
     }
+    if (!response.data) {
+      throw new Error('The provider answered without a status body.');
+    }
+
+    return response.data;
   }
 }
 

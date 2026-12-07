@@ -77,7 +77,6 @@ const res = await chatService.createStreamingChatCompletion({ messages, profile:
 ## Related
 
 - `frontend/src/services/domain/StreamingService.ts` — the primary consumer (`createStreamingChatCompletion`)
-- `frontend/src/services/domain/TitleGenerationService.ts` — consumer of `createChatCompletion`
 - `frontend/src/services/index.ts` — barrel export + `ServiceFactory.getChatService()`
 - [[atlas/ui/services/domains/llm/agentService|agentService (llm)]] — the agent id the stream's `profile` names
 

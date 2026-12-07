@@ -73,23 +73,22 @@ export interface TeamToolListResponse {
 }
 
 /**
- * Request payload for assigning a toolbox to a team.
+ * Request payload for assigning a toolkit ("toolbox") to a team.
+ * The server expands it into one team-tool row per contained tool.
  */
-export interface ToolboxAssignCreate {
-  toolbox_id: string;
+export interface TeamToolboxAssign {
+  collection_id: string;
   priority?: number;
 }
 
 /**
- * Response for toolbox assignment.
+ * Result of a toolkit assignment.
  */
-export interface ToolboxAssignResponse {
-  id: string;
+export interface TeamToolboxAssignResponse {
   team_id: string;
-  toolbox_id: string;
-  tool_count: number;
-  tools_added: Array<{ tool_id: string; tool_name: string }>;
-  created_at: string;
+  collection_id: string;
+  created: number;
+  tool_ids: string[];
 }
 
 /**

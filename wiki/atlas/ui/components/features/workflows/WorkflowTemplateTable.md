@@ -3,8 +3,8 @@ title: WorkflowTemplateTable
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowTemplateTable.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # WorkflowTemplateTable
@@ -35,7 +35,6 @@ interface WorkflowTemplateTableProps {
   onEdit: (template: WorkflowTemplate) => void
   onExecute: (templateId: string) => void
   onReset?: (templateId: string) => void
-  onDelete?: (template: WorkflowTemplate) => Promise<void>
   isLoading?: boolean
   tags?: string[]
   filterTags?: string[]

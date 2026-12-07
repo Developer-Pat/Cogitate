@@ -3,8 +3,8 @@ title: ExaSchedulePanel
 type: atlas-component
 path: frontend/src/components/features/workflows/ExaSchedulePanel.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -61,14 +61,11 @@ The one consumer passes `() => { refreshTriggers(); bumpRefresh(); }`.
 
 ## Where the cron is — and is not — checked
 
-The directive asks for five fields; the panel itself checks nothing, and **the API does not either**.
-`TriggerUpdateRequest.config` is a plain `dict`, and `ScheduleConfig` — the model that does require five
-parts — is imported by nothing but its own tests.
-
-What refuses a bad cron is the **scheduler**, at arm time: `add_job` splits the expression, and on a part
-count other than five it logs `❌ Invalid cron expression` and returns without adding the job. So a
-malformed cron is accepted and stored, the panel's read-back prints it as `✔ VERIFIED`, and the job never
-runs.
+The directive asks for five fields, and the panel itself checks nothing — but **the write path does**:
+`POST`/`PUT /api/v1/triggers` run the schedule's config through the five-part rule (`ScheduleConfig`'s
+validator, wired into the router) and answer **422** with the reason, so a malformed cron is no longer
+stored. The panel's `✔ VERIFIED (read-back)` therefore reads a row that passed validation, and the
+scheduler's arm-time check is the second line rather than the only one.
 
 ## Related
 

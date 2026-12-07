@@ -193,17 +193,20 @@ export default function AgentMemoryTab() {
                         Clear All Memory
                       </button>
                       <button
-                        className="btn btn-xs btn-warning"
+                        className="btn btn-xs btn-warning tooltip tooltip-top"
+                        data-tip="Delete this agent's memory entries older than 30 days"
                         onClick={async () => {
                           try {
+                            // THE SCOPE (comp 111): the folder rides the request, so the press prunes THIS
+                            // agent's store — it used to send only max_days and wipe every agent's memory.
                             await jsonOrThrow(
                               await fetch(`${API}/cognitive/memory/prune`, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ max_days: 30 }),
+                                body: JSON.stringify({ max_days: 30, agent_folder: agent.folder }),
                               })
                             )
-                            useNotificationStore.getState().addSuccess('Prune', 'Pruned entries older than 30 days')
+                            useNotificationStore.getState().addSuccess('Prune', `Pruned entries older than 30 days for ${agent.folder}`)
                             setTimeout(() => loadStatuses(agents.map((a) => a.folder)), 500)
                           } catch (e: any) { // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
                             useNotificationStore.getState().addError('Prune', e.message)

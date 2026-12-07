@@ -13,7 +13,6 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import Modal from '@/components/ui/Modal'
 
 interface WorkflowSelectionModalProps {
-  listId: string
   listName: string
   existingWorkflowIds: string[]
   onClose: () => void
@@ -24,7 +23,6 @@ interface WorkflowSelectionModalProps {
  * WorkflowSelectionModal Component
  */
 export const WorkflowSelectionModal: React.FC<WorkflowSelectionModalProps> = ({
-  listId: _listId,
   listName,
   existingWorkflowIds,
   onClose,

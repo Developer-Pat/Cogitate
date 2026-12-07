@@ -3,7 +3,8 @@ title: Live Monitoring Service
 type: atlas-service
 path: frontend/src/services/domain/LiveMonitoringService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Live Monitoring Service
@@ -64,7 +65,7 @@ type MetricsSubscriber = (metrics: MonitoringMetrics) => void
 
 ```ts
 constructor()
-// Builds wsUrl from import.meta.env.VITE_API_URL (default 'http://localhost:8000'):
+// Builds wsUrl from API_BASE_URL (VITE_API_URL, else window.location.origin):
 //   protocol = baseUrl.startsWith('https') ? 'wss:' : 'ws:'
 //   host = baseUrl without http(s):// prefix
 //   wsUrl = `${protocol}//${host}/api/v1/monitoring/stream`
@@ -134,7 +135,7 @@ getStatus(): {
 | GET | `/api/v1/monitoring/metrics` | Fetch current system metrics (polled every 5 s) |
 | GET | `/api/v1/monitoring/stats` | Fetch aggregate monitoring stats |
 
-`<host>` is derived from `import.meta.env.VITE_API_URL` (default `http://localhost:8000`); the WebSocket URL points at the backend host, not the Vite dev server.
+`<host>` is derived from `API_BASE_URL` (`VITE_API_URL`, else `window.location.origin`); the WebSocket URL points at the backend host, not the Vite dev server.
 
 ## Dependencies
 
@@ -143,7 +144,7 @@ getStatus(): {
 | `apiClient` (`EnhancedApiClient` singleton, `../apiClient`) | Internal service | REST calls for events / metrics / stats (`get`, `delete`) |
 | `frontendLoggingService` (`../frontendLoggingService`) | Internal service | Info / warning / error logging of lifecycle and connection failures |
 | `WebSocket` (browser global) | Platform API | Real-time event / metrics stream |
-| `import.meta.env.VITE_API_URL` | Env var | Backend base URL (default `http://localhost:8000`) |
+| `API_BASE_URL` | build-time constant | Origin for the WebSocket (`VITE_API_URL`, else `window.location.origin`) |
 | `setInterval` / `setTimeout` | Platform API | 5 s metrics polling; reconnect backoff |
 
 Note: all `traceService.trace(...)` calls in this file are commented out (the Vitest suite still `vi.mock`s `../TraceService`).

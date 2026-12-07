@@ -3,8 +3,8 @@ title: ModelSyncScheduler
 type: atlas-component
 path: frontend/src/components/features/providers/ModelSyncScheduler.tsx
 confidence: high
-updated: 2026-12-05
-verified: 2026-12-05
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # ModelSyncScheduler
@@ -16,9 +16,11 @@ tags: [type/component, domain/atlas-ui]
 
 A controlled panel for one provider's automatic model-sync schedule: the interval (`1 hour … 7 days`), Save Schedule / Disable (or **Enable Sync** when off), **Sync Now**, the current status block (status, message, models synced) and last/next sync times plus the last result. It makes no network calls — every operation is a callback prop the parent wires from `useSyncSchedule`.
 
-**The interval is locked while sync is off.** The select is `disabled` while `loading` or when the
-schedule is not enabled, so the **Enable Sync** path sends whatever `selectedInterval` currently holds —
-the `168` (7 days) default on a disabled schedule — without a way to change it first.
+**The interval is chosen before sync exists.** The select is `disabled` only while `loading` (or a sync
+already runs), and it is labelled through `htmlFor`/`id`. Its value follows the served
+`sync_interval_hours` whenever that changes, so a schedule that arrives after mount replaces the seed
+rather than leaving the control on a stale default; both **Enable Sync** and **Save Schedule** send
+whatever `selectedInterval` currently holds.
 
 ## Props Interface
 
@@ -81,7 +83,7 @@ The component itself makes no network calls; its callback props map 1:1 to `sche
 | `onRefreshStatus()` | `getSyncStatus(providerId)` | `GET /api/v1/providers/sync-schedule/status/{providerId}` |
 | — (loaded on mount by the hook) | `getSyncSchedule(providerId)` | `GET /api/v1/providers/sync-schedule/{providerId}` |
 
-`getSyncSchedule` and `getSyncStatus` fall back to mock data (and `runSync` to a mock error status) when the backend endpoint is unavailable or `providerId` is invalid; `setSyncSchedule` / `disableSync` throw on failure.
+Nothing here is synthesised: `schedulerService` reports "no schedule" as `null` (the backend's 404) and throws on a failed read, so the panel renders the backend's own `not_configured` / `ok` / `pending` / `disabled` / `error` status and, with `schedule` null, only the Enable path.
 
 ## Usage Example
 

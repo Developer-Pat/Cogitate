@@ -60,10 +60,20 @@ export class SoundsService {
   async uploadSound(file: File): Promise<SoundUploadResult> {
     const form = new FormData();
     form.append('file', file);
-    const resp = await apiClient.post<SoundUploadResult>(`${this.basePath}/upload`, form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
-    return resp.data as SoundUploadResult;
+    // THE MULTIPART HELPER (comp 134): `apiClient.post` JSON-stringifies every body, so a FormData sent
+    // through it reached the backend as the string "{}" under a multipart content type with no boundary —
+    // `upload_sound(file: UploadFile)` never received a part. `upload()` is the helper that sends the
+    // FormData intact (the client sets the header + boundary from it).
+    const resp = await apiClient.upload<SoundUploadResult>(`${this.basePath}/upload`, form);
+    // THE ENVELOPE (comp 134): apiClient resolves `{error}`, so the caller must refuse rather than hand
+    // back `undefined` under a non-optional type — the page toasted "Uploaded" per file over this.
+    if (resp.error) {
+      throw new Error(resp.error.message);
+    }
+    if (!resp.data) {
+      throw new Error('The server accepted the upload but returned no result');
+    }
+    return resp.data;
   }
 
   async deleteSound(filename: string): Promise<void> {

@@ -3,15 +3,15 @@ title: Trigger Service
 type: atlas-service
 path: frontend/src/services/domains/llm/triggerService.ts
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/service, domain/atlas-ui]
 ---
 # Trigger Service
 
 **Path**: `frontend/src/services/domains/llm/triggerService.ts`
 **Type**: service — `class TriggerService implements ITriggerService`, exported as the singleton `triggerService` (no default export)
-**Last Updated**: 2026-12-06
+**Last Updated**: 2026-12-07
 
 ## Purpose
 
@@ -30,9 +30,11 @@ schedule list, and write a trigger's config. It is the data layer behind the
 | `getSchedules()` | `GET /api/v1/triggers/schedules/list` | schedule info incl. next run time |
 | `updateTrigger(id, body)` | `PUT /api/v1/triggers/{id}` | write `config` / `name` / `is_active` |
 
-`updateTrigger` is the scheduler modal's write path: `SchedulerModal` sends
-`{ config: { cron } }` for the trigger being edited. The body is `{ config?, name?, is_active? }` — the backend
-validates the values, this client does not.
+`updateTrigger` is the scheduler modal's write path: `SchedulerModal` sends the trigger's whole `config`
+(`cron`, `timezone`, `enabled`) for the trigger being edited. The body is `{ config?, name?, is_active? }`;
+the method reads the response envelope and **rejects** with the server's message on a refused PUT, so a
+caller cannot mistake a refusal for a save. The backend validates the schedule config (a cron must have
+five parts) on both create and update.
 
 ## Dependencies
 

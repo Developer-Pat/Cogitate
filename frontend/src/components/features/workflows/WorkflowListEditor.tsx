@@ -257,7 +257,6 @@ const WorkflowListEditor: React.FC<WorkflowListEditorProps> = ({
       {/* Add Workflow Modal */}
       {list && showAddModal && (
         <WorkflowSelectionModal
-          listId={list.id}
           listName={list.name}
           existingWorkflowIds={existingWorkflowIds}
           onClose={() => setShowAddModal(false)}

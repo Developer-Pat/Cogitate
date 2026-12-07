@@ -5,7 +5,7 @@ category: issues
 order: 1
 confidence: high
 created: 2026-10-10
-updated: 2026-12-04
+updated: 2026-12-07
 tags: [type/index, domain/issues]
 ---
 
@@ -79,6 +79,22 @@ the Site Index links this section, never its pages.
   one announced run of four jobs.
 
 ## Resolved
+
+- [[issues/resolved/atlas-detour/team-toolbox-flow-cannot-assign|The team toolbox flow cannot assign anything — a toolkit id goes to the tool route, and the schema refuses the source]] —
+  **LANDED — `d3eb420`** *(ruled 2026-12-07: "Both look like option B — the recommended.")*. "Add toolboxes"
+  posts a toolkit id as `tool_id` with `source_type: 'toolbox'`: the schema answered **422** and, spelled
+  `direct`, the domain service **400** — into `console.error`, over a `team_tools` table with **0 rows**. Now
+  `POST /teams/{id}/toolboxes` expands the toolkit's `collection_items` into one row per tool carrying the
+  toolkit as `source_id`, and `DELETE /teams/{id}/toolboxes/{collection_id}` removes the set as one act. The
+  page groups the result into one entry per toolkit with a **Remove toolkit** action, toasted either way.
+
+- [[issues/resolved/atlas-detour/system-diagnostics-client-has-no-consumer|The system-diagnostics client is 402 lines nothing imports — and three of its five calls disagree with the live API]] —
+  **LANDED — `1bbbe1d`** *(ruled 2026-12-07: B, kept as the MANUAL surface — Exa's automatic init sweep is a
+  separate mechanism, off and provider-dependent)*. The only reference was a type-only import, so the 10 s
+  poll never started; the history route did not exist and two reads used a `data` wrapper the responses do not
+  carry. The client now feeds a **Diagnostics** tab on the Debugging page (metric cards + **Run diagnostics**
+  + results), owns no constructor side effect, and the three broken methods are deleted rather than repaired.
+  Measured live: three cards and a pass/pass/pass run.
 
 - [[issues/resolved/atlas-detour/create-new-collection-creates-nothing|"Create new collection" creates nothing — the Add to Collection modal's one offer ends in onClose]] —
   **LANDED — `f0c445e`**. The modal offered **Create new collection** exactly where a reader had found

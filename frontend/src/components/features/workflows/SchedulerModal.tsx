@@ -8,6 +8,7 @@ DaisyUI modal (the Sessions/products pattern).
 
 import { useState } from 'react';
 import Modal from '@/components/ui/Modal';
+import { useNotificationStore } from '@/stores/notificationStore';
 
 export interface SchedulerModalProps {
   trigger: { id: string; name: string; cron?: string; timezone?: string };
@@ -59,23 +60,21 @@ function cronToHuman(expr: string): string {
 export default function SchedulerModal({ trigger, onClose, onSaved }: SchedulerModalProps) {
   const [cron, setCron] = useState(trigger.cron || '0 * * * *');
   const [saving, setSaving] = useState(false);
-  // THE ERROR SLOT (2026-08-26, the tsc -b tail — the earlier
-  // unused-removal left [setError] destructuring the STATE as the
-  // setter! The empty-first keeps the setter working.)
-  const [, setError] = useState<string | null>(null);
+  const { addError } = useNotificationStore();
 
   const valid = isValidCron(cron);
 
   const save = async () => {
     if (!valid) return;
     setSaving(true);
-    setError(null);
     try {
       const { triggerService } = await import('@/services/domains/llm/triggerService');
       await triggerService.updateTrigger(trigger.id, { config: { cron: cron.trim() } });
       onSaved(cron.trim());
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to save the schedule');
+      // THE REFUSAL IS THE MESSAGE (comp 105): the failure used to land in a state nothing rendered,
+      // so a refused save and a saved one ended the same way. The toaster is the house's one surface.
+      addError('Schedule', `The schedule was not saved: ${e instanceof Error ? e.message : String(e)}`);
       setSaving(false);
     }
   };

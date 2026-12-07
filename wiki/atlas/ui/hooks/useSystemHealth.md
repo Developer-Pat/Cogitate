@@ -3,8 +3,8 @@ title: useSystemHealth
 type: atlas-hook
 path: frontend/src/hooks/useSystemHealth.ts
 confidence: high
-updated: 2026-12-05
-verified: 2026-12-05
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/hook, domain/atlas-ui]
 ---
 # useSystemHealth
@@ -24,6 +24,12 @@ System health family — health status, per-service status, metrics, uptime, and
 // useUptime — ['uptime'] from healthService.getSystemStatus → data.uptime ?? 0, 60s
 // useHealthCheck — { checkHealth } (healthService.checkHealth, invalidates ['system-health'])
 ```
+
+- **`useServiceStatus` is a stub with no consumer.** It calls `healthService.getServiceStatus()`, which
+  reports `NOT_IMPLEMENTED` (there is no per-service endpoint), so the query settles as an error; nothing
+  mounts the hook.
+- **`systemHealth.metrics` can be absent.** `getSystemHealth` leaves the block out when `/system/metrics`
+  fails, so a reader must treat "no metrics" as unknown rather than as zero.
 
 ## Dependencies
 | Dependency | Type | Purpose |

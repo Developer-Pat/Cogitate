@@ -5,8 +5,8 @@ path: backend/app/workflows/api/workflow_router.py
 category: api-atlas
 order: 5
 confidence: medium
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-07
+updated: 2026-12-07
 tags: [type/api, domain/workflows, status/active]
 ---
 
@@ -98,7 +98,7 @@ events), **workflow lists** (curated collections), and
 | Method | Path | Purpose |
 |--------|------|---------|
 | `POST` | `/multi-agent/execute` | Run a multi-agent workflow |
-| `GET` | `/multi-agent/templates` | List templates |
+| `GET` | `/multi-agent/templates` | List the `multi_agent` rows — `id`, `name`, `description`, `tags`, `workflow_type`, `is_public`, `is_customizable` |
 | `GET` | `/multi-agent/templates/{template_id}` | Get template |
 | `GET` | `/multi-agent/health` | Health check |
 

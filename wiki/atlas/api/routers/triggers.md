@@ -5,7 +5,8 @@ path: backend/app/workflows/api/triggers_router.py
 category: api-atlas
 order: 10
 confidence: medium
-updated: 2026-08-07
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/api, domain/triggers, status/active]
 ---
 
@@ -14,6 +15,14 @@ tags: [type/api, domain/triggers, status/active]
 ## Purpose
 
 Workflow triggers: schedules + webhook endpoints, activate/deactivate.
+
+## Validation
+
+A trigger whose `trigger_type` is `schedule` has its `config` parsed through `ScheduleConfig`
+(`app/domain/workflows/schemas/trigger_config.py`) on **both** create and update: `cron` must be five
+parts, and a malformed one answers **422** with the reason. The update path validates the config it is
+given when the effective type is `schedule` (the request's type, else the stored one); a missing trigger is
+a 404 before any validation.
 
 ## Endpoints
 

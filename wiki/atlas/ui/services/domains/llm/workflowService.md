@@ -3,8 +3,8 @@ title: Workflow Service
 type: atlas-service
 path: frontend/src/services/domains/llm/workflowService.ts
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/service, domain/atlas-ui]
 ---
 # Workflow Service
@@ -97,6 +97,24 @@ validateExecution(templateId: string, inputs: Record<string, unknown>): Promise<
 | GET | `/api/v1/workflows/templates/{id}/export?format=...&includeExecutions=true` | `exportTemplate()` |
 | POST | `/api/v1/workflows/templates/validate` | `validateTemplate()` |
 | POST | `/api/v1/workflows/templates/{templateId}/validate-execution` | `validateExecution()` |
+
+## Template rows
+
+Both list endpoints serve the database row itself: camelCase for `createdAt`, `updatedAt`,
+`executionCount`, `successRate` and `averageExecutionTime`; snake_case for `is_public`,
+`is_customizable` and `workflow_type`. `mapTemplateRow` is the single door a row comes through —
+`getTemplates()` for both endpoints and `getTemplateById()`'s multi-agent fallback — and it reads
+either spelling, so `isCustomizable`, `isPublic` and `workflowType` survive the fetch. A raw push
+leaves those three undefined, and every consumer reads the defaults instead: the list's Edit button
+would be disabled on every template, the Type column would say "simple" for every row, and the runner
+would post multi-agent work to the simple execute endpoint. A flag the row does not carry keeps the
+database's own default (`is_customizable` is `server_default 1`, so true; `is_public` false).
+
+`getTemplates()` merges the two lists and dedupes by id, keeping the first — the simple endpoint's row
+for any id both endpoints serve, so a multi-agent template is represented by its own database row.
+The multi-agent mapping only adds what that endpoint's row lacks: category `Multi-Agent` and
+complexity `complex`. Rows are mapped before the dedupe, so the identity of the winner never changes
+what the row says.
 
 ## Dependencies
 

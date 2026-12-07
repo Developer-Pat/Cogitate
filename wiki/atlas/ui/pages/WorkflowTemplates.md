@@ -3,8 +3,8 @@ title: Workflow Templates
 type: atlas-page
 path: frontend/src/pages/WorkflowTemplates.tsx
 confidence: high
-updated: 2026-11-30
-verified: 2026-11-30
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/page, domain/atlas-ui]
 ---
 # Workflow Templates
@@ -71,7 +71,7 @@ Note: `useWorkflowExecution` also depends on `useNotifications` (`frontend/src/h
 ## Data Flow
 
 1. **Load on mount**: `useWorkflowTemplates.loadTemplates()` runs `Promise.all([workflowService.getTemplates(), workflowService.getTemplateCategories()])`; `useWorkflowLists.loadLists()` runs `workflowListsService.getLists()`.
-2. **Template list**: `getTemplates()` merges `GET /api/v1/workflows/templates` (simple templates) with `GET /api/v1/multi-agent/templates` (mapped to `WorkflowTemplate` shape: category "Multi-Agent", `workflowType 'multi_agent'`, complexity "complex", `isCustomizable: false`), deduplicating by id (multi-agent templates appear on both endpoints).
+2. **Template list**: `getTemplates()` merges `GET /api/v1/workflows/templates` (simple templates) with `GET /api/v1/multi-agent/templates`, maps every row through `mapTemplateRow` (`is_customizable`/`is_public`/`workflow_type` read from the served row, so `isCustomizable`, `isPublic` and `workflowType` are the template's own values), and deduplicates by id — multi-agent templates appear on both endpoints, and the simple endpoint's row wins. The multi-agent mapping adds what that endpoint's row lacks: category "Multi-Agent", complexity "complex".
 3. **Categories/tags**: `getTemplateCategories()` calls `GET /api/v1/workflows/templates/categories`. The backend returns `{ categories: [{id, name, ...}], tags: [{name, count}] }`; the service normalizes both to plain string arrays — categories via `name ?? id ?? ''`, tags via `name ?? ''`, empty strings filtered out. A legacy bare-array response yields empty arrays.
 4. **Filtering split**: the hook's own filters (search, category, complexity, tags, isPublic, isCustomizable, sort) default to unfiltered, and the page never calls `setFilters`; it also passes a no-op `onFilterTagsChange` to the table. Effective filtering therefore happens client-side inside `WorkflowTemplateTable` (search, category, type, tag chips, sort, pagination) over the hook's `filteredTemplates`.
 5. **Selection**: `handleTemplateSelect` → `setSelectedTemplate` + `WorkflowPreview` modal.

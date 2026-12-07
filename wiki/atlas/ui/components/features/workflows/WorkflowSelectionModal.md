@@ -3,8 +3,8 @@ title: Workflow Selection Modal
 type: atlas-component
 path: frontend/src/components/features/workflows/WorkflowSelectionModal.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/atlas-ui]
 ---
 # Workflow Selection Modal
@@ -14,13 +14,12 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Picker for adding templates to a workflow list. It loads every template on mount, excludes the ones already in the list, and offers search, a category filter, checkbox multi-select, Select All over the visible rows and Deselect All. Save reports the selected ids through `onWorkflowsAdded`; the modal does not persist anything itself and does not close itself — the parent closes it after its own call resolves. `listId` is accepted but unused (`_listId`).
+Picker for adding templates to a workflow list. It loads every template on mount, excludes the ones already in the list, and offers search, a category filter, checkbox multi-select, Select All over the visible rows and Deselect All. Save reports the selected ids through `onWorkflowsAdded`; the modal does not persist anything itself and does not close itself — the parent closes it after its own call resolves.
 
 ## Props Interface
 
 ```typescript
 interface WorkflowSelectionModalProps {
-  listId: string
   listName: string
   existingWorkflowIds: string[]
   onClose: () => void

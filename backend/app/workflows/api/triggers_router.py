@@ -124,6 +124,23 @@ class ScheduleTriggerConfig(BaseModel):
     )
 
 
+def _validate_schedule_config(config: dict) -> None:
+    """The five-part cron rule, at the WRITE path (comp 107).
+
+    `ScheduleConfig` (app/domain/workflows/schemas/trigger_config.py) carries the validator and had no
+    production importer: a malformed cron was stored, only the scheduler's arm-time check refused it,
+    and the panel's read-back confirmed the row as verified. This runs the same rule on create and
+    update, so curl and Exa cannot insert what the modal's own check would catch.
+    """
+    from app.domain.workflows.schemas.trigger_config import ScheduleConfig
+
+    schedule_fields = {k: v for k, v in config.items() if k in {"cron", "timezone", "enabled"}}
+    try:
+        ScheduleConfig(**schedule_fields)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid schedule config: {exc}")
+
+
 class WebhookTriggerConfig(BaseModel):
     """Configuration for webhook trigger."""
     endpoint: str = Field(
@@ -185,14 +202,7 @@ async def create_trigger(request: TriggerCreateRequest):
 
     # Validate config based on trigger type
     if request.trigger_type == "schedule":
-        try:
-            ScheduleTriggerConfig(**request.config)
-        except Exception as e:
-            logger.error(f"❌ Invalid schedule config: {e}")
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid schedule config: {str(e)}"
-            )
+        _validate_schedule_config(request.config)
 
     elif request.trigger_type == "webhook":
         try:
@@ -321,6 +331,15 @@ async def update_trigger(trigger_id: str, request: TriggerUpdateRequest):
     Update a workflow trigger.
     """
     service = get_service()
+
+    # THE WRITE-PATH CRON CHECK (comp 107): the update path validated nothing, so a PUT with a
+    # malformed cron stored it while the modal's client-side check made the browser look like the guard.
+    existing = service.get_trigger(trigger_id)
+    if existing is None:
+        raise HTTPException(status_code=404, detail="Trigger not found")
+    effective_type = request.trigger_type or existing.trigger_type
+    if effective_type == "schedule" and request.config is not None:
+        _validate_schedule_config(request.config)
 
     from app.domain.workflows.schemas.trigger_config import WorkflowTriggerUpdate
 

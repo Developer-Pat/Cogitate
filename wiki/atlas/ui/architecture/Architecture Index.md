@@ -1,16 +1,19 @@
 ---
 title: Architecture
 type: atlas-index
+path: backend/app + frontend/src
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/index, domain/atlas-ui]
 ---
 
 # Architecture
 
 The architecture notes — how the frontend and backend fit together:
-the API layers, chat, cognitive pipeline, routing, and state
-management.
+the API layers, the chat path, the cognitive pipeline, the frontend at
+large, the per-agent layout, routing, state management, and the wiki
+and help integration.
 
 ## Inventory
 

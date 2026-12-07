@@ -3,7 +3,8 @@ title: Debug Actions Service
 type: atlas-service
 path: frontend/src/services/domain/DebugActionsService.ts
 confidence: high
-updated: 2026-08-01
+updated: 2026-12-06
+verified: 2026-12-06
 tags: [type/service, domain/atlas-ui]
 ---
 # Debug Actions Service
@@ -103,7 +104,7 @@ export const debugActionsService = new DebugActionsService()   // module-level s
 ```
 
 ## Endpoints
-All requests via `apiClient` (base `VITE_API_URL || http://localhost:8000`), full paths under `/api/v1`:
+All requests via `apiClient` (base `VITE_API_URL`, else `window.location.origin`), full paths under `/api/v1`:
 
 | Method | Path | Purpose | Backend status |
 |--------|------|---------|----------------|

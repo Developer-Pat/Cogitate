@@ -141,6 +141,23 @@ async def resolve_error(error_id: str):
     }
 
 
+@router.delete("/errors/resolved")
+async def delete_resolved_errors():
+    """
+    Delete all resolved errors.
+
+    DECLARED BEFORE `/errors/{error_id}` (comp 136): Starlette matches routes in declaration order, so
+    with the parameterised sibling first this path was read as `error_id="resolved"` and this handler
+    was unreachable. Keep static paths above parameterised ones in this file.
+    """
+    _announce("deleted", {"item_id": "all", "event": "deleted"})
+
+    return {
+        "success": True,
+        "message": "Resolved errors deleted",
+    }
+
+
 @router.delete("/errors/{error_id}")
 async def delete_error(error_id: str):
     """
@@ -151,17 +168,4 @@ async def delete_error(error_id: str):
     return {
         "success": True,
         "message": f"Error {error_id} deleted",
-    }
-
-
-@router.delete("/errors/resolved")
-async def delete_resolved_errors():
-    """
-    Delete all resolved errors.
-    """
-    _announce("deleted", {"item_id": "all", "event": "deleted"})
-
-    return {
-        "success": True,
-        "message": "Resolved errors deleted",
     }

@@ -12,7 +12,6 @@ interface WorkflowTemplateTableProps {
   onEdit: (template: WorkflowTemplate) => void
   onExecute: (templateId: string) => void
   onReset?: (templateId: string) => void
-  onDelete?: (template: WorkflowTemplate) => Promise<void>
   isLoading?: boolean
   tags?: string[]
   filterTags?: string[]
@@ -55,7 +54,6 @@ export default function WorkflowTemplateTable({
   onEdit,
   onExecute,
   onReset,
-  onDelete,
   isLoading = false,
   tags = [],
   filterTags = [],
@@ -253,7 +251,6 @@ export default function WorkflowTemplateTable({
                   onEdit={() => onEdit(tpl)}
                   onExecute={() => onExecute(tpl.id)}
                   onReset={onReset && isMonitorTemplate(tpl) ? () => onReset(tpl.id) : undefined}
-                  onDelete={onDelete ? () => onDelete(tpl) : undefined}
                   isLoading={isLoading}
                 />
               ))

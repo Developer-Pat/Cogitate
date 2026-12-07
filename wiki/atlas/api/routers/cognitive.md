@@ -5,8 +5,8 @@ path: backend/app/api/v1/cognitive_memory/router.py + backend/app/api/v1/cogniti
 category: api-atlas
 order: 8
 confidence: medium
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-07
+updated: 2026-12-07
 tags: [type/api, domain/cognitive, status/active]
 ---
 
@@ -75,7 +75,7 @@ strategy selects from this, so a newly registered strategy needs no client edit.
 | `DELETE` | `/cognitive/memory/session/{agent_id}/{session_id}` | Clear one session's memory |
 | `DELETE` | `/cognitive/memory/agent/{agent_id}` | Clear an agent's memory |
 | `DELETE` | `/cognitive/memory/all` | Clear all memory |
-| `POST` | `/cognitive/memory/prune` | Prune old sessions (max_days=30 default) |
+| `POST` | `/cognitive/memory/prune` | Prune entries older than `max_days` (30 default) — for ONE agent when the body carries `agent_folder` (prunes that folder's `cognitive_memory.db`; a folder name is validated against the provisioning pattern, 400 otherwise), else the shared store |
 | `GET` | `/cognitive/memory/{agent_folder}/status` | Memory status (session/turn/fact/summary counts) |
 | `GET` | `/cognitive/memory/agents` | List deep agents |
 | `GET` | `/cognitive/memory/{agent_folder}/export` | Export memory |

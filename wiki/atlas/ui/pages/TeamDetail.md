@@ -3,15 +3,15 @@ title: Team Detail
 type: atlas-page
 path: frontend/src/pages/TeamDetail.tsx
 confidence: high
-updated: 2026-11-30
-verified: 2026-11-30
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/page, domain/atlas-ui]
 ---
 # Team Detail
 
 **Component**: `frontend/src/pages/TeamDetail.tsx`
 **Route**: `/teams/:teamId` (lazy-loaded; title "Team Detail", `requiresAuth: true`, icon `user-friends`, breadcrumb "Team Detail")
-**Last Updated**: 2026-11-30
+**Last Updated**: 2026-12-07
 
 ## Purpose
 
@@ -22,9 +22,9 @@ TeamDetail is the drill-down page for a single agent team. It renders the team's
 - **Team header** — icon, name, description, member count, tool count, and created/updated timestamps; "Back to Teams" navigation.
 - **Members tab** — table of member agents (name + added date) with per-row Remove; empty state with "Add Members" CTA.
 - **Add Member modal** — loads all agents, filters out ones already in the team, search-as-you-type filter, single-select dropdown, then adds via the page's `handleAddMember`.
-- **Tools & Toolboxes tab** — tools grouped into "Direct Tools" vs "Tools from Toolboxes", each row showing tool name/description, priority badge, Active/Inactive status, and Remove.
+- **Tools & Toolboxes tab** — direct tools as one table, and the toolkit-assigned tools grouped **one entry per toolkit** (resolved name, tool count, **Remove toolkit**), each row showing tool name/description, priority badge, Active/Inactive status, and Remove.
 - **Add Tools modal** — multi-select (with Select All) of active tools not already assigned, shared priority input; assigns each selected tool.
-- **Add Toolboxes modal** — multi-select of tool-type collections (toolboxes) not already assigned, shared priority input.
+- **Add Toolboxes modal** — multi-select of tool-type collections (toolkits) not already assigned, shared priority input; each confirm is ONE server call that expands the toolkit into per-tool rows, toasted with the count created.
 - **Edit team** — opens `EditCollectionModal` (name, description, color, icon; entity type read-only in practice); saves via PUT.
 - **Delete team** — confirmation via `DeleteConfirmationModal`, then navigates back to `/teams`.
 - **Sync Tools** — POSTs a team sync (propagates team tools to member agents); disabled with spinner while running; logs detected conflicts to the console (toast wiring commented out).
@@ -34,10 +34,10 @@ TeamDetail is the drill-down page for a single agent team. It renders the team's
 | Component | Path | Purpose |
 |---|---|---|
 | `TeamMembersTab` | `frontend/src/components/Teams/TeamMembersTab.tsx` | Members tab: lists `team.members`, Remove action, embedded Add-Member modal (loads agents via `AgentService.getAgents()`). |
-| `TeamToolsTab` | `frontend/src/components/Teams/TeamToolsTab.tsx` | Tools tab: groups `team.tools` by `source_type` (`direct` vs `toolbox`), renders per-group `ToolsTable`, Add Tools/Toolboxes buttons. |
+| `TeamToolsTab` | `frontend/src/components/Teams/TeamToolsTab.tsx` | Tools tab: direct tools as one `ToolsTable`; toolbox rows grouped by `source_id` into one `ToolboxGroup` per toolkit (name, count, Remove toolkit). |
 | `ToolsTable` (internal to TeamToolsTab) | `frontend/src/components/Teams/TeamToolsTab.tsx` | Table of tool assignments: name/description, priority badge, Active/Inactive badge, Remove button. |
 | `AddToolsModal` | `frontend/src/components/Teams/AddToolsModal.tsx` | Multi-select assigner; loads candidates via `ToolService.listTools({ is_active: true })`, excludes tools already on the team, calls `onAssign(toolId, priority)` per selection. |
-| `AddToolboxesModal` | `frontend/src/components/Teams/AddToolboxesModal.tsx` | Multi-select assigner; loads candidates via `collectionsService.listCollections({ entity_type: 'tool' })`, excludes toolboxes already assigned (by `source_id`), calls `onAssign(toolboxId, priority)`. |
+| `AddToolboxesModal` | `frontend/src/components/Teams/AddToolboxesModal.tsx` | Multi-select assigner; loads candidates via `collectionsService.listCollections({ entity_type: 'tool' })`, excludes toolkits already assigned (by `source_id`), calls `onAssign(toolboxId, priority)` once per toolkit. |
 | `EditCollectionModal` | `frontend/src/components/features/collections/EditCollectionModal.tsx` | Edit dialog (name/description/color/icon); pure UI — submits via `onSave(id, updates)` prop, no API calls of its own. |
 | `DeleteConfirmationModal` | `frontend/src/components/features/collections/DeleteConfirmationModal.tsx` | Delete confirmation dialog; pure UI — confirms via `onConfirm(id)` prop, no API calls of its own. |
 
@@ -57,7 +57,7 @@ TeamDetail is the drill-down page for a single agent team. It renders the team's
 1. **Mount load** — `useEffect` calls `loadTeam()`, which calls `teamToolService.getTeam(teamId)`. That service method fires **three parallel GETs** (`/api/v1/teams/{id}`, `/api/v1/teams/{id}/members`, `/api/v1/teams/{id}/tools`) via `Promise.all` and merges them into a single `Team` object (`{...collection, members, tools}`). `isLoading` gates a full-screen spinner; a failed load sets `error` and renders a "Team Not Found" state with a Back to Teams button.
 2. **Members tab** — renders `team.members` (each `CollectionItem` carries `entity_id`/`entity_name`/`added_at`). Opening Add Member triggers `AgentService.getAgents()` (cached; backed by `ProfileService` → `GET /api/v1/agents`); agents already in `team.members[].entity_id` are filtered out and the rest are searchable. Adding calls `addMemberToTeam` (POST) then reloads the team. Removing calls `removeMemberFromTeam` (DELETE) then reloads.
 3. **Tools tab** — `team.tools` (each `TeamTool` carries `tool_id`, `source_type`, `source_id`, `priority`, `is_active`, and an embedded `tool` summary) is split client-side by `source_type` into direct vs toolbox groups. Remove calls `removeToolFromTeam` (DELETE with optional `?source_type=`).
-4. **Assignment flows** — Add Tools loads active tools (`ToolService.listTools({is_active: true})` → `GET /api/v1/tools?is_active=true`), Add Toolboxes loads tool-type collections (`collectionsService.listCollections({entity_type: 'tool'})` → `GET /api/v1/collections?entity_type=tool`); each modal excludes already-assigned items and assigns them one-by-one (POST `/tools` or POST `/toolboxes`), reloading the team after each batch.
+4. **Assignment flows** — Add Tools loads active tools (`ToolService.listTools({is_active: true})` → `GET /api/v1/tools?is_active=true`), Add Toolboxes loads tool-type collections (`collectionsService.listCollections({entity_type: 'tool'})` → `GET /api/v1/collections?entity_type=tool`); each modal excludes already-assigned items and assigns them per selection — one `POST /tools` per direct tool, and ONE `POST /toolboxes` per toolkit (the server expands it), reloading the team after each batch. A toolkit's **Remove toolkit** control calls `DELETE /toolboxes/{collection_id}` and drops the whole set in one act. Both toolkit outcomes are toasts carrying the server's message on a refusal.
 5. **Edit / Delete** — Edit submits `CollectionUpdate` via `teamToolService.updateTeam` (PUT) and reloads; Delete confirms via `teamToolService.deleteTeam` (DELETE) then `navigate('/teams')`.
 6. **Sync** — `handleSyncTools` POSTs `{agent_ids: undefined}` to the sync endpoint, logs any returned `conflicts`, and reloads the team; `isSyncing` disables the button during the request.
 7. **Mutating writes always reload** — every successful mutation (`loadTeam()` re-fetch) keeps the page consistent with the backend; `TeamToolService` invalidates its 2-minute list cache on create/update/delete so the `/teams` list reflects changes.

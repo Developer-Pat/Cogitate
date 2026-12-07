@@ -4,7 +4,10 @@ Provides clear/reset operations for KVStoreMemoryManager.
 """
 import json
 import logging
-from fastapi import APIRouter
+import os as _os
+import re as _re
+
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.services.cognitive_pipeline.memory_manager import KVStoreMemoryManager
@@ -16,6 +19,9 @@ memory_router = APIRouter(prefix="/cognitive/memory", tags=["cognitive-memory"])
 
 class PruneRequest(BaseModel):
     max_days: int = 30
+    # THE SCOPE (comp 111): the Memory card renders "Prune (30d)" inside ONE agent's tab. With a folder,
+    # only that agent's per-agent store is pruned; without one the shared store is (the maintenance call).
+    agent_folder: str | None = None
 
 
 class MemoryStatusResponse(BaseModel):
@@ -95,12 +101,63 @@ async def clear_all():
     return {"message": "All cognitive memory cleared"}
 
 
+# The provisioning pattern — the same rule the folder is created under, so a request cannot name a path.
+_AGENT_FOLDER = _re.compile(r"^[a-z][a-z0-9-]{0,63}$")
+
+
+def _agent_memory_db(agent_folder: str) -> str | None:
+    """One agent's per-agent memory DB, or None for an invalid folder name (no traversal)."""
+    if not _AGENT_FOLDER.match(agent_folder):
+        return None
+    from app.core.config import Paths, get_settings
+
+    return str(Paths.from_settings(get_settings()).agents_dir / agent_folder / "cognitive_memory.db")
+
+
+def _prune_sqlite(db_path: str, max_days: int) -> int:
+    import sqlite3 as _sqlite3
+
+    conn = _sqlite3.connect(db_path)
+    try:
+        cursor = conn.execute(
+            "DELETE FROM cognitive_memory WHERE updated_at < datetime('now', ?)",
+            (f"-{max_days} days",),
+        )
+        conn.commit()
+        return int(cursor.rowcount or 0)
+    finally:
+        conn.close()
+
+
 @memory_router.post("/prune")
 async def prune_memory(req: PruneRequest):
-    """Delete entries older than N days."""
+    """Delete memory entries older than N days.
+
+    With `agent_folder`, ONLY that agent's per-agent store is pruned. Without it, the shared store is —
+    the maintenance call, not a per-agent one. (comp 111: the Memory card's control, sitting inside one
+    agent's tab, used to reach every agent because it sent no folder.)
+    """
+    if req.agent_folder:
+        db_path = _agent_memory_db(req.agent_folder)
+        if db_path is None:
+            raise HTTPException(status_code=400, detail=f"Invalid agent folder: {req.agent_folder}")
+        if not _os.path.exists(db_path):
+            return {
+                "message": f"No per-agent memory for {req.agent_folder}",
+                "pruned": 0,
+                "agent_folder": req.agent_folder,
+            }
+        count = _prune_sqlite(db_path, req.max_days)
+        logger.info("Pruned %d entries older than %dd for agent %s", count, req.max_days, req.agent_folder)
+        return {
+            "message": f"Pruned {count} entries older than {req.max_days} days for {req.agent_folder}",
+            "pruned": count,
+            "agent_folder": req.agent_folder,
+        }
+
     manager = _get_manager()
     count = await manager.prune_old(req.max_days)
-    return {"message": f"Pruned {count} entries older than {req.max_days} days"}
+    return {"message": f"Pruned {count} entries older than {req.max_days} days", "pruned": count}
 
 
 @memory_router.get("/{agent_folder}/status")

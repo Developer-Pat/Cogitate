@@ -3,14 +3,15 @@ title: Per-Agent Architecture
 type: atlas-architecture
 path: agents/ + backend/app/domain/agents/ + backend/app/domain/agent_registry/ + backend/app/api/v1/cognitive_pipeline/cognitive_profiles.py
 confidence: high
-updated: 2026-11-27
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/architecture, domain/atlas-ui]
 ---
 # Per-Agent Architecture
 
 **Paths**: `agents/` (provisioned agent folders) · `backend/app/domain/agents/` (agent domain + templates + export) · `backend/app/services/cognitive_pipeline/` (pipeline, memory, conduit, profiles) · `backend/app/core/system_manager.py` (system manager config)
 **Type**: architecture (phase 4 deep-dive)
-**Last Updated**: 2026-08-01
+**Last Updated**: 2026-12-07
 
 This document explains how Cogitate models agents as individual, self-contained
 units — each with its own identity, configuration, memory database, skills, and
@@ -80,13 +81,13 @@ Three properties combine to make an agent deep:
    `backend/skills/` directory, so each deep agent carries its own operating
    knowledge.
 
-The provisioned deep agent in the default install is **Researcher**
-(`db_id` 45, profile `research-pro`). The **System Manager** agent
-(`db_id` 48, profile `system-admin`) was RETIRED 2026-08-19 — Exa
-(the external agent) is the system agent now; the System Manager
-agent is soft-deleted (recoverable) and its workspace archived.
-The `SystemManagerConfig` class (the embedding/system settings)
-is unrelated to the agent and remains.
+The provisioned folders in this install are **`agents/bob/`** (`db_id` 19) and **`agents/reporter-probe/`**
+(`db_id` 56), both on the `chat-skill` profile (id 8) — the skill-aware, hybrid, direct-yield capability on
+the **stateless** memory profile. Both carry `agent.json` + `skills/`; neither has a `cognitive_memory.db` or a
+`vector_index/` yet, and neither will grow one while it runs `chat-skill`: memory and vector stores are created
+lazily, and only for a profile with `persistence = sqlite`. The former **System Manager** agent (the
+`system-admin` profile's user) is not present in this install's `agents` table or folders; the config-only
+`SystemManagerConfig` described at the end of this page is unrelated to it and remains.
 
 ### The pipeline an agent runs
 
@@ -126,7 +127,10 @@ flowchart TD
 
 Per-agent memory is a single SQLite database per deep agent, stored at
 `agents/{name}/cognitive_memory.db`. It is *not* the shared app database — it is
-a dedicated key-value store with one table:
+a dedicated key-value store with one table. The manager is a singleton whose default
+database is the shared `data/cognitive_memory.db` (that is what a non-deep profile writes to,
+under the `agent_{id}:` prefixes); the per-agent file below is where it is pointed when a
+profile's memory persistence is `sqlite` and the agent's folder is resolved.
 
 ```sql
 CREATE TABLE cognitive_memory (
@@ -179,12 +183,12 @@ Profiles are summarized by a four-part code, `{context}-{executor}-{format}-{mem
 shown as badges (CB/EX/MM/RF) in the frontend profile picker
 (`frontend/src/components/features/cognitive/CognitiveProfileSelector.tsx`):
 
-| Position | d | m | a | s | f | h | y | k | n |
-|---|---|---|---|---|---|---|---|---|---|
-| context | default | minimal | augmented | skill_aware | — | — | — | — | — |
-| executor | default | — | — | — | fast | hybrid | — | — | — |
-| format | default | — | — | — | — | — | direct_yield | — | — |
-| memory | in-memory | — | — | — | — | — | — | kv_store (sqlite) | none |
+| Position | Letter map |
+|---|---|
+| context | `default` d · `minimal` m · `augmented` a · `skill_aware` s |
+| executor | `default` d · `fast` f · `hybrid` h · `structured` s |
+| format | `default` d · `structured` s · `direct_yield` y |
+| memory (by profile name) | `default` d · `stateless` n · `noop` n · `kv_store` k |
 
 ## Agent registry
 
@@ -205,27 +209,27 @@ The filesystem registry described in the [deep-agent model](#deep-agent-model).
 - `DELETE /agents/{name}/archive` — move the folder onto the trash's
   agents shelf (`trash/agents/`).
 
-The two shipping deep agents:
+The provisioned folders in this install:
 
-| Folder | Agent | db_id | Cognitive profile | Skills |
-|---|---|---|---|---|
-| `agents/researcher/` | Researcher | 45 | `research-pro` (6) | web-research, how-to-report-problems, cogitate-system-map, cogitate-api-surface |
-| `trash/agents/system-manager-*` (was `agents/.archived/`; snapshot archived, then purged) | System Manager (RETIRED — Exa is the system agent) | 48 | `system-admin` (7) | system-administration, agent-provisioning, troubleshooting |
+| Folder | `db_id` | Cognitive profile | Contents |
+|---|---|---|---|
+| `agents/bob/` | 19 | `chat-skill` (8) | `agent.json`, `skills/` (2), `persona.md`, `state.json`, reports/news folders |
+| `agents/reporter-probe/` | 56 | `chat-skill` (8) | `agent.json`, `skills/` (4), `persona.md`, `state.json`, reports/news-beats folders |
 
-The Researcher's `agent.json` is the reference shape: `format_version: "1.0"`,
-provider `openrouter`, model `deepseek/deepseek-v4-flash`,
-`cognitive_profile_id: 6`, `skills: [...]`, `db_id: 45`, plus `created_at` /
-`updated_at` / `is_active`. Its `cognitive_memory.db` already exists on disk with
-turn-history rows keyed `agent_45:{session}`.
+`agents/reporter-probe/agent.json` is the reference shape: `format_version: "1.0"`, the `folder` name, a
+display `name` that need not match it, provider/model, `cognitive_profile_id`, `skills`, `db_id`, and
+`created_at` / `updated_at` / `is_active`.
 
 ### 2. The shared `agents` table (identity + chat surface)
 
 The `agents` table in the shared `cogitate.db` is the source of truth the chat
 UI lists and selects from. It stores name, description, provider/model,
 `system_prompt`, `parameters`, `execution_mode`, `template_id`,
-`cognitive_profile_id`, and flags (`is_active`, `is_builtin`, `allow_delegation`,
-`fallback_enabled`). Provisioning writes here; ordinary agent CRUD
-(`backend/app/domain/agents/services.py`, `schemas.py`) manages rows here. The
+`cognitive_profile_id`, `skills`, `tags`, the package/kit columns (`kit_id`,
+`llm_spec`, `package_id`), and flags (`is_active`, `is_builtin`, `allow_delegation`,
+`fallback_enabled`); the lifecycle columns (`workspace_key`, `deleted_at`,
+`archived_path`) are what the recoverable delete and restore act on. Provisioning writes here;
+ordinary agent CRUD (`backend/app/domain/agents/services.py`, `schemas.py`) manages rows here. The
 `db_id` in `agent.json` is the join key back to this table.
 
 ### 3. The DB-backed package registry (versioned, code-carrying packages)
@@ -275,26 +279,33 @@ not the profile router.
 
 ### The profile set — capabilities, not roles
 
-There are seven built-in profiles. The naming rule is deliberate: **a profile
-describes a capability, never an agent role**. `research-pro` is a profile; the
-*Researcher* is an agent that uses it. `system-admin` is a profile; the *System
-Manager* is an agent that uses it. This keeps profiles reusable — any agent can
-be pointed at any capability profile.
+The naming rule is deliberate: **a profile describes a capability, never an agent role**. `research-pro` is
+a profile; an agent that uses it is not the profile. This keeps profiles reusable — any agent can be pointed
+at any capability profile.
 
-| id | Name | Part code | Context | Executor | Format | Memory | Persistence |
+The table is the measured `cognitive_profiles` set (8 rows). `is_builtin` is the flag the service enforces —
+`update` and `delete` refuse a row carrying it; in this install only `conversational` and `research-pro` carry
+it, so the rest are editable.
+
+| id | Name | Part code | Context | Executor | Format | Memory profile | `is_builtin` |
 |---|---|---|---|---|---|---|---|
-| 1 | conversational | `d-d-d-d` | default | default | default | in-memory | memory |
-| 2 | quick-response | `m-f-y-n` | minimal | fast | direct_yield | none | none |
-| 3 | research-std | `a-h-s-d` | augmented | hybrid | structured | in-memory | memory |
-| 4 | balanced-chat | `d-h-d-d` | default | hybrid | default | in-memory | memory |
-| 5 | code-gen | `m-h-d-n` | minimal | hybrid | default | none | none |
-| 6 | research-pro | `s-h-d-k` | skill_aware | hybrid | default | kv_store | sqlite |
-| 7 | system-admin | `s-h-d-k` | skill_aware | hybrid | default | kv_store | sqlite |
+| 1 | conversational | `d-d-d-d` | default | default | default | default (in-memory, 50 turns) | 1 |
+| 2 | quick-response | `m-f-y-n` | minimal | fast | direct_yield | stateless | 0 |
+| 3 | research-std | `a-h-s-d` | augmented | hybrid | structured | default (in-memory) | 0 |
+| 4 | balanced-chat | `d-h-d-d` | default | hybrid | default | default (in-memory) | 0 |
+| 5 | code-gen | `m-h-d-n` | minimal | hybrid | default | stateless | 0 |
+| 6 | research-pro | `s-h-d-k` | skill_aware | hybrid | default | kv_store (sqlite) | 1 |
+| 7 | system-admin | `s-h-d-k` | skill_aware | hybrid | default | kv_store (sqlite) | 0 |
+| 8 | chat-skill | `s-h-y-n` | skill_aware | hybrid | direct_yield | stateless | 0 |
 
-The `s-h-d-k` pair (research-pro, system-admin) is the "deep agent" capability:
-skill-aware context + hybrid two-pass reasoning + persistent SQLite memory with
-fact extraction and summarization. Agents assigned either of these profiles are
-the ones that get a per-agent `cognitive_memory.db`.
+The `s-h-d-k` pair (research-pro, system-admin) is the "deep agent" capability: skill-aware context + hybrid
+two-pass reasoning + persistent SQLite memory with fact extraction and summarization. Agents assigned either
+of these profiles are the ones that get a per-agent `cognitive_memory.db`. `chat-skill` is the profile the two
+installed agents run: skill-aware and hybrid, but on the stateless memory profile, so nothing persists.
+
+`backend/app/domain/agents/selection_service.py` carries a second, UI-facing split — `depth_family(name)`: deep
+= research-pro, research-std, code-gen; shallow = quick-response, conversational, chat-skill; balanced =
+balanced-chat, system-admin. That label describes the pipeline a profile runs, not whether a folder exists.
 
 ```mermaid
 flowchart LR
@@ -430,13 +441,13 @@ Adding a deep agent end to end:
 
 1. **Provision the folder** — `POST /api/v1/agents/{name}/provision` with
    `{name, description, provider, model, system_prompt, cognitive_profile_id,
-   tools, tags}`. This creates `agents/{name}/` (agent.json + `cogitate.db` from
-   template + `skills/`), registers the agent in the shared `agents` table, and
-   stores the new `db_id` into `agent.json`. Folder names must match
-   `^[a-z][a-z0-9-]{0,63}$` (lowercase, hyphens, ≤ 64 chars); underscores are
-   normalized to hyphens.
+   tools, tags}`. This creates `agents/{name}/` (`agent.json` + `skills/`) and inserts the row in the shared
+   `agents` table, storing the new `db_id` back into `agent.json`. **No database is copied**: the row lives in
+   the shared `cogitate.db`, and the per-agent memory and vector stores are created lazily by the pipeline on a
+   turn that uses them. Folder names must match `^[a-z][a-z0-9-]{0,63}$` (lowercase, hyphens, ≤ 64 chars);
+   underscores are normalized to hyphens.
 2. **Assign the capability profile** — set `cognitive_profile_id` to one of the
-   seven built-ins (or a user-created profile). `research-pro` /
+   eight profiles (or a user-created one). `research-pro` /
    `system-admin` give the agent persistent per-agent memory; `research-std` /
    `balanced-chat` give two-pass reasoning without persistence.
 3. **Attach skills** — place `*.skill.md` files in `agents/{name}/skills/` and
@@ -461,11 +472,8 @@ provider, model, `SYSTEM_MANAGER_PROMPT`, parameters) that may be loaded from th
 database at runtime via `from_db()`, with no silent fallback to a default LLM
 (unreachable configured LLM ⇒ HTTP 503). It is not visible in agent listings,
 not selectable for normal agent chat, and not modifiable via agent CRUD; it
-operates purely from config + mode registry + tool table. The provisioned
-`agents/system-manager/` folder (db_id 48, profile `system-admin`, with
-`system-administration`, `agent-provisioning`, and `troubleshooting` skills) is
-the deep-agent counterpart that will eventually supersede it — a full deep-agent
-system manager is pending.
+operates purely from config + mode registry + tool table. No provisioned folder
+backs it in this install: the config-only manager is the whole of it.
 
 ## Conventions
 
@@ -483,9 +491,9 @@ system manager is pending.
 - **Part codes** (`ctx-exe-fmt-mem`) are the compact way to compare profiles;
   keep them in sync with the badge renderers in
   `frontend/src/components/features/cognitive/`.
-- **Built-in profiles are immutable** — creation/update/delete reject
-  `is_builtin` rows; user profiles are fully editable. Same rule for memory
-  profiles.
+- **Built-in profiles are immutable** — creation/update/delete reject a row carrying `is_builtin`; user
+  profiles are fully editable. Same rule for memory profiles. The flag, not a fixed set, is what the
+  service checks: in this install `conversational` and `research-pro` carry it.
 - **Conduit never delegates.** `conduit_route()` returns SHALLOW or HYBRID only;
   `DELEGATE` and `DELEGATION_TARGETS` are reserved scaffolding. Agent switching
   is a user action in the chat UI.

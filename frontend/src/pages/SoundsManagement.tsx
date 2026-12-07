@@ -66,13 +66,18 @@ export function SoundsManagement() {
           addError('Sounds', `${f.name}: WAV files only`);
           continue;
         }
-        await soundsService.uploadSound(f);
-        addSuccess('Sounds', `Uploaded ${f.name}`);
+        // THE PER-FILE REFUSAL (comp 134): `uploadSound` rejects when the server refuses the file (or the
+        // request never lands), so the failure is reported against the file that failed and the rest of
+        // the batch still runs. It used to toast "Uploaded" over every file — the FormData never reached
+        // the backend, so nothing was ever uploaded.
+        try {
+          await soundsService.uploadSound(f);
+          addSuccess('Sounds', `Uploaded ${f.name}`);
+        } catch (err) {
+          addError('Sounds', `${f.name}: ${err instanceof Error ? err.message : 'upload failed'}`);
+        }
       }
       load();
-    } catch (err) {
-      addError('Sounds', 'Upload failed');
-      console.error('SoundsManagement upload:', err);
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

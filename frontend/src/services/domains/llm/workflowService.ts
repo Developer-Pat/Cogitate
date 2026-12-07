@@ -9,6 +9,10 @@ import type { ApiResponse } from '@/types/index'
 import type { WorkflowProductsResponse } from '@/types/workflows';
 import type {
   WorkflowTemplate,
+  WorkflowStep,
+  WorkflowInput,
+  WorkflowOutput,
+  WorkflowMetadata,
   WorkflowExecution,
   WorkflowTemplatesResponse,
   WorkflowExecutionsResponse,
@@ -20,6 +24,64 @@ import type {
   RetentionReport,
   RetentionState
 } from '@/types/workflows';
+
+const asString = (value: unknown, fallback = ''): string =>
+  typeof value === 'string' ? value : value === undefined || value === null ? fallback : String(value)
+
+const asNumber = (value: unknown, fallback = 0): number => {
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) ? n : fallback
+}
+
+// A flag the endpoint did not serve keeps the database's own default (the column is
+// `server_default 1`), rather than reading as "off" to every consumer.
+const asBoolean = (value: unknown, fallback: boolean): boolean =>
+  typeof value === 'boolean' ? value : value === undefined || value === null ? fallback : Boolean(value)
+
+const asList = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : [])
+
+/**
+ * Both template endpoints serve the row in the database's own shape: camelCase for the
+ * timestamps and counters, snake_case for the flags and the workflow type. Reading either
+ * spelling is what keeps `isCustomizable`, `isPublic` and `workflowType` alive across the
+ * fetch — a raw push leaves all three undefined, and the list then renders every template
+ * as read-only and every type as "simple" while the runner dispatches multi-agent work
+ * down the simple path.
+ */
+function mapTemplateRow(input: unknown, overrides: Partial<WorkflowTemplate> = {}): WorkflowTemplate {
+  const row = (input ?? {}) as Record<string, unknown>
+  const workflowType = asString(row.workflowType ?? row.workflow_type, 'simple')
+  const metadata = (row.metadata ?? {}) as Partial<WorkflowMetadata>
+
+  return {
+    id: asString(row.id),
+    name: asString(row.name),
+    description: asString(row.description),
+    category: asString(row.category),
+    version: asString(row.version, '1.0.0'),
+    author: asString(row.author, 'System'),
+    tags: asList<string>(row.tags),
+    steps: asList<WorkflowStep>(row.steps),
+    inputs: asList<WorkflowInput>(row.inputs),
+    outputs: asList<WorkflowOutput>(row.outputs),
+    metadata: {
+      complexity: metadata.complexity ?? 'simple',
+      estimatedDuration: asNumber(metadata.estimatedDuration),
+      requiredCapabilities: asList<string>(metadata.requiredCapabilities),
+      dependencies: asList<string>(metadata.dependencies),
+      supportedAgents: asList<string>(metadata.supportedAgents),
+    },
+    createdAt: asString(row.createdAt ?? row.created_at),
+    updatedAt: asString(row.updatedAt ?? row.updated_at),
+    isPublic: asBoolean(row.isPublic ?? row.is_public, false),
+    isCustomizable: asBoolean(row.isCustomizable ?? row.is_customizable, true),
+    executionCount: asNumber(row.executionCount),
+    successRate: asNumber(row.successRate),
+    averageExecutionTime: asNumber(row.averageExecutionTime),
+    workflowType,
+    ...overrides,
+  }
+}
 
 /**
  * Workflow Service Interface
@@ -82,47 +144,26 @@ class WorkflowService implements IWorkflowService {
 
     const templates: WorkflowTemplate[] = [];
 
-    // Process simple templates
+    // Process simple templates — the served row is mapped, never pushed raw
     if (simpleResponse.data && 'templates' in simpleResponse.data) {
-      templates.push(...(simpleResponse.data.templates || []));
+      templates.push(...(simpleResponse.data.templates || []).map(row => mapTemplateRow(row)));
     }
 
-    // Process multi-agent templates
+    // Process multi-agent templates — the endpoint serves each row's own flags, so the
+    // mapping only adds the shape the list and the editor need (a multi-agent template
+    // carries no steps here; its chain lives in the config the runner reads)
     if (multiAgentResponse.data && Array.isArray(multiAgentResponse.data)) {
-      const multiAgentTemplates: WorkflowTemplate[] = (multiAgentResponse.data as unknown[]).map(
-        (mt: unknown) => {
-          const ma = mt as {
-            id: string; name: string; description?: string; tags?: string[];
-            workflow_type?: string
+      const multiAgentTemplates: WorkflowTemplate[] = (multiAgentResponse.data as unknown[]).map(row =>
+        mapTemplateRow(row, {
+          category: 'Multi-Agent',
+          metadata: {
+            complexity: 'complex',
+            estimatedDuration: 0,
+            requiredCapabilities: [],
+            dependencies: [],
+            supportedAgents: []
           }
-          return {
-            id: ma.id,
-            name: ma.name,
-            description: ma.description || '',
-            category: 'Multi-Agent',
-            version: '1.0.0',
-            author: 'System',
-            tags: ma.tags || [],
-            steps: [],
-            inputs: [],
-            outputs: [],
-            metadata: {
-              complexity: 'complex' as const,
-              estimatedDuration: 0,
-              requiredCapabilities: [],
-              dependencies: [],
-              supportedAgents: []
-            },
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-            isPublic: true,
-            isCustomizable: false,
-            executionCount: 0,
-            successRate: 0,
-            averageExecutionTime: 0,
-            workflowType: ma.workflow_type || 'multi_agent'
-          }
-        }
+        })
       );
       templates.push(...multiAgentTemplates);
     }
@@ -153,44 +194,11 @@ class WorkflowService implements IWorkflowService {
 
     // If not found, try multi-agent templates
     const multiAgentResponse = await apiClient.get<unknown>(`/api/v1/multi-agent/templates/${id}`);
-    
+
     if (multiAgentResponse.data) {
-      const mt = multiAgentResponse.data as {
-        id: string;
-        name: string;
-        description?: string;
-        tags?: string[];
-        workflow_type?: string;
-      };
       return {
         ...multiAgentResponse,
-        data: {
-          id: mt.id,
-          name: mt.name,
-          description: mt.description || '',
-          category: 'Multi-Agent',
-          version: '1.0.0',
-          author: 'System',
-          tags: mt.tags || [],
-          steps: [],
-          inputs: [],
-          outputs: [],
-          metadata: {
-            complexity: 'complex',
-            estimatedDuration: 0,
-            requiredCapabilities: [],
-            dependencies: [],
-            supportedAgents: []
-          },
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          isPublic: true,
-          isCustomizable: false,
-          executionCount: 0,
-          successRate: 0,
-          averageExecutionTime: 0,
-          workflowType: mt.workflow_type || 'multi_agent'
-        }
+        data: mapTemplateRow(multiAgentResponse.data, { category: 'Multi-Agent' })
       };
     }
 

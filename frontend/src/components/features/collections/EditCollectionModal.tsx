@@ -41,7 +41,10 @@ export const EditCollectionModal: React.FC<EditCollectionModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [entityType, setEntityType] = useState<CollectionEntityType>(collection.entity_type)
+  // THE TYPE IS READ, NEVER EDITED: it decides which items the collection accepts, so it is fixed
+  // once the collection exists (the backend's CollectionUpdate carries no entity_type).
+  const entityType = collection.entity_type
+  const entityTypeOption = ENTITY_TYPE_OPTIONS.find(option => option.value === entityType)
   const [name, setName] = useState(collection.name)
   const [description, setDescription] = useState(collection.description || '')
   const [color, setColor] = useState(collection.color)
@@ -49,7 +52,6 @@ export const EditCollectionModal: React.FC<EditCollectionModalProps> = ({
 
   // Reset form when collection changes
   useEffect(() => {
-    setEntityType(collection.entity_type)
     setName(collection.name)
     setDescription(collection.description || '')
     setColor(collection.color)
@@ -94,21 +96,16 @@ export const EditCollectionModal: React.FC<EditCollectionModalProps> = ({
             <label className="block text-sm font-medium text-base-content mb-2">
               Collection Type
             </label>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
-              {ENTITY_TYPE_OPTIONS.map(option => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setEntityType(option.value)}
-                  className={`
-                    btn ${entityType === option.value ? 'btn-active btn-selected' : 'btn-outline'} justify-start gap-2
-                  `}
-                >
-                  <span className="text-xl">{option.icon}</span>
-                  <span>{option.label}</span>
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <span className="badge badge-outline badge-lg gap-2">
+                <span className="text-base">{entityTypeOption?.icon}</span>
+                <span>{entityTypeOption?.label ?? entityType}</span>
+              </span>
             </div>
+            <p className="text-xs text-readout mt-1">
+              The type is fixed once the collection exists — it decides which items the collection
+              accepts.
+            </p>
           </div>
 
           {/* Name and Description */}

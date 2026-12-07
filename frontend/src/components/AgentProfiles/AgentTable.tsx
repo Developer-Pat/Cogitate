@@ -226,8 +226,11 @@ export default function AgentTable({
 
   // Handle bulk delete
   const handleBulkDelete = async () => {
-    const deletePromises = Array.from(state.selectedAgentIds).map(id => onDelete(id))
-    await Promise.all(deletePromises)
+    // allSettled, not all (comp 132): the delete now REFUSES when the server refuses, and `Promise.all`
+    // would reject the whole batch on the first refusal — an unhandled rejection in a click handler,
+    // while every other row's outcome was already decided. The page's handler reports the refusal in the
+    // error banner; the rows that failed stay in the table because their cache entry was never dropped.
+    await Promise.allSettled(Array.from(state.selectedAgentIds).map(id => onDelete(id)))
     setState(prev => ({ ...prev, selectedAgentIds: new Set() }))
   }
 
@@ -346,6 +349,7 @@ export default function AgentTable({
                   onDuplicate={() => onDuplicate(profile)}
                   isLoading={isLoading}
                   onManageTools={onManageTools}
+                  onDelete={onDelete}
                 />
               ))
             )}
