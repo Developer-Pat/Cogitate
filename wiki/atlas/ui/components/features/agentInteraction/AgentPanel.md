@@ -3,8 +3,8 @@ title: AgentPanel
 type: atlas-component
 path: frontend/src/components/agentPanel/AgentPanel.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-06
+updated: 2026-12-07
+verified: 2026-12-07
 tags: [type/component, domain/agents, status/active, feature/external-agent]
 ---
 
@@ -31,7 +31,16 @@ window.dispatchEvent(new CustomEvent('open-agent-panel', { detail: { context } }
 | `workflow` | Workflow Templates page | Create/maintain a template, `cogitate-create-workflow` embedded |
 | `agents` | — (template exists, no caller) | Create/configure agents, `cogitate-create-agent` embedded |
 
+A context with no template in `contextTemplates` opens the panel with **nothing seeded** — the `if (tpl)`
+branch — so a new door needs its template as well as its button.
+
 A context hand-off never fires on its own: the panel surfaces it as a pending message with **Send** / **Discard**, and the next typed prompt supersedes (and discards) it.
+
+**The chat page's Exa door is the flyout, not this panel.** `/agent-interaction` mounts `ExaPromptFlyout`
+in its header — send Exa a prompt, read the streamed answer, with a "Full page" control — so the page can
+already ask Exa; what it does not offer is the panel's context template, embedded skill and history. That
+is deliberate: the panel's doors are the four pages that ask Exa to BUILD something (setup, macros,
+workflows, execution).
 
 Opening also marks Exa's messages read (`useMessageStore.markAllRead()`) and reads `/api/v1/external-agent/config` for the persisted fix-mode grant.
 
