@@ -22,6 +22,57 @@ export interface IHealthService {
   getSystemMetrics(): Promise<ApiResponse<SystemMetrics>>;
 }
 
+/** What `GET /api/v1/system/metrics` serves — its own shape, not the frontend's. */
+interface ServedMetrics {
+  cpu?: { usage?: unknown; cores?: unknown }
+  memory?: { used_mb?: unknown; total_mb?: unknown; usage?: unknown }
+  disk?: { used_gb?: unknown; total_gb?: unknown; usage?: unknown }
+}
+
+const MB = 1024 * 1024
+const GB = 1024 * 1024 * 1024
+
+const num = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) ? value : undefined
+
+/**
+ * Convert the served metrics into `SystemMetrics`, or return undefined.
+ *
+ * Undefined is the point: the old code filled this block with constants (8 cores, 16 GB, 500 GB,
+ * 50%) when the read failed, so a fabricated machine and a measured one rendered identically.
+ * Nothing here is derived — a member the backend does not serve stays absent.
+ */
+export function mapSystemMetrics(payload: unknown): SystemMetrics | undefined {
+  const served = (payload ?? {}) as ServedMetrics
+  const cpuUsage = num(served.cpu?.usage)
+  const cores = num(served.cpu?.cores)
+  const memoryTotal = num(served.memory?.total_mb)
+  const memoryUsed = num(served.memory?.used_mb)
+  const memoryUsage = num(served.memory?.usage)
+  const diskTotal = num(served.disk?.total_gb)
+  const diskUsed = num(served.disk?.used_gb)
+  const diskUsage = num(served.disk?.usage)
+
+  if ([cpuUsage, cores, memoryTotal, memoryUsed, memoryUsage, diskTotal, diskUsed, diskUsage]
+    .some(value => value === undefined)) {
+    return undefined
+  }
+
+  return {
+    cpu: { usage: cpuUsage as number, cores: cores as number },
+    memory: {
+      total: (memoryTotal as number) * MB,
+      used: (memoryUsed as number) * MB,
+      usage: memoryUsage as number,
+    },
+    disk: {
+      total: (diskTotal as number) * GB,
+      used: (diskUsed as number) * GB,
+      usage: diskUsage as number,
+    },
+  }
+}
+
 /**
  * Health Service Implementation
  */
@@ -31,42 +82,41 @@ class HealthService implements IHealthService {
 
   /**
    * Get comprehensive system health status
+   *
+   * Three backend reads, three different shapes — `/health` answers a FLAT `{status}` (no envelope),
+   * `/system/status` carries uptime + version, and `/system/metrics` carries the resource block in
+   * MB/GB. Every member below is either measured or ABSENT: a failed read leaves its field out
+   * rather than filling in a plausible-looking constant.
    */
   async getSystemHealth(): Promise<ApiResponse<SystemHealth>> {
-    // Get basic health and metrics from backend
     const [healthResponse, statusResponse, metricsResponse] = await Promise.all([
-      apiClient.get<{ status?: string; data?: Record<string, unknown> }>(this.basePath),
-      apiClient.get<{ uptime?: number; version?: string }>(`${this.systemPath}/status`).catch(() => null),
-      apiClient.get<SystemMetrics>(`${this.systemPath}/metrics`).catch(() => null)
+      apiClient.get<{ status?: string }>(this.basePath),
+      apiClient.get<{ uptime?: number; version?: string }>(`${this.systemPath}/status`),
+      apiClient.get<unknown>(`${this.systemPath}/metrics`)
     ]);
 
-    // Handle backend response structure
-    if (healthResponse.data && healthResponse.data.data) {
-      const backendData = healthResponse.data.data;
-      const metricsData = metricsResponse?.data || null;
-
-      const transformedData: SystemHealth = {
-        status: ((backendData.status as string) || 'unknown') as 'healthy' | 'degraded' | 'unhealthy',
-        timestamp: (backendData.timestamp as string) || new Date().toISOString(),
-        services: [],
-        metrics: metricsData || {
-          cpu: { usage: 0, cores: 8, loadAverage: [0.5, 0.3, 0.2] },
-          memory: { total: 16000000000, used: 8000000000, free: 8000000000, usage: 50 },
-          disk: { total: 500000000000, used: 250000000000, free: 250000000000, usage: 50 },
-          network: { bytesIn: 0, bytesOut: 0, connections: 0 }
-        },
-        uptime: statusResponse?.data?.uptime || (backendData.uptime as number) || 0,
-        version: statusResponse?.data?.version || (backendData.version as string) || '1.0.0'
-      };
-
-      return {
-        data: transformedData,
-        status: healthResponse.status,
-        timestamp: healthResponse.timestamp
-      };
+    // The liveness read is the one that can fail the call; a failure is reported, never dressed up.
+    if (healthResponse.error) {
+      return healthResponse as unknown as ApiResponse<SystemHealth>;
     }
 
-    return healthResponse as ApiResponse<SystemHealth>;
+    const served = healthResponse.data?.status;
+    const status: SystemHealth['status'] =
+      served === 'healthy' || served === 'degraded' || served === 'unhealthy' ? served : 'unknown';
+
+    const data: SystemHealth = {
+      status,
+      timestamp: healthResponse.timestamp,
+      uptime: statusResponse.data?.uptime,
+      version: statusResponse.data?.version,
+      metrics: mapSystemMetrics(metricsResponse.data),
+    };
+
+    return {
+      data,
+      status: healthResponse.status,
+      timestamp: healthResponse.timestamp
+    };
   }
 
   /**
@@ -78,10 +128,30 @@ class HealthService implements IHealthService {
 
   /**
    * Get detailed health metrics
-   * Uses real backend endpoint /system/metrics
+   *
+   * `GET /system/metrics` answers its own shape (`used_mb`, `total_gb`, …); this method is the door
+   * that converts it. A payload that does not match comes back as an ERROR rather than as an object
+   * wearing the wrong type — every reader of `SystemMetrics` can then trust the fields it sees.
    */
   async getHealthMetrics(): Promise<ApiResponse<SystemMetrics>> {
-    return await apiClient.get<SystemMetrics>(`${this.systemPath}/metrics`);
+    const response = await apiClient.get<unknown>(`${this.systemPath}/metrics`);
+    if (response.error) {
+      return response as unknown as ApiResponse<SystemMetrics>;
+    }
+    const metrics = mapSystemMetrics(response.data);
+    if (!metrics) {
+      return {
+        error: {
+          code: 'MALFORMED_METRICS',
+          message: 'The metrics payload did not match the shape /system/metrics serves.',
+          details: { payload: response.data },
+          timestamp: new Date().toISOString(),
+        },
+        status: response.status,
+        timestamp: response.timestamp,
+      };
+    }
+    return { ...response, data: metrics };
   }
 
   /**
@@ -102,16 +172,24 @@ class HealthService implements IHealthService {
 
   /**
    * Get health status of individual services
-   * TODO: Implement /health/services backend endpoint
-   * Currently returns empty array - no backend implementation
+   *
+   * There is NO backend endpoint for this. The method used to answer an empty list, which reads as
+   * "zero services, all of them fine" — the false-success class. It reports the missing read instead;
+   * a per-service list has to come from the surfaces that really have one (the provider availability
+   * probe knows which local/cloud providers answer, and in what state).
    */
   async getHealthServices(): Promise<ApiResponse<ServiceStatus[]>> {
-    frontendLoggingService.warning('healthService', 'getHealthServices(): Backend endpoint not implemented. Returning empty services list.');
+    frontendLoggingService.warning('healthService', 'getHealthServices(): no per-service health endpoint exists; reporting NOT_IMPLEMENTED rather than an empty list.')
+    const timestamp = new Date().toISOString()
     return {
-      data: [],
-      status: 200,
-      timestamp: new Date().toISOString()
-    };
+      error: {
+        code: 'NOT_IMPLEMENTED',
+        message: 'No per-service health endpoint exists — the service list cannot be read.',
+        timestamp,
+      },
+      status: 501,
+      timestamp
+    }
   }
 
   /**

@@ -2,17 +2,11 @@ import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import type { SystemHealth, ActiveSession, AgentConfig } from '../types'
 
-// Default system health state
+// Default system health state — no metrics and no services until a read produces them. Zeros here
+// would render as measurements (0 cores, 0 GB) on any surface that reads the store before first load.
 const defaultSystemHealth: SystemHealth = {
   status: 'unhealthy',
   timestamp: new Date().toISOString(),
-  services: [],
-  metrics: {
-    cpu: { usage: 0, cores: 0, loadAverage: [0, 0, 0] },
-    memory: { total: 0, used: 0, free: 0, usage: 0 },
-    disk: { total: 0, used: 0, free: 0, usage: 0 },
-    network: { bytesIn: 0, bytesOut: 0, connections: 0 },
-  },
   uptime: 0,
   version: 'unknown',
 }

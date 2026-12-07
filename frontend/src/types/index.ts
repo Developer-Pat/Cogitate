@@ -55,12 +55,16 @@ export interface AuthState {
  * @property {string} version - System version string
  */
 export interface SystemHealth {
-  status: 'healthy' | 'degraded' | 'unhealthy';
+  status: 'healthy' | 'degraded' | 'unhealthy' | 'unknown';
   timestamp: string;
-  services: ServiceStatus[];
-  metrics: SystemMetrics;
-  uptime: number;
-  version: string;
+  /** Per-service status — absent: no backend endpoint serves it (the list would be a guess). */
+  services?: ServiceStatus[];
+  /** Absent when `/system/metrics` failed or answered a shape this client cannot map. */
+  metrics?: SystemMetrics;
+  /** From `/system/status`; absent when that read failed (0 would read as "just started"). */
+  uptime?: number;
+  /** From `/system/status`; absent when that read failed. */
+  version?: string;
 }
 
 /**
@@ -86,45 +90,53 @@ export interface ServiceStatus {
 /**
  * Represents system resource metrics.
  *
+ * WHAT THE BACKEND ACTUALLY SERVES (`GET /api/v1/system/metrics`):
+ *   cpu    — { usage: percent, cores: logical processors }
+ *   memory — { used_mb, total_mb, usage: percent }
+ *   disk   — { used_gb, total_gb, usage: percent }
+ * There is no load average, no free/available split and no network block behind this endpoint, so
+ * those members are OPTIONAL here: absent means "not measured", which is a different statement from
+ * a zero. `mapSystemMetrics` in `healthService` performs the conversion to bytes.
+ *
  * @interface SystemMetrics
  * @property {Object} cpu - CPU metrics
  *   - usage: CPU usage percentage (0-100)
- *   - cores: Number of CPU cores
- *   - loadAverage: Load average over 1, 5, and 15 minutes
+ *   - cores: logical processor count
+ *   - loadAverage: optional — not served
  * @property {Object} memory - Memory metrics
- *   - total: Total memory in bytes
- *   - used: Used memory in bytes
- *   - free: Free memory in bytes
- *   - usage: Memory usage percentage (0-100)
- * @property {Object} disk - Disk metrics
- *   - total: Total disk space in bytes
- *   - used: Used disk space in bytes
- *   - free: Free disk space in bytes
- *   - usage: Disk usage percentage (0-100)
- * @property {Object} network - Network metrics
- *   - bytesIn: Bytes received
- *   - bytesOut: Bytes sent
- *   - connections: Number of active connections
+ *   - total: total memory in bytes
+ *   - used: used memory in bytes (excludes page cache)
+ *   - usage: used percentage (0-100)
+ *   - free: optional — not served
+ * @property {Object} disk - Disk metrics (the root filesystem)
+ *   - total / used in bytes, usage as a percentage
+ *   - free: optional — not served
+ * @property {Object} network - optional — no endpoint serves these counters
  */
 export interface SystemMetrics {
   cpu: {
     usage: number;
+    /** Logical processors, as `psutil.cpu_count(logical=True)` reports them (24 on a 12c/24t box). */
     cores: number;
-    loadAverage: number[];
+    /** Absent: `/system/metrics` does not serve a load average. */
+    loadAverage?: number[];
   };
   memory: {
     total: number;
     used: number;
-    free: number;
+    /** Absent: the backend serves used/total, not free (and free ≠ available on Linux). */
+    free?: number;
     usage: number;
   };
   disk: {
     total: number;
     used: number;
-    free: number;
+    /** Absent: the backend serves used/total. */
+    free?: number;
     usage: number;
   };
-  network: {
+  /** Absent: no endpoint serves network counters. */
+  network?: {
     bytesIn: number;
     bytesOut: number;
     connections: number;
