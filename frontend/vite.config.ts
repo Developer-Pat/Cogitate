@@ -21,6 +21,18 @@ const BACKEND_PORT = process.env.COGITATE_BACKEND_PORT ?? '8000'
 const FRONTEND_PORT = Number(process.env.COGITATE_FRONTEND_PORT ?? '5173')
 const BACKEND_ORIGIN = `http://localhost:${BACKEND_PORT}`
 
+// HOSTS — Vite's dev and preview servers refuse a request whose Host header is neither an IP nor
+// localhost, and it answers with "Blocked request. This host ... is not allowed" — which reads as a
+// broken app, not as a guard. A LAN install reached by its mDNS name (`cogitate-01.local`, what
+// every Mint/Ubuntu box answers to on a home network) is the NORMAL case for this app, so mDNS
+// names are allowed by default. A leading '.' matches the domain AND its subdomains; `true` would
+// disable the check outright and is deliberately not used. A reverse-proxied name adds to it via
+// COGITATE_ALLOWED_HOSTS (comma-separated), exported by whoever starts the server.
+const ALLOWED_HOSTS = (process.env.COGITATE_ALLOWED_HOSTS ?? '.local')
+  .split(',')
+  .map((host) => host.trim())
+  .filter(Boolean)
+
 // THE PROXY — declared ONCE and given to BOTH servers. The development server
 // and the production server must reach the backend identically, and relying on
 // Vite's fallback from `preview.proxy` down to `server.proxy` makes that an
@@ -68,6 +80,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: FRONTEND_PORT,
+    allowedHosts: ALLOWED_HOSTS,
     proxy: PROXY,
   },
   // THE PRODUCTION SERVER — serves the built bundle. It binds the SAME port as
@@ -80,6 +93,7 @@ export default defineConfig({
   preview: {
     host: '0.0.0.0',
     port: FRONTEND_PORT,
+    allowedHosts: ALLOWED_HOSTS,
     proxy: PROXY,
   },
 })
