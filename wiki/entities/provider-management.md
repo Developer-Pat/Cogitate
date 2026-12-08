@@ -78,7 +78,13 @@ ProviderModelsBrowser (catalog per provider), ModelTable badges
    default (Ollama) on first run; `GET /providers/default/ready`
    reports usability; `GET /providers/default` reads the current
    one.
-4. **Readiness** (`GET /api/v1/setup/readiness`) is the single
+4. **Writing it**: `PUT /providers/default` sets the flag and the
+   row's `config.default_model`, then **rewrites every enabled `llm`
+   capability's chain to that one provider/model** — resolution reads
+   a capability's own candidates BEFORE this row, so a write that
+   stops at the flag reports success while chat keeps answering from
+   the previous model. Speech, embedding and Exa stay untouched.
+5. **Readiness** (`GET /api/v1/setup/readiness`) is the single
    verdict surfaces quote rather than each re-deriving it.
 
 Consumers: workflows, title generation, chat, agents — all route
