@@ -1,11 +1,21 @@
 /**
  * DefaultProviderConfig Component
  *
- * Simple provider and model selector for default provider configuration.
- * Similar to Agent Profiles page - select provider and model from dropdowns.
+ * Provider and model selector for the install's default model.
+ *
+ * THE LIST IS FILTERED BEFORE IT IS DRAWN (2026-12-08). OpenRouter's catalogue is ~476 rows and
+ * the user's words at the first genuine install were "we need a better filter … scanning 400 plus
+ * models is annoying". The facets are the questions that decide whether a model can drive this
+ * app at all: does it call tools (the app needs `tool_choice` and structured output for titles,
+ * workflows and memory), does it cost anything, how much context, and whose family.
+ *
+ * THE OPTION VALUE IS THE SLUG, NOT THE LABEL. OpenRouter's `name` is a display string
+ * ("Google: Gemma 4 31B (free)"); it used to be what this select wrote, so the row's
+ * `default_model` held a sentence no provider can dial. `id` is the model id at every other layer
+ * of this codebase, and it is what an option carries now.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { apiClient } from '@/services/apiClient';
 
 interface DefaultProviderConfigProps {
@@ -27,8 +37,61 @@ interface ProviderInfo {
 }
 
 interface ModelInfo {
+  /** The id every other layer dials (`google/gemma-4-31b-it:free`). */
+  id: string;
   name: string;
   display_name?: string;
+  description?: string;
+  context_length?: number | null;
+  pricing_prompt?: number | null;
+  pricing_completion?: number | null;
+  /** The nested shape some reads answer (`{prompt, completion}`, per token). */
+  pricing?: { prompt?: number | null; completion?: number | null };
+  is_free?: boolean;
+  function_calling?: boolean;
+  supported_parameters?: string[];
+  top_provider?: string | null;
+}
+
+/** Context floors, cheapest question first. `0` = no floor. */
+const CONTEXT_BUCKETS: Array<{ value: number; label: string }> = [
+  { value: 0, label: 'Any context' },
+  { value: 32000, label: '≥ 32k tokens' },
+  { value: 131072, label: '≥ 128k tokens' },
+  { value: 1000000, label: '≥ 1M tokens' },
+];
+
+/** BOTH prices declared zero. An absent figure is unknown, never free. */
+function modelIsFree(model: ModelInfo): boolean {
+  if (typeof model.is_free === 'boolean') return model.is_free;
+  const prompt = model.pricing_prompt ?? model.pricing?.prompt;
+  const completion = model.pricing_completion ?? model.pricing?.completion;
+  if (prompt === undefined || prompt === null || completion === undefined || completion === null) {
+    return false;
+  }
+  return Number(prompt) === 0 && Number(completion) === 0;
+}
+
+/** `true`/`false` when the payload says so, `null` when it says nothing (never a guess). */
+function modelSupportsTools(model: ModelInfo): boolean | null {
+  if (Array.isArray(model.supported_parameters)) {
+    return model.supported_parameters.includes('tools');
+  }
+  if (typeof model.function_calling === 'boolean') return model.function_calling;
+  return null;
+}
+
+function modelVendor(model: ModelInfo): string {
+  const slug = model.id || '';
+  return slug.includes('/') ? slug.split('/')[0] : '';
+}
+
+function modelLabel(model: ModelInfo): string {
+  const base = model.display_name || model.name || model.id;
+  const markers: string[] = [];
+  if (modelIsFree(model)) markers.push('free');
+  if (modelSupportsTools(model) === false) markers.push('no tools');
+  return markers.length ? `${base} · ${markers.join(' · ')}` : base;
 }
 
 /**
@@ -51,6 +114,12 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
   const [selectedModel, setSelectedModel] = useState<string>(currentModel);
   const [modelSearch, setModelSearch] = useState('');
   const [, setSelectedProviderName] = useState<string>(currentProviderName);
+
+  // THE FACETS
+  const [freeOnly, setFreeOnly] = useState(false);
+  const [toolsOnly, setToolsOnly] = useState(false);
+  const [minContext, setMinContext] = useState(0);
+  const [vendor, setVendor] = useState('');
 
   // Load providers on mount
   useEffect(() => {
@@ -112,6 +181,8 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
       const data = response.data as { models?: ModelInfo[] } | undefined;
       if (data && data.models) {
         setModels(data.models);
+      } else {
+        setModels([]);
       }
     } catch (err) {
       console.error('[DefaultProviderConfig] Failed to load models:', err);
@@ -120,6 +191,35 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
       setLoadingModels(false);
     }
   };
+
+  const vendors = useMemo(() => {
+    const found = new Set<string>();
+    models.forEach((model) => {
+      const name = modelVendor(model);
+      if (name) found.add(name);
+    });
+    return Array.from(found).sort((a, b) => a.localeCompare(b));
+  }, [models]);
+
+  // FILTER BEFORE THE LIST IS DRAWN — 476 rows are not a choice, they are a wall.
+  const visibleModels = useMemo(() => {
+    const query = modelSearch.trim().toLowerCase();
+    return models.filter((model) => {
+      if (freeOnly && !modelIsFree(model)) return false;
+      if (toolsOnly && modelSupportsTools(model) !== true) return false;
+      if (minContext && (model.context_length ?? 0) < minContext) return false;
+      if (vendor && modelVendor(model) !== vendor) return false;
+      if (!query) return true;
+      return (
+        (model.id || '').toLowerCase().includes(query) ||
+        (model.name || '').toLowerCase().includes(query) ||
+        (model.display_name || '').toLowerCase().includes(query)
+      );
+    });
+  }, [models, freeOnly, toolsOnly, minContext, vendor, modelSearch]);
+
+  const filtering = freeOnly || toolsOnly || minContext > 0 || vendor !== '' || modelSearch.trim() !== '';
+  const selectedHidden = !!selectedModel && !visibleModels.some((m) => m.id === selectedModel);
 
   /**
    * Handle provider selection
@@ -138,7 +238,7 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
   };
 
   /**
-   * Handle model selection
+   * Handle model selection — the SLUG is what is handed back.
    */
   const handleModelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const model = e.target.value;
@@ -173,7 +273,7 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
         </select>
       </div>
 
-      {/* Model Selection — searchable; curated list first, then full catalog */}
+      {/* Model Selection — facets, then search, then the list */}
       <div className="form-control">
         <label className="label">
           <span className="label-text font-semibold">Model</span>
@@ -188,6 +288,65 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
           </select>
         ) : (
           <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <label
+                className="label cursor-pointer gap-2 py-0 tooltip tooltip-top"
+                data-tip="Only models the provider prices at zero"
+              >
+                <input
+                  type="checkbox"
+                  className="checkbox checkbox-sm"
+                  checked={freeOnly}
+                  onChange={(e) => setFreeOnly(e.target.checked)}
+                />
+                <span className="label-text">Free only</span>
+              </label>
+
+              <label
+                className="label cursor-pointer gap-2 py-0 tooltip tooltip-top"
+                data-tip="Only models that can call tools — the app needs this for titles, workflows and memory"
+              >
+                <input
+                  type="checkbox"
+                  className="checkbox checkbox-sm"
+                  checked={toolsOnly}
+                  onChange={(e) => setToolsOnly(e.target.checked)}
+                />
+                <span className="label-text">Tools only</span>
+              </label>
+
+              <select
+                className="select select-bordered select-sm tooltip tooltip-top"
+                data-tip="Smallest context window to accept"
+                aria-label="Minimum context"
+                value={minContext}
+                onChange={(e) => setMinContext(Number(e.target.value))}
+              >
+                {CONTEXT_BUCKETS.map((bucket) => (
+                  <option key={bucket.value} value={bucket.value}>
+                    {bucket.label}
+                  </option>
+                ))}
+              </select>
+
+              {vendors.length > 1 && (
+                <select
+                  className="select select-bordered select-sm tooltip tooltip-top"
+                  data-tip="Only models from one vendor"
+                  aria-label="Vendor"
+                  value={vendor}
+                  onChange={(e) => setVendor(e.target.value)}
+                >
+                  <option value="">All vendors</option>
+                  {vendors.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
             <input
               type="text"
               value={modelSearch}
@@ -195,8 +354,10 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
               placeholder={`Search ${models.length} models...`}
               className="input input-bordered input-sm w-full"
             />
+
             <select
               className="select select-bordered w-full"
+              aria-label="Model"
               value={selectedModel}
               onChange={handleModelChange}
             >
@@ -205,25 +366,23 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
                   provider's catalogue no longer lists (measured: `deepseek-v4-flash` against a list
                   carrying `deepseek-flash`), and a select with no matching option renders BLANK — so
                   the first Save would silently replace a working model string with whatever the
-                  reader then picked. Always offer the current value, and say it is current. */}
-              {currentModel && !models.some((m) => m.name === currentModel) && (
-                <option value={currentModel}>{currentModel} (current)</option>
+                  reader then picked. A filtered-out selection is the same hazard: keep it offered. */}
+              {selectedHidden && (
+                <option value={selectedModel}>{`${selectedModel} (${currentModel === selectedModel ? 'current' : 'selected'})`}</option>
               )}
-              {models
-                .filter((model) => {
-                  const q = modelSearch.trim().toLowerCase()
-                  if (!q) return true
-                  return (
-                    (model.name || '').toLowerCase().includes(q) ||
-                    (model.display_name || '').toLowerCase().includes(q)
-                  )
-                })
-                .map((model) => (
-                  <option key={model.name} value={model.name}>
-                    {model.display_name || model.name}
-                  </option>
-                ))}
+              {visibleModels.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {modelLabel(model)}
+                </option>
+              ))}
             </select>
+
+            <p className="text-xs text-readout" aria-live="polite">
+              {filtering
+                ? `${visibleModels.length} of ${models.length} models match`
+                : `${models.length} models`}
+              {visibleModels.length === 0 && filtering && ' — widen a filter to see any'}
+            </p>
           </div>
         )}
       </div>

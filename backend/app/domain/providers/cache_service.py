@@ -16,6 +16,26 @@ from app.infrastructure.database.models import Provider, ProviderModelCache
 logger = logging.getLogger(__name__)
 
 
+def _supported_parameters(entry: ProviderModelCache) -> List[str]:
+    """What the provider itself says the model accepts, read out of the stored payload.
+
+    `raw_data` holds two shapes: rows cached after 2026-12-08 carry `supported_parameters` at the
+    top level, older rows carry the provider's payload under `_raw`. Both are read, so a cache
+    written by either build answers the same question — the field is the difference between a
+    working "tools only" filter and one that matches nothing.
+    """
+    raw = entry.raw_data if isinstance(entry.raw_data, dict) else {}
+    declared = raw.get("supported_parameters")
+    if isinstance(declared, list):
+        return list(declared)
+    provider_raw = raw.get("_raw")
+    if isinstance(provider_raw, dict):
+        declared = provider_raw.get("supported_parameters")
+        if isinstance(declared, list):
+            return list(declared)
+    return []
+
+
 class ProviderModelCacheService:
     """
     Service for managing provider model cache.
@@ -91,15 +111,22 @@ class ProviderModelCacheService:
             await self._clear_cache(db, provider_id)
             return None
         
-        # Convert to dict format
+        # Convert to dict format. ONE SHAPE, whether or not the row came from the cache: the fresh
+        # discovery path serves `pricing_prompt`/`pricing_completion` flat, so a cached read that
+        # answered only the nested `pricing` made every consumer written against the fresh shape
+        # read `None` — and `free_only`, whose default is 0, matched the whole catalogue.
         models = []
         for entry in cached_entries:
+            supported = _supported_parameters(entry)
             models.append({
                 "id": entry.model_id,
                 "name": entry.name,
                 "display_name": entry.display_name,
                 "description": entry.description,
                 "context_length": entry.context_length,
+                "pricing_prompt": entry.pricing_prompt,
+                "pricing_completion": entry.pricing_completion,
+                "is_free": (entry.pricing_prompt == 0 and entry.pricing_completion == 0),
                 "pricing": {
                     "prompt": entry.pricing_prompt,
                     "completion": entry.pricing_completion,
@@ -107,7 +134,10 @@ class ProviderModelCacheService:
                 "top_provider": entry.top_provider,
                 "architecture": entry.architecture,
                 "modality": entry.modality,
-                "function_calling": entry.function_calling,
+                # The stored column predates the fix that reads `supported_parameters`, so rows
+                # cached by an older build say False for every model. The payload decides.
+                "function_calling": bool(entry.function_calling) or ("tools" in supported),
+                "supported_parameters": supported,
                 "in_context_training": entry.in_context_training,
                 "cached_at": entry.cached_at.isoformat(),
                 "expires_at": entry.expires_at.isoformat() if entry.expires_at else None,

@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.core.database import get_db_session
-from app.infrastructure.database.models import Provider
+from app.infrastructure.database.models import Capability, Provider
 from app.domain.providers.availability import read_availability_for, test_card
 from app.domain.providers.cache_service import provider_model_cache_service
 from app.domain.providers.discovery_service import provider_discovery_service
@@ -796,6 +796,32 @@ async def get_models_cache_status(
 # Default Provider Endpoints
 # =========================================================================
 
+
+async def _repoint_llm_chains(db: AsyncSession, provider: Provider, model: str) -> list[str]:
+    """Point every ENABLED llm capability's chain at one provider/model; return the keys moved.
+
+    The llm filter is the one the express pick uses: speech, embeddings and the external agent are
+    different families with their own rows, and the install's chat model is not their answer.
+    """
+    from app.domain.providers.capabilities import CandidateSpec, replace_chain
+
+    capabilities = (
+        await db.execute(
+            select(Capability).where(Capability.kind == "llm", Capability.enabled.is_(True))
+        )
+    ).scalars().all()
+
+    moved: list[str] = []
+    for capability in sorted(capabilities, key=lambda c: c.key):
+        await replace_chain(
+            db,
+            capability.key,
+            [CandidateSpec(provider_id=provider.id, model=model)],
+            label=f"setup: default model — {model}",
+        )
+        moved.append(capability.key)
+    return moved
+
 @router.get("/default", response_model=DefaultProviderResponse)
 async def get_default_provider(
     db: AsyncSession = Depends(get_db_session)
@@ -885,6 +911,22 @@ async def set_default_provider(
             config["default_model"] = request.model
             provider.config = config
             logger.info(f"✅ Updated model for provider {provider.name}: {request.model}")
+
+        # THE CHAINS, NOT ONLY THE ROW (2026-12-08, the picker arc's landing). Resolution reads a
+        # capability's configured candidates (rung 3) BEFORE the global default row (rung 4), so a
+        # default written alone answers NOTHING on an install whose chains are configured — the page
+        # said "Default model saved" while chat kept answering from the previous model, which is the
+        # exact silence the first genuine install met on its first message. This is the rewrite
+        # `express_setup.apply_pick` performs, under the same ruling: one model, stated once per
+        # capability. Bounded by `request.model`: a request that names no model has nothing to point
+        # a chain at, so the chains are left exactly as they were.
+        if request.model:
+            moved = await _repoint_llm_chains(db, provider, request.model)
+            logger.info(
+                "✅ Default model %s — chains rewritten: %s",
+                request.model,
+                ", ".join(moved) or "(no enabled llm capability)",
+            )
 
         # Flush all changes to database
         await db.flush()

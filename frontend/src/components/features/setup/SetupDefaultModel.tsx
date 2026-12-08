@@ -71,7 +71,10 @@ export default function SetupDefaultModel({ onApplied }: { onApplied?: () => voi
     const ok = await setDefaultProvider(pending.providerId, pending.model)
     setSaving(false)
     if (ok) {
-      addSuccess('Default model saved', `${pending.model} via ${pending.providerName}`)
+      addSuccess(
+        'Default model saved',
+        `Chat, titles, summaries, workflows and memory now use ${pending.model}`
+      )
       setPending(null)
       onApplied?.()
     } else {
@@ -92,8 +95,9 @@ export default function SetupDefaultModel({ onApplied }: { onApplied?: () => voi
       <div>
         <h3 className="font-semibold text-base-content">Default Model</h3>
         <p className="text-sm text-readout">
-          One provider and model the install falls back to when a piece of work names none — chat,
-          session titles, summaries, workflow steps and memory all take it from here.
+          One provider and model for the whole install. Saving it sets chat, session titles,
+          summaries, workflow steps and memory to this model — including any chain set on the
+          Capabilities page, which is replaced.
         </p>
       </div>
 

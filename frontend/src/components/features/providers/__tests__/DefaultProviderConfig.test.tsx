@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@/test/test-utils'
+import { render, screen, waitFor, fireEvent } from '@/test/test-utils'
 
 vi.mock('@/services/apiClient', () => {
   const client = { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }
@@ -32,7 +32,11 @@ describe('DefaultProviderConfig — an install with no default yet', () => {
       }
       if (url === '/api/v1/providers/managed/7/models') {
         return {
-          data: { models: [{ name: 'deepseek-flash', display_name: 'Deepseek Flash' }] },
+          data: {
+            models: [
+              { id: 'deepseek-flash', name: 'deepseek-flash', display_name: 'Deepseek Flash', function_calling: true },
+            ],
+          },
         } as never
       }
       return { data: { models: [] } } as never
@@ -94,7 +98,13 @@ describe('DefaultProviderConfig — a stored model the catalogue does not list',
         } as never
       }
       if (url === '/api/v1/providers/managed/7/models') {
-        return { data: { models: [{ name: 'deepseek-flash', display_name: 'Deepseek Flash' }] } } as never
+        return {
+          data: {
+            models: [
+              { id: 'deepseek-flash', name: 'deepseek-flash', display_name: 'Deepseek Flash', function_calling: true },
+            ],
+          },
+        } as never
       }
       return { data: { models: [] } } as never
     })
@@ -114,5 +124,113 @@ describe('DefaultProviderConfig — a stored model the catalogue does not list',
     await waitFor(() => {
       expect(screen.getByRole('option', { name: /deepseek-v4-flash \(current\)/ })).toBeTruthy()
     })
+  })
+})
+
+// THE PICKER WRITES THE SLUG, AND THE LIST IS FILTERED BEFORE IT IS DRAWN (2026-12-08).
+//
+// OpenRouter's catalogue is ~476 rows and its `name` is a DISPLAY string ("Google: Gemma 4 31B
+// (free)"). That string used to be this select's value, so the row's `config.default_model` held
+// a sentence no handler can dial — measured on the first genuine install: chat answered from the
+// previous model while the page showed the new pick. 13 of those 476 are free AND tool-capable,
+// and they are the rows a stranger at Setup needs to find.
+describe('DefaultProviderConfig — the slug, and the facets', () => {
+  const onProviderChange = vi.fn()
+  const onModelChange = vi.fn()
+
+  const catalogue = [
+    {
+      id: 'google/gemma-4-31b-it:free',
+      name: 'Google: Gemma 4 31B (free)',
+      display_name: 'Google: Gemma 4 31B (free)',
+      context_length: 32768,
+      is_free: true,
+      supported_parameters: ['tools', 'tool_choice'],
+    },
+    {
+      id: 'deepseek/deepseek-v4-flash',
+      name: 'DeepSeek: V4 Flash',
+      display_name: 'DeepSeek: V4 Flash',
+      context_length: 1048576,
+      is_free: false,
+      supported_parameters: ['tools'],
+    },
+    {
+      id: 'meta/muse-ember-1.1:free',
+      name: 'Meta: Muse Ember',
+      display_name: 'Meta: Muse Ember',
+      context_length: 8192,
+      is_free: true,
+      supported_parameters: ['max_tokens'],
+    },
+  ]
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url === '/api/v1/providers/managed') {
+        return {
+          data: {
+            providers: [
+              { id: 2, name: 'openrouter', provider_type: 'openrouter', is_active: true, is_default: true },
+            ],
+          },
+        } as never
+      }
+      if (url === '/api/v1/providers/managed/2/models') {
+        return { data: { models: catalogue } } as never
+      }
+      return { data: { models: [] } } as never
+    })
+  })
+
+  async function renderPicker() {
+    render(<DefaultProviderConfig onProviderChange={onProviderChange} onModelChange={onModelChange} />)
+    await waitFor(() => expect(screen.getByLabelText('Model')).toBeInTheDocument())
+    return screen.getByLabelText('Model') as HTMLSelectElement
+  }
+
+  it('hands back the model ID, never the display label', async () => {
+    const select = await renderPicker()
+
+    fireEvent.change(select, { target: { value: 'google/gemma-4-31b-it:free' } })
+
+    expect(onModelChange).toHaveBeenCalledWith('google/gemma-4-31b-it:free')
+    // the label is what the reader SEES; the value is what gets stored
+    expect(screen.getByRole('option', { name: /Google: Gemma 4 31B \(free\)/ })).toHaveValue(
+      'google/gemma-4-31b-it:free'
+    )
+  })
+
+  it('"Tools only" keeps the models that declare tools', async () => {
+    const select = await renderPicker()
+    expect(select.querySelectorAll('option')).toHaveLength(4) // prompt + 3 models
+
+    fireEvent.click(screen.getByLabelText('Tools only'))
+
+    const options = Array.from(select.querySelectorAll('option')).map((o) => o.value)
+    expect(options).toEqual(['', 'google/gemma-4-31b-it:free', 'deepseek/deepseek-v4-flash'])
+    expect(screen.getByText('2 of 3 models match')).toBeInTheDocument()
+  })
+
+  it('"Free only" and a context floor narrow together', async () => {
+    const select = await renderPicker()
+
+    fireEvent.click(screen.getByLabelText('Free only'))
+    fireEvent.change(screen.getByLabelText('Minimum context'), { target: { value: '32000' } })
+
+    const options = Array.from(select.querySelectorAll('option')).map((o) => o.value)
+    expect(options).toEqual(['', 'google/gemma-4-31b-it:free'])
+  })
+
+  it('keeps a selected model offered even when a filter hides it', async () => {
+    const select = await renderPicker()
+
+    fireEvent.change(select, { target: { value: 'meta/muse-ember-1.1:free' } })
+    fireEvent.click(screen.getByLabelText('Tools only'))
+
+    // the selection survives, so the next Save cannot silently replace it
+    expect((screen.getByLabelText('Model') as HTMLSelectElement).value).toBe('meta/muse-ember-1.1:free')
+    expect(screen.getByRole('option', { name: /meta\/muse-ember-1\.1:free \(selected\)/ })).toBeInTheDocument()
   })
 })

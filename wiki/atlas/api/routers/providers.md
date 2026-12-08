@@ -5,8 +5,8 @@ path: backend/app/api/v1/providers/router.py
 category: api-atlas
 order: 1
 confidence: medium
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-08
+updated: 2026-12-08
 tags: [type/api, domain/providers, status/active]
 ---
 
@@ -78,7 +78,7 @@ deepseek, ollama, ollama_cloud, groq).
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/default` | Current default provider |
-| `PUT` | `/default` | Set default provider |
+| `PUT` | `/default` | Set default provider — **also rewrites every enabled `llm` capability's chain** to it |
 | `GET` | `/default/ready` | Is the default usable? (key + models) |
 | `POST` | `/initialize-default` | Bootstrap default on first run |
 | `GET` | `/health` | Provider health summary (agents) |
@@ -91,7 +91,7 @@ deepseek, ollama, ollama_cloud, groq).
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/{provider_id}/models/browse` | Browse live catalog (paginated) |
+| `GET` | `/{provider_id}/models/browse` | Browse live catalog (paginated; `free_only`, `capabilities` — `tools` is read from `supported_parameters`) |
 | `GET` | `/{provider_id}/models/capabilities` | Filter capabilities |
 | `GET` | `/{provider_id}/models/{model_id}` | Model details |
 | `GET` | `/ollama/models` | Local Ollama models |
