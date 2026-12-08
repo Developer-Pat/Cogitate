@@ -22,14 +22,14 @@
       "label": "OpenRouter · DeepSeek Flash",
       "provider_name": "openrouter",
       "provider_type": "openrouter",
-      "model_id": "~deepseek/deepseek-v4-flash-latest",
+      "model_id": "deepseek/deepseek-v4-flash",
       "tier": "strong",
       "needs_kind": "key",
       "needs_env": "OPENROUTER_API_KEY",
       "needs_url": "https://openrouter.ai/keys",
       "why": "The same family as the DeepSeek model, through OpenRouter — one key also opens every other model that service offers, if you want to try them later.",
-      "verified_on": null,
-      "verified_how": "Appears in the app's own curated model list with its price and context length. Not yet driven end to end.",
+      "verified_on": "2026-12-08",
+      "verified_how": "A chat turn on the first genuine install answered in 3.5 s and called a tool on this row.",
       "sort_order": 20
     },
     {
