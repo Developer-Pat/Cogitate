@@ -113,7 +113,15 @@ class OpenRouterClient:
         architecture = model.get("architecture", {})
         pricing = model.get("pricing", {})
         top_provider = model.get("top_provider", {})
-        
+
+        # OpenRouter does NOT send `function_calling` (measured 2026-12-08: 0 of 476 rows). Tool
+        # support is declared in `supported_parameters`, and that is the field a caller must read —
+        # the old `model.get("function_calling", False)` made the column False for every row, so
+        # the `/models/browse` capability filter matched nothing.
+        supported_parameters = list(model.get("supported_parameters") or [])
+        prompt_price = float(pricing["prompt"]) if pricing.get("prompt") else None
+        completion_price = float(pricing["completion"]) if pricing.get("completion") else None
+
         return {
             # Core identifiers
             "id": model.get("id", ""),
@@ -127,11 +135,15 @@ class OpenRouterClient:
             "modality": architecture.get("modality"),  # e.g., "text->text"
             "tokenizer": architecture.get("tokenizer"),
             "in_context_training": architecture.get("instruct_type") == "in_context",
-            "function_calling": model.get("function_calling", False),
+            "function_calling": "tools" in supported_parameters,
+            "supported_parameters": supported_parameters,
             
             # Pricing (OpenRouter uses per-token pricing in USD)
-            "pricing_prompt": float(pricing.get("prompt", 0)) if pricing.get("prompt") else None,
-            "pricing_completion": float(pricing.get("completion", 0)) if pricing.get("completion") else None,
+            "pricing_prompt": prompt_price,
+            "pricing_completion": completion_price,
+            # A model is free only when BOTH prices are declared zero. An absent price is unknown,
+            # not free — a missing figure must never read as "costs nothing".
+            "is_free": prompt_price == 0 and completion_price == 0,
             
             # Provider info
             "top_provider": top_provider.get("provider_name") if top_provider else None,

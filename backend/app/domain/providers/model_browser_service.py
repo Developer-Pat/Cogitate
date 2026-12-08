@@ -181,11 +181,7 @@ class ModelBrowserService:
         
         # Price filters
         if filters.free_only:
-            filtered = [
-                m for m in filtered
-                if (m.get("pricing_prompt", 0) == 0 and 
-                    m.get("pricing_completion", 0) == 0)
-            ]
+            filtered = [m for m in filtered if self._is_free(m)]
         
         if filters.max_price_prompt is not None:
             filtered = [
@@ -278,11 +274,7 @@ class ModelBrowserService:
         """
         capabilities = []
         
-        if model.get("function_calling"):
-            capabilities.append("function_calling")
-        
-        if model.get("in_context_training"):
-            capabilities.append("in_context_training")
+        capabilities.extend(self._declared_capabilities(model))
         
         # Check for reasoning capability (from provider-specific fields)
         if model.get("_raw", {}).get("architecture", {}).get("instruct_type") == "reasoning":
@@ -296,6 +288,55 @@ class ModelBrowserService:
             capabilities.append("code")
         
         return capabilities
+
+    @staticmethod
+    def _declared_capabilities(model: Dict[str, Any]) -> List[str]:
+        """The capabilities a row DECLARES, from either the stored flags or the provider's own list.
+
+        OpenRouter sends no `function_calling` field at all (measured 2026-12-08: 0 of 476 rows);
+        tool support lives in `supported_parameters`. Reading only the flag made the
+        `capabilities=function_calling` filter match nothing on every OpenRouter catalogue.
+        """
+        declared: List[str] = []
+
+        supported = model.get("supported_parameters")
+        if not isinstance(supported, list):
+            provider_raw = model.get("_raw")
+            supported = (
+                provider_raw.get("supported_parameters")
+                if isinstance(provider_raw, dict)
+                else []
+            ) or []
+
+        if model.get("function_calling") or "tools" in supported:
+            declared.append("function_calling")
+        if model.get("in_context_training"):
+            declared.append("in_context_training")
+        return declared
+
+    @staticmethod
+    def _is_free(model: Dict[str, Any]) -> bool:
+        """BOTH prices declared zero — an absent figure is unknown, never free.
+
+        Reads the flat fields first (the fresh discovery shape) and falls back to the nested
+        `pricing` object the cache serves. The old check read only the flat ones with a `0`
+        default, so on a cache hit every paid model read as free and `free_only` returned the
+        whole catalogue.
+        """
+        prompt = model.get("pricing_prompt")
+        completion = model.get("pricing_completion")
+        nested = model.get("pricing")
+        if isinstance(nested, dict):
+            if prompt is None:
+                prompt = nested.get("prompt")
+            if completion is None:
+                completion = nested.get("completion")
+        if prompt is None or completion is None:
+            return False
+        try:
+            return float(prompt) == 0 and float(completion) == 0
+        except (TypeError, ValueError):
+            return False
 
 
 # Singleton instance (to be replaced with provider-specific implementations)
