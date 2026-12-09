@@ -220,7 +220,11 @@ wait_for_service() {
     log_info "Waiting for $name to be ready (up to ${max_attempts}s)..."
 
     while [ $attempt -le $max_attempts ]; do
-        if curl -s "$url" > /dev/null 2>&1; then
+        # -f: "ready" means the health route ANSWERED, not that something is listening on the port — the
+        #     first version of this probe accepted a 404 from an unrelated server as a healthy backend.
+        # -m 2: a probe with no timeout hangs on a listener that accepts and never replies, which defeats
+        #     the liveness check below.
+        if curl -sf -m 2 "$url" > /dev/null 2>&1; then
             log_success "$name is ready (attempt $attempt)"
             return 0
         fi
