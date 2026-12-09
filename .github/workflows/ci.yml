@@ -81,6 +81,13 @@ jobs:
         working-directory: frontend
         run: npx tsc -b
 
+      # The linter ran NOWHERE until 2026-12-09: typecheck, tests and build were the whole gate, and a
+      # landing once hid 142 errors behind a green tick. Exit status is eslint's own — errors fail the job,
+      # the warnings that predate this step stay non-fatal (they are printed, not counted).
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
       - name: Tests
         working-directory: frontend
         run: npx vitest run
