@@ -65,6 +65,7 @@ from sqlalchemy.orm import selectinload
 
 from app.domain.providers.provider_classes import provider_location
 from app.domain.providers.provider_endpoints import resolve_endpoint
+from app.domain.providers.resolution_notes import note_nothing_configured
 from app.infrastructure.database.models import Capability, CapabilityService, Provider
 # The thinking vocabulary's ONE home — the write path validates against the same tuple the
 # cognitive pipeline reads, rather than retyping its values into a second list (which the
@@ -587,11 +588,10 @@ async def resolve(
                 ),
             )
 
-    logger.warning(
-        "capability '%s': nothing resolved — no enabled candidate and no default provider row. "
-        "The caller is expected to fail loudly (this is the last rung)",
-        capability,
-    )
+    # THE KEYLESS BOOT (the warning-once rule): this rung is reached on every capability of every
+    # unconfigured install, several times per readiness read, so the note is announced once per
+    # capability per process rather than on each call (`resolution_notes`).
+    note_nothing_configured(capability, REASON_NONE)
     return ResolvedService(capability=capability, kind=kind, reason=REASON_NONE)
 
 
