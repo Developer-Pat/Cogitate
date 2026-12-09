@@ -19,7 +19,8 @@
  *
  * The two facts in the copy are separate facts on purpose (design §3): a local model answers chat;
  * the tool-using paths need a model that can hold a tool contract; and Exa is unaffected because it
- * runs on Hermes's own model.
+ * runs as an EXTERNAL agent over ACP on its own model. The copy names the protocol, never a
+ * runtime — Exa's agent is configurable, and Hermes is only today's default.
  */
 
 import { useCallback, useEffect, useState } from 'react'
@@ -424,8 +425,8 @@ export default function LocalLLMTab({ onApplied }: LocalLLMTabProps) {
           is one nobody has driven.
         </p>
         <p className="text-sm text-readout">
-          <span className="text-base-content">Exa is unaffected.</span> It runs on Hermes with its
-          own model — this setting does not change it.
+          <span className="text-base-content">Exa is unaffected.</span> It runs as an external
+          agent over ACP, on its own model — this setting does not change it.
         </p>
         <div className="pt-1">
           <button

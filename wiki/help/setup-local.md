@@ -52,7 +52,8 @@ A local server needs **no key**.
 - **A local model answers chat.** The tool-using parts — agents, workflows — need a model that can
   hold a tool contract, which is why the Express picks are marked *strong*: someone drove them end to
   end. A *grab bag* local model is one nobody has driven.
-- **Exa is unaffected.** It runs on Hermes with its own model; this setting does not change it.
+- **Exa is unaffected.** It runs as an external agent over ACP, on its own model; this setting does
+  not change it.
 
 ## Related
 
