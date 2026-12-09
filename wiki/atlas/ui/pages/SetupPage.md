@@ -26,7 +26,7 @@ First-run setup page (tabbed, not a wizard).
 |---|---|
 | Express | The short path: `GET /api/v1/setup/express` lists the model picks, `POST /api/v1/setup/express/{key}/apply` applies one — one model, one key, one press (`components/features/setup/ExpressSetup`) |
 | Overview | The readiness verdict: `GET /api/v1/setup/readiness` (one call, measured in `domain/providers/readiness.py`) → four items — provider+key, chat model, agents, Exa's runtime (optional, never counted). Each item links to where it is fixed; a failed call says it cannot say |
-| Local LLM | Instructions only (install / pull / serve) — the old test-endpoint probe on provider id 1 is gone |
+| Local LLM | The RESULT: [[atlas/ui/components/features/setup/LocalLLMTab|LocalLLMTab]] reads `GET /api/v1/providers/local/discover` (row or no row), renders what answered with the models it lists, adopts one through `POST /api/v1/providers/local/adopt`, and dials a typed address for a server on another box |
 | API Keys | Reuses `ProviderKeyManager` (writes .env — the secrets store) |
 | Default Model | The ACT: [[atlas/ui/components/features/setup/SetupDefaultModel|SetupDefaultModel]] — provider + model, pending until Save |
 | Agent | Link to Agent Profiles + Chat |
