@@ -3,8 +3,8 @@ title: defaultProviderService
 type: atlas-service
 path: frontend/src/services/domains/providers/defaultProviderService.ts
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-09
+verified: 2026-12-09
 tags: [type/service, domain/atlas-ui]
 ---
 # defaultProviderService
@@ -12,12 +12,13 @@ tags: [type/service, domain/atlas-ui]
 **Path**: `frontend/src/services/domains/providers/defaultProviderService.ts`
 **Type**: service — `class DefaultProviderService implements IDefaultProviderService`, exported as the singleton
 `defaultProviderService` (no default export)
-**Last Updated**: 2026-12-06
+**Last Updated**: 2026-12-09
 
 ## Purpose
 
-The system-wide default LLM provider: read it, set it (optionally pinning the model), and lazily initialize one
-when none exists.
+The system-wide default LLM provider: read it, and set it (optionally pinning the model). Nothing
+here creates a provider row implicitly — a fresh install starts with none, and a row appears when
+the user adopts a model (the Express tab, or the Local LLM tab's adopt press).
 
 ## Exported API
 
@@ -25,12 +26,11 @@ when none exists.
 |---|---|---|
 | `getDefaultProvider()` | `GET /api/v1/providers/default` | `DefaultProviderResponse` |
 | `setDefaultProvider(providerId, model?)` | `PUT /api/v1/providers/default` | `DefaultProviderResponse` |
-| `initializeDefaultProvider()` | `POST /api/v1/providers/initialize-default` | `InitializeDefaultProviderResponse` |
 
 `setDefaultProvider` takes a **numeric provider id** and an optional model slug; with no model the body is
 `{ provider_id }` alone, so the backend keeps its own choice.
 
-**All three methods catch and return an error envelope — they never throw.** A failed read arrives as
+**Both methods catch and return an error envelope — they never throw.** A failed read arrives as
 `{ data: undefined, error: { code: 'UNKNOWN', message }, status: 500 }`, so a caller must test `response.error`
 (the hook does). Each call also logs through `frontendLoggingService` at info on success and error on failure.
 
@@ -38,9 +38,9 @@ when none exists.
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `apiClient` | `@/services/apiClient` | the three calls |
+| `apiClient` | `@/services/apiClient` | the two calls |
 | `frontendLoggingService` | `@/services/frontendLoggingService` | per-call info/error lines |
-| `DefaultProviderResponse`, `SetDefaultProviderRequest`, `InitializeDefaultProviderResponse` | `@/types/providers/default` | types |
+| `DefaultProviderResponse`, `SetDefaultProviderRequest` | `@/types/providers/default` | types |
 
 ## Usage Example
 

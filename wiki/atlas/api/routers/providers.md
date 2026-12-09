@@ -5,8 +5,8 @@ path: backend/app/api/v1/providers/router.py
 category: api-atlas
 order: 1
 confidence: medium
-verified: 2026-12-08
-updated: 2026-12-08
+verified: 2026-12-09
+updated: 2026-12-09
 tags: [type/api, domain/providers, status/active]
 ---
 
@@ -80,7 +80,6 @@ deepseek, ollama, ollama_cloud, groq).
 | `GET` | `/default` | Current default provider |
 | `PUT` | `/default` | Set default provider — **also rewrites every enabled `llm` capability's chain** to it |
 | `GET` | `/default/ready` | Is the default usable? (key + models) |
-| `POST` | `/initialize-default` | Bootstrap default on first run |
 | `GET` | `/health` | Provider health summary (agents) |
 | `POST` | `/health/reset` | Reset health flags |
 | `GET` | `/quota` | Quota status |
@@ -134,11 +133,13 @@ deepseek, ollama, ollama_cloud, groq).
 | `GET` | `/capabilities/{key}` | One capability's resolution |
 | `PUT` | `/capabilities/{key}` | Replace a capability's ordered chain — the edit path |
 
-### Local occupancy (`occupancy_router` — `/api/v1/providers/local/occupancy`)
+### Local occupancy (`occupancy_router` — `/api/v1/providers/local`)
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/local/occupancy` | The local daemons' states (healthy / down-by-occupancy / down) and the loaded models |
+| `GET` | `/local/occupancy` | The local daemons' states (healthy / down-by-occupancy / down) and the loaded models — over the provider ROWS |
+| `GET` | `/local/discover` | The first-run read: this machine's local defaults dialled (row or no row), what each serves, and the row already at that address. `base_url=` adds a typed address (the LAN case) |
+| `POST` | `/local/adopt` | Make one local server's model the install's model — the row, every enabled `llm` chain, the default, the shipped agents |
 
 ## Auth
 
