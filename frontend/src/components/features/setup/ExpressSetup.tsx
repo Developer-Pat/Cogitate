@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { apiClient } from '@/services/apiClient'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
@@ -21,13 +22,15 @@ interface ExpressPick {
   label: string
   provider_name: string
   provider_type: string
-  model_id: string
+  model_id: string | null
   tier: string
   why: string | null
   needs_kind: 'key' | 'local' | 'none'
   needs_env: string | null
   needs_url: string | null
-  state: 'ready' | 'needs-key' | 'unavailable'
+  // `local` is not a failure: it says this pick is ADOPTED on the Local LLM tab, because a local
+  // server's model is whatever that machine runs and cannot be pressed in from a static list.
+  state: 'ready' | 'needs-key' | 'local' | 'unavailable'
   detail: string
   verified_on: string | null
   verified_how: string | null
@@ -67,7 +70,11 @@ export default function ExpressSetup({ onApplied }: ExpressSetupProps) {
 
   const pick = picks?.find((p) => p.key === selected) ?? null
   const needsKeyNow = pick?.state === 'needs-key' && !apiKey.trim()
-  const canApply = Boolean(pick) && pick?.state !== 'unavailable' && !needsKeyNow && !applying
+  // A local pick is never pressed here: its model comes from the server, so the press is a trip to
+  // the Local LLM tab (see the action row below).
+  const canApply =
+    Boolean(pick) && pick?.state !== 'unavailable' && pick?.state !== 'local' && !needsKeyNow && !applying
+  const adoptedElsewhere = pick?.state === 'local'
 
   const apply = async () => {
     if (!pick) return
@@ -130,7 +137,17 @@ export default function ExpressSetup({ onApplied }: ExpressSetupProps) {
         {pick && (
           <div className="space-y-2 text-sm">
             {pick.why && <p className="text-base-content">{pick.why}</p>}
-            <p className={pick.state === 'ready' ? 'text-success' : 'text-warning'}>{pick.detail}</p>
+            <p
+              className={
+                pick.state === 'ready'
+                  ? 'text-success'
+                  : pick.state === 'needs-key'
+                    ? 'text-warning'
+                    : 'text-readout'
+              }
+            >
+              {pick.detail}
+            </p>
             {/* The provenance is a tooltip, not a sentence: a person installing an app does not
                 need the install it was measured on, but the claim still has to be checkable. */}
             <span
@@ -194,32 +211,44 @@ export default function ExpressSetup({ onApplied }: ExpressSetupProps) {
         )}
 
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void apply()}
-            disabled={!canApply}
-            data-tip={
-              pick?.state === 'unavailable'
-                ? 'This pick cannot be used here'
-                : needsKeyNow
-                  ? 'Paste the key first'
-                  : 'Make this the install’s model, for chat and every system function'
-            }
-            className={`tooltip tooltip-top btn btn-primary btn-sm rounded-[var(--button-radius)] ${
-              canApply ? '' : 'btn-disabled'
-            }`}
-          >
-            {applying ? (
-              <>
-                <span className="loading loading-spinner loading-xs" /> Setting it…
-              </>
-            ) : (
-              'Use this model'
-            )}
-          </button>
-          <a href="/setup?tab=model" className="tooltip tooltip-top link link-primary text-sm" data-tip="Choose any provider and model yourself, without the shortlist">
-            or choose your own model
-          </a>
+          {adoptedElsewhere ? (
+            <Link
+              to="/setup?tab=local"
+              data-tip="Opens the tab that lists what the local server serves — the model is chosen there"
+              className="tooltip tooltip-top btn btn-primary btn-sm rounded-[var(--button-radius)]"
+            >
+              Open the Local LLM tab
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void apply()}
+              disabled={!canApply}
+              data-tip={
+                pick?.state === 'unavailable'
+                  ? 'This pick cannot be used here'
+                  : needsKeyNow
+                    ? 'Paste the key first'
+                    : 'Make this the install’s model, for chat and every system function'
+              }
+              className={`tooltip tooltip-top btn btn-primary btn-sm rounded-[var(--button-radius)] ${
+                canApply ? '' : 'btn-disabled'
+              }`}
+            >
+              {applying ? (
+                <>
+                  <span className="loading loading-spinner loading-xs" /> Setting it…
+                </>
+              ) : (
+                'Use this model'
+              )}
+            </button>
+          )}
+          {!adoptedElsewhere && (
+            <a href="/setup?tab=model" className="tooltip tooltip-top link link-primary text-sm" data-tip="Choose any provider and model yourself, without the shortlist">
+              or choose your own model
+            </a>
+          )}
         </div>
 
         {failed && (

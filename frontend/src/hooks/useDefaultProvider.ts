@@ -2,7 +2,8 @@
  * useDefaultProvider Hook
  *
  * Hook for managing the system-wide default LLM provider.
- * Provides functionality to get, set, and initialize the default provider.
+ * Provides the current default and the setter — nothing creates a provider row implicitly: a row
+ * appears when the user adopts a model (Express, or the Local LLM tab).
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -20,7 +21,6 @@ interface UseDefaultProviderReturn {
   error: string | null;
   refreshDefaultProvider: () => Promise<void>;
   setDefaultProvider: (providerId: number, model?: string) => Promise<boolean>;
-  initializeDefaultProvider: () => Promise<boolean>;
 }
 
 /**
@@ -84,34 +84,6 @@ export const useDefaultProvider = (): UseDefaultProviderReturn => {
   }, []);
 
   /**
-   * Initialize default provider if none exists
-   */
-  const handleInitializeDefaultProvider = useCallback(async (): Promise<boolean> => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await defaultProviderService.initializeDefaultProvider();
-      if (response.data && response.data.status === 'success') {
-        if (response.data.provider_id) {
-          // Reload to get full details
-          await loadDefaultProvider();
-        }
-        return true;
-      } else if (response.error) {
-        setError(response.error.message);
-        return false;
-      }
-      return false;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to initialize default provider');
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, [loadDefaultProvider]);
-
-  /**
    * Load default provider on mount
    */
   useEffect(() => {
@@ -124,6 +96,5 @@ export const useDefaultProvider = (): UseDefaultProviderReturn => {
     error,
     refreshDefaultProvider: loadDefaultProvider,
     setDefaultProvider: handleSetDefaultProvider,
-    initializeDefaultProvider: handleInitializeDefaultProvider,
   };
 };

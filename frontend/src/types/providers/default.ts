@@ -26,17 +26,6 @@ export interface SetDefaultProviderRequest {
 }
 
 /**
- * Initialize Default Provider Response
- */
-export interface InitializeDefaultProviderResponse {
-  status: 'success' | 'warning';
-  message: string;
-  provider_id?: number;
-  provider_name?: string;
-  provider_type?: string;
-}
-
-/**
  * Provider Config with is_default field
  */
 export interface ProviderConfigWithDefault {
