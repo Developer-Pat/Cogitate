@@ -203,24 +203,37 @@ clean_pid() {
 }
 
 # Wait for service to be ready
+#
+# PID-AWARE (2026-12-09). A cold first boot creates the whole schema before the app can answer: measured
+# 5 s on the SSD and 48 s on a spinning disk, against the 30 s window this used to allow. So the launcher
+# printed "❌ Backend: FAILED" and exited non-zero for an install that came up seconds later — the first
+# thing a stranger sees, and wrong. The window is generous now, and what makes a generous window safe is
+# LIVENESS: a process that has exited will never answer, so it fails immediately instead of burning the
+# whole timeout and blaming the service for a crash that already happened.
 wait_for_service() {
     local url=$1
     local name=$2
     local max_attempts=${3:-30}
+    local pid=${4:-}
     local attempt=1
 
-    log_info "Waiting for $name to be ready..."
-    
+    log_info "Waiting for $name to be ready (up to ${max_attempts}s)..."
+
     while [ $attempt -le $max_attempts ]; do
         if curl -s "$url" > /dev/null 2>&1; then
             log_success "$name is ready (attempt $attempt)"
             return 0
         fi
+        # One second of grace, then a missing process is the answer.
+        if [ -n "$pid" ] && [ "$attempt" -gt 1 ] && ! is_process_running "$pid"; then
+            log_error "$name exited before answering (PID $pid was gone after ${attempt}s)"
+            return 1
+        fi
         sleep 1
         attempt=$((attempt + 1))
     done
-    
-    log_error "$name failed to start after $max_attempts seconds"
+
+    log_error "$name did not answer within ${max_attempts}s"
     return 1
 }
 
@@ -268,8 +281,9 @@ start_backend() {
     local new_pid=$!
     save_pid "$BACKEND_PID_FILE" "$new_pid"
     
-    # Wait for startup
-    if wait_for_service "$BACKEND_URL/api/v1/health" "Backend"; then
+    # Wait for startup — 180 s because a COLD database builds the whole schema first (measured 48 s on a
+    # spinning disk); the pid check keeps that generous window from costing anything when it really died.
+    if wait_for_service "$BACKEND_URL/api/v1/health" "Backend" 180 "$new_pid"; then
         log_success "Backend started (PID: $new_pid)"
         return 0
     else
@@ -302,8 +316,9 @@ start_frontend() {
     local new_pid=$!
     save_pid "$FRONTEND_PID_FILE" "$new_pid"
     
-    # Wait for startup
-    if wait_for_service "$FRONTEND_URL" "Frontend" 15; then
+    # Wait for startup — a cold `vite` optimises dependencies on first run, which outlasts 15 s on a fresh
+    # box; the supervisor pid makes the longer window free when the supervisor itself has died.
+    if wait_for_service "$FRONTEND_URL" "Frontend" 60 "$new_pid"; then
         log_success "Frontend started (PID: $new_pid)"
         return 0
     else
