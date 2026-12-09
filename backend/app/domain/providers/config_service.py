@@ -582,73 +582,7 @@ class DefaultProviderService:
         
         logger.info(f"✅ Set default provider: {provider.name} (ID: {provider.id})")
         return True
-    
-    async def initialize_default_provider(
-        self,
-        db: AsyncSession,
-    ) -> Optional[ProviderConfig]:
-        """
-        Initialize default provider if none exists.
 
-        Creates the default Ollama ROW if no providers exist, and names NO model: a fresh
-        install gets a place to choose a model, not a model somebody else chose. (A seeded
-        `llama3.2` only "works" when that model happens to be installed anyway.)
-
-        Args:
-            db: Database session
-
-        Returns:
-            ProviderConfig of initialized provider or None if failed
-        """
-        # Check if default already exists
-        existing_default = await self.get_default_provider(db)
-        if existing_default:
-            return existing_default
-
-        # Check if any providers exist
-        providers = await self.config_service.list_providers(db)
-        if providers:
-            # If providers exist but no default, set first active one as default
-            for provider in providers:
-                if provider.is_active and provider.id is not None:
-                    await self.set_default_provider(db, provider.id)
-                    logger.info(f"✅ Set existing provider '{provider.name}' as default")
-                    return provider
-            return None
-
-        # A FRESH INSTALL SEEDS NO MODEL (2026-10-10, the service-literals arc).
-        # This row used to be created carrying `default_model: llama3.2:latest` — a model nobody
-        # chose, on an install where nothing is even running yet. Which model runs is the USER's
-        # (and Exa's) to decide, exactly as a fresh install boots with an EMPTY curated table
-        # rather than a shipped seed. Setting up a curated install is Exa's job (an installation
-        # skill), not a literal compiled into the app. The row's own `base_url` STAYS: an endpoint
-        # on a row IS the decision about which server answers, and the row is where it is edited.
-        logger.info("🔧 Creating the default Ollama provider row (no model — nothing is chosen yet)...")
-        try:
-            ollama_config = await self.config_service.create_provider(
-                db=db,
-                name="ollama",
-                provider_type="ollama",
-                display_name="Ollama (Local)",
-                base_url="http://localhost:11434",
-                is_active=True,
-                priority=1,  # High priority for local provider
-                config={},
-            )
-
-            # Set as default
-            if ollama_config.id is not None:
-                await self.set_default_provider(db, ollama_config.id)
-            logger.info(
-                f"✅ Initialized the default provider row: {ollama_config.name} "
-                "(no model configured yet)"
-            )
-            return ollama_config
-
-        except Exception as e:
-            logger.error(f"❌ Failed to initialize default provider: {e}")
-            return None
-    
     async def is_default_provider_ready(
         self,
         db: AsyncSession,

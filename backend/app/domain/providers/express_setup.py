@@ -1,11 +1,15 @@
 """Express setup — the packaged configurations, and the one press that adopts one.
 
-**A pick names a MODEL.** A model strong enough to drive the box answers chat, titles, summaries,
-workflows and memory alike; the five-capability split is legacy plumbing (the user's ruling,
-2026-11-21), so a pick does not carry a capability list. What it carries instead is the honesty:
-a `tier` (`strong` = what we would run the box on, `grab bag` = a local model we cannot vouch
-for), one `needs` (`key` / `local` / `none`), and EVIDENCE (`verified_on` + `verified_how`) —
-a null date is a pick nobody has driven end to end, and every surface must say so.
+**A pick names a MODEL — or, for a `local` pick, a SERVER.** A model strong enough to drive the box
+answers chat, titles, summaries, workflows and memory alike; the five-capability split is legacy
+plumbing (the user's ruling, 2026-11-21), so a pick does not carry a capability list. What it carries
+instead is the honesty: a `tier` (`strong` = what we would run the box on, `grab bag` = a local model
+we cannot vouch for), one `needs` (`key` / `local` / `none`), and EVIDENCE (`verified_on` +
+`verified_how`) — a null date is a pick nobody has driven end to end, and every surface must say so.
+
+A `local` pick names no model because it cannot know one (2026-12-09): the server runs whatever that
+machine has loaded, so the model is chosen from the server's own listing on the Local LLM tab — where
+a local pick is adopted, and where `apply_pick` sends anyone who presses it here.
 
 **The packaged file is the authority** (`express_setup.json`, in this directory). The
 `setup_picks` table is its loaded copy: `load_packaged()` upserts it on every start, so a fresh
@@ -28,14 +32,15 @@ import json
 import logging
 from datetime import date
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Mapping, Optional, Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.infrastructure.database.models import Capability, Provider, SetupPick
-from app.domain.providers.capabilities import CandidateSpec, replace_chain
-from app.domain.providers.setup_offers import Offer, _provider_row
+from app.infrastructure.database.models import Provider, SetupPick
+from app.domain.providers.adoption import adopt_model
+from app.domain.providers.local_occupancy_service import local_candidates, normalise_url
+from app.domain.providers.provider_classes import provider_location
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +50,9 @@ TIERS = ("strong", "grab bag")
 NEEDS_KINDS = ("key", "local", "none")
 
 # What a pick must carry for the loader to accept it. Kept as data so the pre-commit check and
-# the loader can refuse the same row for the same reason.
-REQUIRED = ("key", "label", "provider_name", "provider_type", "model_id", "tier", "needs_kind")
+# the loader can refuse the same row for the same reason. `model_id` is NOT here: a `local` pick
+# names a server, not a model (see `validate_pick`).
+REQUIRED = ("key", "label", "provider_name", "provider_type", "tier", "needs_kind")
 
 
 # ── The packaged file ───────────────────────────────────────────────────────
@@ -84,6 +90,15 @@ def validate_pick(pick: dict[str, Any]) -> list[str]:
         problems.append("needs_kind 'key' requires needs_env")
     if kind != "key" and pick.get("needs_env"):
         problems.append("needs_env belongs only to needs_kind 'key'")
+    # THE MODEL. Every pick that is PRESSED names one, because the press writes it into every
+    # capability chain. A `local` pick cannot: the server runs whatever the box has loaded, so the
+    # model is chosen from the server's own listing on the Local LLM tab — which is where a local
+    # pick is adopted. Both halves are refused, so the file cannot carry a half-truth either way.
+    if kind == "local":
+        if pick.get("model_id"):
+            problems.append("a local pick names no model — the server's own listing decides it")
+    elif not pick.get("model_id"):
+        problems.append("missing model_id (only a needs_kind 'local' pick may omit it)")
     # A cloud address is the registry's business, never the catalog's (one home per fact).
     if kind != "local" and any("://" in str(pick.get(f, "") or "") for f in ("model_id", "label")):
         problems.append("a cloud pick may not carry an address")
@@ -116,7 +131,7 @@ async def load_packaged(db: AsyncSession) -> list[str]:
             label=pick["label"],
             provider_name=pick["provider_name"],
             provider_type=pick["provider_type"],
-            model_id=pick["model_id"],
+            model_id=pick.get("model_id"),
             tier=pick["tier"],
             needs_kind=pick["needs_kind"],
             needs_env=pick.get("needs_env"),
@@ -158,8 +173,8 @@ def _env_snapshot() -> dict[str, bool]:
     return _env_values()
 
 
-def describe_needs(pick: SetupPick) -> tuple[str, str]:
-    """`(state, detail)` where state is `ready` | `needs-key` | `unavailable`.
+def describe_needs(pick: SetupPick, local_providers: Sequence[Mapping[str, Any]] = ()) -> tuple[str, str]:
+    """`(state, detail)` where state is `ready` | `needs-key` | `local` | `unavailable`.
 
     Applicability is COMPUTED, never assumed — the same discipline the readiness verdict follows.
 
@@ -167,6 +182,12 @@ def describe_needs(pick: SetupPick) -> tuple[str, str]:
     developer stuff than end user material"). The env var name, the file it lands in and the
     install it was measured on are facts for the tooltip and the log, not sentences a stranger
     should have to read to install an app.
+
+    `local` is not a failure: it says WHERE the pick is adopted. A local server runs whatever the
+    box has loaded, so the model cannot be pressed into the chains from here — the press belongs on
+    the Local LLM tab, which lists what the server actually serves. `local_providers` is the
+    install's own local rows, so the sentence can be specific ("ollama is configured here") instead
+    of guessing from a probe this read is too cheap to pay for.
     """
     if pick.needs_kind == "none":
         return "ready", "Nothing needed."
@@ -177,9 +198,38 @@ def describe_needs(pick: SetupPick) -> tuple[str, str]:
             return "ready", "Its key is already set."
         where = f" — get one from {_pretty_url(pick.needs_url)}" if pick.needs_url else ""
         return "needs-key", f"Add your {pick.provider_name} key to use this model{where}."
-    # `local` picks are not shipped yet: a local model is whatever the box happens to run, and it
-    # is chosen on the Providers page (the user's call, 2026-11-21).
-    return "unavailable", "Local models are chosen on the Providers page once the app is set up."
+    configured = _local_row_for(pick, local_providers)
+    if configured:
+        return (
+            "local",
+            f"{configured} is configured on this machine — choose its model in Setup → Local LLM.",
+        )
+    return (
+        "local",
+        "Run a local model server, then adopt it in Setup → Local LLM — the model is chosen "
+        "there, from what the server lists.",
+    )
+
+
+def _local_row_for(pick: SetupPick, local_providers: Sequence[Mapping[str, Any]]) -> Optional[str]:
+    """The install's own row for this pick's server: by TYPE, or by the address discovery dials.
+
+    Two signals because the two already exist: the type is what the pick names, and the address is
+    where a first-run machine looks (`local_candidates` — one table, not a second opinion). A row
+    named anything at all still counts, which is why the row's NAME is what comes back.
+    """
+    address = normalise_url(
+        next(
+            (c["base_url"] for c in local_candidates() if c["provider_type"] == pick.provider_type),
+            "",
+        )
+    )
+    for row in local_providers:
+        if row.get("provider_type") == pick.provider_type:
+            return str(row.get("name") or pick.provider_type)
+        if address and normalise_url(row.get("base_url")) == address:
+            return str(row.get("name") or pick.provider_type)
+    return None
 
 
 def _pretty_url(url: Optional[str]) -> str:
@@ -195,9 +245,18 @@ async def list_picks(db: AsyncSession) -> list[dict[str, Any]]:
     rows = (
         (await db.execute(select(SetupPick).where(SetupPick.is_active.is_(True)))).scalars().all()
     )
+    # The local rows go in as CONTEXT, not as a probe: this read is opened with the Setup page and
+    # must stay cheap, so it says what is CONFIGURED here rather than dialling anything.
+    local_rows = [
+        {"name": row.name, "provider_type": row.provider_type, "base_url": row.base_url}
+        for row in (
+            (await db.execute(select(Provider).where(Provider.is_active.is_(True)))).scalars().all()
+        )
+        if provider_location(row.provider_type or "", row.base_url) == "local"
+    ]
     out: list[dict[str, Any]] = []
     for row in sorted(rows, key=lambda r: (r.sort_order, r.key)):
-        state, detail = describe_needs(row)
+        state, detail = describe_needs(row, local_rows)
         out.append(
             {
                 "key": row.key,
@@ -242,65 +301,32 @@ async def _active_pick(db: AsyncSession, key: str) -> SetupPick:
 async def apply_pick(db: AsyncSession, key: str) -> list[str]:
     """Adopt one pick: the provider row, every llm capability, the default, the agents.
 
-    THE CHAINS ARE REWRITTEN, not left to inheritance (the user's ruling, fork 2a): an install
-    that already has explicit `title`/`summary`/`workflow-llm`/`memory` chains would otherwise
-    keep answering from its old model while chat moved — the exact defect this arc exists to
-    avoid. One model, stated once per capability, is the end state.
+    The write itself is `adoption.adopt_model` — the SAME path the Local LLM tab's adopt press
+    takes — so the two doors cannot leave an install in different states. What is decided here is
+    only whether this pick may be pressed at all.
     """
     pick = await _active_pick(db, key)
+    if pick.needs_kind == "local":
+        # A local pick names a SERVER. Its model is whatever that server lists right now, so it is
+        # chosen on the Local LLM tab — where the adopt press lives. Refusing here is the design,
+        # not a shortcut: a model written into five capability chains from a static file is the
+        # claim this arc exists to remove.
+        raise ValueError(
+            "This pick is adopted in Setup → Local LLM: the model is whatever the server on this "
+            "machine lists, so it is chosen there rather than pressed here."
+        )
     state, detail = describe_needs(pick)
     if state != "ready":
         raise ValueError(detail)
+    if not pick.model_id:  # only a local pick may omit it, and those are refused above
+        raise ValueError(f"the pick {pick.key!r} names no model")
 
-    offer = Offer(
-        key=pick.key,
-        capability="chat",
-        provider=pick.provider_name,
+    return await adopt_model(
+        db,
+        provider_name=pick.provider_name,
         provider_type=pick.provider_type,
         model=pick.model_id,
         reason=pick.why or "",
         needs=f"key:{pick.needs_env}" if pick.needs_env else "",
+        label=f"express setup: {pick.label}",
     )
-    row = await _provider_row(db, offer)
-    log = [f"provider: {row.name} (row #{row.id})"]
-
-    # The model rides the row: the resolver's last rung reads `config.default_model`, and a row
-    # without one resolves to a provider that cannot be dialled.
-    config = dict(row.config) if isinstance(row.config, dict) else {}
-    if config.get("default_model") != pick.model_id:
-        config["default_model"] = pick.model_id
-        row.config = config
-
-    capabilities = (
-        await db.execute(
-            select(Capability).where(Capability.kind == "llm", Capability.enabled.is_(True))
-        )
-    ).scalars().all()
-    for capability in sorted(capabilities, key=lambda c: c.key):
-        await replace_chain(
-            db,
-            capability.key,
-            [CandidateSpec(provider_id=row.id, model=pick.model_id)],
-            label=f"express setup: {pick.label}",
-        )
-        log.append(f"{capability.key} -> {row.name}/{pick.model_id}")
-
-    # THE DEFAULT, unconditionally: an express pick IS the user choosing, so unlike the offer
-    # engine (which never reassigns a default somebody set) this one moves it.
-    from app.domain.providers.config_service import DefaultProviderService
-
-    await DefaultProviderService().set_default_provider(db, row.id)
-    log.append(f"default provider -> {row.name}")
-
-    await db.commit()
-
-    # The value's consumer: a chat model is what the shipped agents waited for.
-    try:
-        from app.domain.agents.shipped import seed_shipped_agents
-
-        for outcome in await seed_shipped_agents(db):
-            log.append(f"news desk — {outcome.describe()}")
-    except Exception as exc:  # a setup step must not fail on a seed
-        log.append(f"news desk — not seeded: {exc}")
-
-    return log

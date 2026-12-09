@@ -2323,7 +2323,10 @@ class SetupPick(Base):
     # address comes from PROVIDER_ENDPOINTS, never from this table
     provider_name: Mapped[str] = mapped_column(String(60), nullable=False)
     provider_type: Mapped[str] = mapped_column(String(60), nullable=False)
-    model_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    # NO MODEL for a `local` pick (2026-12-09): a local server runs whatever the box has loaded, so
+    # the model is chosen from the server's own listing at adopt time — on the Local LLM tab, which
+    # is where a local pick is adopted. Every keyed pick still names its model.
+    model_id: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
 
     tier: Mapped[str] = mapped_column(String(20), nullable=False, default="strong")
 
