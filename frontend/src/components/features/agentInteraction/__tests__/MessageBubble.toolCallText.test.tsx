@@ -100,4 +100,13 @@ describe('a tool call written as text', () => {
     expect(screen.getByText('Answered with a tool call in text.')).toBeTruthy()
     expect(screen.getByText(/This model/)).toBeTruthy()
   })
+
+  it('does not say the provider twice when the model label already carries it', () => {
+    renderBubble(
+      assistant(CALL, { metadata: { model: 'ollama_chat/llama3.2:1b', provider: 'ollama' } }),
+    )
+    // the notice names it — the footer chip names it too, so both are fine
+    expect(screen.getAllByText('ollama_chat/llama3.2:1b').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/llama3\.2:1b via ollama/)).toBeNull()
+  })
 })

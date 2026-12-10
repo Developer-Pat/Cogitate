@@ -391,9 +391,15 @@ function MessageBubble({
   const toolCallText = message.role === 'assistant' && !isStreaming
     ? readToolCallText(message.content)
     : null
-  const answeredBy = [message.metadata?.model, message.metadata?.provider]
-    .filter(Boolean)
-    .join(' via ')
+  // The model label the API sends is already provider-prefixed (`ollama_chat/llama3.2:1b`), and the
+  // footer shows it that way — appending the provider again would read "…/llama3.2:1b via ollama".
+  const modelLabel = message.metadata?.model
+  const providerLabel = message.metadata?.provider
+  const answeredBy = modelLabel
+    ? modelLabel.includes('/') || !providerLabel
+      ? modelLabel
+      : `${modelLabel} via ${providerLabel}`
+    : (providerLabel ?? '')
 
   return (
     <div className={getMessageClass(message.role)}>
