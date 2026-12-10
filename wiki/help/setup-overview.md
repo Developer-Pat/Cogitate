@@ -28,7 +28,7 @@ chains and the two reporters are written for you. The tabs below remain for choo
 |---|---|
 | **Provider + key** | A provider row with a key, or a local model server on this machine. |
 | **Chat model** | The default provider + model. Title, summary, workflow and memory inherit it. |
-| **Agents** | Bob and Lois — seeded the moment a chat model resolves. |
+| **Agents** | Bob and Lois, reporters, and Chester, the connection tester — seeded the moment a chat model resolves. |
 | **Exa runtime (optional)** | Reported and never counted: activating Exa is a decision, not a requirement. |
 
 Each item's icon and sentence come from the backend. **Red** means you have to act. **Amber** means

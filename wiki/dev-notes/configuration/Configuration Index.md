@@ -18,4 +18,6 @@ The configuration dev notes — database topology, the configuration surface, an
 - [[dev-notes/configuration/configuration-surface|Configuration Surface]]
 - [[dev-notes/configuration/policies|Configuration Policies]]
 - [[dev-notes/configuration/adding-a-provider|Adding a New Provider (howto)]]
+- [[dev-notes/configuration/first-run-door|The First-Run Door]] — the two setup doors, the
+  discovery read, the one adopt path, and the third shipped agent
 - [[dev-notes/configuration/alembic-migrations|Alembic Migrations]]

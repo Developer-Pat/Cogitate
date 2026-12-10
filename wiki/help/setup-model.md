@@ -23,7 +23,7 @@ stored model is not in it, it is still offered and marked *(current)*, so a save
 working model string. The human-reviewed shortlist is the **Curated Models** tab on the Provider
 Dashboard — see **Curated Models**.
 
-**Setting the default seeds the agents.** Bob and Lois arrive as soon as a chat model resolves —
+**Setting the default seeds the agents.** Bob, Lois and Chester arrive as soon as a chat model resolves —
 immediately, without a restart. On an install where nothing answers chat yet, they wait: the seed
 reports *deferred* with the reason and tries again on the next start.
 

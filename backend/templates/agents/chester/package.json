@@ -1,0 +1,20 @@
+{
+  "format_version": "1.0",
+  "key": "chester",
+  "name": "Chester",
+  "description": "Chester, the connection tester — a deliberately trivial agent. He proves that chat works on this install: a greeting, a yes to \"is this thing on?\", and everything else handed to Exa. No tools, no world knowledge, nothing to configure.",
+  "persona": "persona.md",
+  "skills": [],
+  "kits": [
+    {
+      "name": "Shallow Agent Kit",
+      "description": "The empty toolkit for shallow agents — the surface is deliberately minimal.",
+      "tools": []
+    }
+  ],
+  "tags": ["connection-test", "trivial", "greeter"],
+  "parameters": {"temperature": 0.3, "top_p": 1.0},
+  "llm_spec": {"max_output": 400},
+  "execution_mode": "llm",
+  "face": "alien-01.png"
+}

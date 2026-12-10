@@ -326,3 +326,61 @@ async def test_a_kit_member_joins_to_the_tool_row_it_names(seed_dir, test_sessio
         "the agent's surface must resolve to the kit's granted tools — an empty set means "
         "tools_offered=0 and the model invents a textual <tool_call>"
     )
+
+
+async def test_a_package_that_owns_an_empty_kit_offers_no_tools(seed_dir, test_session):
+    """Chester's shape: the connection tester owns NOTHING and must be offered nothing.
+
+    The seed has to carry a tool-less package, and the difference between "tool-less" and
+    "default tools" is the kit: an agent owning NO kit returns None from the resolver and the
+    caller keeps the DEFAULT (GRAS) surface, while an agent owning an EMPTY kit resolves to the
+    empty set — zero tools, which is the point of a connectivity tester (its prompt carries no
+    tool schemas, so a weak model has nothing to echo back).
+    """
+    from app.domain.tools.execution_service import ToolExecutionService
+
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    write_package(
+        seed_dir,
+        "tester",
+        name="Tester",
+        skills=[],
+        kits=[{"name": "Shallow Agent Kit", "tools": []}],
+    )
+
+    outcomes = await seed_shipped_agents(test_session)
+
+    assert [o.status for o in outcomes] == [CREATED]
+    agent = (await test_session.execute(select(Agent))).scalars().one()
+    assert (await test_session.execute(select(AgentKit))).scalars().all(), (
+        "the tool-less package must still OWN its (empty) kit — no kit at all means the "
+        "default surface, which is the opposite of tool-less"
+    )
+    slugs = await ToolExecutionService(test_session)._toolkit_slugs_for_agent(str(agent.id))
+    assert slugs == set(), "an owned empty kit is the zero-tool surface (the shallow-bot rule)"
+
+
+def test_every_package_the_repo_ships_is_readable():
+    """The tracked packages themselves — a malformed one must fail HERE, not on a stranger's box.
+
+    The tests above build packages in the test installation, so nothing else reads the folders
+    this repository actually carries. A persona with a typo in its JSON, a key that disagrees with
+    its folder name, or a package whose face is not in the curated pool would otherwise be found
+    by the first person who installs.
+    """
+    from app.domain.agents.shipped import read_package
+
+    source = Path(__file__).resolve().parents[3]  # path-ok: reads the SOURCE tree's tracked packages; data paths follow the installation root
+    root = source / "backend" / "templates" / "agents"
+    folders = sorted(p for p in root.iterdir() if p.is_dir())
+
+    assert folders, "the repository ships no agent packages"
+    packages = {f.name: read_package(f) for f in folders}
+    assert {"bob", "lois", "chester"} <= set(packages), "the shipped roster lost an agent"
+    for key, package in packages.items():
+        assert package.key == key
+        if package.face:
+            assert (source / "assets" / "agent-images" / package.face).is_file(), (
+                f"{key} names face {package.face!r}, which the curated pool does not carry"
+            )
