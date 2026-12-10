@@ -16,5 +16,5 @@
   "parameters": {"temperature": 0.3, "top_p": 1.0},
   "llm_spec": {"max_output": 400},
   "execution_mode": "llm",
-  "face": "kimi.png"
+  "face": "alien-01.png"
 }
