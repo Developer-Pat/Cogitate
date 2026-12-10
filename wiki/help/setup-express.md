@@ -88,7 +88,7 @@ uv run python scripts/core/setup_models.py --pick deepseek-flash
 ## After the press
 
 **Setup → Overview** should read **3 of 3**, and `./cogitate.sh verify` prints the same verdict from a
-terminal with exit code 0. Bob and Lois appear on the Agents page. Chat works from that point; nothing
+terminal with exit code 0. Bob, Lois and Chester appear on the Agents page. Chat works from that point; nothing
 needs a restart.
 
 ## Where the key lives

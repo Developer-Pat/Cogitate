@@ -226,7 +226,7 @@ export default function ProfileList({
               <div className="space-y-2">
                 <p className="text-sm">No profiles yet</p>
                 <p className="text-xs">
-                  The two shipped reporters arrive once a chat model resolves — choose one on the Providers
+                  The shipped agents arrive once a chat model resolves — choose a model on the Providers
                   page and they seed on the next start.
                 </p>
                 <p className="text-xs">Or bring one in:</p>

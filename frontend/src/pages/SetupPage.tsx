@@ -199,8 +199,9 @@ export default function SetupPage() {
         <div className="bg-base-200 rounded-lg border border-base-300 p-5 space-y-3">
           <h3 className="font-semibold text-base-content">Agents</h3>
           <p className="text-sm text-readout">
-            The two shipped reporters — Bob and Lois — arrive once a chat model resolves, and
-            take their service from this install's chat answer. More agents are yours to add.
+            The shipped agents — Bob and Lois, reporters, and Chester, the connection tester —
+            arrive once a chat model resolves, and take their service from this install's chat
+            answer. More agents are yours to add.
           </p>
           <Link
             to="/agent-profiles"

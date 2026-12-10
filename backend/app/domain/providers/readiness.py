@@ -218,8 +218,9 @@ async def _agents_item(db: AsyncSession, chat: ReadinessItem) -> ReadinessItem:
             label="Agents",
             state=BLOCKED,
             detail=(
-                "Bob and Lois arrive once a chat model resolves — the seed is waiting, and "
-                "runs on the next start (or the moment a model is accepted)."
+                "The shipped agents — Bob and Lois, and Chester the connection tester — arrive "
+                "once a chat model resolves. The seed is waiting and runs on the next start (or "
+                "the moment a model is accepted)."
             ),
             href=HREF_AGENTS,
         )
@@ -228,7 +229,7 @@ async def _agents_item(db: AsyncSession, chat: ReadinessItem) -> ReadinessItem:
         label="Agents",
         state=UNMET,
         detail=(
-            "A model answers and no agents exist yet. The shipped reporters seed the moment a "
+            "A model answers and no agents exist yet. The shipped agents seed the moment a "
             "chat model is set — set the default model again to seed now, or restart."
         ),
         href=HREF_AGENTS,
