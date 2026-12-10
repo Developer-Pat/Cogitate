@@ -258,6 +258,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         for _line in await load_packaged(_seed_db):
             logger.info("express setup — %s", _line)
 
+    # THE CURATED IMAGES, ONCE PER INSTALL. A fresh store is empty: only the two faces the
+    # shipped-agent seed copies as a side effect arrive, so a stranger's Image Management page
+    # offered 2 of the 15 shipped images (measured on the install target, 2026-12-10). The
+    # sounds beside them seed at every boot (see `create_app`); the images deliberately do NOT —
+    # deleting a curated image is allowed, and a boot copy would resurrect it. The flag in
+    # `system_flags` makes this one-time; `POST /images/restore-curated` stays the recovery path.
+    from app.domain.assets.curated import seed_curated_images_once
+
+    await seed_curated_images_once()
+
     # Centralized LiteLLM retry defaults (applied once at startup).
     # These control LiteLLM's internal retry loop on transient failures
     # (rate limits, 5xx).  They are module-level globals that affect all
