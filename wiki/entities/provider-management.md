@@ -74,10 +74,11 @@ ProviderModelsBrowser (catalog per provider), ModelTable badges
    new default clears the flag on the old row.
 2. Returns `ProviderConfig.from_model(provider)`, or None when the
    install has no default yet.
-3. **Bootstrap**: `POST /providers/initialize-default` creates the
-   default (Ollama) on first run; `GET /providers/default/ready`
-   reports usability; `GET /providers/default` reads the current
-   one.
+3. **No bootstrap row.** A fresh install has no provider row at all — nothing seeds one, because a
+   row is a claim about someone else's machine. A row appears when the user adopts a model (an
+   Express pick, or the Local LLM tab's adopt press, both through `adoption.adopt_model`).
+   `GET /providers/default/ready` reports usability and `GET /providers/default` reads the current
+   one; with no row, both say so.
 4. **Writing it**: `PUT /providers/default` sets the flag and the
    row's `config.default_model`, then **rewrites every enabled `llm`
    capability's chain to that one provider/model** — resolution reads

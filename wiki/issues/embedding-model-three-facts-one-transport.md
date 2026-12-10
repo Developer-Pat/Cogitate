@@ -170,7 +170,9 @@ a broken install rather than a missing client, which is the worst kind.
   `http://localhost:11434`) and **nothing calls it** — the UI's own Setup → Local LLM tab is instructions
   only, and the Add Provider dialog's type list has no `ollama` entry. Called by hand, the Capabilities page
   then shows every other capability resolving to that row and Embeddings still saying *no embedding model*,
-  which is the ruling working as designed.
+  which is the ruling working as designed. *(Superseded 2026-12-09: `initialize-default` is retired —
+  the Local LLM tab's adopt press (`POST /providers/local/adopt`) is the one write path that creates a
+  row, and it does so only after showing what the server serves.)*
 - **The ingest blocks the whole API while it runs.** `RagIngestService.run` is a coroutine, but
   `DocVectorStore.index_document` makes a **synchronous** `httpx` POST per chunk
   (`doc_vector_store.py:475`), so the event loop is held for the duration of every file: measured

@@ -2,7 +2,9 @@
  * Default Provider Service
  *
  * Service for managing the system-wide default LLM provider.
- * Handles setting, getting, and initializing the default provider.
+ * Handles setting and getting the default provider. A fresh install starts with NO provider row
+ * (`initialize-default` retired 2026-12-09): a row appears when the user adopts a model, on the
+ * Express tab or the Local LLM tab.
  */
 
 import { apiClient } from '@/services/apiClient';
@@ -10,7 +12,6 @@ import { frontendLoggingService } from '@/services/frontendLoggingService';
 import type {
   DefaultProviderResponse,
   SetDefaultProviderRequest,
-  InitializeDefaultProviderResponse,
 } from '@/types/providers/default';
 import type { ApiResponse } from '@/types';
 
@@ -20,7 +21,6 @@ import type { ApiResponse } from '@/types';
 export interface IDefaultProviderService {
   getDefaultProvider(): Promise<ApiResponse<DefaultProviderResponse>>;
   setDefaultProvider(providerId: number, model?: string): Promise<ApiResponse<DefaultProviderResponse>>;
-  initializeDefaultProvider(): Promise<ApiResponse<InitializeDefaultProviderResponse>>;
 }
 
 /**
@@ -77,32 +77,6 @@ class DefaultProviderService implements IDefaultProviderService {
         error: {
           code: 'UNKNOWN',
           message: error instanceof Error ? error.message : 'Failed to set default provider',
-        },
-        status: 500,
-        timestamp: new Date().toISOString(),
-      };
-    }
-  }
-
-  /**
-   * Initialize default provider if none exists
-   * Creates a default Ollama configuration automatically
-   */
-  async initializeDefaultProvider(): Promise<ApiResponse<InitializeDefaultProviderResponse>> {
-    frontendLoggingService.info('DefaultProviderService', 'Initializing default provider');
-    try {
-      const response = await apiClient.post<InitializeDefaultProviderResponse>(
-        `${this.basePath}/initialize-default`
-      );
-      frontendLoggingService.info('DefaultProviderService', `Initialized default provider: ${response.data?.provider_name || 'none'}`);
-      return response;
-    } catch (error) {
-      frontendLoggingService.error('DefaultProviderService', 'Failed to initialize default provider', error);
-      return {
-        data: undefined,
-        error: {
-          code: 'UNKNOWN',
-          message: error instanceof Error ? error.message : 'Failed to initialize default provider',
         },
         status: 500,
         timestamp: new Date().toISOString(),

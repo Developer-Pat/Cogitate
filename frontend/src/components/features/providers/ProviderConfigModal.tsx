@@ -43,6 +43,10 @@ interface ProviderConfigModalProps {
   /** The class seam (2026-09-08, the A1 split): limits the
    * provider-type options to the page's class. */
   location?: 'cloud' | 'local';
+  /** The DEEP LINK (the first-run local door, §4f): a caller that already knows the type, the
+   * address and a usable NAME opens the form FILLED rather than empty. Absent = today's
+   * behaviour (the type drives the name, and a type with no registry address clears it). */
+  initial?: { provider_type?: string; base_url?: string; name?: string };
 }
 
 /**
@@ -55,6 +59,7 @@ const ProviderConfigModal: React.FC<ProviderConfigModalProps> = ({
   onCancel,
   loading = false,
   location,
+  initial,
 }) => {
   const [showApiKey, setShowApiKey] = useState(false);
 
@@ -69,10 +74,10 @@ const ProviderConfigModal: React.FC<ProviderConfigModalProps> = ({
     resolver: zodResolver(configFormSchema) as unknown as Resolver<ConfigFormData>,
     mode: 'onChange',
     defaultValues: {
-      name: '',
+      name: initial?.name || '',
       display_name: '',
-      provider_type: 'ollama',
-      base_url: '',
+      provider_type: initial?.provider_type || 'ollama',
+      base_url: initial?.base_url || '',
       api_key: '',
       is_active: true,
       priority: 99,

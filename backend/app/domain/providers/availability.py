@@ -770,6 +770,35 @@ async def served_models(provider: Mapping[str, Any]) -> List[str]:
     return []
 
 
+async def catalogue_models(provider: Mapping[str, Any]) -> List[str]:
+    """What this service COULD run — the catalogue, never what is resident right now.
+
+    The adoption question, and deliberately a second question from `served_models`. That one
+    answers availability ("what is it holding"): ollama's `/api/ps` lists the models loaded into
+    memory, so a server with twenty models pulled and none loaded reads as serving nothing — true,
+    and useless to a first-run tab that must offer something to adopt. ollama loads on demand, so
+    the adoptable set is the PULLED catalogue (`/api/tags`).
+
+    For an OpenAI-compatible server the two questions collapse: llama.cpp serves what it loaded,
+    so `/v1/models` is both its catalogue and its occupancy.
+    """
+    base = provider.get("base_url") or ""
+    if is_ollama(provider.get("provider_type", "")):
+        tags = _outcome(await probe_json(base, OLLAMA_TAGS_PATH)).payload
+        if not tags:
+            return []
+        # Ollama has carried both spellings across versions; the name is what a chat request takes.
+        return [
+            str(m.get("name") or m.get("model") or "")
+            for m in tags.get("models", [])
+            if m.get("name") or m.get("model")
+        ]
+    models = _outcome(await probe_json(base, OPENAI_MODELS_PATH)).payload
+    if models:
+        return [m.get("id", "") for m in models.get("data", []) if m.get("id")]
+    return []
+
+
 async def is_reachable(provider: Mapping[str, Any]) -> bool:
     """Whether the service answers at all (the short-timeout probe)."""
     base = provider.get("base_url") or ""

@@ -59,11 +59,35 @@ const READY = {
   items: [{ ...REPORT.items[0], state: 'ok', detail: '1 of 1 provider(s) can be dialled.' }],
 }
 
+const DISCOVERY = {
+  candidates: [
+    {
+      provider_type: 'ollama',
+      base_url: 'http://localhost:11434',
+      source: 'default',
+      state: 'healthy',
+      models: ['llama3.2'],
+      configured_as: null,
+    },
+    {
+      provider_type: 'llama',
+      base_url: 'http://127.0.0.1:8080/v1',
+      source: 'default',
+      state: 'down',
+      models: [],
+      configured_as: null,
+    },
+  ],
+  running: ['ollama'],
+  generated_at: '2026-12-09T00:00:00Z',
+}
+
 describe('SetupPage renders the readiness verdict', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
       if (url.includes('/setup/readiness')) return { data: REPORT } as never
+      if (url.includes('/providers/local/discover')) return { data: DISCOVERY } as never
       if (url.includes('/managed/keys')) return { data: { providers: [] } } as never
       return { data: {} } as never
     })
@@ -124,7 +148,7 @@ describe('SetupPage renders the readiness verdict', () => {
     expect(screen.queryByText(/things left before an agent can answer/)).toBeNull()
   })
 
-  it('shows all five tabs, and the Local LLM tab is instructions, not a status probe', async () => {
+  it('shows the tabs, and the Local LLM tab renders what the probe ANSWERED', async () => {
     render(<SetupPage />)
     await waitFor(() => expect(screen.getByText('Overview')).toBeInTheDocument())
     for (const label of ['Local LLM', 'API Keys', 'Default Model', 'Agent']) {
@@ -132,10 +156,13 @@ describe('SetupPage renders the readiness verdict', () => {
     }
 
     fireEvent.click(screen.getByText('Local LLM'))
-    await waitFor(() =>
-      expect(screen.getAllByText(/ollama serve/).length).toBeGreaterThan(0)
-    )
-    // the old page reported a live "✅ Running"; the page states the commands now
+    // The server that answered, its own address, and the model the picker offers come from the
+    // discovery read — the tab is a result now, not a list of commands.
+    await waitFor(() => expect(screen.getByLabelText('Model the server lists')).toBeInTheDocument())
+    expect(screen.getByText('Answered')).toBeInTheDocument()
+    expect(screen.getByText('No answer')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('llama3.2')).toBeInTheDocument()
+    // the old page reported a live "✅ Running"; this one reports the probe's own answer
     expect(screen.queryByText('✅ Running')).toBeNull()
   })
 

@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 from app.domain.providers.provider_classes import PROVIDER_CLOUD_TYPES, provider_location
 from app.domain.providers.provider_endpoints import compat_root_offer, resolve_endpoint
+from app.domain.providers.resolution_notes import note_nothing_configured
 
 # The value a KEYLESS endpoint still has to be given: the openai adapter refuses to construct
 # without a non-empty key, so a loopback service (the local llama.cpp server) gets a placeholder.
@@ -552,12 +553,9 @@ async def get_llm_for_capability(
     primary = resolved.primary
 
     if primary is None:
-        logger.warning(
-            "capability '%s': nothing resolved (reason=%s) — the caller must surface it "
-            "(this seam never falls back to a model written in code)",
-            capability,
-            resolved.reason,
-        )
+        # Once per capability per process (`resolution_notes`) — the caller still surfaces it, and
+        # this seam still never falls back to a model written in code.
+        note_nothing_configured(capability, str(resolved.reason))
         return None
 
     if primary.provider_id is None:

@@ -27,6 +27,16 @@ What it owns:
 
 Streaming markdown is rendered block-wise inside `MessageBubble` (`streamingMarkdown.ts` splits; each finished block is memoized). The splitter is conservative — loose lists, nested lists and any document carrying a reference definition are left whole — and only the streaming branch splits, so final output is unchanged. Design: [[dev-notes/frontend/streaming-render|Streaming Render]].
 
+**A reply that IS a tool call written as text is not an answer.** Measured on a 1B local model
+(2026-12-09): the assistant content was four lines of `{"type":"function","function":{…}}` — the tool
+contract echoed as prose — and the bubble printed it as the reply. `MessageBubble` now runs
+`utils/toolCallText.readToolCallText` on a finished assistant message; when the WHOLE reply parses as
+one or more function-call objects it renders a warning sentence (naming the model and provider from
+the message metadata, stating that nothing ran) and folds the raw text behind a closed "What the
+model sent" fold. Nothing is executed and nothing is rewritten in the database — the raw text is the
+record, and the detection is derived, so it survives a reload. A mixed reply (prose plus an example)
+is left alone: it carries an answer.
+
 ## Props Interface
 
 ```typescript

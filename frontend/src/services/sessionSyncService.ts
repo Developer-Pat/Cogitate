@@ -93,7 +93,9 @@ export function carriedLimitExtras(source: Record<string, unknown>): CarriedLimi
 export interface SessionSyncResponse {
   id: string
   title: string
-  model: string
+  /** The model the session answers with. ABSENT when the install has not named one — an
+   *  absence, never a guessed name (see `convertToSessionResponse`). */
+  model?: string
   agent_id: string
   source?: string
   memory: boolean
@@ -114,6 +116,10 @@ export interface BackendSession {
   title: string | null
   agent_id: number
   source?: string
+  /** The model the session answers with — the API sends it on the row (measured 2026-12-09 on
+   *  a fresh install: `"model": "llama3.2:1b"`). It was missing from this type, so the mapper
+   *  never saw it and substituted a hardcoded name instead. */
+  model?: string | null
   is_active: boolean
   created_at: string
   updated_at: string
@@ -160,21 +166,19 @@ class SessionSyncService {
     // FIX: Use the actual title, not a fallback
     // The title should already be unique (e.g., "New Session {timestamp}")
     const sessionTitle = backend.title || `New Session ${Date.now()}`
-    
-    // FIX: Log warning when model is missing instead of silent fallback
-    const sessionModel = model || 'llama3.2'
-    if (!model) {
-      frontendLoggingService.warning('SessionSyncService', 'Session model missing, using fallback', {
-        sessionId: backend.id,
-        fallbackModel: sessionModel,
-        agentId: backend.agent_id
-      })
-    }
+
+    // THE SESSION'S OWN MODEL (2026-12-09, the fresh-install walk). This used to invent
+    // `'llama3.2'` whenever the caller passed nothing, and log "Session model missing" — over a
+    // payload that HAD one: the API sends `model` on the row, but `BackendSession` did not
+    // declare it, so the mapper never saw it. Two lies in one line: a warning about an absence
+    // that was not there, and a model name the install need not have (it would point at
+    // nothing). A session with no model now says so by carrying none.
+    const sessionModel = (model || backend.model || '').trim() || undefined
 
     return {
       id: IdService.toFrontend(backend.id),
       title: sessionTitle,
-      model: sessionModel,
+      ...(sessionModel ? { model: sessionModel } : {}),
       agent_id: IdService.toFrontend(backend.agent_id),
       // THE SOURCE (2026-09-04, the leak dig): the THIRD converter to
       // drop it — this one feeds getSessions, so the Exa panel's rows
@@ -231,7 +235,7 @@ class SessionSyncService {
     _sessionId: string,
     title: string,
     _agentId: string,
-    _model: string
+    _model?: string
   ): Promise<SessionSyncResponse> {
     try {
       // FIX: Use the actual title, not a fallback

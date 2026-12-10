@@ -30,6 +30,7 @@ import { ttsService } from '@/services/ttsService'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
 import { splitStreamingMarkdown } from '@/utils/text/streamingMarkdown'
+import { readToolCallText } from '@/utils/toolCallText'
 import CognitiveIndicator from './CognitiveIndicator'
 
 // THE RESPONSE FOLD (2026-08-30, the user's ask; renamed from 'Report'
@@ -383,6 +384,23 @@ function MessageBubble({
     ttsService.speak(text, { key: msg.id })
   }
 
+  // A REPLY THAT IS A TOOL CALL WRITTEN AS TEXT (2026-12-09, measured on a 1B local model): the
+  // bubble must not present it as an answer. Detection is derived from the content, so it holds
+  // after a reload (nothing is rewritten in the database — the raw text IS the record). Only once
+  // the turn has finished: a partial stream is not evidence of the shape.
+  const toolCallText = message.role === 'assistant' && !isStreaming
+    ? readToolCallText(message.content)
+    : null
+  // The model label the API sends is already provider-prefixed (`ollama_chat/llama3.2:1b`), and the
+  // footer shows it that way — appending the provider again would read "…/llama3.2:1b via ollama".
+  const modelLabel = message.metadata?.model
+  const providerLabel = message.metadata?.provider
+  const answeredBy = modelLabel
+    ? modelLabel.includes('/') || !providerLabel
+      ? modelLabel
+      : `${modelLabel} via ${providerLabel}`
+    : (providerLabel ?? '')
+
   return (
     <div className={getMessageClass(message.role)}>
       {/* Header - for user, assistant, and tool messages */}
@@ -475,7 +493,19 @@ function MessageBubble({
                     </div>
                   </details>
                 )}
-                {!isStreaming && message.content.length > REPORT_FOLD_THRESHOLD ? (
+                {toolCallText ? (
+                  // THE TOOL CALL WRITTEN AS TEXT: the raw text stays — it is what the model
+                  // actually sent, and the record — but it is folded, never presented as prose.
+                  <details className="report-fold mb-2">
+                    <summary className="cursor-pointer select-none opacity-60 hover:opacity-100 transition-opacity text-xs">
+                      What the model sent — {toolCallText.names.length} tool call
+                      {toolCallText.names.length === 1 ? '' : 's'} as text
+                    </summary>
+                    <pre className="mt-1.5 p-2 text-xs rounded bg-base-200/60 border border-base-300/40 overflow-x-auto whitespace-pre-wrap">
+                      {String(message.content || '')}
+                    </pre>
+                  </details>
+                ) : !isStreaming && message.content.length > REPORT_FOLD_THRESHOLD ? (
                   // THE AUTO-FOLD DROPPED (2026-09-01, the user's clarity —
                   // 'drop the auto fold'): the long responses now render OPEN —
                   // the content is always visible. The old collapsed-default
@@ -523,6 +553,19 @@ function MessageBubble({
       {message.role === 'assistant' && message.metadata?.limit_notice && (
         <div className="col-span-2 mt-1.5 p-2 bg-warning/10 text-warning text-xs rounded border border-warning/20">
           {String(message.metadata.limit_notice)}
+        </div>
+      )}
+      {/* THE NON-ANSWER (2026-12-09, the fresh-install walk): a reply that IS a tool call written
+          as text gets a sentence instead of passing for an answer. It names the model and the
+          provider that produced it, states that nothing ran, names no replacement (that is the
+          user's call) and points at the one surface that does not depend on this install's model.
+          Derived from the content, so the note survives a reload. */}
+      {message.role === 'assistant' && toolCallText && (
+        <div className="col-span-2 mt-1.5 p-2 bg-warning/10 text-warning text-xs rounded border border-warning/20">
+          <strong>Answered with a tool call in text.</strong>{' '}
+          The model wrote the call out instead of making it, so nothing ran — this is not an
+          answer. {answeredBy ? <span className="font-mono">{answeredBy}</span> : 'This model'}{' '}
+          cannot hold a tool contract. Choose a model that can call tools, or ask Exa.
         </div>
       )}
       {/* Footer - only for assistant messages */}

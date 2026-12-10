@@ -729,21 +729,14 @@ export function useAgentInteraction(): UseAgentInteractionReturn {
       updatedAt: new Date()
     }
     
-    // FIX: Log warning when model is missing instead of silent fallback
-    const sessionModel = selectedAgent?.model || 'llama3.1:latest'
-    if (!selectedAgent?.model) {
-      frontendLoggingService.warning('AgentInteraction', 'Agent model missing, using fallback', {
-        agentId: selectedAgent?.id,
-        agentName: selectedAgent?.name,
-        fallbackModel: sessionModel
-      })
-    }
-
+    // The session is created with the agent's OWN model, or with none: a session is not a place
+    // to invent one (2026-12-09 — the old fallback named `llama3.1:latest`, a model this install
+    // need not have, and logged a warning the user could act on in no way).
     sessionSyncService.createSession(
       newSession.id,
       newSession.title,
       newSession.agentId,
-      sessionModel
+      selectedAgent?.model || undefined
     ).catch(err => {
       frontendLoggingService.warning('AgentInteraction', 'Failed to sync imported session', { error: err })
     })

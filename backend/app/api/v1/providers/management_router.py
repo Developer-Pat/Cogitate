@@ -964,40 +964,6 @@ async def set_default_provider(
         )
 
 
-@router.post("/initialize-default")
-async def initialize_default_provider(
-    db: AsyncSession = Depends(get_db_session)
-):
-    """
-    Initialize default provider if none exists.
-
-    Creates a default Ollama configuration if no providers exist.
-    This is called automatically on first run, but can be called
-    manually to ensure default provider is set up.
-
-    Returns:
-        Status message and provider info
-    """
-    from app.domain.providers.config_service import DefaultProviderService
-
-    default_service = DefaultProviderService()
-    config = await default_service.initialize_default_provider(db)
-
-    if not config:
-        return {
-            "status": "warning",
-            "message": "Default provider already exists or initialization failed",
-        }
-
-    return {
-        "status": "success",
-        "message": f"Initialized default provider: {config.name}",
-        "provider_id": config.id,
-        "provider_name": config.name,
-        "provider_type": config.provider_type,
-    }
-
-
 @router.get("/default/ready")
 async def check_default_provider_ready(
     db: AsyncSession = Depends(get_db_session)

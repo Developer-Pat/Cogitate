@@ -20,6 +20,7 @@ import SetupDefaultModel from '../components/features/setup/SetupDefaultModel'
 import { AlertTriangle, CheckCircle2, CircleDashed, Hourglass, XCircle } from 'lucide-react'
 import ProviderKeyManager from '../components/features/providers/ProviderKeyManager'
 import ExpressSetup from '../components/features/setup/ExpressSetup'
+import LocalLLMTab from '../components/features/setup/LocalLLMTab'
 import { readinessService, type ReadinessItem, type ReadinessState } from '../services/readinessService'
 import { HelpButton } from '../components/help'
 import { AskExaButton } from '../components/agentPanel/AskExaButton'
@@ -182,34 +183,9 @@ export default function SetupPage() {
         </div>
       )}
 
-      {/* Local LLM */}
-      {activeTab === 'local' && (
-        <div className="bg-base-200 rounded-lg border border-base-300 p-5 space-y-3">
-          <h3 className="font-semibold text-base-content">Local LLM (Ollama)</h3>
-          <p className="text-sm text-readout">
-            A local server can be the default instead of a cloud key. Nothing needs it: session
-            titles take whatever answers chat. If you want one, it must be running on this
-            machine (
-            <code className="font-mono text-xs bg-base-300 px-1 rounded">ollama serve</code>).
-          </p>
-          <ul className="text-sm text-readout list-disc list-inside space-y-1">
-            <li>
-              Install:{' '}
-              <code className="font-mono text-xs bg-base-300 px-1 rounded">
-                curl -fsSL https://ollama.com/install.sh | sh
-              </code>
-            </li>
-            <li>
-              Pull a model:{' '}
-              <code className="font-mono text-xs bg-base-300 px-1 rounded">ollama pull llama3.2</code>
-            </li>
-            <li>
-              Start the daemon:{' '}
-              <code className="font-mono text-xs bg-base-300 px-1 rounded">ollama serve</code>
-            </li>
-          </ul>
-        </div>
-      )}
+      {/* Local LLM — the RESULT (design §4b/§4c): what answers, the model chosen from what it
+          serves, the adopt press, and the typed address for a server on another box. */}
+      {activeTab === 'local' && <LocalLLMTab onApplied={() => void load()} />}
 
       {/* API Keys — reuse the Keys tab */}
       {activeTab === 'keys' && <ProviderKeyManager />}

@@ -20,7 +20,9 @@ Add / edit a provider configuration (Ollama, OpenAI, Anthropic, OpenRouter, Deep
 sized `56rem` (the width the old `max-w-4xl` meant; measured 896px), with Escape and focus
 containment from the browser. It is non-dismissible while `loading`.
 
-**The address is prefilled from the registry.** In `add` mode the modal reads `GET /api/v1/providers` once and fills `base_url` when the picked type has a registry row; a type the registry does not carry (llama.cpp — a server the user runs) fills nothing and stays manual.
+**The address is prefilled from the registry.** In `add` mode the modal reads `GET /api/v1/providers` once and fills `base_url` when the picked type has a registry row; a type the registry does not carry (llama.cpp — a server the user runs) keeps the address manual, and its **name still fills from the type**.
+
+**A caller that already knows the state opens it filled.** `initial` seeds the type and address at mount (the first-run Local LLM tab's "Add a provider by hand", which arrives with the server it just dialled). Without `initial` the form behaves as it always has: type `ollama`, the registry's address.
 
 A `HelpButton` (context `providers-config`) sits in the header beside the close button.
 
@@ -35,6 +37,8 @@ interface ProviderConfigModalProps {
   loading?: boolean;
   /** The class seam: limits the provider-type options to the page's class. */
   location?: 'cloud' | 'local';
+  /** Opens the form filled instead of empty — the first-run local door's deep link. */
+  initial?: { provider_type?: string; base_url?: string };
 }
 ```
 
@@ -88,13 +92,15 @@ export interface ProviderConfigUpdate {
 
 ## Usage Example
 
-Used by three surfaces:
+Used by four surfaces:
 
 - `pages/ProviderDashboard.tsx` — the add/edit provider form.
 - `pages/LocalProviders.tsx` — the same form for a local provider.
 - `components/features/providers/ProviderKeyManager.tsx` — the first-provider form on the empty
   install's API Keys tab (the create payload carries `api_key`, so the row and its key are made in one
   press).
+- `components/features/setup/LocalLLMTab.tsx` — "Add a local provider by hand", opened with
+  `initial` set from the server the tab just dialled.
 
 ```tsx
 import ProviderConfigModal from '../components/features/providers/ProviderConfigModal';

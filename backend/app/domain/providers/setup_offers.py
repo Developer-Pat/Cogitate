@@ -342,11 +342,17 @@ async def probe(db: AsyncSession, env_path: Path | None = None) -> SetupReport:
 # ── the act ─────────────────────────────────────────────────────────────────
 
 
-async def _provider_row(db: AsyncSession, offer: Offer) -> Provider:
+async def _provider_row(
+    db: AsyncSession, offer: Offer, *, base_url: str | None = None
+) -> Provider:
     """The row an offer writes into — created from the REGISTRY when absent.
 
     The endpoint comes from `PROVIDER_ENDPOINTS`, never from a literal here, so a
     new provider is added in one place and every front door follows.
+
+    `base_url` is the caller's own address, and it wins: a LOCAL adopt knows the server it just
+    dialled (a typed LAN address has no registry entry, by design), so the address it proved is the
+    address the row must carry — `resolve_endpoint`'s own rule, with the caller as the authority.
     """
     row = (
         await db.execute(select(Provider).where(Provider.name == offer.provider))
@@ -355,7 +361,7 @@ async def _provider_row(db: AsyncSession, offer: Offer) -> Provider:
         return row
     # THE ADDRESS IS THE REGISTRY'S (a plain name -> URL table), never a literal
     # here: a new provider is added in one place and every front door follows.
-    base_url = PROVIDER_ENDPOINTS.get(offer.provider) or resolve_endpoint(
+    base_url = base_url or PROVIDER_ENDPOINTS.get(offer.provider) or resolve_endpoint(
         offer.provider_type, None, offer.provider
     )
     row = Provider(

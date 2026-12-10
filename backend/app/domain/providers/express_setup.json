@@ -1,5 +1,5 @@
 {
-  "_comment": "The packaged configurations a fresh install can adopt in one press. This file is the AUTHORITY; the setup_picks table is its loaded copy (express_setup.load_packaged, run at every start). Edit here, commit, restart. No ':free' models on purpose: free tiers have spotty-to-no support, and a model that stops answering is the opposite of a bullet-proof setup. A user can pick anything else by hand once the box is running.",
+  "_comment": "The packaged configurations a fresh install can adopt in one press. This file is the AUTHORITY; the setup_picks table is its loaded copy (express_setup.load_packaged, run at every start). Edit here, commit, restart. No ':free' models on purpose: free tiers have spotty-to-no support, and a model that stops answering is the opposite of a bullet-proof setup. A user can pick anything else by hand once the box is running. A needs_kind 'local' pick carries NO model id: the model is whatever that machine runs, so it is chosen on the Setup → Local LLM tab, where the server's own listing is read.",
   "version": 1,
   "picks": [
     {
@@ -76,6 +76,32 @@
       "verified_on": null,
       "verified_how": "Appears in the app's own curated model list. Not yet driven end to end.",
       "sort_order": 50
+    },
+    {
+      "key": "ollama-local",
+      "label": "Ollama · on this machine",
+      "provider_name": "ollama",
+      "provider_type": "ollama",
+      "model_id": null,
+      "tier": "grab bag",
+      "needs_kind": "local",
+      "why": "A model served by Ollama on this machine — no key and no bill. A local model answers chat; the tool-using parts of the app need a model that can hold a tool contract.",
+      "verified_on": null,
+      "verified_how": "Not driven end to end — nobody has adopted a local model on a fresh install yet. The model is chosen from what the server is running, on the Local LLM tab.",
+      "sort_order": 60
+    },
+    {
+      "key": "llama-local",
+      "label": "llama.cpp · on this machine",
+      "provider_name": "llama",
+      "provider_type": "llama",
+      "model_id": null,
+      "tier": "grab bag",
+      "needs_kind": "local",
+      "why": "A GGUF served by llama.cpp on this machine — no key and no bill. A local model answers chat; the tool-using parts of the app need a model that can hold a tool contract.",
+      "verified_on": null,
+      "verified_how": "Not driven end to end — nobody has adopted a local model on a fresh install yet. The model is whatever the server loaded, read from its own listing on the Local LLM tab.",
+      "sort_order": 70
     }
   ]
 }
