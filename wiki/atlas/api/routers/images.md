@@ -5,8 +5,8 @@ path: backend/app/api/v1/images_router.py
 category: api-atlas
 order: 12
 confidence: high
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-10
+updated: 2026-12-10
 tags: [type/api, domain/assets, status/active]
 ---
 
@@ -122,7 +122,30 @@ the store. **Additive-only** (2026-08-11 decision): uploads
 untouched, existing files not overwritten, no agent rewiring, no
 orphan removal. Idempotent — safe to click repeatedly. Returns
 `{ restored: [...], skipped: N, total: N }`. 404 when the curated
-directory is missing.
+directory is missing. The copy itself is
+`app/domain/assets/curated.py:copy_missing()` — the SAME function the
+install seed calls, so the button and the seed cannot disagree.
+
+### Install seeding (once per install)
+
+`backend/app/main.py` (lifespan, after `init_db`) calls
+`seed_curated_images_once()`. Without it a fresh install's store holds
+only the two faces the shipped-agent seed copies as a side effect
+(`agents.shipped._ensure_face` — Bob, Lois), so the Image Management
+page and the profile picker offer 2 of the 15 shipped images while the
+pool sits unused in the clone.
+
+- **Flag-guarded**: `system_flags['curated_images_seeded']` = the number
+  copied. Once written, no later start copies anything.
+- **Once, not per boot, on purpose**: deleting a curated image is
+  allowed (the deletion policy above), and an additive copy at every
+  start would resurrect exactly that deletion.
+- **Consequence**: a release that ADDS a curated image reaches an
+  existing install through ♻️ Restore curated (or a reinstall).
+- **Sounds differ**: `assets/notification-sounds/*.wav` →
+  `data/notification-sounds/` is copied at every `create_app` with no
+  flag, so a deleted curated sound returns on the next start.
+
 
 ### Export (zip)
 

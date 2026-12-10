@@ -5,7 +5,7 @@ category: dev-notes
 order: 9
 confidence: high
 created: 2026-08-10
-updated: 2026-08-11
+updated: 2026-12-10
 tags: [type/dev-notes, domain/assets]
 ---
 
@@ -133,6 +133,30 @@ their own resources — don't fight them) and **not auto-restored**
   no orphan removal (the seed's orphan step would delete user
   uploads — exactly the fighting-the-user problem). Idempotent.
 - Result: delete → restore round-trip is safe to test forever.
+
+## The install seed — once per install
+
+`app/domain/assets/curated.py` → `seed_curated_images_once()`, called from `main.py`'s
+lifespan after `init_db`. A fresh install's store is otherwise EMPTY except for the two faces
+the shipped-agent seed copies on its way past (`agents.shipped._ensure_face`), so a stranger's
+Image Management page and profile picker offered 2 of the 15 shipped images while the pool sat
+in the clone unused.
+
+- **One copy path.** `copy_missing(curated_dir, store_dir)` is what BOTH the install seed and
+  ♻️ Restore curated call. Additive, missing-files-only: a replaced image keeps the user's
+  version, an upload is never touched.
+- **Once per install, not once per boot.** `system_flags['curated_images_seeded']` is the
+  marker. Deletion of a curated image is allowed (above), so an additive copy at every start
+  would resurrect exactly the deletion it permits — the store would argue with the person
+  curating it.
+- **A release that ADDS a curated image** reaches an existing install through ♻️ Restore
+  curated (or a reinstall), not by a boot copy. That is the trade the flag buys.
+- **Sounds are the opposite case.** `assets/notification-sounds/*.wav` →
+  `data/notification-sounds/` is copied inside `create_app` at every start, with no flag — so a
+  deleted curated sound comes back on the next restart. Same additive rule, different cadence.
+  Whether the sound seed should be flagged the same way is an open question; do not copy this
+  module's flag into it without deciding that.
+
 
 ## Management UI
 

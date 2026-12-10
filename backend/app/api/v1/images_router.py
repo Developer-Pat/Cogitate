@@ -24,6 +24,7 @@ from fastapi.responses import StreamingResponse
 
 from app.core.config import get_settings
 from app.domain.assets import dedup_upload, strip_metadata
+from app.domain.assets.curated import copy_missing
 
 router = APIRouter(prefix="/images", tags=["image-management"])
 
@@ -319,17 +320,9 @@ async def restore_curated_images():
     if not curated_dir.exists():
         raise HTTPException(status_code=404, detail="Curated asset directory not found")
 
-    d = _images_dir()
-    restored: list[str] = []
-    skipped = 0
-    for p in sorted(curated_dir.glob("*.png")):
-        target = d / p.name
-        if target.exists():
-            skipped += 1
-            continue
-        target.write_bytes(p.read_bytes())
-        restored.append(p.name)
-
+    # ONE copy path with the boot seed (app.domain.assets.curated.copy_missing), so the
+    # endpoint and the install cannot disagree about what "restore" means.
+    restored, skipped = copy_missing(curated_dir, _images_dir())
     return {"restored": restored, "skipped": skipped, "total": len(restored) + skipped}
 
 
