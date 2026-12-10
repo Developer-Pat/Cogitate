@@ -94,14 +94,49 @@ export function readToolCallText(content: string | null | undefined): ToolCallTe
   const text = String(content ?? '').trim()
   if (!text || text[0] !== '{') return null
 
+  // First the honest question: does the whole thing PARSE as function-call objects?
   const values = splitJsonObjects(text)
-  if (!values) return null
+  if (values) {
+    const names: string[] = []
+    for (const value of values) {
+      const name = functionName(value)
+      if (!name) return null // one non-call object makes this a mixed reply, not the defect
+      names.push(name)
+    }
+    return { names }
+  }
+
+  // It does not — and that is itself the measured shape: a weak model's braces are unreliable
+  // (base-01 wrote `…"parameters":{"}}}` and closed a later object one brace short). So the
+  // fallback asks the SHAPE question, line by line, refusing anything that is not wholly a call.
+  return readBrokenCallLines(text)
+}
+
+/**
+ * The SHAPE fallback: every non-empty line is a function-call opening, with a name.
+ *
+ * Anchored at the start of the line, so prose carrying an example is refused. A line that is not
+ * a call opening (or the OpenAI `{"name":…,"arguments":…}` form) refuses the whole reply.
+ */
+function readBrokenCallLines(text: string): ToolCallText | null {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (lines.length === 0) return null
 
   const names: string[] = []
-  for (const value of values) {
-    const name = functionName(value)
-    if (!name) return null // one non-call object makes this a mixed reply, not the defect
-    names.push(name)
+  for (const line of lines) {
+    const isCall = CALL_LINE.test(line)
+    const isOpenAIShape = OPENAI_LINE.test(line) && /"arguments"\s*:/.test(line)
+    if (!isCall && !isOpenAIShape) return null
+    const name = NAME_PATTERN.exec(line)
+    if (!name) return null
+    names.push(name[1].trim())
   }
   return { names }
 }
+
+const CALL_LINE = /^\{\s*"type"\s*:\s*"function"/
+const OPENAI_LINE = /^\{\s*"name"\s*:\s*"/
+const NAME_PATTERN = /"name"\s*:\s*"([^"]+)"/
