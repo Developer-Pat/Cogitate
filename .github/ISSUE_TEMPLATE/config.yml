@@ -1,11 +1,13 @@
 # The issue chooser: templates only, no blank issues — the two templates ask the
-# questions that make a report actionable, and install questions are not issues.
+# questions that make a report actionable. There are no Discussions on this repo,
+# so the contact links point at pages that exist: the install page for a setup
+# question, SECURITY.md for a vulnerability.
 blank_issues_enabled: false
 
 contact_links:
-  - name: Question or install report
-    url: https://github.com/Developer-Pat/Cogitate/discussions
-    about: Ask a question or post an install report in Discussions instead of opening an issue.
+  - name: Install help — read this before opening an issue
+    url: https://github.com/Developer-Pat/Cogitate/blob/main/wiki/help/setup-install.md
+    about: Requirements, the two commands, the readiness check, and how to remove an install again.
   - name: Report a security vulnerability
     url: https://github.com/Developer-Pat/Cogitate/blob/main/SECURITY.md
     about: Please do not open a public issue for a vulnerability — SECURITY.md explains the private route.

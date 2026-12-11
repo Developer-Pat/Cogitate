@@ -1,0 +1,91 @@
+name: Bug report
+description: Something went wrong — the install, the start, or the app itself.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The install line and where its log lands are at the top of the README.
+        `./cogitate.sh logs` prints the tail of the same log.
+
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where did it fail?
+      options:
+        - install (./cogitate.sh install)
+        - start (./cogitate.sh start)
+        - verify (./cogitate.sh verify)
+        - setup / model configuration
+        - using the app (a page or a turn)
+        - uninstall (./cogitate.sh uninstall)
+        - somewhere else (say in the description)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: How did you install it?
+      options:
+        - Release tarball (no clone, no git)
+        - git clone
+        - other (say in the description)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Cogitate version
+      description: "The release tag (e.g. v0.1.4) or the unpacked directory's name (cogitate-0.1.4)."
+      placeholder: v0.1.4
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: OS and version
+      description: "What '. /etc/os-release && echo $PRETTY_NAME' printed."
+      placeholder: Linux Mint 22.3, Ubuntu 24.04, Debian 13
+    validations:
+      required: true
+
+  - type: input
+    id: runtimes
+    attributes:
+      label: Python and Node versions
+      description: "What .venv/bin/python --version and node --version printed."
+      placeholder: Python 3.14.0, Node v22.12.0
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: The log lines
+      description: "The last lines of backend/logs/console.log — or the tail ./cogitate.sh logs prints. Paste them, do not retype."
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: The command you ran, what it printed, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce (if the app itself misbehaved)
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: false

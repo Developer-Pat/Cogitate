@@ -23,6 +23,25 @@
 >
 > * **Want to contribute?** Open an issue — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Install
+
+The release is **v0.1.4** — a tarball, no clone, no key, no GitHub account:
+
+```bash
+curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.4.tar.gz
+curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.4.tar.gz.sha256
+sha256sum -c cogitate-0.1.4.tar.gz.sha256
+tar xzf cogitate-0.1.4.tar.gz && cd cogitate-0.1.4
+./cogitate.sh install && ./cogitate.sh start
+```
+
+Then open <http://localhost:5173>. Nothing answers until `start`; both steps print what they did.
+
+**If a step fails**, the log is `backend/logs/console.log` in that directory — `./cogitate.sh logs` prints
+its tail, and the bug template asks for exactly what that shows.
+
+---
+
 Cogitate™ is a new open source agentic development platform.
 
 It is a place to test what an agent system can be. One question it was built to ask is the *factoring
