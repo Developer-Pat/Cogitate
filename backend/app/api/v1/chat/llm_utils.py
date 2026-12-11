@@ -158,6 +158,58 @@ async def _traced_stream(
         stack.close()
 
 
+async def _open_and_prime(
+    name: str, pricing: Optional[Dict[str, float]] = None, **kwargs: Any
+) -> AsyncIterator[Any]:
+    """Open the provider's stream and TAKE ITS FIRST CHUNK inside the attempt.
+
+    litellm's streamed ``acompletion`` returns an iterator BEFORE the provider has answered: the
+    request is issued on the first read, so a 429 (or a dead endpoint, or a rejected key) surfaces
+    from ``__anext__`` — in the CONSUMER, outside this wrapper's attempt loop. Measured 2026-12-08
+    (`todo/master.md`, *A 429 ON THE PRIMARY KILLS THE TURN*): a two-candidate chain died as
+    ``streaming_exception``, the retry below never fired, and the backup was never tried.
+
+    Reading the first chunk here puts that failure back inside the attempt, so both readers see it:
+    the retry loop below (429) and the caller's chain (``capabilities.attempt_chain``). The chunk is
+    handed straight back by ``_primed_stream`` — the consumer sees exactly the stream it would have
+    seen. Only the FIRST chunk moves: once text has been read there is nothing to fail over to, so
+    a failure after it is still the consumer's (the sibling item's mid-stream ruling).
+
+    An iterator that is already exhausted is the empty-completion case the turn handles on its own,
+    not a failed attempt, so it stays an empty stream.
+
+    A failure here closes the attempt's ``generation`` as an error itself. The tracing observation
+    normally opens in ``_traced_stream``, on the consumer's first read — which this now precedes —
+    so without this a failed attempt would leave no trace at all.
+    """
+    stream: Any = await acompletion(**kwargs)
+    iterator = stream.__aiter__()  # what `async for` asks for first; state lives on the iterator
+    try:
+        first = await iterator.__anext__()
+    except StopAsyncIteration:
+        return _empty_stream()
+    except Exception as exc:
+        from app.workflows.observability.langfuse_config import LangfuseManager
+
+        with LangfuseManager.generation(name=name, **_generation_fields(kwargs)) as observation:
+            _finish_generation(observation, output=None, usage=None, pricing=pricing, error=exc)
+        raise
+    return _primed_stream(first, iterator)
+
+
+async def _primed_stream(first: Any, stream: Any) -> AsyncIterator[Any]:
+    """The first chunk (already read by ``_open_and_prime``), then the rest of the provider's stream."""
+    yield first
+    async for chunk in stream:
+        yield chunk
+
+
+async def _empty_stream() -> AsyncIterator[Any]:
+    """A stream that carries nothing — the provider's iterator was exhausted on the first read."""
+    return
+    yield  # pragma: no cover — unreachable; this line is what makes the function a generator
+
+
 def _log_prompt_account(kwargs: Dict[str, Any], prompt_budget: Optional[int]) -> None:
     """Log ONE measured line about the prompt this call is about to send.
 
@@ -316,13 +368,15 @@ async def acompletion_with_retry(
             on_attempt(attempt)
         try:
             if kwargs.get("stream"):
-                # THE STREAM OPENS ITS GENERATION LATER, on the first chunk: this call only RETURNS
-                # the iterator, so the observation has to span the CONSUMER's loop (see
-                # `_traced_stream`), not this line.
-                # THE SAME HOLDS FOR THE BRIDGE'S OUTCOME: a returned iterator is not an answer, and a
-                # failure arriving mid-stream surfaces in the CONSUMER — so a streamed call is
-                # observed only when it fails to OPEN (the `except` arms below).
-                return _traced_stream(await acompletion(**kwargs), kwargs, name, pricing)
+                # THE STREAM'S FIRST CHUNK IS PART OF THE ATTEMPT (2026-12-11). litellm issues the
+                # request on the FIRST READ, so a 429 arrives from the iterator rather than from
+                # this call — outside the `except` arms below unless the chunk is taken here. It is:
+                # `_open_and_prime` reads it, the retry below sees a 429, and the caller's chain
+                # (`capabilities.attempt_chain`) sees the failure too. The chunk itself is replayed
+                # untouched, so the observation still spans the consumer's loop, as before.
+                return _traced_stream(
+                    await _open_and_prime(name, pricing, **kwargs), kwargs, name, pricing
+                )
 
             # A retried call is a SECOND generation, deliberately: each invocation is its own unit,
             # and the failed attempt is what a rate-limit story is made of. The failure reaches the

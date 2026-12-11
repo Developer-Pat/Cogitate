@@ -3600,15 +3600,19 @@ async def _open_stream_with_failover(
     """Open the turn's stream, walking the turn's resolved chain while the attempt is OPENING (R3).
 
     A provider REFUSES at the open — a dead endpoint, a model the provider does not serve, a
-    rejected key — so that is where the chain applies. Once a chunk has arrived there is nothing to
-    fail over: the user has already read text, so the turn finishes (or fails) on the attempt that
-    answered.
+    rejected key, and ALSO a 429, which litellm raises on the stream's FIRST READ rather than at
+    the call (2026-12-11; `llm_utils._open_and_prime` takes that chunk inside the attempt). So the
+    chain covers the open AND the first chunk. After that there is nothing to fail over to: the
+    user has already read text, so the turn finishes (or fails) on the attempt that answered.
 
     The candidates ride the `ChatContext` (resolved in `generate_stream`, where the session is), and
     the walk itself is the shared `capabilities.attempt_chain` — so a failure is logged with its
     provider, its model and WHICH attempt it was, exactly as on the executor path.
     `fallback_enabled` keeps its meaning: OFF = the primary only, fail visibly. An empty chain means
     no resolver reading was supplied: the request is the single attempt, as before the arc.
+
+    WHICH CANDIDATE IT WAS rides back on the context (`answered_by` / `failed_on`): the row and the
+    usage row name the backup that answered, and a failure statement names the LLM that failed.
     """
     import asyncio
 
@@ -3622,6 +3626,14 @@ async def _open_stream_with_failover(
                 ordinal=0, provider=context.provider, model=context.model, source=SOURCE_AGENT
             ),
         )
+
+    fallbacks = bool(getattr(context.agent, "fallback_enabled", False))
+
+    # EACH OPEN SPEAKS FOR THIS CALL, not the whole turn (2026-12-11): a turn makes several
+    # streamed calls (the tool loop, the answer pass) and the LAST one produced the content the
+    # row keeps — so an earlier call's fallback must not label a later call's answer.
+    context.answered_by = None
+    context.failed_on = None
 
     async def _open(candidate: Any) -> Any:
         kwargs = (
@@ -3661,12 +3673,27 @@ async def _open_stream_with_failover(
             timeout=turn_config.stream_timeout_s(),
         )
 
-    outcome = await attempt_chain(
-        candidates,
-        call=_open,
-        capability="chat",
-        fallbacks=bool(getattr(context.agent, "fallback_enabled", False)),
-    )
+    try:
+        outcome = await attempt_chain(
+            candidates,
+            call=_open,
+            capability="chat",
+            fallbacks=fallbacks,
+        )
+    except Exception:
+        # THE CHAIN'S LAST WORD: the walk runs in order and exhausts it, so the candidate whose
+        # error ends the turn is the last one it was allowed to try. Recorded so the failure
+        # statement and the failure's usage row finger THAT LLM, not the primary by default.
+        last_tried = candidates[-1] if fallbacks else candidates[0]
+        if last_tried.model and last_tried.provider:
+            context.failed_on = (last_tried.model, last_tried.provider)
+        raise
+
+    winner = outcome.winner
+    if winner is not None and winner.ordinal != 0 and winner.model and winner.provider:
+        # A BACKUP ANSWERED — the row, the done frame and the usage row must name it, not the
+        # primary, which never answered (2026-12-11; `context.answered_by`).
+        context.answered_by = (winner.model, winner.provider)
     return outcome.response
 
 

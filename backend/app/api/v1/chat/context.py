@@ -129,6 +129,15 @@ class ChatContext:
     # ("Check the local headlines") without re-deriving it from a message list the tool loop
     # has already appended to.
     turn_goal: str = ""
+    # WHICH CHAIN CANDIDATE THIS TURN'S RECORD NAMES (2026-12-11, R3's failover), as
+    # `(model, provider)` in the candidate's own identity spelling — the model's ID, like
+    # `model_id` above, never the litellm route. `answered_by` is the BACKUP that answered when
+    # the stream's open failed over: the row, the done frame and the usage row must name it, not
+    # the primary, which never answered. `failed_on` is the last candidate a fully-walked chain
+    # tried: the failure statement and the failure's usage row finger that LLM. `None` means the
+    # primary was the only attempt, and `model_id`/`provider` are already the truth.
+    answered_by: Optional[tuple[str, str]] = None
+    failed_on: Optional[tuple[str, str]] = None
 
 
 async def prepare_chat_context(

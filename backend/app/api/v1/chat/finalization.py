@@ -35,6 +35,20 @@ class ChatRequestModel:
     pass
 
 
+def answered_subject(context: ChatContext) -> tuple[str, str]:
+    """The model that ANSWERED this turn, as the record and the done frame must name it.
+
+    `answered_by` is set by the stream's open when the resolver's chain failed over (2026-12-11):
+    the backup's `(model, provider)` in the candidate's own identity spelling — the model's ID,
+    which is what `model_id` carries for the primary. No fallback means the primary answered and
+    the context's own pair is already the truth.
+    """
+    answered_by: Optional[tuple[str, str]] = getattr(context, "answered_by", None)
+    if answered_by:
+        return answered_by
+    return context.model_id, context.provider
+
+
 async def finalize_response(
     context: ChatContext,
     result: StreamResult,
@@ -80,7 +94,16 @@ async def finalize_response(
     Returns:
         Metadata dict for final chunk
     """
-    # Auto-generate session title if requested and this is the first message.
+    # WHICH MODEL THIS TURN'S RECORD NAMES (2026-12-11, R3's failover). `answered_by` is the backup
+    # that answered when the stream's open failed over; with no fallback the context's own pair is
+    # already the truth. The ID, not the litellm route — the same rule as `model_id`.
+    answer_model, answer_provider = answered_subject(context)
+    # The USAGE row keeps recording the route when the primary ran (as it always has); when a
+    # backup answered, it must name the model that actually ran — its catalog identity, which is
+    # also what the price lookup matches.
+    answered_by: Optional[tuple[str, str]] = getattr(context, "answered_by", None)
+    usage_model, usage_provider = answered_by or (context.model, context.provider)
+
     # Run as a background task so it never blocks the SSE "done" event.
     # THE PLACEHOLDER CLASS (2026-09-09, B1): any "New Session ..."
     # shape counts — the temp-commit fallback titles sessions
@@ -207,8 +230,8 @@ async def finalize_response(
                 "tokenCount": 0,
                 "totalTimeMs": round((time.time() - start_time) * 1000, 2),
                 "tokensPerSecond": 0,
-                "model": context.model_id,
-                "provider": context.provider,
+                "model": answer_model,
+                "provider": answer_provider,
                 "empty_guard": True,
                 "notice": EMPTY_COMPLETION_NOTICE,
                 "reasoning": getattr(result, "accumulated_reasoning", "") or "",
@@ -247,15 +270,15 @@ async def finalize_response(
         session_id=context.session.id,
         role="assistant",
         content=final_content,
-        model=context.model_id,
-        provider=context.provider,
+        model=answer_model,
+        provider=answer_provider,
         token_count=completion_tokens,
         total_time_ms=total_time_ms,
         tokens_per_second=tokens_per_second,
         meta={
             "reasoning": getattr(result, "accumulated_reasoning", "") or "",
-            "model": context.model_id,
-            "provider": context.provider,
+            "model": answer_model,
+            "provider": answer_provider,
             **truncation_meta,
             **limit_meta,
             **say_meta,
@@ -274,8 +297,8 @@ async def finalize_response(
             "tokenCount": completion_tokens,
             "totalTimeMs": round(total_time_ms, 2),
             "tokensPerSecond": round(tokens_per_second, 2),
-            "model": context.model_id,
-            "provider": context.provider,
+            "model": answer_model,
+            "provider": answer_provider,
             # THE THINKING SEGREGATION (2026-08-24): the final
             # metadata carries the accumulated reasoning — the
             # frontend's Thinking fold survives the reload.
@@ -304,8 +327,8 @@ async def finalize_response(
 
     # Log usage with real token counts
     await service._log_usage(
-        provider=context.provider,
-        model=context.model,
+        provider=usage_provider,
+        model=usage_model,
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_tokens,
         total_tokens=prompt_tokens + completion_tokens,

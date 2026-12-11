@@ -345,7 +345,15 @@ class TestEveryProviderCallIsAccounted:
 
         assert DIRECT_CALL.search(src), "the wrapper no longer calls acompletion directly"
         assert "on_attempt(attempt)" in src
-        assert src.index("on_attempt(attempt)") < src.index("await acompletion(**kwargs)")
+        # The callback must precede EVERY provider call the attempt loop makes: the plain call, and
+        # the stream's open — whose `acompletion` lives in `_open_and_prime`, because the first chunk
+        # has to be taken inside the attempt (a streamed 429 otherwise escapes the retry). Read the
+        # ordering off the loop's own body; the helper sits above it in the file.
+        loop = src[src.index("for attempt in range(attempts)") :]
+        assert loop.index("on_attempt(attempt)") < loop.index("await acompletion(**kwargs)")
+        assert loop.index("on_attempt(attempt)") < loop.index(
+            "await _open_and_prime(name, pricing, **kwargs)"
+        )
 
 
 # ---------------------------------------------------------------------------

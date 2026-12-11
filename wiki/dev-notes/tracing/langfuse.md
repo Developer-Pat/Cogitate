@@ -96,6 +96,11 @@ and the tokens.
   wrapped: the generation opens when the consumer starts reading and closes when it stops, exhausts,
   or abandons the stream (the client disconnect the route already calls an interrupted turn). The
   chunks themselves are untouched.
+- **A stream that fails at its first read is an errored generation.** The funnel takes the first
+  chunk itself, before it hands the iterator on (`_open_and_prime` — the request is issued on the
+  first read, so a 429 arrives there, inside the attempt where the retry and the chain can see it).
+  A failure at that point closes the attempt's generation as `ERROR`; the consumer's generation
+  then spans every chunk after the first.
 - **A call with no open trace is not traced.** `chat_delegate` and the `/completions` passthrough
   call the model outside any turn; a generation there would become a trace of its own, so the adapter
   checks for an open span and does nothing.

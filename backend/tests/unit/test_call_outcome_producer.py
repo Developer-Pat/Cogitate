@@ -55,6 +55,19 @@ class _Response:
     choices: List[Any] = []
 
 
+class _AnsweringStream:
+    """A streamed call's iterator: the provider answered, and one chunk is waiting to be read."""
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        if getattr(self, "_read", False):
+            raise StopAsyncIteration
+        self._read = True
+        return object()
+
+
 class _FakeCompletion:
     """A litellm stand-in: answers by default, or raises exactly what the test sets."""
 
@@ -66,6 +79,8 @@ class _FakeCompletion:
         self.calls.append(kwargs)
         if self.raises is not None:
             raise self.raises
+        if kwargs.get("stream"):
+            return _AnsweringStream()
         return _Response()
 
 
@@ -150,15 +165,20 @@ async def test_a_rate_limit_is_reported_as_an_ANSWER(fake_acompletion, reported)
 
 
 @pytest.mark.anyio
-async def test_a_stream_that_opens_is_NOT_reported(fake_acompletion, reported) -> None:
-    """THE KNOWN GAP, pinned so nobody assumes otherwise: a returned iterator is not a response, and
-    a failure arriving mid-stream surfaces in the consumer — where the funnel is not looking."""
+async def test_an_answering_stream_is_NOT_reported(fake_acompletion, reported) -> None:
+    """DELIBERATE ABSENCE, pinned: the funnel takes the stream's first chunk (so a failure there IS
+    reported — the 429 test above), but an ANSWERED stream is not evidence the bridge records.
+
+    Whether a stream that completes should report is the mid-stream item's second half
+    (`todo/master.md` → *A STREAMED TURN'S MID-STREAM FAILURE IS UNREPORTED*), ruled by the user,
+    not assumed here. Until that ruling, the usage row is the streamed call's record.
+    """
     stream = await llm_utils.acompletion_with_retry(
         model="deepseek/x", messages=[], stream=True, provider="deepseek"
     )
 
     assert stream is not None
-    assert reported == [], "opening a stream is not evidence of an answer"
+    assert reported == [], "an answered stream is still not reported to the bridge"
 
 
 @pytest.mark.anyio
