@@ -580,7 +580,7 @@ async def _persist_refusal(service: Any, context: Any, statement: str) -> None:
                 session_id=context.session.id,
                 role="assistant",
                 content=statement,
-                model=context.model,
+                model=context.model_id,
                 provider=context.provider,
                 meta={"refusal": True},
             )

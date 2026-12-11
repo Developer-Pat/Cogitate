@@ -5,8 +5,8 @@ path: backend/app/api/v1/agents/router.py
 category: api-atlas
 order: 2
 confidence: medium
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-11
+updated: 2026-12-11
 tags: [type/api, domain/agents, status/active]
 ---
 
@@ -44,6 +44,7 @@ service, template service, provisioning service, health service.
 | `POST` | `/agents` | Create agent |
 | `GET` | `/agents/stats` | Aggregate stats |
 | `GET` | `/agents/duplicates` | Find duplicate agents |
+| `GET` | `/agents/seed-status` | The last seed outcome of each shipped agent package (`key`, `name`, `status`, `detail`, `recorded_at`) — the "why" behind an empty roster. Registered BEFORE `/{agent_id}` (a literal path must match first). 2026-12-11 |
 | `GET` | `/agents/{agent_id}` | Get agent |
 | `PUT` | `/agents/{agent_id}` | Update agent (profile, model, provider) |
 | `DELETE` | `/agents/{agent_id}?hard=false` | **The recoverable delete (DEACTIVATE)** — soft-deletes the row (deleted_at + archived_path), archives the workspace (agents/.archived/<key>-<ts>/, never hard-deleted), removes relational rows (tool links/grants/collections/chat sessions), KEEPS execution history; returns the result report (bom + archived_path). Built-ins → 403. 2026-08-16 |

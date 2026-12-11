@@ -41,7 +41,7 @@ const assistant = (content: string, over: Partial<ConversationMessage> = {}): Co
   role: 'assistant',
   content,
   timestamp: new Date('2026-12-09T17:44:25Z'),
-  metadata: { model: 'llama3.2:1b', provider: 'ollama_chat' },
+  metadata: { model: 'llama3.2:1b', provider: 'ollama' },
   ...over,
 })
 
@@ -62,7 +62,7 @@ describe('a tool call written as text', () => {
   it('says what happened, naming the model and the provider', () => {
     renderBubble(assistant(`${CALL}\n${CALL2}`))
     expect(screen.getByText('Answered with a tool call in text.')).toBeTruthy()
-    expect(screen.getByText('llama3.2:1b via ollama_chat')).toBeTruthy()
+    expect(screen.getByText('llama3.2:1b (ollama)')).toBeTruthy()
     expect(screen.getByText(/nothing ran — this is not an\s+answer/)).toBeTruthy()
   })
 
@@ -101,12 +101,18 @@ describe('a tool call written as text', () => {
     expect(screen.getByText(/This model/)).toBeTruthy()
   })
 
-  it('does not say the provider twice when the model label already carries it', () => {
+  it('names the model id verbatim, with the provider beside it', () => {
     renderBubble(
-      assistant(CALL, { metadata: { model: 'ollama_chat/llama3.2:1b', provider: 'ollama' } }),
+      assistant(CALL, { metadata: { model: 'llama3.2:1b', provider: 'ollama' } }),
     )
-    // the notice names it — the footer chip names it too, so both are fine
-    expect(screen.getAllByText('ollama_chat/llama3.2:1b').length).toBeGreaterThan(0)
-    expect(screen.queryByText(/llama3\.2:1b via ollama/)).toBeNull()
+    expect(screen.getAllByText('llama3.2:1b (ollama)').length).toBeGreaterThan(0)
+  })
+
+  it('keeps the provider when the id itself contains a slash', () => {
+    // An OpenRouter id carries the vendor namespace; it is not a provider prefix.
+    renderBubble(
+      assistant(CALL, { metadata: { model: 'inclusionai/ling-3.0-flash', provider: 'openrouter' } }),
+    )
+    expect(screen.getAllByText('inclusionai/ling-3.0-flash (openrouter)').length).toBeGreaterThan(0)
   })
 })

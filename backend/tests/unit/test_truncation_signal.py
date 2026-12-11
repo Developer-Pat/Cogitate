@@ -62,6 +62,7 @@ def _make_context():
         agent_id=19,
         agent_name="Bob",
         model="openrouter/inclusionai/ling-3.0-flash",
+        model_id="inclusionai/ling-3.0-flash",
         provider="openrouter",
         messages=[{"role": "user", "content": "Check the 10 day forecast."}],
         messages_count=1,
@@ -209,6 +210,10 @@ async def test_finalize_reports_truncation():
     frame_meta = meta["metadata"]
     assert frame_meta["truncated"] is True
     assert frame_meta["truncationReason"] == "max_tokens"
+    # THE LABEL THE ROW KEEPS (2026-12-11): the model ID verbatim, not the litellm route
+    # spelling — and the frame carries the same value the row does.
+    assert frame_meta["model"] == "inclusionai/ling-3.0-flash"
+    assert db.added[0].model == "inclusionai/ling-3.0-flash"
     # the cut answer is still saved (truncation is reported, not thrown away)
     assert len(db.added) == 1
     assert db.added[0].meta["truncated"] is True
