@@ -37,6 +37,9 @@ export default function AgentProfiles() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // THE EMPTY ROSTER'S REASON (2026-12-11): the seed records what it did and why; this page
+  // shows the why instead of the generic sentence. `null` = nothing recorded / nothing to say.
+  const [seedNote, setSeedNote] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [deletedAgents, setDeletedAgents] = useState<Array<Record<string, unknown>>>([])
   const [showDeleted, setShowDeleted] = useState(false)
@@ -90,6 +93,41 @@ export default function AgentProfiles() {
   useDomainSync('agent-package', () => {
     void profileService.loadFromBackend()
   })
+
+  // WHY THE ROSTER IS EMPTY — asked only when there is nothing to show, so a settled install
+  // never makes this call. The seed records its outcome (status + the sentence explaining it);
+  // this reads that record and turns a `deferred` into one line naming the agents and the reason.
+  // A failed read is noise, not an error: the page's generic copy is still true without it.
+  useEffect(() => {
+    if (loading || profiles.length > 0) {
+      setSeedNote(null)
+      return
+    }
+    let alive = true
+    profileService
+      .getShippedSeedStatus()
+      .then((packages) => {
+        if (!alive) return
+        const deferred = packages.filter((p) => p.status === 'deferred')
+        if (deferred.length === 0) {
+          setSeedNote(null)
+          return
+        }
+        const names = deferred.map((p) => p.name || p.key)
+        const who =
+          names.length === 1
+            ? names[0]
+            : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+        const verb = names.length === 1 ? 'is' : 'are'
+        setSeedNote(`${who} ${verb} waiting — ${deferred[0].detail}`)
+      })
+      .catch((err) => {
+        frontendLoggingService.warning('AgentProfiles', 'No shipped-agent record to read', err)
+      })
+    return () => {
+      alive = false
+    }
+  }, [loading, profiles.length])
 
   // Load teams for filtering
   useEffect(() => {
@@ -523,9 +561,14 @@ export default function AgentProfiles() {
             <div className="flex-1 flex items-center justify-center bg-base-50">
               <div className="text-center w-full px-6" style={{ maxWidth: 'var(--content-measure)' }}>
                 <div className="text-6xl mb-4">👤</div>
-                <h2 className="text-2xl font-bold mb-2">No Profile Selected</h2>
+                <h2 className="text-2xl font-bold mb-2">
+                  {profiles.length === 0 ? 'No Profiles Yet' : 'No Profile Selected'}
+                </h2>
                 <p className="text-readout mb-6">
-                  Select a profile from the list or create a new one to get started
+                  {profiles.length === 0
+                    ? seedNote ??
+                      'The shipped agents arrive once a chat model resolves — choose a model on the Providers page and they seed on the next start.'
+                    : 'Select a profile from the list or create a new one to get started'}
                 </p>
 
 
@@ -566,6 +609,7 @@ export default function AgentProfiles() {
                   showArchived={showDeleted}
                   onToggleArchived={() => setShowDeleted(s => !s)}
                   onImportBundle={handleImportBundle}
+                  seedNote={seedNote}
                 />
               ) : (
                 <AgentTable

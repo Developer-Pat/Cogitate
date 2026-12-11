@@ -41,6 +41,7 @@ import json
 import logging
 import uuid
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -57,6 +58,13 @@ logger = logging.getLogger(__name__)
 
 # One marker per package, written once and never removed.
 FLAG_PREFIX = "shipped-agent:"
+
+# THE LAST OUTCOME, per package — written on every run, read by `GET /api/v1/agents/seed-status`.
+# Separate from the marker above on purpose: the marker answers "has this key been seen?" (and
+# never changes), this answers "what happened last time, and why?" (and says `deferred` until a
+# chat service resolves). A row rather than a re-run of the decision: the reason is recorded where
+# it is already computed, so the read side never has to ask the resolver a second time.
+OUTCOME_PREFIX = "shipped-agent-outcome:"
 
 # The four answers this seed can give for one package. `invalid` and `failed` are
 # per-package on purpose: a broken package must not cost the person the other one.
@@ -100,9 +108,23 @@ class SeedOutcome:
     key: str
     status: str
     detail: str
+    # The package's display name, for the surfaces that show the roster by name rather than by
+    # key ("Bob, Lois and Chester are waiting"). Empty on a package that could not be read.
+    name: str = ""
 
     def describe(self) -> str:
         return f"{self.key}: {self.status} — {self.detail}"
+
+
+@dataclass(frozen=True)
+class SeedRecord:
+    """The LAST recorded outcome for one package — what a surface reads, never a fresh decision."""
+
+    key: str
+    name: str
+    status: str
+    detail: str
+    recorded_at: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -386,7 +408,8 @@ async def seed_shipped_agents(db) -> list[SeedOutcome]:
 
     Returns one outcome per package, so a caller can SAY what happened — the boot log
     and the setup step both print them rather than reporting "seeded" and leaving the
-    person to find out which agents exist.
+    person to find out which agents exist. The same outcomes are RECORDED (one flag per
+    package, `OUTCOME_PREFIX`) so the browser can read the last one, reason included.
     """
     root = _paths().agent_seed_dir
     if not root.is_dir():
@@ -404,7 +427,12 @@ async def seed_shipped_agents(db) -> list[SeedOutcome]:
         flag = await db.get(SystemFlag, f"{FLAG_PREFIX}{package.key}")
         if flag is not None:
             outcomes.append(
-                SeedOutcome(package.key, PRESENT, f"seeded earlier (agent #{flag.value})")
+                SeedOutcome(
+                    package.key,
+                    PRESENT,
+                    f"seeded earlier (agent #{flag.value})",
+                    package.name,
+                )
             )
             continue
 
@@ -413,18 +441,28 @@ async def seed_shipped_agents(db) -> list[SeedOutcome]:
             await _mark(db, package, existing.id)
             await db.commit()
             outcomes.append(
-                SeedOutcome(package.key, PRESENT, f"agent #{existing.id} already exists — adopted")
+                SeedOutcome(
+                    package.key,
+                    PRESENT,
+                    f"agent #{existing.id} already exists — adopted",
+                    package.name,
+                )
             )
             continue
 
         service, reason = await _chat_service(db)
         if service is None:
-            outcomes.append(SeedOutcome(package.key, DEFERRED, reason))
+            # The sentence lives with the vocabulary it explains (capabilities.py) and is the same
+            # one `NoProviderConfiguredError` states, so this surface and a refused turn agree.
+            from app.domain.providers.capabilities import unresolved_statement
+
+            statement = unresolved_statement("chat", reason)
+            outcomes.append(SeedOutcome(package.key, DEFERRED, statement, package.name))
             logger.warning(
-                "shipped agent %s deferred: nothing answers chat on this install yet (%s). "
-                "It is seeded on the next start, or as soon as the setup step takes a chat model.",
+                "shipped agent %s deferred — %s It is seeded on the next start, or as soon as "
+                "the setup step takes a chat model.",
                 package.name,
-                reason,
+                statement,
             )
             continue
 
@@ -434,7 +472,7 @@ async def seed_shipped_agents(db) -> list[SeedOutcome]:
         except Exception as exc:  # one broken package must not cost the other
             await db.rollback()
             logger.warning("shipped agent %s could not be created — %s", package.key, exc)
-            outcomes.append(SeedOutcome(package.key, FAILED, str(exc)))
+            outcomes.append(SeedOutcome(package.key, FAILED, str(exc), package.name))
             continue
 
         outcomes.append(
@@ -442,6 +480,7 @@ async def seed_shipped_agents(db) -> list[SeedOutcome]:
                 package.key,
                 CREATED,
                 f"agent #{agent.id} — {service[0]}/{service[1]}",
+                package.name,
             )
         )
         logger.info(
@@ -453,4 +492,80 @@ async def seed_shipped_agents(db) -> list[SeedOutcome]:
             agent.workspace_key,
         )
 
+    await _record_outcomes(db, outcomes)
     return outcomes
+
+
+# ---------------------------------------------------------------------------
+# The record a surface reads
+# ---------------------------------------------------------------------------
+
+
+def _record_payload(outcome: SeedOutcome) -> dict[str, str]:
+    return {
+        "name": outcome.name,
+        "status": outcome.status,
+        "detail": outcome.detail,
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def _read_payload(value: str | None) -> dict[str, str]:
+    try:
+        data = json.loads(value or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+async def _record_outcomes(db, outcomes: list[SeedOutcome]) -> None:
+    """Write this run's outcome per package — the row `GET /agents/seed-status` serves.
+
+    Only a CHANGED answer is written (name + status + detail), so a boot on a settled install
+    stays quiet: the timestamp alone must not make every start a write.
+    """
+    wrote = False
+    for outcome in outcomes:
+        key = f"{OUTCOME_PREFIX}{outcome.key}"
+        payload = _record_payload(outcome)
+        flag = await db.get(SystemFlag, key)
+        if flag is None:
+            db.add(SystemFlag(key=key, value=json.dumps(payload, ensure_ascii=False)))
+            wrote = True
+            continue
+        stored = _read_payload(flag.value)
+        if (
+            stored.get("name"),
+            stored.get("status"),
+            stored.get("detail"),
+        ) == (payload["name"], payload["status"], payload["detail"]):
+            continue
+        flag.value = json.dumps(payload, ensure_ascii=False)
+        wrote = True
+    if wrote:
+        await db.commit()
+
+
+async def read_seed_outcomes(db) -> list[SeedRecord]:
+    """The LAST recorded outcome per package, oldest-to-newest by key. Never a fresh decision.
+
+    A package with no record (an install that has not run the seed since this landed) is simply
+    absent — the caller says what it knows rather than inventing a status.
+    """
+    rows = (
+        await db.execute(select(SystemFlag).where(SystemFlag.key.like(f"{OUTCOME_PREFIX}%")))
+    ).scalars().all()
+    records: list[SeedRecord] = []
+    for row in rows:
+        data = _read_payload(row.value)
+        key = row.key[len(OUTCOME_PREFIX):]
+        records.append(
+            SeedRecord(
+                key=key,
+                name=str(data.get("name") or key),
+                status=str(data.get("status") or ""),
+                detail=str(data.get("detail") or ""),
+                recorded_at=str(data.get("at") or ""),
+            )
+        )
+    return sorted(records, key=lambda r: r.key)

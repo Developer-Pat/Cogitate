@@ -247,6 +247,20 @@ export interface SystemPromptTemplate {
   variables: string[]
 }
 
+/**
+ * One shipped package's LAST seed outcome — the state the roster is in, and the reason.
+ *
+ * `status` is what the seed DID (`created` / `present` / `deferred` / `invalid` / `failed`);
+ * `detail` is the sentence it recorded, which is the only place the *why* is written down.
+ */
+export interface ShippedSeedPackage {
+  key: string
+  name: string
+  status: string
+  detail: string
+  recorded_at: string
+}
+
 type ProfileSubscriber = (profiles: Profile[]) => void
 
 /**
@@ -575,6 +589,25 @@ export class ProfileService {
     const resp = await apiClient.get(`${this.basePath}/deleted`)
     const data = (resp?.data ?? {}) as { deleted?: Array<Record<string, unknown>> }
     return data.deleted ?? []
+  }
+
+  /**
+   * What the shipped-agent seed LAST answered, per package — the reason an empty roster is empty.
+   *
+   * A READ of a recorded outcome (the seed writes it where it computes it), so this cannot
+   * disagree with the boot log and costs no resolver call. An install with no record answers an
+   * empty list: the page keeps its own wording rather than inventing a state.
+   */
+  async getShippedSeedStatus(): Promise<ShippedSeedPackage[]> {
+    const resp = await apiClient.get<{ packages?: ShippedSeedPackage[] }>(
+      `${this.basePath}/seed-status`,
+    )
+    if (resp.error) throw new Error(resp.error.message)
+    const packages = resp.data?.packages
+    if (!Array.isArray(packages)) {
+      throw new Error('seed-status answered without a packages list')
+    }
+    return packages
   }
 
   /**

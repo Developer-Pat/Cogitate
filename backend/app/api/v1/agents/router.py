@@ -27,6 +27,8 @@ from app.domain.agents.schemas import (
     AgentStatsResponse,
     AgentUpdate,
     DuplicatesResponse,
+    ShippedSeedPackage,
+    ShippedSeedStatusResponse,
     SystemPromptTemplate,
     TemplateApplyRequest,
     TemplateApplyResponse,
@@ -211,6 +213,36 @@ async def list_agents(
         total=total,
         page=page if page is not None else 1,
         page_size=page_size if page_size is not None else total,
+    )
+
+
+@router.get("/seed-status", response_model=ShippedSeedStatusResponse)
+async def get_shipped_seed_status(
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> ShippedSeedStatusResponse:
+    """What the shipped-agent seed last answered, per package — the reason the roster is empty.
+
+    Declared BEFORE `/{agent_id}` (as `/stats` and `/duplicates` are): a literal path must be
+    matched before the integer path parameter, or `seed-status` is read as an agent id and 422s.
+
+    A READ of a row, never a second run of the decision: the seed records its outcome where it
+    computes it (`OUTCOME_PREFIX`), so this endpoint cannot disagree with the boot log and costs
+    no resolver call. An install that has never run the seed answers an empty list.
+    """
+    from app.domain.agents.shipped import read_seed_outcomes
+
+    records = await read_seed_outcomes(db)
+    return ShippedSeedStatusResponse(
+        packages=[
+            ShippedSeedPackage(
+                key=r.key,
+                name=r.name,
+                status=r.status,
+                detail=r.detail,
+                recorded_at=r.recorded_at,
+            )
+            for r in records
+        ]
     )
 
 
