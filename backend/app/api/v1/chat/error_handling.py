@@ -169,6 +169,26 @@ def extract_litellm_error_details(error: Exception) -> Dict[str, Any]:
     return details
 
 
+def offender_subject(context: Optional[ChatContext]) -> tuple[Optional[str], Optional[str]]:
+    """WHICH LLM A FAILURE BELONGS TO, as `(model, provider)` — the chain's own record.
+
+    `failed_on` is the last candidate a fully-walked chain tried: the one whose error ended the
+    turn. Failing that, `answered_by` is the stream that was OPEN — a failure arriving after the
+    first chunk belongs to the provider that was answering. Only a turn that never left the primary
+    falls through to `model`/`provider`. A candidate carries the model's ID, and `model` is the
+    litellm ROUTE; the statement names the ID, because the route is not identity (2026-12-11).
+    """
+    if context is None:
+        return None, None
+    failed_on: Optional[tuple[str, str]] = getattr(context, "failed_on", None)
+    if failed_on:
+        return failed_on
+    answered_by: Optional[tuple[str, str]] = getattr(context, "answered_by", None)
+    if answered_by:
+        return answered_by
+    return context.model, context.provider
+
+
 def build_error_context(
     error: Exception,
     context: Optional[ChatContext],
@@ -189,12 +209,13 @@ def build_error_context(
     Returns:
         Context dict for logging
     """
+    default_model, default_provider = offender_subject(context)
     context_dict: Dict[str, Any] = {
         'session_id': context.session_id if context else None,
         'agent_id': context.agent_id if context else None,
         'agent_name': context.agent_name if context else None,
-        'provider': provider or (context.provider if context else None),
-        'model': model or (context.model if context else None),
+        'provider': provider or default_provider,
+        'model': model or default_model,
         'error': str(error),
         'error_type': type(error).__name__,
         'error_class': type(error).__module__,
@@ -345,13 +366,11 @@ def failure_sentence(context: Optional[ChatContext], reason: str) -> str:
     reader with no way to act. `reason` is a short clause; the name leads.
 
     The sentence has ONE home (the domain module imported above); this is the `ChatContext` façade
-    over it, so the chat call sites keep reading as they always did.
+    over it, so the chat call sites keep reading as they always did. The offender is the chain's own
+    record (`offender_subject`) — the candidate that failed, not the primary by default.
     """
-    return failure_sentence_for(
-        context.model if context else None,
-        context.provider if context else None,
-        reason,
-    )
+    model, provider = offender_subject(context)
+    return failure_sentence_for(model, provider, reason)
 
 # `PROVIDER_FAILURE_CATEGORIES` MOVED to the domain (`app/domain/providers/failure_statement.py`)
 # with the wording it belongs to, and is imported at the top of this module — WHICH failures mention
@@ -386,19 +405,22 @@ def build_failure_statement(
     if error is None:
         return None
 
+    # The offender is the chain's own record: the candidate that failed, not the primary by default.
+    offender_model, offender_provider = offender_subject(context)
+
     context_dict = build_error_context(
         error=error,
         context=context,
         start_time=time.time(),
-        provider=context.provider if context else None,
-        model=context.model if context else None,
+        provider=offender_provider,
+        model=offender_model,
     )
     interpretation = (context_dict or {}).get('error_interpretation') or {}
     summary = (interpretation.get('summary') or '').strip()
 
     subject = FailureSubject(
-        model=context.model if context else None,
-        provider=context.provider if context else None,
+        model=offender_model,
+        provider=offender_provider,
         # A classified failure carries the classifier's short summary (written as a standalone
         # sentence, so it reads lower-cased mid-sentence); an unclassified one carries the
         # provider's own words, labelled as theirs. NEITHER is a diagnosis. The renderer

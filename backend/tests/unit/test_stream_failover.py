@@ -44,10 +44,10 @@ class _Stream:
     """A minimal async stream: yields the chunks it was handed."""
 
     def __init__(self, chunks):
-        self._chunks = chunks
+        self._chunks = list(chunks)
+        self._it = iter(self._chunks)
 
     def __aiter__(self):
-        self._it = iter(self._chunks)
         return self
 
     async def __anext__(self):
@@ -280,3 +280,159 @@ async def test_the_open_names_the_ROW_each_attempt_is_made_against(monkeypatch):
     )
 
     assert [call["provider"] for call in calls] == ["openrouter", "llama"], "each attempt names ITS row"
+
+
+class _LazyStream(_Stream):
+    """litellm's stream as it really behaves: the request is issued on the FIRST READ.
+
+    Measured 2026-12-08 (`todo/master.md`, *A 429 ON THE PRIMARY KILLS THE TURN*): the provider's
+    429 arrived while the consumer iterated, NOT at the open — so the chain had already returned a
+    winner and nothing failed over. `fail_with` is raised once, on the first `__anext__`.
+    """
+
+    def __init__(self, chunks, fail_with: BaseException | None = None):
+        super().__init__(chunks)
+        self._fail_with = fail_with
+
+    async def __anext__(self):
+        if self._fail_with is not None:
+            exc, self._fail_with = self._fail_with, None
+            raise exc
+        return await super().__anext__()
+
+
+def _rate_limited() -> Exception:
+    """The error a provider returns on a 429 — litellm's own class, which the wrapper retries."""
+    from litellm.exceptions import RateLimitError
+
+    return RateLimitError(
+        message="429 rate-limited upstream", llm_provider="openrouter", model="zz-refused-model"
+    )
+
+
+@pytest.mark.anyio
+async def test_a_429_on_the_FIRST_READ_is_retried(monkeypatch):
+    """The wrapper's promise, for a stream: a streamed 429 is retried like a non-streamed one.
+
+    The module's docstring says rate limits are retried "regardless of whether the underlying call
+    is streaming or non-streaming" — measured false, because the stream was never read inside the
+    attempt loop. This is the wrapper's half of the fix; the chain's half is the test below.
+    """
+    from app.api.v1.chat import llm_utils
+
+    calls: list[dict] = []
+
+    async def fake_acompletion(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            return _LazyStream([], fail_with=_rate_limited())
+        return _LazyStream([_chunk("ok")])
+
+    monkeypatch.setattr(llm_utils, "acompletion", fake_acompletion)
+
+    stream = await llm_utils.acompletion_with_retry(
+        messages=[], model="openrouter/zz-refused-model", stream=True, max_retries=2, retry_delay=0
+    )
+    chunks = [chunk async for chunk in stream]
+
+    assert len(calls) == 2, "the 429 was seen and the call retried"
+    assert chunks and chunks[0].choices[0].delta.content == "ok"
+    assert chunks[0] is not None, "the primed first chunk is replayed, not swallowed"
+
+
+@pytest.mark.anyio
+async def test_a_429_on_the_FIRST_READ_fails_over_to_the_backup(monkeypatch):
+    """The turn's chain: a primary that answers 429 on the first chunk is failed over.
+
+    This is the item's measured failure end to end — the primary opens (litellm returns a lazy
+    iterator), the 429 arrives on the first read, and today the turn dies as `streaming_exception`
+    with one candidate tried. The boundary is the FIRST chunk: after content has been read there is
+    nothing to fail over to (the sibling item's mid-stream ruling).
+    """
+    from app.api.v1.chat import llm_utils, router as mod
+    from app.services.cognitive_pipeline import turn_config
+
+    calls: list[dict] = []
+
+    async def fake_acompletion(**kwargs):
+        calls.append(kwargs)
+        if str(kwargs.get("model", "")).startswith("openrouter/"):
+            return _LazyStream([], fail_with=_rate_limited())
+        return _LazyStream([_chunk("hello from the local backup")])
+
+    monkeypatch.setattr(llm_utils, "acompletion", fake_acompletion)
+    # one attempt per candidate: the chain's half is the subject, not the back-off's duration
+    monkeypatch.setattr(turn_config, "retry_attempts", lambda: 1)
+
+    context = _context(
+        fallback_enabled=True,
+        candidates=_chain(("openrouter", "zz-refused-model"), ("llama", "local-model")),
+    )
+    holder: dict = {"result": None}
+
+    chunks = [
+        c
+        async for c in mod._stream_llm_response(
+            {"messages": [], "model": "openrouter/zz-refused-model", "stream": True},
+            context,
+            _Logger(),
+            0.0,
+            _Service(),
+            holder,
+        )
+    ]
+
+    assert [call["model"] for call in calls] == ["openrouter/zz-refused-model", "openai/local-model"]
+    assert holder["result"] is not None, "the turn survived"
+    assert "hello from the local backup" in holder["result"].accumulated_content
+    assert chunks
+    # THE RECORD NAMES WHAT ANSWERED: the row, the done frame and the usage row read this pair, so
+    # a failed-over turn is not credited to the primary, which never answered.
+    assert context.answered_by == ("local-model", "llama")
+
+
+@pytest.mark.anyio
+async def test_a_failed_chain_names_the_candidate_that_failed(monkeypatch):
+    """When every candidate fails, the statement and the failure's usage row finger the LAST one.
+
+    The walk is in order and exhausts the chain, so the error that ends the turn is the last
+    candidate's — naming the primary there would send the reader to a model that was never the
+    problem (the desk's rule: the resolution that chose the LLM is in one place, so the failure can
+    name it).
+    """
+    import json
+
+    from app.api.v1.chat import llm_utils, router as mod
+    from app.api.v1.chat.error_handling import build_failure_statement
+    from app.services.cognitive_pipeline import turn_config
+
+    async def fake_acompletion(**kwargs):
+        raise RuntimeError("refused")
+
+    monkeypatch.setattr(llm_utils, "acompletion", fake_acompletion)
+    monkeypatch.setattr(turn_config, "retry_attempts", lambda: 1)
+
+    context = _context(
+        fallback_enabled=True,
+        candidates=_chain(("openrouter", "zz-refused-model"), ("llama", "local-model")),
+    )
+
+    frames = [
+        c
+        async for c in mod._stream_llm_response(
+            {"messages": [], "model": "openrouter/zz-refused-model", "stream": True},
+            context,
+            _Logger(),
+            0.0,
+            _Service(),
+            {},
+        )
+    ]
+
+    assert context.failed_on == ("local-model", "llama"), "the last candidate tried"
+    errors = [json.loads(f.split("data: ", 1)[1]) for f in frames if f.startswith("event: error")]
+    assert errors and errors[0]["error"]["provider"] == "llama"
+    assert errors[0]["error"]["model"] == "local-model"
+    statement = build_failure_statement(RuntimeError("refused"), context)
+    assert "Local Model (llama)" in statement
+
