@@ -83,6 +83,11 @@ class ChatContext:
     tool_map: Dict[str, str]
     messages: List[Dict[str, Any]]
     model: str
+    # THE MODEL'S IDENTITY (2026-12-11): the agent's own model id, verbatim — `llama3.2:1b`,
+    # `inclusionai/ling-3.0-flash`. `model` above is this turn's litellm ROUTE string
+    # (`ollama_chat/llama3.2:1b`): a handler decision taken per call, not identity. Message rows
+    # and bubbles record/show an ID plus the `provider` column — never the route spelling.
+    model_id: str
     provider: str
     request_params: Dict[str, Any]
     session_id: int
@@ -493,6 +498,7 @@ async def prepare_chat_context(
         tool_map=tool_map,
         messages=messages,
         model=litellm_model,
+        model_id=model,
         provider=provider,
         request_params=request_params,
         session_id=session.id,

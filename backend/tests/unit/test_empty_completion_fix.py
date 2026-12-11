@@ -41,6 +41,7 @@ def _make_context():
         agent_id=19,
         agent_name="Bob",
         model="deepseek-v4-flash",
+        model_id="deepseek-v4-flash",
         provider="deepseek",
         messages=[{"role": "user", "content": "hi"}],
         messages_count=1,

@@ -391,14 +391,15 @@ function MessageBubble({
   const toolCallText = message.role === 'assistant' && !isStreaming
     ? readToolCallText(message.content)
     : null
-  // The model label the API sends is already provider-prefixed (`ollama_chat/llama3.2:1b`), and the
-  // footer shows it that way — appending the provider again would read "…/llama3.2:1b via ollama".
+  // THE RECORD AND THE PROVIDER ARE TWO FACTS (2026-12-11): `metadata.model` is the model id
+  // verbatim (`llama3.2:1b`, `inclusionai/ling-3.0-flash`) and `metadata.provider` sits beside
+  // it. Nothing here infers one from the other's shape — an id may carry a slash (OpenRouter's
+  // vendor namespace) and a colon (an Ollama tag) by design, so "the label already names the
+  // provider" was a guess that silently dropped the provider on those ids.
   const modelLabel = message.metadata?.model
   const providerLabel = message.metadata?.provider
   const answeredBy = modelLabel
-    ? modelLabel.includes('/') || !providerLabel
-      ? modelLabel
-      : `${modelLabel} via ${providerLabel}`
+    ? (providerLabel ? `${modelLabel} (${providerLabel})` : modelLabel)
     : (providerLabel ?? '')
 
   return (

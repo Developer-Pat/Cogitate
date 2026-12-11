@@ -49,10 +49,14 @@ def model_label(model: Optional[str]) -> str:
     """The model as a PERSON reads it: the slug's last segment, humanized.
 
     `openrouter/stealth/space-bunny-alpha` → `Space Bunny Alpha`. Everything before the
-    last `/` is routing, and a `:free` suffix is a variant marker — neither belongs in a
-    sentence shown to the user.
+    last `/` is routing, and OpenRouter's `:free` is a VARIANT MARKER — neither belongs in
+    a sentence shown to the user. Every other `:` suffix is IDENTITY: an Ollama tag names
+    a different model (`llama3.2:1b` is not `llama3.2:3b`), so dropping it would finger the
+    wrong model — which is the one thing this module exists to get right.
     """
-    raw = (model or "").split("/")[-1].split(":")[0]
+    raw = (model or "").split("/")[-1]
+    if raw.endswith(":free"):
+        raw = raw[: -len(":free")]
     words = [w for w in raw.replace("_", "-").split("-") if w]
     return " ".join(w.capitalize() for w in words) if words else "The model"
 

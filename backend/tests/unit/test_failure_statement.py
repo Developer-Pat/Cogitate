@@ -82,6 +82,15 @@ def test_model_label_drops_the_routing_and_the_variant_marker():
     assert model_label("llama3.2") == "Llama3.2"
 
 
+def test_model_label_keeps_an_ollama_tag():
+    """`:1b` is IDENTITY, not a variant marker — `llama3.2:1b` and `llama3.2:3b` are
+    different models, and a failure statement that names the wrong one sends the user
+    to fix something they are not running."""
+    assert model_label("llama3.2:1b") == "Llama3.2:1b"
+    assert model_label("ollama_chat/llama3.2:1b") == "Llama3.2:1b"
+    assert model_label("qwen3:8b-instruct") == "Qwen3:8b Instruct"
+
+
 def test_model_label_never_returns_an_empty_string():
     assert model_label(None) == "The model"
     assert model_label("") == "The model"
