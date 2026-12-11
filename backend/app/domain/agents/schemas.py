@@ -532,6 +532,30 @@ class AgentListResponse(BaseModel):
     page_size: int = 10
 
 
+class ShippedSeedPackage(BaseModel):
+    """One shipped package's LAST seed outcome — the state, and the reason behind it."""
+
+    key: str = Field(..., description="The package key (its workspace key)")
+    name: str = Field(..., description="The package's display name")
+    status: str = Field(
+        ...,
+        description="created · present · deferred · invalid · failed — what the last run did",
+    )
+    detail: str = Field(..., description="Why: the statement the seed itself logged")
+    recorded_at: str = Field("", description="When that outcome was recorded (UTC, ISO 8601)")
+
+
+class ShippedSeedStatusResponse(BaseModel):
+    """What the shipped-agent seed last answered, per package.
+
+    Served so the empty Agents page can say WHY the roster is empty ("no service is configured
+    for the 'chat' capability…") instead of only that it is. A package with no record yet is
+    absent from the list — an unknown state is not invented.
+    """
+
+    packages: list[ShippedSeedPackage] = Field(default_factory=list)
+
+
 class SystemPromptTemplate(BaseModel):
     """Schema for system prompt template."""
 

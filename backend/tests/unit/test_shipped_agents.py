@@ -361,6 +361,59 @@ async def test_a_package_that_owns_an_empty_kit_offers_no_tools(seed_dir, test_s
     assert slugs == set(), "an owned empty kit is the zero-tool surface (the shallow-bot rule)"
 
 
+async def test_a_deferral_is_recorded_with_its_reason(seed_dir, test_session):
+    """The reason used to reach the log and stop there — a surface could not read it.
+
+    The record is the SHARED sentence (`capabilities.unresolved_statement`), the same one
+    `NoProviderConfiguredError` states, so an empty roster and a refused turn cannot disagree.
+    """
+    from app.domain.agents.shipped import read_seed_outcomes
+
+    await _clear_providers(test_session)
+    write_package(seed_dir, "deferred-reporter", name="Deferred")
+
+    await seed_shipped_agents(test_session)
+
+    records = {r.key: r for r in await read_seed_outcomes(test_session)}
+    record = records["deferred-reporter"]
+    assert record.status == DEFERRED
+    assert record.name == "Deferred"
+    assert record.detail.startswith("No service is configured for the 'chat' capability")
+    assert record.recorded_at, "an outcome with no timestamp cannot be told from a fresh one"
+    # the marker is still absent: a deferral is not a seed, and the next run must try again
+    assert await test_session.get(SystemFlag, "shipped-agent:deferred-reporter") is None
+
+
+async def test_the_record_follows_the_install_and_rewrites_only_on_a_change(seed_dir, test_session):
+    """One row per package: it follows a model arriving, and a second identical run writes nothing."""
+    from app.domain.agents.shipped import read_seed_outcomes
+
+    await _clear_providers(test_session)
+    write_package(seed_dir, "later-reporter", name="Later")
+    await seed_shipped_agents(test_session)
+    first = {r.key: r for r in await read_seed_outcomes(test_session)}["later-reporter"]
+    assert first.status == DEFERRED
+
+    # the same answer again must not touch the row (a boot on a settled install is not a write)
+    await seed_shipped_agents(test_session)
+    again = {r.key: r for r in await read_seed_outcomes(test_session)}["later-reporter"]
+    assert (again.status, again.recorded_at) == (first.status, first.recorded_at)
+
+    # a chat service arrives → the next run records what it actually did
+    await _default_row(test_session)
+    await seed_shipped_agents(test_session)
+    records = {r.key: r for r in await read_seed_outcomes(test_session)}
+    final = records["later-reporter"]
+    assert final.status in {CREATED, PRESENT}
+    assert final.status != first.status
+    rows = (
+        await test_session.execute(
+            select(SystemFlag).where(SystemFlag.key == "shipped-agent-outcome:later-reporter")
+        )
+    ).scalars().all()
+    assert len(rows) == 1, "one row per package, not one per run"
+
+
 def test_every_package_the_repo_ships_is_readable():
     """The tracked packages themselves — a malformed one must fail HERE, not on a stranger's box.
 

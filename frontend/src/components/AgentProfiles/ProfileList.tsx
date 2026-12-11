@@ -37,6 +37,9 @@ interface ProfileListProps {
   // Export/Import lived only in the detail pane, which a page with zero
   // profiles never reaches — exactly the state a fresh install starts in.
   onImportBundle?: (file: File) => void
+  // WHY the roster is empty (2026-12-11): the shipped-agent seed's own sentence when the
+  // page could read one. `null` keeps the generic wording, which is true without it.
+  seedNote?: string | null
 }
 
 export default function ProfileList({
@@ -59,6 +62,7 @@ export default function ProfileList({
   showArchived = false,
   onToggleArchived,
   onImportBundle,
+  seedNote = null,
 }: ProfileListProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null)
@@ -226,8 +230,8 @@ export default function ProfileList({
               <div className="space-y-2">
                 <p className="text-sm">No profiles yet</p>
                 <p className="text-xs">
-                  The shipped agents arrive once a chat model resolves — choose a model on the Providers
-                  page and they seed on the next start.
+                  {seedNote ??
+                    'The shipped agents arrive once a chat model resolves — choose a model on the Providers page and they seed on the next start.'}
                 </p>
                 <p className="text-xs">Or bring one in:</p>
                 <div className="flex flex-col gap-2 pt-1">

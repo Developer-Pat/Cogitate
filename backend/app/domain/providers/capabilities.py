@@ -163,6 +163,26 @@ class UnknownCapabilityError(ValueError):
     """
 
 
+def unresolved_statement(capability: str, reason: str = REASON_NONE) -> str:
+    """The sentence for a capability that resolved to NOTHING — one home for the vocabulary.
+
+    `NoProviderConfiguredError` builds its message here, and the shipped-agent seed carries the
+    same sentence as its DEFERRAL detail, so the empty state and a refused turn cannot disagree
+    about why nothing answers chat. The rung strings ('none', 'disabled') are this module's, so
+    the words that explain them are too; a surface that wants to say *why* reads this, never a
+    copy of the mapping.
+    """
+    if reason == REASON_DISABLED:
+        return (
+            f"The '{capability}' capability is switched off. "
+            f"Turn it on at Providers → Capabilities (/providers/capabilities)."
+        )
+    return (
+        f"No service is configured for the '{capability}' capability. "
+        f"Choose one on the Providers → Capabilities page (/providers/capabilities)."
+    )
+
+
 class NoProviderConfiguredError(Exception):
     """The capability resolved to NOTHING a consumer can use — the caller's loud refusal.
 
@@ -177,13 +197,10 @@ class NoProviderConfiguredError(Exception):
     is the page that changes it. Register item #8 of the service-capability study.
     """
 
-    def __init__(self, capability: Optional[str] = None):
+    def __init__(self, capability: Optional[str] = None, reason: str = REASON_NONE):
         self.capability = capability
         if capability:
-            message = (
-                f"No service is configured for the '{capability}' capability. "
-                f"Choose one on the Providers → Capabilities page (/providers/capabilities)."
-            )
+            message = unresolved_statement(capability, reason)
         else:
             # The caller resolved no capability at all (a factory that still asks the DEFAULT
             # provider row): the honest report is that nothing could be resolved either way.
