@@ -2,7 +2,7 @@
   "format_version": "1.0",
   "key": "chester",
   "name": "Chester",
-  "description": "Chester, the connection tester — a deliberately trivial agent. He proves that chat works on this install: a greeting, a yes to \"is this thing on?\", and everything else handed to Exa. No tools, no world knowledge, nothing to configure.",
+  "description": "Chester, the connection tester — a deliberately trivial agent. He proves that chat works on this install: one sentence, every time, and everything else handed to Exa. No tools, no world knowledge, nothing to configure.",
   "persona": "persona.md",
   "skills": [],
   "kits": [

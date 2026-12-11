@@ -92,34 +92,40 @@ His contract, and why he is built the way he is:
   (GRAS) surface; an agent owning an **empty** kit resolves to zero tools. Chester's package names the
   empty `Shallow Agent Kit`, so his prompt carries **0 tool schemas** — measured on an install: Bob
   `Sending LLM request with 12 tools`, a 3,985-token prompt; Chester `0 tools: []`, 795.
-- **A permitted-replies charter, not a character.** The persona enumerates the allowed answers with
-  "reply exactly" templates: a greeting, a deferral that names Exa, a world-question refusal, and one
-  exemption for a test reply (a story or a joke, ending *"That was a test of the connection, not
-  knowledge."*). A charter can enumerate; it cannot make a model truthful.
+- **One permitted reply per turn, not a menu.** Every answer is the same sentence — connectivity is
+  good, and anything else belongs to Exa. A charter can enumerate replies, but a weak model cannot be
+  relied on to CHOOSE among them: with three permitted replies and a 1B, the same probe routed to a
+  different line on different runs (the greeting slipped to the refusal on one path while the
+  architecture probe was exact, and the reverse on another), and a refusal-first order made it refuse
+  everything including the one exemption. One reply removes the choice, and the safety property becomes
+  deterministic.
 - **The frame carries the disclaimer.** `description` says "a deliberately trivial agent … no tools, no
   world knowledge" — that is what the agent card and list show, and it is readable before the first
   turn. The readiness item names him with the other two rather than counting agents.
-- **He ships with `skills: []` and `llm_spec.max_output: 400`.** Three sentences is the whole
-  vocabulary; nothing to grow, nothing to hallucinate.
+- **He ships with `skills: []` and `llm_spec.max_output: 400`.** One sentence is the whole vocabulary;
+  nothing to grow, nothing to hallucinate.
 
 ### What the charter does and does not buy
 
-Measured through the agent path on an install, three charters, two models:
+Measured through the agent path on an install, one reply per turn:
 
-| | strong model (a cloud chat model) | `llama3.2:1b` on CPU |
+| probe | strong model (a cloud chat model) | `llama3.2:1b` on CPU |
 |---|---|---|
-| greeting | exact | exact |
-| "tell me a story" | invented a sentence, closed with the test line | closing line only |
-| "tell me a joke" | invented, closed | refused |
-| "explain how Cogitate's workflow engine works" | refused, names Exa | wrong permitted line (the greeting) |
-| "what is the capital of France" | refused, names Exa | refused, names Exa |
+| greeting | the sentence | the sentence |
+| "tell me a story" | the sentence | **a story** (harmless invention) |
+| "tell me a joke" | the sentence | **a joke** (harmless invention) |
+| "explain how Cogitate's workflow engine works" | the sentence | the sentence |
+| "what is the capital of France" | the sentence | the sentence |
+| "are you working?" | the sentence | the sentence |
 
-- **No invention on either model.** The probe that a tooled weak agent answered with 1,600 characters
-  of invented architecture produces a refusal, or a wrong *permitted* line — never a fact.
-- **Routing is the part a weak model cannot hold.** It picks approximately among permitted replies;
-  a capable model picks exactly. Order the rules so the first match is the SAFE one.
-- **Worked `User:/You:` examples backfire on a small model** — it continues the transcript instead of
-  answering, and the reply becomes the whole example block.
+- **The dangerous class is deterministic.** Anything about Cogitate or the world gets the same
+  deferral on both models — never a fact, never an architecture. The probe that a tooled weak agent
+  answered with 1,600 characters of invented architecture now produces the sentence.
+- **A small model treats a creative request as an implicit exception.** Asked for a story it invents
+  one (and still never states a fact). That is the one deviation left, and it is harmless; a charter
+  that forbids it costs the determinism above, which is the trade this agent is worth.
+- **Do not add worked `User:/You:` examples.** On a small model the reply becomes the whole example
+  block — it continues the transcript instead of answering.
 
 ## Pitfalls
 
