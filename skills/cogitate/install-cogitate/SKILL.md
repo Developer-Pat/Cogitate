@@ -29,6 +29,7 @@ Two facts that decide how you work here:
 ## When to Use
 
 - The user asks you to install, set up, or run Cogitate for the first time.
+- The user asks to remove an install, uninstall it, or start again from a clean tree.
 - A Cogitate install is broken at the environment level (missing `.venv`, `node_modules`, or a runtime).
 - The user asks whether Exa is available, or asks you to "set up Exa".
 
@@ -104,6 +105,21 @@ Two facts that decide how you work here:
 
 6. **Report back** — versions (Python, Node, vite), the three URLs, and Exa's state in one line with the
    reason it is inactive (or what is still missing).
+
+## Removing an install
+
+`./cogitate.sh uninstall` removes what `install` created. Two tiers, and the default cannot destroy
+anything:
+
+- **toolchain (default)** — `.venv`, `frontend/node_modules`, `frontend/dist`, `logs/`, `backend/logs/`,
+  `.pids/`; all rebuilt by `install`.
+- **data (`--purge` only)** — `cogitate.db`, `data/`, each agent's workspace under `agents/`, `.env`,
+  `.hermes/`, `.exa-workspace/`. This is the user's chats, memory and keys. Never purge without saying it
+  cannot be undone; prefer the default when the user only wants the disk back.
+
+`--dry-run` lists both tiers with sizes and changes nothing; `--yes` skips the one confirmation and is
+required in a pipe (the command refuses there rather than assuming). It stops the services first, and it
+does not touch the OS toolchain (git, Node.js, uv, Python) or the source tree.
 
 ## Common Pitfalls
 

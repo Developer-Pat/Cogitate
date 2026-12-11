@@ -197,6 +197,27 @@ index that needs a dialect-specific form declares its Postgres shape, which SQLi
 - **No API keys ship, and none are needed to start.** A key, or a local model server, is what makes an agent
   answer.
 
+## Uninstall — `./cogitate.sh uninstall`
+
+Installing puts about 1.2 GB of git-ignored state in the tree — `.venv`, `frontend/node_modules`, the
+production build and the logs — and the first start adds the installation's own data: `cogitate.db`,
+`data/`, each agent's workspace, `.env`. The command has two tiers, and the default is the one that
+cannot destroy anything:
+
+```bash
+./cogitate.sh uninstall --dry-run   # list both tiers with sizes, change nothing
+./cogitate.sh uninstall             # the toolchain only; asks once, in a terminal
+./cogitate.sh uninstall --purge     # ALSO the database, data/, agents' workspaces and .env — no undo
+```
+
+The toolchain tier (`.venv`, `frontend/node_modules`, `frontend/dist`, the logs, `.pids/`) is rebuilt by
+`install`. The data tier cannot be rebuilt at all, which is why it is opt-in. A pipe has nobody to ask, so
+`uninstall` refuses there and names `--yes` (for scripted cycles); nothing is removed without a
+confirmation either way.
+
+It deliberately leaves alone the OS toolchain `install` added — git, Node.js, uv and the Python uv manages;
+another project on the machine may use them — and the source tree itself, which is the user's to delete.
+
 ## Related
 
 - [Testing Guide](/wiki/docs/testing) — running the suite and the sweeps

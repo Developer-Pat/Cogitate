@@ -681,6 +681,14 @@ cmd_release() {
     slug="cogitate-${version}"
     sha="$(git rev-parse --short HEAD)"
 
+    # THE INSTALL LINE NAMES THE RELEASE (2026-12-11): the README pins the tarball's filename at the top
+    # and again in Quick Start. A release whose README names a different file is a download that 404s for
+    # the first stranger who tries it, so refuse rather than ship that.
+    if [ -f README.md ] && ! grep -q -- "${slug}.tar.gz" README.md; then
+        log_error "README.md does not name ${slug}.tar.gz — update the install line (top) and Quick Start."
+        return 1
+    fi
+
     mkdir -p dist
     rm -f "dist/${slug}.tar.gz" "dist/${slug}.tar.gz.sha256"
 
@@ -1043,6 +1051,202 @@ cmd_install() {
     echo "  Prefer a terminal? The same shortlist is here:"
     echo "    uv run python scripts/core/setup_models.py --list-picks"
     echo ""
+    echo "  To undo this install: ./cogitate.sh uninstall   (add --purge to remove the data too)"
+    echo ""
+    return 0
+}
+
+# ── UNINSTALL ────────────────────────────────────────────────────────────────
+# THE WAY BACK (2026-12-11). `install` leaves about 1.2 GB of git-ignored state in the tree — the
+# .venv, frontend/node_modules and the production build, plus the installation's own data (the
+# SQLite database, each agent's workspace, data/, .env) — and nothing removed it: the only
+# documented route was `git clean -xdff`, an uninstall nobody is told about.
+#
+# TWO TIERS, and the default is the conservative one:
+#   toolchain — rebuildable by `install`; removed by default.
+#   data      — the user's chats, memory, agent workspaces and keys; removed only with `--purge`,
+#               which says so again before it acts. There is no undo for that half.
+#
+# NOT removed, on purpose: the OS toolchain `install` adds (git, Node.js, uv, and the Python uv
+# manages in ~/.local) — another project on this machine may use it, and apt-removing Node is not
+# this script's call — and the source tree itself, which is the user's to delete.
+# ────────────────────────────────────────────────────────────────────────────
+UNINSTALL_TOOLCHAIN=(
+    ".venv"
+    "frontend/node_modules"
+    "frontend/dist"
+    "logs"
+    "backend/logs"
+    ".pids"
+)
+# `agents/*/` rather than `agents`: the directory carries a tracked `.gitkeep`, and a purge has no
+# reason to leave the source tree dirty.
+UNINSTALL_DATA=(
+    ".env"
+    "cogitate.db"
+    "cogitate.db-wal"
+    "cogitate.db-shm"
+    "data"
+    ".hermes"
+    ".exa-workspace"
+)
+
+uninstall_human() {
+    # KB -> "533M". Not numfmt: one fewer thing that has to exist on the box.
+    awk -v k="$1" 'BEGIN {
+        split("K M G", u, " "); i = 1
+        while (k >= 1024 && i < 3) { k /= 1024; i++ }
+        printf "%.0f%s", k, u[i]
+    }'
+}
+
+uninstall_kb() {
+    # One path's size in KB, always numeric — a `du` that fails must not become an empty addend.
+    local k
+    k="$(du -sk -- "$1" 2>/dev/null | cut -f1)"
+    echo "${k:-0}"
+}
+
+cmd_uninstall() {
+    local purge=0 yes=0 dry=0 arg
+    for arg in "$@"; do
+        case "$arg" in
+            --purge)   purge=1 ;;
+            --yes|-y)  yes=1 ;;
+            --dry-run) dry=1 ;;
+            -h|--help)
+                echo "usage: ./cogitate.sh uninstall [--purge] [--yes] [--dry-run]"
+                echo "  removes what ./cogitate.sh install created (toolchain by default)"
+                echo "  --purge    also remove the installation's data: database, data/, agents' workspaces, .env"
+                echo "  --yes      skip the confirmation (for scripts; nothing happens without it in a pipe)"
+                echo "  --dry-run  list what would be removed, touch nothing"
+                return 0
+                ;;
+            *)
+                log_error "unknown option: $arg"
+                echo "usage: ./cogitate.sh uninstall [--purge] [--yes] [--dry-run]"
+                return 2
+                ;;
+        esac
+    done
+
+    # A wrong cwd must not prune an unrelated tree: this script IS the app's own launcher, so the
+    # two files it runs are the proof it is standing in one.
+    if [ ! -f "$SCRIPT_DIR/pyproject.toml" ] || [ ! -f "$BACKEND_DIR/app/main.py" ]; then
+        log_error "$SCRIPT_DIR is not a Cogitate tree — nothing removed."
+        return 1
+    fi
+
+    echo ""
+    echo "╔══════════════════════════════════════════════════════════╗"
+    echo "║                🧹 Uninstalling Cogitate                  ║"
+    echo "╚══════════════════════════════════════════════════════════╝"
+    echo ""
+
+    local -a candidates=()
+    local kb=0 size path
+
+    echo "  Toolchain (rebuilt by ./cogitate.sh install):"
+    for path in "${UNINSTALL_TOOLCHAIN[@]}"; do
+        if [ -e "$SCRIPT_DIR/$path" ]; then
+            size="$(du -sh -- "$SCRIPT_DIR/$path" 2>/dev/null | cut -f1)"
+            kb=$((kb + $(uninstall_kb "$SCRIPT_DIR/$path")))
+            printf '    %-26s %s\n' "$path" "${size:-?}"
+            candidates+=("$path")
+        fi
+    done
+
+    if [ "$purge" = 1 ]; then
+        echo ""
+        echo "  The installation's own data — INCLUDED, no undo:"
+        for path in "${UNINSTALL_DATA[@]}"; do
+            if [ -e "$SCRIPT_DIR/$path" ]; then
+                size="$(du -sh -- "$SCRIPT_DIR/$path" 2>/dev/null | cut -f1)"
+                kb=$((kb + $(uninstall_kb "$SCRIPT_DIR/$path")))
+                printf '    %-26s %s\n' "$path" "${size:-?}"
+                candidates+=("$path")
+            fi
+        done
+        local agent_dir
+        for agent_dir in "$SCRIPT_DIR"/agents/*/; do
+            [ -d "$agent_dir" ] || continue
+            path="agents/$(basename "$agent_dir")"
+            size="$(du -sh -- "$agent_dir" 2>/dev/null | cut -f1)"
+            kb=$((kb + $(uninstall_kb "$agent_dir")))
+            printf '    %-26s %s\n' "$path" "${size:-?}"
+            candidates+=("$path")
+        done
+    else
+        echo ""
+        echo "  Kept (add --purge to remove these too):"
+        echo "    .env, cogitate.db, data/, agents' workspaces, .hermes/, .exa-workspace/"
+    fi
+
+    echo ""
+    echo "  Untouched: git, Node.js, uv and Python (shared toolchain), and the source tree."
+    echo ""
+
+    if [ "${#candidates[@]}" -eq 0 ]; then
+        log_info "nothing to remove — this looks already uninstalled."
+        return 0
+    fi
+
+    echo "  Total: about $(uninstall_human "$kb")"
+    echo ""
+
+    if [ "$dry" = 1 ]; then
+        log_info "--dry-run: nothing was removed."
+        return 0
+    fi
+
+    if [ "$yes" != 1 ]; then
+        # NOTHING is removed without a confirmation. A pipe has no one to ask, so it refuses and
+        # names the flag rather than assuming a yes.
+        if [ ! -t 0 ]; then
+            log_error "no confirmation available (stdin is not a terminal)."
+            log_info "Re-run with --yes to confirm, or run it in a terminal."
+            return 1
+        fi
+        local question="Remove the above?"
+        if [ "$purge" = 1 ]; then
+            question="Remove the above, INCLUDING the data? This cannot be undone."
+        fi
+        printf '  %s (y/N) ' "$question"
+        local answer
+        read -r answer
+        case "$answer" in
+            y|Y|yes|YES) ;;
+            *) log_info "aborted — nothing removed."; return 1 ;;
+        esac
+    fi
+
+    # Stop first: a running backend holds cogitate.db open (WAL), and vite holds node_modules.
+    stop_frontend
+    stop_backend
+
+    local failed=0 removed=0
+    for path in "${candidates[@]}"; do
+        rm -rf -- "$SCRIPT_DIR/$path"
+        if [ -e "$SCRIPT_DIR/$path" ]; then
+            log_error "$path is still there — remove it by hand and check what holds it."
+            failed=1
+        else
+            log_success "removed $path"
+            removed=$((removed + 1))
+        fi
+    done
+
+    echo ""
+    if [ "$failed" -ne 0 ]; then
+        log_error "uninstall incomplete — $removed removed, some paths remain (see above)."
+        return 1
+    fi
+    log_success "Uninstalled — $removed path(s) removed, about $(uninstall_human "$kb") freed."
+    if [ "$purge" != 1 ]; then
+        echo "  Your data is still here (.env, cogitate.db, data/, agents/). './cogitate.sh uninstall --purge' removes it."
+    fi
+    echo "  Install again: ./cogitate.sh install"
+    echo ""
     return 0
 }
 
@@ -1063,6 +1267,7 @@ cmd_help() {
     echo "  status    - Show service status and health"
     echo "  verify    - Check the install can actually answer (one readiness verdict)"
     echo "  release   - Build dist/cogitate-<version>.tar.gz — the artifact a user downloads"
+    echo "  uninstall - Remove what install created (data kept unless --purge)"
     echo "  logs      - Show recent logs from all services"
     echo "  help      - Show this help message"
     echo ""
@@ -1123,6 +1328,9 @@ main() {
             ;;
         release)
             cmd_release
+            ;;
+        uninstall)
+            cmd_uninstall "${@:2}"
             ;;
         logs)
             cmd_logs
