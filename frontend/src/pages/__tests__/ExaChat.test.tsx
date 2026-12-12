@@ -179,6 +179,27 @@ describe('ExaChat — the inactive gate at the wiring', () => {
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 
+  it('the cold start says what it is waiting for, and the ready frame takes it down', async () => {
+    const ws = await mount();
+
+    // Nothing is claimed before the router says it is starting.
+    expect(screen.queryByRole('status')).toBeNull();
+
+    await act(async () => {
+      ws.serverOpen();
+      ws.serverEmit({ type: 'status', status: 'connecting' });
+    });
+
+    const note = screen.getByRole('status');
+    expect(note.textContent).toContain('Starting Exa’s runtime');
+    expect(note.textContent).toContain('half a minute');
+
+    // THE FRAME THAT ENDS THE WAIT IS WHAT TAKES THE SENTENCE DOWN — a note that
+    // outlived its wait would be a lie on a page that is ready.
+    await act(async () => { ws.serverEmit({ type: 'status', status: 'ready' }); });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   it('a close while Exa is live still reconnects — the guard must not disable the heal', async () => {
     const ws = await mount();
 

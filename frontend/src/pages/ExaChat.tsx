@@ -26,7 +26,7 @@ import { frontendLoggingService } from '../services/frontendLoggingService'
 import type { ConversationMessage, ConversationSession } from '../types/agentInteraction'
 import { ttsService } from '../services/ttsService'
 import { ttsConfigService } from '../services/domain/ttsConfigService'
-import { backoffDelay, shouldReconnectOnClose } from '../services/exaSocketPolicy'
+import { backoffDelay, shouldReconnectOnClose, statusNote } from '../services/exaSocketPolicy'
 
 // THE WS-PROTOCOL (step 1.4 — the first-class stream): the
 // /external-agent/ws events (the AgentPanel's protocol — the local
@@ -434,6 +434,11 @@ export default function ExaChat() {
   const wsRef = useRef<WebSocket | null>(null)
   const [exaConnected, setExaConnected] = useState(false)
   const [exaBusy, setExaBusy] = useState(false)
+  // THE COLD START (2026-12-12): a cold runtime answers `session/new` in 34.7 s on the
+  // install target, and the page showed a disabled input with no words for it. The router
+  // sends `status: connecting` at the spawn, so the page says what it is waiting for; the
+  // frame that ends the wait is what takes the sentence down (see `statusNote`).
+  const [startingNote, setStartingNote] = useState<string | null>(null)
   // THE AUTO-RECONNECT (2026-08-30, the user's offline class — the
   // reload-only socket): the exp-backoff (1s -> 30s cap); the page
   // heals itself instead of dying until the reload.
@@ -520,6 +525,7 @@ export default function ExaChat() {
       } catch {
         return
       }
+      if (msg.type === 'status') setStartingNote(statusNote(msg.status))
       if (msg.type === 'status' && msg.status === 'inactive') {
         // the gate's answer (2026-11-18): a switched-off Exa is a STATE, so the
         // page says it ONCE and the socket stops for good — the reconnect in
@@ -711,6 +717,9 @@ export default function ExaChat() {
       ws.onclose = () => {
         setExaConnected(false)
         setExaBusy(false)
+        // a close during the start means the wait is over (failed or refused) — the note
+        // must not outlive the socket that justified it
+        setStartingNote(null)
         // THE RECONNECT (2026-08-30): the exp-backoff — 1s, 2s, 4s…
         // capped at 30s — the page comes back on its own; the ring
         // catch-up + the bubble-persistence make the recovery whole.
@@ -1072,6 +1081,22 @@ export default function ExaChat() {
 
             </div>
           </div>
+
+          {/* THE COLD START (2026-12-12): the runtime takes ~35 s to come up on a
+              first run, and this sentence is what the reader gets instead of a dead
+              input. It is a live STATE, so it is `role="status"` (announced politely)
+              and it goes when the socket's next status frame ends the wait. */}
+          {startingNote && exaActive !== false && (
+            <div
+              className="flex-shrink-0 px-6 py-2 border-b border-base-300 bg-base-200/60"
+              role="status"
+            >
+              <div className="flex items-center gap-2">
+                <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+                <span className="text-sm text-base-content">{startingNote}</span>
+              </div>
+            </div>
+          )}
 
           {/* THE INACTIVE STATE (2026-11-18): Exa ships switched off, so the
               chat says so and offers the one decision that changes it —

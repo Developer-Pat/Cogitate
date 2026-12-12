@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { backoffDelay, shouldReconnectOnClose } from '../exaSocketPolicy'
+import { STARTING_NOTE, backoffDelay, shouldReconnectOnClose, statusNote } from '../exaSocketPolicy'
 
 describe('shouldReconnectOnClose', () => {
   it('reconnects a socket that died while Exa was active', () => {
@@ -32,5 +32,18 @@ describe('backoffDelay', () => {
   it('caps at the caller’s ceiling', () => {
     expect(backoffDelay(10)).toBe(30000)
     expect(backoffDelay(10, 15000)).toBe(15000)
+  })
+})
+
+describe('statusNote', () => {
+  it('gives the cold start its words — a first run is ~35 s of nothing', () => {
+    expect(statusNote('connecting')).toBe(STARTING_NOTE)
+    expect(STARTING_NOTE).toContain('half a minute')
+  })
+
+  it('says nothing for every status that is not the wait', () => {
+    for (const done of ['ready', 'inactive', 'cancelled', 'time_limit', 'error', undefined, null, '']) {
+      expect(statusNote(done)).toBeNull()
+    }
   })
 })

@@ -29,3 +29,19 @@ export function backoffDelay(attempt: number, capMs = 30000): number {
 export function shouldReconnectOnClose(facts: { disposed: boolean; inactive: boolean }): boolean {
   return !facts.disposed && !facts.inactive
 }
+
+/**
+ * THE COLD START'S SENTENCE (2026-12-12, measured on the install target): a cold
+ * `hermes acp` answers `session/new` in **34.7 s** — 62 plugins plus the auto-started
+ * gateway — and a surface showed a disabled input with nothing saying why. The router
+ * already sends `status: connecting` at the spawn, so all that was missing is the words.
+ *
+ * Every other status maps to null on purpose: the note is about the WAIT, and the frame
+ * that ends the wait is the one that must take it down.
+ */
+export const STARTING_NOTE = 'Starting Exa’s runtime — a first run can take half a minute.'
+
+/** frame → the note a surface shows for it (null: no note). */
+export function statusNote(status: string | null | undefined): string | null {
+  return status === 'connecting' ? STARTING_NOTE : null
+}
