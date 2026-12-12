@@ -16,7 +16,7 @@ which is also what `scripts/core/check_atlas_validation.py` implements.
 
 Usage:
     python3 scripts/analysis/wiki_corpus_census.py
-    python3 scripts/analysis/wiki_corpus_census.py --out local/reports/corpus-census
+    python3 scripts/analysis/wiki_corpus_census.py --out data/reports/corpus-census
 """
 
 import argparse
@@ -234,7 +234,7 @@ def rel(p: Path) -> str:
 # ---------------------------------------------------------------------- census
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="local/reports/corpus-census", help="output directory")
+    ap.add_argument("--out", default="data/reports/corpus-census", help="output directory")
     args = ap.parse_args()
     outdir = (REPO_ROOT / args.out)
     outdir.mkdir(parents=True, exist_ok=True)

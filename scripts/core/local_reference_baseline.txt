@@ -5,13 +5,9 @@
 # down. When a file stops citing local/, the gate names it under "BASELINE NOW
 # CLEAN" — remove it from here. Delete this file when the list empties.
 #
-# The backlog: 46 files. Code comments first (frontend, scripts, skills), then
+# The backlog: 42 files. Code comments first (frontend, scripts, skills), then
 # the wiki dev-notes.
 
-scripts/analysis/wiki_corpus_census.py
-scripts/core/check_commit_references.py
-scripts/core/sweep/shared.py
-skills/exa/collaboration-etiquette/SKILL.md
 wiki/atlas/Atlas.md
 wiki/atlas/ui/components/features/setup/LocalLLMTab.md
 wiki/dev-notes/agent-package.md

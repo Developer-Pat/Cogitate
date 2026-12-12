@@ -60,6 +60,7 @@ RULE_HOLDERS = {
     ".gitignore",                                        # the ignore rule
     "cogitate.sh",                                       # the uninstall exclusion list
     "scripts/core/check_local_references.py",            # this gate
+    "scripts/core/check_commit_references.py",           # classifies the prefix in commit messages
     "scripts/core/local_reference_baseline.txt",         # the backlog list
     "scripts/testing/precommit_path_checks.py",          # the hook that runs it
     "scripts/testing/verify_flat_tree.sh",               # the gate list
