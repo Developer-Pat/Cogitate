@@ -181,6 +181,11 @@ def _cleanup_test_db() -> None:
 
     Called twice by design (the engine fixture's teardown, then interpreter
     exit); a root already reported is not reported again.
+
+    KEEP THIS FUNCTION IN THIS FILE. An external gate probe copies conftest.py
+    into a bare temporary directory and runs pytest there, so a sibling-module
+    import would be the one thing conftest cannot have. The test drives it
+    through `tests.conftest`, which pytest has already imported.
     """
     held: str | None = None
     try:
