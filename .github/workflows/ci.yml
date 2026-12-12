@@ -69,6 +69,10 @@ jobs:
   # them); gating that backlog would demand a `# noqa` on the convention itself. The shipped
   # surface is clean and stays that way, and the same scope as mypy means the two gates agree
   # about what "the code" is.
+  #
+  # BOTH STEPS RUN FROM `backend/`, which is where the config lives: `[tool.ruff.lint]` and
+  # `[tool.mypy]` are in backend/pyproject.toml, and the root pyproject has neither — from the
+  # repo root the same command resolves a different rule set and reports a different count.
   lint:
     name: backend · lint and types
     runs-on: ubuntu-24.04
