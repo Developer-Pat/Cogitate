@@ -406,12 +406,21 @@ stop_process_group() {
         sleep 1
     fi
 
-    # Final word: the port, which is what actually matters.
+    # Final word: the port, which is what actually matters — POLLED, because the
+    # listening socket closes a beat AFTER the group's last process exits. An
+    # instant read reports a port that is merely mid-teardown as held, and under
+    # `set -e` that return 1 aborted `restart` before its start half (measured on
+    # the box: stop printed, both services down, nothing restarted).
     if [ -n "$port" ] && command -v ss >/dev/null 2>&1; then
-        if ss -lptn "sport = :$port" 2>/dev/null | grep -q LISTEN; then
-            log_warning "$name stopped, but port $port is STILL HELD"
-            return 1
-        fi
+        local port_wait=0
+        while ss -lptn "sport = :$port" 2>/dev/null | grep -q LISTEN; do
+            if [ "$port_wait" -ge 5 ]; then
+                log_warning "$name stopped, but port $port is STILL HELD"
+                return 1
+            fi
+            sleep 1
+            port_wait=$((port_wait + 1))
+        done
     fi
 
     log_success "$name stopped"
@@ -495,9 +504,13 @@ cmd_stop() {
     echo "╚══════════════════════════════════════════════════════════╝"
     echo ""
     
-    stop_frontend
-    stop_backend
-    
+    # Neither stop may abort the other or the closing line: under `set -e` a
+    # held-port return 1 skipped the second service AND the "All services
+    # stopped" line — and `restart` (cmd_stop then cmd_start) then never started
+    # anything, leaving the install DOWN.
+    stop_frontend || log_warning "frontend stop reported a problem"
+    stop_backend  || log_warning "backend stop reported a problem"
+
     echo ""
     log_success "All services stopped"
     echo ""
@@ -1221,8 +1234,10 @@ cmd_uninstall() {
     fi
 
     # Stop first: a running backend holds cogitate.db open (WAL), and vite holds node_modules.
-    stop_frontend
-    stop_backend
+    # Guarded for the same reason as cmd_stop — a held-port return 1 must not abort a
+    # removal the user already confirmed, before a single path is touched.
+    stop_frontend || log_warning "frontend stop reported a problem (continuing)"
+    stop_backend  || log_warning "backend stop reported a problem (continuing)"
 
     local failed=0 removed=0
     for path in "${candidates[@]}"; do
