@@ -171,10 +171,7 @@ agents/*/
 cogitate.db
 cogitate.db.*
 
-# Our todos — the backlog, the done records and the issue bank. These are the
-# team's working notes, not product, and they ship nowhere: tracked until
-# 2026-11-17, untracked from then (`git rm -r --cached todo`). They stay on disk
-# beside `local/`.
+# Local working notes (ignored).
 todo/
 
 # Trash (pre-delete staging)
