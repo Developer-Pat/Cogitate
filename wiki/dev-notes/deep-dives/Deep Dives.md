@@ -31,7 +31,7 @@ hold those) — it is what a reader needs a year later to understand why the sys
 this way.
 
 **It carries no development-process artifacts.** No commit SHAs, no session numbers or ids,
-no `local/` paths, and no internal citation handles: the reader is a developer who was not
+no untracked working-note paths, and no internal citation handles: the reader is a developer who was not
 there and does not have this repository's history. Cite what they can open or run — the file,
 the endpoint, the page, the log line, the test — and the measured numbers. The test for a
 sentence: *would it still be true and useful to someone with no access to this repo's history?*

@@ -113,5 +113,5 @@ domain-expert agents — the exact tools don't, the loop does.
   tooling paradigm the verify tools follow
 - [[dev-notes/design/research-framework|The Research-Framework
   Identity]] — the factoring hypothesis (the loop is its machinery)
-- The study (local, untracked): `local/honesty-verification-study/`
-  + `local/exa-expertise-implementation/07-verification-loop.md`
+- The study is untracked (in the author's notes): the honesty-verification
+  study and its verification-loop page

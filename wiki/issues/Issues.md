@@ -25,8 +25,8 @@ Its sibling surface is [[dev-notes/known-issues|Known Issues]].
 **A page is one decision thread** — one mechanism, one ruling. Several symptoms of one mechanism belong
 on one page; a second mechanism, or a second ruling on the same one, gets its own. Name the problem in
 the title, put **Status** first, then the evidence with `file:line`, then the options and the
-recommendation. Diagrams are mermaid fences — the viewer renders them theme-aware. Draft in
-`local/issues/`, land here.
+recommendation. Diagrams are mermaid fences — the viewer renders them theme-aware. Draft in the
+untracked notes, land here.
 
 **The folder is the status.** An open page — OPEN, or RULED and waiting to land — sits at the top of this
 section. A resolved one (the ruling landed, or measured and closed as not-a-defect) moves to

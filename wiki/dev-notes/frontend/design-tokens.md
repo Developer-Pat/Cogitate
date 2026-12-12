@@ -143,5 +143,5 @@ clutter-free look:
 ## The history
 
 The dated design material (the 2026-02 primer, the token-system
-critiques) lives in the gitignored `local/themes/` — this note is
+critiques) lives in the gitignored working notes — this note is
 the living current-state.

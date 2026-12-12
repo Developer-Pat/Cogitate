@@ -126,8 +126,8 @@ close it.
 A template carries a *character*, so a cloned reporter arrives with news
 prose, a Middle East beat and news-flavoured skills. Right for another
 reporter; wrong for anything else, and silently so. What should seed and
-what should be born blank is undecided — four options are captured in
-`local/agent-cloning/study.md`. Revisit when a second kind of agent
+what should be born blank is undecided — four options are captured in the
+author's untracked notes. Revisit when a second kind of agent
 appears.
 
 Related: the soul embeds instance facts (Bob's persona says "Your locus is

@@ -974,8 +974,8 @@ The path lock serializes writers; it does not stop two readers from both
 reading the same base and the second write winning. That needs a
 revision / compare-and-swap at the store level, and it is a design
 decision, not a patch. Worth settling BEFORE agents accumulate memory
-written from many places — see the per-agent-state question in
-`local/multi-agent-tabs/`.
+written from many places — see the per-agent-state question in the
+untracked multi-agent notes.
 
 ## Ids are reused after a delete — a stale client can collide (FIXED)
 
@@ -1033,7 +1033,7 @@ RESETS the sequence to 1 and reintroduces this exact collision.
 carry `AUTOINCREMENT` (the audit log, and the two chat tables the fix
 rebuilt) — so 31 remain in the class. Only tables whose ids are known
 OUTSIDE the database can collide (the client, a cache, a stored binding) —
-config/seed tables cannot. Priority list: `local/roadmaps/session-identity-roadmap.md`.
+config/seed tables cannot. Priority list: the session-identity roadmap (untracked).
 
 **Consequence beyond the UI:** once an id is reused, every cached reference
 to it — a bookmark, a log line, a link, a stale tab — silently resolves to

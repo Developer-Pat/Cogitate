@@ -9,8 +9,7 @@ tags: [type/dev-note, domain/agent-packages]
 # The Agent Package's UI
 
 The package's UI half (the backend's phases 1-5 done 2026-08-24;
-the UI's 2026-08-25 — the proposal: local/agent-package/
-03-ui-half-proposal.md).
+the UI's 2026-08-25 — from the design's UI-half proposal).
 
 ## The flow
 

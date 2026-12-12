@@ -14,8 +14,7 @@ tags: [type/dev-notes, domain/messaging]
 > structural addition. The backend bus + the SSE bridge + the
 > frontend aggregator, with the Boss-Batching pipeline as ONE
 > consumer. The API surface: [[atlas/api/routers/messaging|Messaging
-> API]]. The proposal + roadmap: `local/proposals/messaging-service.md`,
-> `local/roadmaps/messaging-service-roadmap.md`.
+> API]]. The proposal and its roadmap live in the author's untracked notes.
 
 ## The shape (back to front)
 
@@ -132,8 +131,8 @@ stays in sync across windows.
 The chat's cognitive trace rides the bus (`chat:<session>:<kind>`
 with the kind discriminator); the content chunks stay on the
 direct stream. The UI pump (`useTracePanel`) drives the cognitive
-indicator — targeted rendering. The full analysis + the design +
-the roadmap: `local/chat-stream-migration/`. The STREAM's own
+indicator — targeted rendering. The full analysis, the design and the
+roadmap live in the author's untracked notes. The STREAM's own
 cognitive parsing is now DORMANT (the tool-purge absorbs the
 surgical removal).
 

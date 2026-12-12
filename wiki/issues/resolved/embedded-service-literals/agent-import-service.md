@@ -19,8 +19,7 @@ that stands is the one case where resolving is impossible: an install with no de
 before anything is written. Both doors to a service-less agent are closed (the missing key and the empty
 string). The rejected options stand below with the reason they lost.
 **Found**: 2026-10-11, taking the service-literals arc's last worklist item (`#13`). The worklist — every
-entry landed, measured or filed — is archived at
-`local/roadmaps/archive/embedded-service-literals/cleanse.md`. Every `file:line` below was re-measured then, not
+entry landed, measured or filed — is archived in the author's untracked notes. Every `file:line` below was re-measured then, not
 carried over; the socket probes and every database count are live.
 **Where**: `backend/app/domain/agents/export_service.py` · `backend/app/api/v1/agents/{router,provisioning_router}.py` ·
 `backend/app/infrastructure/database/models.py` · `frontend/src/components/AgentProfiles/ProfileDetail.tsx` ·

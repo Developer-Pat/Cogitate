@@ -208,8 +208,8 @@ red: two homes, one of which stays unguarded — the same shape this issue alrea
 
 ## Where the work would live if this is taken up
 
-Launch Phase C owns it (`local/roadmaps/launch-roadmap/c-brand-and-repo.md`, and checklist row 6 of
-`local/roadmaps/launch-roadmap.md`). The generator belongs beside `scripts/dev/generate_script_catalog.py`;
+Launch Phase C owns it (the launch roadmap's c-brand-and-repo page, and its checklist row 6).
+The generator belongs beside `scripts/dev/generate_script_catalog.py`;
 the docstrings it would read are on the fields in `backend/app/core/config.py`; the gate is
 `.pre-commit-config.yaml` and `scripts/core/sweep/backend.py`; the three shipped files are `.env.example`,
 `backend/.env.example`, `frontend/.env.example`. No test: the check is the `--check` exit code, like the

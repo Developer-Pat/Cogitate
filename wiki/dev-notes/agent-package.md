@@ -13,7 +13,7 @@ tags: [type/dev-notes, domain/agents, domain/tools]
 > The canned, reusable agent blueprint (2026-08-24) — toolkit +
 > skillset + the LLM capability contract, as ADVISORY definitional
 > metadata. A provisioner (Exa) reads a package and creates an
-> agent quickly. The design + roadmap: `local/agent-package/`.
+> agent quickly. The design and its roadmap live in the author's untracked notes.
 
 ## The terms
 

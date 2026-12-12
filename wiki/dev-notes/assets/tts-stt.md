@@ -16,8 +16,7 @@ tags: [type/dev-notes, domain/messaging, domain/ui]
 > wav and plays it through ONE HTMLAudioElement. 2026-09-04 (the
 > chat-audio rework): the browser's speechSynthesis path was
 > DITCHED — it was broken (the user's call). The design roadmap
-> lives in local/tts-audio/01-roadmap.md; the older study in
-> local/tts-stt/01-study.md.
+> and the older study live in the author's untracked notes.
 
 ## What IS (built, 2026-09-04)
 

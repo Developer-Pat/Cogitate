@@ -16,8 +16,8 @@ list. Every one is RULED and LANDED (or measured and closed), and each keeps its
 figures, and the reason its losing options lost — the next reader is deciding one layer down, and the
 measurement is the asset.
 
-Arc context: the roadmaps are archived at `local/roadmaps/archive/embedded-service-literals/`, and the
-session files that ran it are `local/sessions/`.
+Arc context: the roadmaps, and the session files that ran the arc, are archived in the
+author's untracked notes.
 
 - [[issues/resolved/embedded-service-literals/local-embedding-server|The local embedding server]] —
   **LANDED — option C, both halves** (`3b3421fa`, `70369210`). One address and one model, written down

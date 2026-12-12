@@ -197,6 +197,6 @@ history message's `content` alone.
 
 ## Where the work would live
 
-`local/roadmaps/<arc>/` for the chosen focus's roadmap (roadmap FIRST, archived on closure), the arc's
+An arc's roadmap, untracked, for the chosen focus (roadmap FIRST, archived on closure), the arc's
 pages in `wiki/issues/` (one decision each, moved under `wiki/issues/resolved/<arc>/` as they land), and
 the backlog for the audit stage — three items re-grounded, four filed, one marked done.

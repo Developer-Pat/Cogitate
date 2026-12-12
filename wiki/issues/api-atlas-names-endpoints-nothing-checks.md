@@ -19,7 +19,7 @@ own omission report, 20 pages / 305 routes. *(The user's words: "D4, again optio
 opening D4. Every count below was **measured** today against the imported app and the tree.
 **Where**: `wiki/atlas/api/**` (46 pages), `backend/app/api/v1/router.py` (the mounts),
 `scripts/core/gen_api_atlas.py` (the generator), `scripts/core/check_atlas_validation.py` (the gate),
-`local/roadmaps/wiki-corpus-triage.md` (D4 and B4).
+the wiki-corpus triage roadmap (untracked; D4 and B4).
 
 ---
 
@@ -135,7 +135,7 @@ table cannot say why a route exists; **C** lost because the class recurs and the
 
 ## What is already settled (do not re-litigate)
 
-- **B4 exists and names this differ** — `local/roadmaps/wiki-corpus-triage.md` → B4: *"Build the
+- **B4 exists and names this differ** — the triage roadmap (untracked) → B4: *"Build the
   differ first (`/openapi.json` vs the tables, mount-aware): accept a claim written absolute, relative
   to `/api/v1`, or relative to the router's own mount; treat `{param}` as a wildcard."* This page
   prices that item; it does not re-open whether it should exist.
@@ -148,7 +148,7 @@ table cannot say why a route exists; **C** lost because the class recurs and the
 
 ## Where the work would live if this is taken up
 
-`local/roadmaps/wiki-corpus-triage.md` — B4, and the first half is **landed**:
+The triage roadmap (untracked) — B4, and the first half is **landed**:
 
 - **Landed (`0859c4c`):** `scripts/core/check_api_atlas.py` — reads `app.routes`, derives the mount from
   the router module a page names *including the sub-routers it composes*, classifies every row

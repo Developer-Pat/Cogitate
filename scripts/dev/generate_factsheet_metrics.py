@@ -127,9 +127,16 @@ GENERATED_PATTERNS = [
 
 
 def _should_exclude(path: Path, root: Path) -> bool:
-    """Check if a path should be excluded."""
-    rel = path.relative_to(root).as_posix()
-    return any(p.search(rel) for p in EXCLUDE_PATTERNS)
+    """Check if a path should be excluded.
+
+    The patterns spell their directory with a leading slash (`/local/`,
+    `/_archive/`, `/data/`) so they match a whole path SEGMENT — so the probe is
+    given one. A top-level entry's relative path carries no leading slash, which
+    is how untracked scripts and `_archive/` copies used to reach the census of a
+    shipped page.
+    """
+    probe = "/" + path.relative_to(root).as_posix()
+    return any(p.search(probe) for p in EXCLUDE_PATTERNS)
 
 
 def _is_generated(path: Path) -> bool:

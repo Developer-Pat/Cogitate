@@ -239,8 +239,8 @@ measured here.
 
 ## Where the work lives
 
-`local/roadmaps/archive/embedded-service-literals/cleanse.md` (archived — the arc closed with every
-worklist entry landed, measured or filed) — `#11`'s model half (the `embeddings` capability)
+The arc's archived worklist (in the author's untracked notes — the arc closed with every
+entry landed, measured or filed) — `#11`'s model half (the `embeddings` capability)
 and the measured-surface tables under `F2`. The address half of this page landed at `3b3421fa`; its
 evidence rows stay as the record of what was measured, not as a list of live defects. The arc's tests
 live in `backend/tests/unit/providers/`, `backend/tests/unit/test_provider_endpoint_defaults.py` and

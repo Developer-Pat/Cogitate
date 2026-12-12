@@ -229,8 +229,8 @@ it is started from.
 The runner's own runs and the **system sweep's** reports live apart on purpose:
 runs are a person's work (`data/test-runs/`), the sweep's output is the chain
 machine's health record (`data/sweep/`). Both are resolved from the locator, so
-nothing test-related is written to `local/` — that directory is a developer's
-scratch pad and does not exist in an installation.
+nothing test-related is written to the untracked working notes — that directory
+is a developer's scratch pad and does not exist in an installation.
 
 ## The discipline
 

@@ -17,9 +17,8 @@ constrains it: the instrument prices a lever only where a gate holds still, and 
 axes have no job at all.
 **Found**: 2026-10-15, reading the seven parked levers against what the set actually holds, on opening step 4
 of the bench arc. Every line number and every count below was re-measured today, not carried over.
-**Where**: the backlog (the reporter item's lever list, the bench item), `local/roadmaps/research-run/`
-(the arc), `scripts/bench/` + `data/bench/` (the instrument and its six runs), `local/sessions/session_plan.md`
-(step 4's framing).
+**Where**: the backlog (the reporter item's lever list, the bench item), the bench arc's roadmap and
+the session plan (both untracked), `scripts/bench/` + `data/bench/` (the instrument and its six runs).
 
 ---
 
@@ -41,7 +40,7 @@ FINDING instead of the page."*
 | # | site | what it is | who reaches it |
 |---|---|---|---|
 | 1 | the backlog item | the seven levers, numbered **1–7**: detail levels (`scan`/`read`/`quote`) · the tool deposits the finding · per-class freshness · "new since T" · verification as a step · the brief on the assignment · the composite workflow | the reporter item; **no code reads this list** |
-| 2 | `local/roadmaps/research-run/roadmap.md:7-9` | the same seven, in the park banner, in the same order | a reader of the arc |
+| 2 | the bench arc's roadmap, untracked (`:7-9`) | the same seven, in the park banner, in the same order | a reader of the arc |
 | 3 | `scripts/bench/`, grepped for a lever (`lever` · `detail level` · `churn` · `freshness`) | **0 hits** | nothing |
 | 4 | the backlog item | the charter's six axes — **size · kind · failure · churn · state · driver** | the charter only |
 | 5 | `scripts/bench/jobs/*.json`, the `axis` field, read now | **3** fixtures: size 1 · size 5 · size 5 + kind report → **2 of the 6 axes**; failure · churn · state · driver have **0 jobs** | `run_bench.py --list` |
@@ -54,8 +53,8 @@ FINDING instead of the page."*
 | 12 | `data/bench/*/rows.json`, six runs | one run of the set is **9–17 provider calls** (11 · 15 · 13 · 17 · 14 · 9 = **79**) | the cost column of every option below |
 | 13 | the backlog item | the charter's own estimate: *"one bench run is ~25–40 calls"* — **2–4× the measured** | whoever announces a run |
 | 14 | runs `20261014-191256` (report) · `-192425` · `-192553` (scan-5) | **3 of 6 runs read `fetched_chars 0`** while the turn billed 50,658 · 57,554 · 79,161 tokens — a fetch served from the 30-minute window logs no size | the same rows the gates read |
-| 15 | `local/sessions/session_plan.md:22-25` | step 4's framing: *"the lever this instrument measures best is **the cap's size**"* | step 4 |
-| 16 | `local/roadmaps/research-run/roadmap.md:121-122` | run 5, the cap live: a fresh gather cut **~40 %** (`tokens_in` 86,568) and the soft still fired (34,551 · 37,529); *"**the lever is not a smaller cap: it is returning the FINDING instead of the page**"* | a reader pricing the cap |
+| 15 | the session plan, untracked (`:22-25`) | step 4's framing: *"the lever this instrument measures best is **the cap's size**"* | step 4 |
+| 16 | the bench arc's roadmap, untracked (`:121-122`) | run 5, the cap live: a fresh gather cut **~40 %** (`tokens_in` 86,568) and the soft still fired (34,551 · 37,529); *"**the lever is not a smaller cap: it is returning the FINDING instead of the page**"* | a reader pricing the cap |
 | 17 | `fab3f6b3` | the cap **landed** as the tool's own deposit — head + tail, a notice naming the true size, `truncated`, `shown_length`, `max_chars` raisable per config | the tool |
 
 **How far the declarations actually travel** — the check this page owes, since a declaration a caller overrides
@@ -228,7 +227,7 @@ with the one free job it needs.
 
 ## Where the work would live if this is taken up
 
-`scripts/bench/jobs/` (the one new job, the `churn` axis), `local/roadmaps/research-run/roadmap.md` (the arc's
+`scripts/bench/jobs/` (the one new job, the `churn` axis), the bench arc's roadmap, untracked (its
 own banner, so the lever list stops being a list and starts being a ledger with a priced column),
 the backlog (the reporter item's seven levers and the BENCH item's step-4 line), and — in Stage 2 — the
 change itself in `backend/app/domain/tools/builtin/jina_reader_handler.py` (`arguments_schema` at `:211`, the

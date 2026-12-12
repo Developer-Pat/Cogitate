@@ -41,8 +41,7 @@ its workspace; it just has no memory subsystem.
 
 ## Why this matters now
 
-1. **The git-repo packaging study** (local/proposals/agent-repos-
-   packaging.md): the depth tier determines what ships. Definitions
+1. **The git-repo packaging study**: the depth tier determines what ships. Definitions
    ship for every tier above pseudo; state files ship/install with
    the workspace for shallow+; memory is per-install, never shipped.
 2. **Bob is shallow** — he HAS a workspace now (2026-09-02, the

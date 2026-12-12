@@ -163,8 +163,7 @@ domain:
 
 The lesson is GENERIC (Ox leaves Monday): reasoning-model support
 is name-pattern + budget-floor + reasoning-field extraction, not
-a curated list. See the program record
-(`local/exa-expertise-implementation/16-ox-alpha-exercise.md`).
+a curated list. That reading was exercised in a recorded ox-alpha exercise.
 
 ## Design decisions (recorded)
 

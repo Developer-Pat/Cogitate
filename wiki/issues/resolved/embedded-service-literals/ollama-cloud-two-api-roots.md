@@ -392,7 +392,7 @@ capabilities resolve to `deepseek`, so nothing is broken today.
 **The rest of this family is FILED, not open here** — the LITELLM PROVIDER MAPPING item
 (the alias map's duplicate of this address, its ROW-NAME `llama` key, and the two cognitive-pipeline
 modules that hand-roll the litellm string), filed 2026-10-11 on the user's ruling. The arc's own worklist,
-with the residue marked, is archived at `local/roadmaps/archive/embedded-service-literals/cleanse.md`. Tests belong beside the
+with the residue marked, is archived in the author's untracked notes. Tests belong beside the
 existing endpoint tests: `backend/tests/unit/providers/` (`test_endpoint_resolution.py`,
 `test_native_api_root.py`, `test_ollama_cloud_discovery.py`) and
 `backend/tests/unit/test_litellm_model_name.py`.
