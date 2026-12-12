@@ -70,6 +70,20 @@ def main() -> int:
             print(f"--- {label} ---")
             print(output)
 
+    # THE LOCAL/-CITATION GATE (the product owner's ruling, 2026-12-12): no tracked file names the
+    # untracked `local/` working notes — dev notes included. It carries a baseline file, so it fails
+    # only on a NEW citation; the backlog is burned down as its own work.
+    local_refs = _load_module(
+        "check_local_references", REPO_ROOT / "scripts" / "core" / "check_local_references.py"
+    )
+    try:
+        if local_refs.main(["--quiet"]):
+            failed = 1
+    except Exception as exc:  # noqa: BLE001 — never let the hook crash a commit
+        print(f"--- local/ citations: the check itself failed to run ---")
+        print(f"    {type(exc).__name__}: {exc}")
+        failed = 1
+
     if failed:
         print("\nThese are the project's path rules. See:")
         print("  wiki/dev-notes/testing/test-isolation.md")
