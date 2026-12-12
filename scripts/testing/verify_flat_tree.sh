@@ -35,6 +35,7 @@ run() {
 run "object scan (HEAD only)"        python3 scripts/testing/scan_objects_for_secrets.py --head-only
 run "path checks"                    python3 scripts/testing/precommit_path_checks.py
 run "stale references"               python3 scripts/core/check_stale_references.py
+run "local/ citations"               python3 scripts/core/check_local_references.py
 # Resolving citations are fine in the historical records and forbidden in current
 # docs/code; after a flatten nothing resolves, so the dangling class is checked too.
 run "commit citations"               python3 scripts/core/check_commit_references.py --enforce --include-dangling

@@ -1,0 +1,19 @@
+# Samples for check_local_references.py — verdict::line::why
+#
+# The gate scans every tracked file, so these live in a .txt under tests/meta/
+# (excluded from the scan by SAMPLE_DIRS): a sample inside a .py or .md file
+# would be flagged by the rule it exists to test.
+flag::`local/token-limits/study.md` §3 found seven writers::a study citation in a module docstring
+flag::The design (local/system-sweep/03-scrub.md): the sweep REPORTS::a design-note citation
+flag::(`local/studies/keyboard-accelerators.md` §3)::a dev-note citation in a frontend comment
+flag::local/proposals/workflow-execution-identity.md::a bare path at the start of a line
+flag::see local/issues/2026-06-15-navigation-drawer-toggle-not-working.md::an issue-record citation
+flag::the feature, not a developer's scratch file: local/ is untracked::the directory named as a rule
+pass::GET /api/v1/providers/local/occupancy — the local-page occupancy::a URL ROUTE (the Local LLM tab)
+pass::~/.local/bin is put first on PATH by the launcher::the user's runtime bin
+pass::location (local/cloud/any)::the location vocabulary
+pass::everything outside the cloud set is treated as local/self-hosted::the provider vocabulary
+pass::``local/x.gguf`` is a model id, not a handler::a model-id literal
+pass::default_model="local/zz-model.gguf"::a test model id
+pass::docs/local/ is ignored too::a differently-rooted entry (preceded by a slash)
+pass::localx/ is not the directory::a word that merely starts with it

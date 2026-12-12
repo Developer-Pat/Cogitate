@@ -1,0 +1,92 @@
+# The local/-citation backlog (see check_local_references.py).
+#
+# Every path below still names the untracked `local/` directory. The gate fails
+# ONLY on a file outside this list, so the backlog cannot grow while it is burned
+# down. When a file stops citing local/, the gate names it under "BASELINE NOW
+# CLEAN" — remove it from here. Delete this file when the list empties.
+#
+# Measured 2026-12-12 (the ruling): 82 files. Code comments first (backend,
+# frontend, scripts, skills), then the wiki dev-notes.
+
+backend/app/api/v1/system/router.py
+backend/app/core/config.py
+backend/app/domain/agent_packages/models.py
+backend/app/domain/agent_packages/schemas.py
+backend/app/domain/agent_registry/nucleus.py
+backend/app/domain/audit/scrub.py
+backend/app/domain/providers/model_window.py
+backend/app/domain/tools/capabilities.py
+backend/app/domain/tools/declarative.py
+backend/app/services/cognitive_pipeline/output_budget.py
+backend/app/services/cognitive_pipeline/prompt_accounting.py
+backend/app/services/cognitive_pipeline/turn_config.py
+backend/app/workflows/execution_history.py
+backend/app/workflows/nodes/boss_agent_nodes.py
+backend/scripts/describer_dryrun.py
+backend/tests/conftest.py
+backend/tests/unit/audit/test_orphan_scrub.py
+backend/tests/unit/test_chat_service_budget.py
+backend/tests/unit/test_langfuse_v4_adapter.py
+backend/tests/unit/test_output_budget_table.py
+backend/tests/workflows/test_run_metadata_carry.py
+frontend/src/App.tsx
+frontend/src/components/features/agentInteraction/CommandBoxPanel.tsx
+frontend/src/components/features/agentInteraction/NavSearchHotkey.tsx
+frontend/src/components/features/agentInteraction/NavSearchSection.tsx
+frontend/src/components/features/agentInteraction/__tests__/ExaPromptFlyout.test.tsx
+frontend/src/components/features/agentInteraction/__tests__/NavSearchSection.test.tsx
+frontend/src/components/features/agentInteraction/useCommandBox.ts
+frontend/src/components/features/providers/__tests__/ModelTable.test.tsx
+frontend/src/components/features/setup/LocalLLMTab.tsx
+frontend/src/pages/SetupPage.tsx
+frontend/src/services/focusContract.ts
+frontend/src/stores/uiStore.ts
+frontend/src/types/__tests__/settings.test.ts
+frontend/src/types/settings.ts
+frontend/src/utils/aKeysSource.ts
+scripts/analysis/wiki_corpus_census.py
+scripts/core/check_commit_references.py
+scripts/core/sweep/shared.py
+skills/exa/collaboration-etiquette/SKILL.md
+wiki/atlas/Atlas.md
+wiki/atlas/ui/components/features/setup/LocalLLMTab.md
+wiki/dev-notes/agent-package.md
+wiki/dev-notes/agents/agent-cloning.md
+wiki/dev-notes/agents/agent-depth.md
+wiki/dev-notes/agents/agent-design-observations.md
+wiki/dev-notes/agents/agent-package-ui.md
+wiki/dev-notes/agents/agent-provisioning-guidelines.md
+wiki/dev-notes/agents/chat-authorization.md
+wiki/dev-notes/agents/cross-window-sync.md
+wiki/dev-notes/agents/external-agent-domain.md
+wiki/dev-notes/agents/system-sweep.md
+wiki/dev-notes/api/scripts-guide.md
+wiki/dev-notes/assets/agent-images.md
+wiki/dev-notes/assets/tts-stt.md
+wiki/dev-notes/configuration/policies.md
+wiki/dev-notes/deep-dives/Deep Dives.md
+wiki/dev-notes/deep-dives/token-limit-policy.md
+wiki/dev-notes/design/honesty-loop.md
+wiki/dev-notes/frontend/command-box.md
+wiki/dev-notes/frontend/design-tokens.md
+wiki/dev-notes/frontend/tab-services.md
+wiki/dev-notes/known-issues.md
+wiki/dev-notes/lessons-learned/mypy-backlog.md
+wiki/dev-notes/messaging-system.md
+wiki/dev-notes/testing/README.md
+wiki/dev-notes/testing/sweeps.md
+wiki/dev-notes/tools/tool-registration.md
+wiki/docs/factsheet-metrics.md
+wiki/issues/Issues.md
+wiki/issues/api-atlas-names-endpoints-nothing-checks.md
+wiki/issues/cold-tail-stopping-rule.md
+wiki/issues/resolved/embedded-service-literals/Embedded Service Literals Index.md
+wiki/issues/resolved/embedded-service-literals/agent-import-service.md
+wiki/issues/resolved/embedded-service-literals/embedding-model-and-dims.md
+wiki/issues/resolved/embedded-service-literals/local-embedding-server.md
+wiki/issues/resolved/embedded-service-literals/ollama-cloud-two-api-roots.md
+wiki/issues/resolved/github-release/example-env-file-vs-the-config-surface.md
+wiki/issues/resolved/input-budget/next-focus-selection.md
+wiki/issues/resolved/wiki-corpus-triage/stub-label-is-a-page-kind.md
+wiki/issues/seven-levers-one-stable-reading.md
+wiki/log.md

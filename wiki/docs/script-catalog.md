@@ -3,7 +3,7 @@ title: Script Catalog
 type: atlas-docs
 path: scripts/ + backend/scripts/
 confidence: medium
-updated: 2026-11-30
+updated: 2026-12-12
 tags: [type/docs, domain/docs]
 ---
 
@@ -16,7 +16,7 @@ is its documented `Usage:` line or the project default for that file type.
 Regenerate with `python3 scripts/dev/generate_script_catalog.py`; `--check`
 fails when the page is stale.
 
-**110 scripts** in 10 directories.
+**111 scripts** in 10 directories.
 
 ---
 
@@ -27,7 +27,7 @@ fails when the page is stale.
 | `scripts/analysis/` | Trace and log analysis, metric collection. | 11 |
 | `scripts/` | Top-level verification helpers. | 2 |
 | `scripts/bench/` | THE BENCH: the fixed job set and its driver. | 1 |
-| `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 33 |
+| `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 34 |
 | `scripts/dev/` | Developer tools: metrics, codemods, API limit probes. | 8 |
 | `scripts/diagnostics/` | Health checks, model probes, conflict detection. | 4 |
 | `scripts/maintenance/` | Migrations, cleanup, database recovery. | 9 |
@@ -94,6 +94,7 @@ Seeding, RAG ingestion, backup, export, sweep, docs.
 | [`check_atlas_validation.py`](scripts/core/check_atlas_validation.py) | Atlas Validation Check — wiki/atlas integrity gate. — Validates the atlases (wiki/atlas/ — ui + api) against the codebase and their own link conventions. | `uv run python scripts/core/check_atlas_validation.py` |
 | [`check_commit_references.py`](scripts/core/check_commit_references.py) | Gate/Census: commit numbers written into the tree. — A commit number is a citation only while the history is there — and a shipped repository's past can be replaced by a flatten: one… | `uv run python scripts/core/check_commit_references.py` |
 | [`check_dangling_links.py`](scripts/core/check_dangling_links.py) | Gate: every markdown link in the tree resolves. — A link to a file the repository does not carry is a dead end for whoever follows it — and the audience is not hypothetical: the… | `uv run python scripts/core/check_dangling_links.py` |
+| [`check_local_references.py`](scripts/core/check_local_references.py) | Gate: the tracked tree never names the untracked `local/` working notes. | `python3 scripts/core/check_local_references.py [--dump-baseline] [-v]` |
 | [`check_stale_references.py`](scripts/core/check_stale_references.py) | Gate: the tree stops naming features that no longer exist. — Two patterns, both left over from removals: | `python3 scripts/core/check_stale_references.py [--verbose]` |
 | [`exa_audit_probe.py`](scripts/core/exa_audit_probe.py) | The Exa audit live run: Exa uses the audit-consistency tool and reports the verified system state. | `uv run python scripts/core/exa_audit_probe.py` |
 | [`exa_isolation_probe.py`](scripts/core/exa_isolation_probe.py) | Isolation probe for the Exa home. — The isolation is STATE-BASED by design: the external agent runs with HERMES_HOME=<project>/.hermes (its own home — memories/skills/ config/session state)… | `uv run python scripts/core/exa_isolation_probe.py` |
