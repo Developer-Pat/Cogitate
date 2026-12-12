@@ -179,8 +179,7 @@ def declared_refusal(result: Any) -> Optional[Tuple[str, Optional[str]]]:
     ``{"success": False, "error": "…", "error_type": "not_found"}`` is written by
     dozens of handlers in `app/domain/tools/registry.py` — and every one of them used
     to be stamped `success=True` by the caller, because only a RAISED exception was
-    read as a failure. The consequences were measured, not guessed (see
-    `local/_archive/tool-reliability/wrap-check.out.txt`): the log said
+    read as a failure. The consequences were measured, not guessed: the log said
     `✅ TOOL EXECUTION SUCCESS`, the turn's tracker recorded the call as a success,
     and the refusal reached the MODEL as one, with the real verdict buried inside
     the payload.

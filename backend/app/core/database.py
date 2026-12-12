@@ -11,6 +11,8 @@ NOTE: This module manages TWO databases:
 
 import logging
 from collections.abc import AsyncGenerator
+
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import event
 
 from sqlalchemy.ext.asyncio import (
@@ -167,6 +169,27 @@ def _session_state_str(session: AsyncSession) -> str:
 # Session Dependency Generators
 # ═══════════════════════════════════════════════════════════════════════════════
 
+async def _roll_back(session: AsyncSession, label: str) -> None:
+    """Roll back — and shout only when the ROLLBACK itself fails.
+
+    The generators below must undo whatever the endpoint wrote when it refused or
+    failed, so the rollback is unconditional; what changes between the two callers
+    is whether the failure is worth a warning. A rollback that raises is always
+    critical: the transaction's state is then unknown and the next reader needs
+    both errors.
+    """
+    try:
+        await session.rollback()
+    except Exception as rb_exc:
+        logger.critical(
+            "%s: rollback ALSO failed — %s, rollback_error=%s",
+            label,
+            _session_state_str(session),
+            rb_exc,
+            exc_info=True,
+        )
+
+
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     """
     Dependency that provides a database session for main app.
@@ -187,21 +210,24 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
                 _session_state_str(session),
             )
             await session.commit()
+        except StarletteHTTPException:
+            # A DELIBERATE REFUSAL IS NOT A DATABASE FAILURE (2026-12-12): an
+            # endpoint that raises 400/404/409 on purpose sends the exception
+            # THROUGH this generator, and `except Exception` caught it — every
+            # refusal was logged as "commit failed, rolling back" with a full
+            # traceback pointing at database.py, while the real cause sat at the
+            # bottom of it. That signal corruption had already misled a
+            # diagnosis. The rollback stays (a refused request must not commit),
+            # the warning goes.
+            await _roll_back(session, "get_db_session")
+            raise
         except Exception:
             logger.warning(
                 "get_db_session: commit failed, rolling back — %s",
                 _session_state_str(session),
                 exc_info=True,
             )
-            try:
-                await session.rollback()
-            except Exception as rb_exc:
-                logger.critical(
-                    "get_db_session: rollback ALSO failed — %s, rollback_error=%s",
-                    _session_state_str(session),
-                    rb_exc,
-                    exc_info=True,
-                )
+            await _roll_back(session, "get_db_session")
             raise
         finally:
             logger.debug(
@@ -231,22 +257,18 @@ async def get_documents_session() -> AsyncGenerator[AsyncSession, None]:
                 _session_state_str(session),
             )
             await session.commit()
+        except StarletteHTTPException:
+            # Same rule for the documents store: a deliberate 4xx is a refusal,
+            # not a commit failure (see get_db_session).
+            await _roll_back(session, "get_documents_session")
+            raise
         except Exception:
             logger.warning(
                 "get_documents_session: commit failed, rolling back — %s",
                 _session_state_str(session),
                 exc_info=True,
             )
-            try:
-                await session.rollback()
-            except Exception as rb_exc:
-                logger.critical(
-                    "get_documents_session: rollback ALSO failed — "
-                    "%s, rollback_error=%s",
-                    _session_state_str(session),
-                    rb_exc,
-                    exc_info=True,
-                )
+            await _roll_back(session, "get_documents_session")
             raise
         finally:
             logger.debug(

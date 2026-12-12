@@ -83,7 +83,7 @@ class TestSemanticSearchValidation:
     ):
         """source_filter pointing outside whitelist returns SecurityError."""
         result = await tool_with_config._semantic_search(
-            query="test", source_filter="local/sessions/session_plan.md"
+            query="test", source_filter="assets/example/notes.md"
         )
         assert result["success"] is False
         assert result["error_type"] == "SecurityError"
