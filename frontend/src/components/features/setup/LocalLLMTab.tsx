@@ -5,7 +5,7 @@
  * already running had to leave Setup, find the Provider Dashboard, add a row by hand and pick a
  * model from a list the app had not shown them.
  *
- * The build is the design's (`local/first-run-door/design.md` §4b/§4c/§4f):
+ * The build is the first-run door design's (§4b/§4c/§4f):
  *  - the tab READS what answers — `GET /providers/local/discover` dials this machine's local
  *    defaults row-or-no-row, so a fresh install learns something here;
  *  - the honest fourth state is rendered as itself: a server that answers with an EMPTY catalogue

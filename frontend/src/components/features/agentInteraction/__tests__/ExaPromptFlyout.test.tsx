@@ -1,8 +1,8 @@
 /** ExaPromptFlyout — the ask-Exa flyout: opens, asks, streams, fails loud,
  *  and (form 2) takes you to the page Exa named.
  *
- * The rules this file pins down (see the component's docstring +
- * local/exa-flyout/study.md): chunks COALESCE into one line, Send stays
+ * The rules this file pins down (see the component's docstring): chunks
+ * COALESCE into one line, Send stays
  * disabled until there is text, a failure is LOUD (never a silent
  * flatline), Escape closes, the coexisting "Full page" path still reaches
  * the Exa page — and a navigation request either lands on a real

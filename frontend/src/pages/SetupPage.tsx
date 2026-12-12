@@ -1,7 +1,7 @@
 /**
  * SetupPage — first-run setup (tabs, not a tunnel).
  *
- * Design (local/roadmaps/setup-page-proposal.md v2, LOCKED 2026-08-04):
+ * Design (the setup-page proposal v2, LOCKED 2026-08-04):
  * - Tabbed sections, each with per-tab help (HelpModal machinery)
  * - Overview = live "doctor" checklist
  * - Keys decision: .env is THE secrets store (Keys tab writes .env)

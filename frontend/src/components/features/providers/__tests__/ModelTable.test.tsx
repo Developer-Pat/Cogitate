@@ -1,8 +1,7 @@
 /**
  * ModelTable's **Pricing column**.
  *
- * Guards the three things the column got wrong — see
- * `local/issues/unit-blind-pricing-readers-2026-10-09.md`:
+ * Guards the three things the column got wrong:
  *   1. it read only the FLAT `pricing_prompt`, so openrouter's nested-only rows showed `N/A`;
  *   2. it printed per-token figures through `toFixed(4)`, so every real price read `$0.0000`;
  *   3. it rendered the `-1` "variable / not published" sentinel as `$-1.0000`.

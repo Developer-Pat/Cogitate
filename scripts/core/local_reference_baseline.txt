@@ -5,24 +5,9 @@
 # down. When a file stops citing local/, the gate names it under "BASELINE NOW
 # CLEAN" — remove it from here. Delete this file when the list empties.
 #
-# The backlog: 61 files. Code comments first (frontend, scripts, skills), then
+# The backlog: 46 files. Code comments first (frontend, scripts, skills), then
 # the wiki dev-notes.
 
-frontend/src/App.tsx
-frontend/src/components/features/agentInteraction/CommandBoxPanel.tsx
-frontend/src/components/features/agentInteraction/NavSearchHotkey.tsx
-frontend/src/components/features/agentInteraction/NavSearchSection.tsx
-frontend/src/components/features/agentInteraction/__tests__/ExaPromptFlyout.test.tsx
-frontend/src/components/features/agentInteraction/__tests__/NavSearchSection.test.tsx
-frontend/src/components/features/agentInteraction/useCommandBox.ts
-frontend/src/components/features/providers/__tests__/ModelTable.test.tsx
-frontend/src/components/features/setup/LocalLLMTab.tsx
-frontend/src/pages/SetupPage.tsx
-frontend/src/services/focusContract.ts
-frontend/src/stores/uiStore.ts
-frontend/src/types/__tests__/settings.test.ts
-frontend/src/types/settings.ts
-frontend/src/utils/aKeysSource.ts
 scripts/analysis/wiki_corpus_census.py
 scripts/core/check_commit_references.py
 scripts/core/sweep/shared.py

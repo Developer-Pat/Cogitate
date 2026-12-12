@@ -1,8 +1,8 @@
 /**
  * THE A-KEY SOURCE (2026-09-03, the A-keys-as-a-second-macro-bank arc)
  *
- * The A1-A5 action keys are a SECOND macro bank fed by a meta-topic
- * (see local/akeys/01-roadmap.md). This module owns the A source's
+ * The A1-A5 action keys are a SECOND macro bank fed by a meta-topic. This module
+ * owns the A source's
  * persistence + resolution — PURE, no store, so the cascade is
  * unit-testable in isolation.
  *

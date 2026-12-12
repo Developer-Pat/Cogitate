@@ -33,9 +33,9 @@
  * THE KEYS THEMSELVES:
  *  - Cmd on macOS, Ctrl elsewhere, and `preventDefault` is the entire mechanism:
  *    without it Ctrl+K is the address bar's search and Ctrl+F the browser's find
- *    bar. Both are the study's platform test passed (`local/studies/
- *    keyboard-accelerators.md` §1) — the platform has an answer for them, and it
- *    means nothing in an app with its own search.
+ *    bar. Both are the co-existence rule's platform test passed
+ *    (wiki/dev-notes/frontend/keyboard-and-focus.md) — the platform has an
+ *    answer for them, and it means nothing in an app with its own search.
  *  - **Ctrl+`** toggles the nav panel. Chosen by MEASUREMENT, not taste: the
  *    browser must not have an answer for it, because the user's rule for this key
  *    is CO-EXISTENCE, not claiming — "don't claim the Ctrl+B from Firefox. we want
