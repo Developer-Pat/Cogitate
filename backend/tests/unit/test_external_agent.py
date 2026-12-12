@@ -740,3 +740,106 @@ for line in sys.stdin:
         text = "".join(e.text for e in events if e.kind == "message")
         assert text == "The answer is 42.", f"the answer after the first usage reading was lost: {text!r}"
         await client.close()
+
+
+# ── a start that never finishes must CLOSE, never linger half-open ────────────
+#
+# THE LIVE DEFECT (2026-12-12, the install target): `session/new` had a 30s
+# window and a cold `hermes acp` answers in 34.7s. The client was abandoned with
+# a LIVE process and no session; the router's spawn check read `connected`, so
+# the next prompt skipped start() and died on `assert self._session_id` — the
+# page was told `ready` with `sessionId: null`, got "call start() first", and
+# then no frame at all for 90 seconds. These tests pin the three facts that
+# close it: a failed start leaves NOTHING running, `ready` needs a session, and
+# a prompt without one raises a sentence rather than an assertion.
+
+DEAF_ACP = r"""
+import json, sys
+
+def send(obj):
+    sys.stdout.write(json.dumps(obj) + "\n")
+    sys.stdout.flush()
+
+for line in sys.stdin:
+    msg = json.loads(line)
+    if msg["method"] == "initialize":
+        send({"jsonrpc": "2.0", "id": msg["id"], "result": {}})
+    elif msg["method"] == "session/new":
+        pass  # the cold-start silence: no result, ever
+    elif msg["method"] == "session/close":
+        break
+"""
+
+
+def _deaf_client(tmp_path):
+    script = tmp_path / "deaf_acp.py"
+    script.write_text(DEAF_ACP, encoding="utf-8")
+    return AcpClient(command=["python3", str(script)], cwd=str(tmp_path))
+
+
+@pytest.mark.asyncio
+async def test_a_start_that_never_gets_a_session_closes_the_process(tmp_path, monkeypatch):
+    from app.domain.external_agent import services
+
+    monkeypatch.setattr(services, "SESSION_NEW_TIMEOUT_SECONDS", 0.5)
+    client = _deaf_client(tmp_path)
+
+    with pytest.raises(services.ExternalAgentStartError) as caught:
+        await client.start()
+
+    assert "did not finish starting" in str(caught.value), (
+        f"the message is what the page shows: {caught.value}"
+    )
+    assert client.connected is False, "a failed start must leave no live process"
+    assert client.ready is False
+    assert client.session_id is None
+
+
+@pytest.mark.asyncio
+async def test_ready_requires_a_session_not_just_a_live_process(tmp_path):
+    """The distinction the router now checks: `connected` is not `ready`."""
+    script = tmp_path / "fake_acp.py"
+    script.write_text(FAKE_ACP, encoding="utf-8")
+    client = AcpClient(command=["python3", str(script)], cwd=str(tmp_path))
+
+    assert client.connected is False and client.ready is False
+    await client.start()
+    assert client.connected is True
+    assert client.ready is True, "a session was created — the prompt can be sent"
+    await client.close()
+    assert client.ready is False
+
+
+@pytest.mark.asyncio
+async def test_stream_prompt_without_a_session_raises_a_sentence_not_an_assertion(tmp_path):
+    """The old failure was an internal contract string the page could not use."""
+    from app.domain.external_agent import services
+
+    client = _deaf_client(tmp_path)
+    with pytest.raises(services.ExternalAgentStartError) as caught:
+        async for _ in client.stream_prompt("hello"):
+            pass
+
+    message = str(caught.value)
+    assert "not ready" in message and "send the prompt again" in message.lower(), message
+    assert "call start() first" not in message
+
+
+@pytest.mark.asyncio
+async def test_a_connected_but_sessionless_client_is_replaced_not_reused(tmp_path):
+    """The repair branch: the wreck of a timed-out start is killed, then respawned."""
+    script = tmp_path / "fake_acp.py"
+    script.write_text(FAKE_ACP, encoding="utf-8")
+    client = AcpClient(command=["python3", str(script)], cwd=str(tmp_path))
+    await client.start()
+    first_pid = client._proc.pid
+
+    client._session_id = None  # the exact state a timed-out handshake leaves
+    assert client.connected is True and client.ready is False
+
+    await client.start()
+    assert client._proc is not None and client._proc.pid != first_pid, (
+        "the sessionless process must be replaced, not reused"
+    )
+    assert client.ready is True
+    await client.close()

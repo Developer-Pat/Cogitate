@@ -639,8 +639,10 @@ async def external_agent_ws(websocket: WebSocket) -> None:
         enabled=cfg.enabled,
     )
     try:
-        # ensure the subprocess + session exist
-        if not client.connected:
+        # ensure the subprocess + SESSION exist — `connected` is not enough: a
+        # start that timed out leaves a live process with no session, and a
+        # prompt sent to it used to die on an internal assertion (2026-12-12)
+        if not client.ready:
             await websocket.send_json({"type": "status", "status": "connecting"})
             try:
                 await client.start()
@@ -651,6 +653,8 @@ async def external_agent_ws(websocket: WebSocket) -> None:
                 await websocket.close()
                 return
             except Exception as e:
+                # the message is already user-facing for ExternalAgentStartError;
+                # the turn still ends here, in ONE frame, with the reason
                 await websocket.send_json({"type": "status", "status": "error", "message": str(e)})
                 await websocket.close()
                 return
@@ -865,8 +869,9 @@ async def external_agent_ws(websocket: WebSocket) -> None:
                     pending_prompts.append((kind, data))
                     continue
 
-                # a prior cancel closed the subprocess — respawn before use
-                if not client.connected:
+                # a prior cancel closed the subprocess, or a start never finished
+                # (live process, no session) — `ready` is the state a prompt needs
+                if not client.ready:
                     await websocket.send_json({"type": "status", "status": "connecting"})
                     try:
                         await client.start()

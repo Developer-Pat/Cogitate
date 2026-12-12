@@ -672,7 +672,31 @@ export default function ExaChat() {
           const lastAssistant = [...exaMessagesRef.current].reverse().find((m) => m.role === 'assistant')
           ttsService.speak(msg.reply, { key: lastAssistant?.id })
         }
-      } else if (msg.type === 'done' || (msg.type === 'status' && (msg.status === 'cancelled' || msg.status === 'error' || msg.status === 'time_limit'))) {
+      } else if (msg.type === 'status' && msg.status === 'error') {
+        // THE QUIET FAILURE (measured on the install target 2026-12-12): the
+        // backend's error frame carries the only sentence that explains a dead
+        // turn — "Exa's runtime did not finish starting (…)" — and this page
+        // used to stop the spinner and DROP it. "Exa is not answering" then had
+        // no cause anywhere on screen. Show it on its own bubble, the same shape
+        // the tool-call-limit stop uses, so the turn ends with words.
+        setExaBusy(false)
+        setExaMessages((prev) => {
+          const last = prev[prev.length - 1]
+          const next =
+            last?.role === 'assistant' && last.activity?.length && !last.activityDone
+              ? [...prev.slice(0, -1), { ...last, activityDone: true }]
+              : prev
+          return [
+            ...next,
+            {
+              id: uuidv4(),
+              role: 'assistant',
+              content: msg.message || 'Exa reported an error and the turn ended.',
+              timestamp: new Date(),
+            },
+          ]
+        })
+      } else if (msg.type === 'done' || (msg.type === 'status' && (msg.status === 'cancelled' || msg.status === 'time_limit'))) {
         setExaBusy(false)
         // the turn ended without a reply — mark the activity static
         setExaMessages((prev) => {
