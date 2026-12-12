@@ -1,7 +1,7 @@
 """
 Agent Packages domain models.
 
-THE AGENT PACKAGE (2026-08-24, the design in local/agent-package/):
+THE AGENT PACKAGE (2026-08-24, the design):
 the BLUEPRINT an agent is provisioned from — advisory definitional
 metadata. The agent OWNS its copies (kit_id, skills, llm_spec);
 the package is the reusable spec. The package never owns the agent.

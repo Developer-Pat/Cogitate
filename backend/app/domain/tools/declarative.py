@@ -13,7 +13,7 @@ code.**
 WHAT IT DELIBERATELY DOES NOT DO. There is no field for "here is a module", no
 loader, and no placeholder for one. A tool that runs code in-process is a
 different feature with a different trust problem (sandboxing), and is explicitly
-unbuilt. See `local/tools/tool-extension-tier-design.md` §5.
+unbuilt. The tool-extension design's §5 says why.
 
 THE TRUST RULE (design §6). An installed declarative tool may NOT reach the keyed
 tier. Installation is wiring, not authority. `restart-backend` is keyed because it

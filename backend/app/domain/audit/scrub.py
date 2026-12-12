@@ -1,6 +1,6 @@
 """The orphan scrub service (2026-08-24, the sweep's cleanup half).
 
-THE DESIGN (local/system-sweep/03-scrub.md): the sweep REPORTS,
+THE DESIGN: the sweep REPORTS,
 the scrub REPAIRS — a separate, explicit, GUARDED surface. The
 guardrails:
 1. dry-run by default (returns the would-delete, deletes nothing)

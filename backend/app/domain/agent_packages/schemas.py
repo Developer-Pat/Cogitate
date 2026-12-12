@@ -1,7 +1,7 @@
 """
 Agent Packages domain schemas.
 
-The llm_spec vocabulary (the design, local/agent-package/01-design.md):
+The llm_spec vocabulary (the design):
 - kind:       chat | workflow        (the role)
 - thinking:   none | low | medium | high   (declared, not measured)
 - location:   local | cloud | any

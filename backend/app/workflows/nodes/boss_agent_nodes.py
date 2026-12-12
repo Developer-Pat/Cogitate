@@ -338,7 +338,7 @@ def batch_workers_node(state: WorkflowState) -> dict:
     _batches_run = batches[:_max_batches]
 
     # THE RUN JOURNAL (see _journal): config-declared, else a per-run file
-    # under local/runs/ (untracked). One row per batch + the bookends.
+    # in an untracked runs/ directory. One row per batch + the bookends.
     _journal_path = _cfg.get("journal_path") or os.path.join(
         os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
             os.path.dirname(os.path.abspath(__file__)))))),

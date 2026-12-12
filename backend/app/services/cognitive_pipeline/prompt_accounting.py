@@ -7,8 +7,8 @@ large things ride along — the **tool schemas** (a separate ``tools=[...]`` req
 **replayed ``reasoning_content``** (re-sent on every assistant message by the poisoned-session
 fix) and the **turn's own tool results**, which grow the prompt on every round of the loop.
 
-Nothing in production said any of that, so the finding had to be argued with hand-written probes
-(`local/roadmaps/input-budget/probe-*.py`). This module is the reading instead: one
+Nothing in production said any of that, so the finding had to be argued with probes written by hand.
+This module is the reading instead: one
 :class:`PromptAccount` per provider call and **one log line** carrying the measured parts beside
 the ceiling in force and the soft's threshold. After one live turn the log answers *"does the
 budget govern what the app sends?"* by itself.

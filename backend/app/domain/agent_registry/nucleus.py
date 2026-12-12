@@ -12,7 +12,7 @@ Usage::
     nucleus = Nucleus(db_session)
     result = await nucleus.run("researcher_v1", {"query": "What is Newton's first law?"})
 
-Design rationale (see ``local/studies/feasibility-db-as-package-manager.md``):
+Design rationale:
 - Agent code lives in DB rows, not files — enables versioning, rollback, A/B testing
 - The base harness is hardcoded (~200 lines); everything else is data
 - ``exec()`` is Python's built-in, well-understood — no new infrastructure needed

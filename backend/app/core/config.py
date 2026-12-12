@@ -108,8 +108,8 @@ class Paths:
     #   ONE FOLDER PER RUN: report.md (the developer's hard copy),
     #   report.xml (JUnit — what the page parses) and events.jsonl (the
     #   live record). Under data/ because a run is a runtime artifact of a
-    #   feature, not a developer's scratch file: local/ is untracked and
-    #   does not exist in an installation.
+    #   feature, not a developer's scratch file: the working notes are
+    #   untracked and do not exist in an installation.
     test_reports_dir: Path = BASE_DIR / "data" / "test-reports"
     #   WHERE A SAVED RUN GOES — the default destination for the page's
     #   Save, which COPIES a run's folder here so a person keeps it. It is
@@ -333,7 +333,7 @@ class Settings(BaseSettings):
     # The recurring loop that clears .exa-workspace/inbox/ (moving each
     # report to system-reports/ and toasting only when a report carries a
     # **warning**). This is the consumer end of the flow documented in
-    # local/dev/testing_policy.md: a run produces a report → the report is
+    # the testing policy: a run produces a report → the report is
     # filed into Exa's inbox → Exa's queue-clearing reads and triages it.
     #
     # Off by default because while testing, an inbox that is continuously

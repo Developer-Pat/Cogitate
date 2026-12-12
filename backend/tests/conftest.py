@@ -727,7 +727,7 @@ async def client(test_engine) -> AsyncGenerator[AsyncClient, None]:
 import pytest
 
 # ── THE BACKEND-DEPENDENT TIER (2026-08-27, the development
-#    decision in local/test-sweeps-redesign/03-progress.md):
+#    decision taken at the test-sweep redesign):
 #    skip + warn by default, --require-backend for the strict runs.
 #    The pre-flight lives in the HARNESS (run_tests.py), not the
 #    test-order — the ordering is a known issue. ────────────────

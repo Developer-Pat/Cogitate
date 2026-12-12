@@ -6,7 +6,7 @@ the table's diff can then only be the rows someone meant to change. If a row
 here fails after a phase, that phase moved a budget it did not admit to moving.
 
 The columns are (agent type × executor profile × run path) — the crossing the
-study (`local/token-limits/study.md` §1) says is why the numbers disagree: the
+token-limit study (§1) says is why the numbers disagree: the
 type does not decide a budget today, the PATH does. Never a measurement run
 (D5): every number below is read off the code and the live turn.
 

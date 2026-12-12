@@ -5,30 +5,9 @@
 # down. When a file stops citing local/, the gate names it under "BASELINE NOW
 # CLEAN" — remove it from here. Delete this file when the list empties.
 #
-# Measured 2026-12-12 (the ruling): 82 files. Code comments first (backend,
-# frontend, scripts, skills), then the wiki dev-notes.
+# The backlog: 61 files. Code comments first (frontend, scripts, skills), then
+# the wiki dev-notes.
 
-backend/app/api/v1/system/router.py
-backend/app/core/config.py
-backend/app/domain/agent_packages/models.py
-backend/app/domain/agent_packages/schemas.py
-backend/app/domain/agent_registry/nucleus.py
-backend/app/domain/audit/scrub.py
-backend/app/domain/providers/model_window.py
-backend/app/domain/tools/capabilities.py
-backend/app/domain/tools/declarative.py
-backend/app/services/cognitive_pipeline/output_budget.py
-backend/app/services/cognitive_pipeline/prompt_accounting.py
-backend/app/services/cognitive_pipeline/turn_config.py
-backend/app/workflows/execution_history.py
-backend/app/workflows/nodes/boss_agent_nodes.py
-backend/scripts/describer_dryrun.py
-backend/tests/conftest.py
-backend/tests/unit/audit/test_orphan_scrub.py
-backend/tests/unit/test_chat_service_budget.py
-backend/tests/unit/test_langfuse_v4_adapter.py
-backend/tests/unit/test_output_budget_table.py
-backend/tests/workflows/test_run_metadata_carry.py
 frontend/src/App.tsx
 frontend/src/components/features/agentInteraction/CommandBoxPanel.tsx
 frontend/src/components/features/agentInteraction/NavSearchHotkey.tsx
