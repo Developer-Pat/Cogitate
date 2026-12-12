@@ -523,8 +523,11 @@ describe('ExaPromptFlyout — the command box in the app shell', () => {
     send();
     await waitFor(() => expect(screen.getByText('Frequent')).toBeTruthy());
     expect(screen.getByText('Note A')).toBeTruthy();
-    // `dev` lands IN PLACE — a wiki note is a page, not a tab
-    expect(landedAt()).toBe('/wiki/dev-notes/a');
+    // `dev` lands IN PLACE — a wiki note is a page, not a tab. THE WAIT IS THE POINT
+    // (2026-12-12): the row appearing and the route moving are two steps, and only the
+    // first one had a wait — on a CI runner the navigation landed one continuation later
+    // and this read `/` (main went red on it once while the same tree's PR run was green).
+    await waitFor(() => expect(landedAt()).toBe('/wiki/dev-notes/a'));
     expect(window.open).not.toHaveBeenCalled();
   });
 });
