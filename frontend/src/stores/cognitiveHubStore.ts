@@ -15,8 +15,6 @@
  * - Survives navigation (singleton, not unmounted)
  * - Configurable persistence (localStorage/sessionStorage/none)
  * - DevTools integration for debugging
- *
- * @see _archive/docs/2026-04-11-hub-consolidation/PHASED-IMPLEMENTATION-PLAN.md
  */
 
 import { create } from 'zustand'

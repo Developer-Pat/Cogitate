@@ -169,9 +169,9 @@ async def test_an_answering_stream_is_NOT_reported(fake_acompletion, reported) -
     """DELIBERATE ABSENCE, pinned: the funnel takes the stream's first chunk (so a failure there IS
     reported — the 429 test above), but an ANSWERED stream is not evidence the bridge records.
 
-    Whether a stream that completes should report is the mid-stream item's second half
-    (`todo/master.md` → *A STREAMED TURN'S MID-STREAM FAILURE IS UNREPORTED*), ruled by the user,
-    not assumed here. Until that ruling, the usage row is the streamed call's record.
+    Whether a stream that completes should report is the mid-stream item's second half — a design
+    question ruled by the product owner, not assumed here. Until that ruling, the usage row is the
+    streamed call's record.
     """
     stream = await llm_utils.acompletion_with_retry(
         model="deepseek/x", messages=[], stream=True, provider="deepseek"

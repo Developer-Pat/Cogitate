@@ -34,8 +34,6 @@ nothing has shipped; work is BUILT + committed). This skill is the map.
 - `assets/agent-images/` — canonical curated agent images (git-tracked)
 - `data/` — runtime data (gitignored): `profile_images/`, `monitor/` (workflow products, toasts)
 - `scripts/core/` — dev tooling (seed scripts, validators, sweep)
-- `todo/master.md` — the todo list (markdown; local only, `todo/` is gitignored)
-- `local/` — session files + roadmaps + proposals (UNTRACKED — never commit)
 
 ## How to find truth
 

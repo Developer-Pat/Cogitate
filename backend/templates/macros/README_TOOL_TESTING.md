@@ -301,7 +301,6 @@ Assistant: I'll calculate that. The answer is 132,678.
 ## Related Documents
 
 - `docs/tool_testing_workflow.md` - Complete tool testing guide
-- `docs/sessions/session_plan.md` - Phase 3.5 session plan
 - `DEVME.md` - Developer quick reference
 
 ---

@@ -165,9 +165,9 @@ async def _open_and_prime(
 
     litellm's streamed ``acompletion`` returns an iterator BEFORE the provider has answered: the
     request is issued on the first read, so a 429 (or a dead endpoint, or a rejected key) surfaces
-    from ``__anext__`` — in the CONSUMER, outside this wrapper's attempt loop. Measured 2026-12-08
-    (`todo/master.md`, *A 429 ON THE PRIMARY KILLS THE TURN*): a two-candidate chain died as
-    ``streaming_exception``, the retry below never fired, and the backup was never tried.
+    from ``__anext__`` — in the CONSUMER, outside this wrapper's attempt loop. Measured 2026-12-08:
+    a two-candidate chain died as ``streaming_exception``, the retry below never fired, and the
+    backup was never tried.
 
     Reading the first chunk here puts that failure back inside the attempt, so both readers see it:
     the retry loop below (429) and the caller's chain (``capabilities.attempt_chain``). The chunk is

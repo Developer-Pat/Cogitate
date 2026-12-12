@@ -285,9 +285,9 @@ async def test_the_open_names_the_ROW_each_attempt_is_made_against(monkeypatch):
 class _LazyStream(_Stream):
     """litellm's stream as it really behaves: the request is issued on the FIRST READ.
 
-    Measured 2026-12-08 (`todo/master.md`, *A 429 ON THE PRIMARY KILLS THE TURN*): the provider's
-    429 arrived while the consumer iterated, NOT at the open — so the chain had already returned a
-    winner and nothing failed over. `fail_with` is raised once, on the first `__anext__`.
+    Measured 2026-12-08: the provider's 429 arrived while the consumer iterated, NOT at the open — so
+    the chain had already returned a winner and nothing failed over. `fail_with` is raised once, on
+    the first `__anext__`.
     """
 
     def __init__(self, chunks, fail_with: BaseException | None = None):
