@@ -28,4 +28,3 @@ inventory.
 - `scripts/bench/run_bench.py` — THE BENCH: issues the fixed job set through the app's own chat
   endpoint and judges the turn's own numbers. Real paid turns, so it announces the cost and needs
   `--go`; `--list` and `--check-fixtures` are free.
-- `local/scripts/file_roller.py` — session file rolling (status report / session plan archives).

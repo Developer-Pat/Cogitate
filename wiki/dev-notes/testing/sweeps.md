@@ -65,7 +65,8 @@ returncode + the output; the sweep's exit = the worst check's.
 
 The sweep's own reports live apart from the test runs on purpose: a run is a
 person's work (`data/test-runs/`, one folder per run), the sweep's output is
-the chain machine's health record. Nothing test-related is written to `local/`.
+the chain machine's health record. Nothing test-related is written to the
+untracked working notes.
 
 ## The classes
 

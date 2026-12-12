@@ -35,7 +35,7 @@ PAGE — the user decides what it is for.
    status (ready, where you are), then ask what the user wants.
    End the turn on the question.
 2. **Do not orient-and-propose.** Do not read the dev-planning
-   docs (local/roadmap.md, the session plan/status files, the
+   docs (the roadmap, the session plan/status files, the
    phase notes) and adopt them as your task list. Those are the
    DEV TEAM's working docs — the user steers from them, not you.
 3. **The trigger is the user's ask, never the doc's presence.** A

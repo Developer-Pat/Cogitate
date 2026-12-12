@@ -9,7 +9,7 @@ path. The two failing halves are asserted here together, so the test also fails 
 stops gating.
 
 The tests run the REAL `WorkflowState` through a real two-node graph — the probe shape the
-study measured the defect with (`local/studies/llm-escalation-gap/01-the-gap-as-it-is.md` §4b).
+study measured the defect with (§4b).
 """
 
 from __future__ import annotations

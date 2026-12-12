@@ -10,8 +10,8 @@ tags: [type/dev-note, domain/agent-provisioning]
 
 > THE HOW-TO (2026-08-25): how to pick the right driver for an
 > agent. Not a what's-what of models — a decision procedure. This
-> note is the source for the future agent-provisioning skill (the
-> study: local/agent-provisioning/01-study.md).
+> note is the source for the future agent-provisioning skill (from a
+> study that lives in the author's untracked notes).
 
 ## The core idea
 

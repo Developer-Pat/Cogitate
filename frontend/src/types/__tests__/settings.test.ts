@@ -17,7 +17,7 @@ describe('the settings contract', () => {
 
   it('the command box stays closed by default', () => {
     // integration-boundaries P4: capabilities start OFF, and the grant is
-    // explicit. P1 of local/studies/exa-box-redesign-roadmap.md.
+    // explicit. P1 of the box redesign.
     expect(defaultSettings.appearance.keepCommandBoxOpen).toBe(false);
   });
 });

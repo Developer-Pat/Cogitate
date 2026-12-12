@@ -30,7 +30,7 @@
  * rows are `role="option"` — but WHICH row is active, and what each key does to
  * it, belongs to the hook (useCommandBox): the panel draws the active row and
  * reports the keys, so the mouse and the keyboard cannot disagree about what a
- * row is. See local/studies/keyboard-accelerators.md §3.
+ * row is. See wiki/dev-notes/frontend/command-box.md, "The keyboard".
  *
  * IT ALSO KEEPS THE ACTIVE ROW ON SCREEN (2026-09-19, the reported defect) —
  * scrolling IS the panel's job, because the panel is what owns the boxes the
@@ -142,8 +142,7 @@ export function CommandBoxPanel({
   const shellRef = useRef<HTMLDivElement>(null);
 
   /**
-   * ONE ROW OF ANY LIST (2026-09-19 — the combobox work:
-   * local/studies/keyboard-accelerators.md). EVERY list in the box draws its
+   * ONE ROW OF ANY LIST (2026-09-19 — the combobox work). EVERY list in the box draws its
    * rows through here — the candidate results, a tie's candidates and the
    * Frequent shortcuts — so the ARIA contract and the active treatment cannot
    * be right in one list and missing in another (§7).
@@ -224,8 +223,7 @@ export function CommandBoxPanel({
    * the reported defect: "the arrows DO scroll through the list one item at
    * time starting at the bottom which is off the screen").
    *
-   * This is PART OF THE PATTERN, not a nicety bolted onto it
-   * (local/studies/keyboard-accelerators.md §3). The keys move a VIRTUAL focus:
+   * This is PART OF THE PATTERN, not a nicety bolted onto it. The keys move a VIRTUAL focus:
    * nothing is focused, so nothing scrolls — and the browser's own scrolling of
    * the panel was precisely the arrow keys' OLD behaviour, which the combobox
    * consumed without replacing. Up opens the list at its LAST row (§3's table),
@@ -368,8 +366,7 @@ export function CommandBoxPanel({
 
           THE GROUPS ARE LISTBOXES (2026-09-19): the rows come from the hook's
           one option model, and the keys move over them there — the panel draws
-          what the input's `aria-activedescendant` names
-          (local/studies/keyboard-accelerators.md §3). */}
+          what the input's `aria-activedescendant` names. */}
       {results && (
         <div className="mb-2 text-xs">
           {optionList('pages', 'Pages', { listClass: ' max-h-32 overflow-y-auto' })}
@@ -492,8 +489,7 @@ export function CommandBoxPanel({
             clearActive();
           }}
           onKeyDown={(e) => {
-            // THE COMBOBOX'S KEYS (2026-09-19 — local/studies/
-            // keyboard-accelerators.md §3). DOM focus NEVER leaves this input:
+            // THE COMBOBOX'S KEYS (2026-09-19). DOM focus NEVER leaves this input:
             // the list carries a virtual focus, named for assistive tech by
             // `aria-activedescendant` below, and `preventDefault` is what keeps
             // the caret and the browser from acting on a key the list has taken.

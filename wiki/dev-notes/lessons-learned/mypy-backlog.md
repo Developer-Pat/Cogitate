@@ -12,8 +12,7 @@ tags: [type/dev-notes, domain/lessons-learned]
 
 The 66-error mypy backlog (issues.md, pre-existing for months) was
 closed 2026-08-06. The cleanup surfaced **4 real runtime bugs** that
-tests had not caught, and exposed the codebase's habits. Roadmap:
-`local/roadmaps/mypy-fix-roadmap.md`.
+tests had not caught, and exposed the codebase's habits.
 
 ## What the errors revealed
 

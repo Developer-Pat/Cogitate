@@ -26,4 +26,4 @@ tags: [type/dev-notes, domain/configuration]
   one-press setups — DeepSeek, Ollama Cloud, and the rest of the list — and the user chooses.
 - **CORS comes from `.env`** (`CORS_ORIGINS`). Never `source .env` in a shell — the JSON breaks; parse
   it in Python.
-- **Docs describe the current system.** History lives in `local/` and in git.
+- **Docs describe the current system.** History lives in the untracked working notes and in git.

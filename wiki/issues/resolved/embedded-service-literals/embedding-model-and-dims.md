@@ -197,8 +197,8 @@ model, an embedding model that is quietly wrong corrupts the index rather than p
 
 ## Where the work lives
 
-`local/roadmaps/archive/embedded-service-literals/cleanse.md` (archived — the arc closed with every
-worklist entry landed, measured or filed) — `#11`'s model half, whose scope is written out
+The arc's archived worklist (in the author's untracked notes — the arc closed with every
+entry landed, measured or filed) — `#11`'s model half, whose scope is written out
 there in the order the work wanted, **all of it now landed**. The arc's tests live in
 `backend/tests/unit/providers/` (`test_embedding_model_resolution.py` is this page's — the capability
 resolves the model, the dims follow it, and an unconfigured install reports),

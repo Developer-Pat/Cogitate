@@ -9,6 +9,7 @@
 
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { useNotificationStore } from '@/stores/notificationStore';
 import { AgentPanel } from '../AgentPanel';
 
 class FakeWebSocket {  url: string;
@@ -33,11 +34,20 @@ class FakeWebSocket {  url: string;
     this.readyState = FakeWebSocket.CLOSED;
   }
   // test helpers
+  // `readyState` moves with the event: the panel's own `open()` guards on
+  // `readyState > WebSocket.OPEN`, so a fake that fires `onopen` while still CONNECTING
+  // makes the panel believe the dead socket is still opening and it never reconnects.
   open() {
+    this.readyState = FakeWebSocket.OPEN;
     act(() => this.onopen?.());
   }
   emit(msg: unknown) {
     act(() => this.onmessage?.({ data: JSON.stringify(msg) } as MessageEvent));
+  }
+  /** The SERVER hanging up — the direction that fires `onclose` and the reconnect. */
+  serverClose() {
+    this.readyState = FakeWebSocket.CLOSED;
+    act(() => this.onclose?.());
   }
 }
 
@@ -366,5 +376,78 @@ describe('AgentPanel halt path', () => {
     // discard it — nothing is sent
     fireEvent.click(screen.getByText('Discard'));
     expect(ws.sent.length).toBe(0);
+  });
+});
+
+/**
+ * THE INACTIVE GATE AT THE PANEL'S WIRING (2026-12-12 — the queue item *EXACHAT HAS NO
+ * MOUNTED-COMPONENT TEST*, the AgentPanel half).
+ *
+ * `exaSocketPolicy`'s five unit tests pin the two pure functions; what they cannot see is
+ * the wiring, and the wiring is where the toast storm lived: the `inactiveRef` latch, the
+ * `inactiveNotifiedRef` budget, the `shouldReconnectOnClose` guard in `onclose`, and the
+ * latch reset in `open()`. Deleting any of the four leaves every policy test green.
+ *
+ * Counted as CALLS, not rows: the store dismisses a toast after 5 s, and the measurement
+ * this needs is 60 s of clock (the panel's backoff runs 1-2-4-8-15 s before it caps).
+ */
+describe('AgentPanel — the inactive gate at the wiring', () => {
+  const originalAddNotification = useNotificationStore.getState().addNotification;
+  let said: Array<{ title?: string; message?: string }> = [];
+  const notesToExa = () => said.filter((n) => n.title === 'Exa');
+
+  beforeEach(() => {
+    // THIS DESCRIBE IS A SIBLING of the halt-path one, so it does NOT inherit that
+    // block's stub: without the three lines below the page gets jsdom's REAL WebSocket,
+    // `instances[0]` is a socket left over from an earlier test, and every assertion
+    // here passes while measuring nothing (found exactly that way — the "no second
+    // socket" case was green against a socket this test never created).
+    FakeWebSocket.instances = [];
+    vi.stubGlobal('WebSocket', FakeWebSocket as unknown as typeof WebSocket);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    said = [];
+    useNotificationStore.setState({ notifications: [], soundMutedIds: [] });
+    useNotificationStore.setState({
+      addNotification: (n) => { said.push(n); originalAddNotification(n); },
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('an inactive answer says it ONCE and the socket stops for good', async () => {
+    render(<AgentPanel />);
+    act(() => window.dispatchEvent(new CustomEvent('open-agent-panel')));
+
+    const ws = FakeWebSocket.instances[0];
+    ws.open();
+    ws.emit({ type: 'status', status: 'inactive', message: 'Exa is switched off.' });
+    ws.serverClose();
+
+    expect(notesToExa()).toHaveLength(1);
+
+    // 60 s: the backoff sequence (1, 2, 4, 8, 15 s) is exhausted several times over.
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+
+    expect(notesToExa()).toHaveLength(1);
+    expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it('a user open lifts the latch — the panel may try the gate again', async () => {
+    render(<AgentPanel />);
+    act(() => window.dispatchEvent(new CustomEvent('open-agent-panel')));
+    const ws = FakeWebSocket.instances[0];
+    ws.open();
+    ws.emit({ type: 'status', status: 'inactive', message: 'Exa is switched off.' });
+    ws.serverClose();
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+    expect(FakeWebSocket.instances).toHaveLength(1);
+
+    // The user reopened the drawer: that is a fresh attempt at the gate, so a new socket
+    // is correct here (and the budget refilled with it).
+    act(() => window.dispatchEvent(new CustomEvent('open-agent-panel')));
+    expect(FakeWebSocket.instances).toHaveLength(2);
   });
 });

@@ -51,8 +51,7 @@ the pruning picture, colorable in the Obsidian graph:
 ## State map — facility status (the pruning picture)
 
 Every API facility with its audit verdict. This is the summary
-table for pre-launch pruning decisions (full audit: `local/roadmaps/
-pre-launch-pruning-roadmap.md`).
+table for pre-launch pruning decisions.
 
 | Facility | Status | Notes |
 |----------|--------|-------|
@@ -71,8 +70,7 @@ pre-launch-pruning-roadmap.md`).
 
 - UI Atlas: complete (widget/component documentation)
 - API Atlas: **COMPLETE** — 35 router pages annotated + services
-  map (6 families) + cross-cutting. Roadmap:
-  `local/roadmaps/api-atlas-build-roadmap.md`
+  map (6 families) + cross-cutting.
 
 ## Messaging
 

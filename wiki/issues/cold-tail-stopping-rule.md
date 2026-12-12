@@ -17,7 +17,7 @@ down: every page ends with `verified:` or a stated reason it does not; `atlas/ap
 **Found**: 2026-11-30, re-measuring the churn bins and the link graph at the end of B3 batch 1. Every
 count below was **measured** today with `git log --since` per page and the corpus census.
 **Where**: `wiki/**` (653 pages), `scripts/analysis/wiki_corpus_census.py` (the instrument),
-`local/roadmaps/wiki-corpus-triage.md` (D5, B7, the bins), `local/reports/corpus-census/` (this run).
+the triage roadmap (untracked; D5, B7, the bins), and the census's own report (untracked).
 
 ---
 
@@ -148,6 +148,6 @@ tree a developer browses first, which contradicts D1.
 
 ## Where the work would live if this is taken up
 
-`local/roadmaps/wiki-corpus-triage.md` — D5's ruling, then B7 (the cold tail). The per-page state
+The triage roadmap (untracked) — D5's ruling, then B7 (the cold tail). The per-page state
 lives in the page's own frontmatter; the arc's ledger row carries the group counts and the last run
 date, re-measured, never inherited.

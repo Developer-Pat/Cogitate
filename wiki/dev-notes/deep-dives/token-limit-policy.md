@@ -437,7 +437,7 @@ step forms (`C.1`, `C.2`, `D7 (a)`) — in **135 lines across 12 tracked files**
 citations reached the app's own log output (`calculate_cost: … cost limit inactive (pricing
 unverified)`). The definitions lived only in the arc's roadmap, which is untracked, so every citation
 pointed outside the repository. This appendix is the key: the gate's rulings, copied verbatim from
-`local/token-limits/roadmap.md` §9. **Paths and branch names inside the quoted table point at `local/` —
+the roadmap's §9. **Paths and branch names inside the quoted table are the author's working paths —
 they are part of the quoted text, not links this page maintains.**
 
 | # | Decision | RESOLVED | Why |

@@ -469,7 +469,7 @@ def run_spotcheck(args) -> int:
     WHY BLIND, and why the key is a separate file: if the reader knows which line is the
     free route's and which is the local model's, the exercise stops measuring quality and
     starts confirming a belief. So the two candidates are printed as 1 and 2 in a random
-    order, the arm names go to `local/describer-spotcheck-key.json`, and `--reveal` prints
+    order, the arm names go to a sidecar key file beside the manifest, and `--reveal` prints
     them afterwards together with the judge's verdict on the same pair — which is how the
     judge's agreement with a human gets measured rather than assumed.
     """
@@ -709,7 +709,7 @@ def main() -> int:
     ap.add_argument("--arms-manifest", default=str(ROOT / "local" / "describer-arms.jsonl"),
                     help="the arms manifest the --judge-compare mode reads")
     ap.add_argument("--manifest", default=str(MANIFEST),
-                    help="where the rows are appended (default: local/describer-dryrun.jsonl)")
+                    help="where the rows are appended (default: the manifest path under the repo root)")
     args = ap.parse_args()
 
     MANIFEST = Path(args.manifest)

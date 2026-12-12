@@ -7,8 +7,7 @@ checkpoint journal. Written on workflow start, updated on
 complete/fail. Carries template_id, agent link (metadata JSON),
 input/output, timestamps, and elapsed time.
 
-Phase A of the workflow-execution-identity proposal
-(local/proposals/workflow-execution-identity.md).
+Phase A of the workflow-execution-identity proposal.
 """
 
 from __future__ import annotations

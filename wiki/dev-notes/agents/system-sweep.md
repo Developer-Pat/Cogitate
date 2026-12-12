@@ -13,7 +13,7 @@ tags: [type/dev-notes, domain/agents, domain/system]
 > The periodic, self-checking integrity sweep. It runs the
 > read-back-verified consistency audit + the integrity checks,
 > files the report to the Exa inbox, notifies the user, and backs
-> the guarded orphan scrub. The design + roadmap: `local/system-sweep/`.
+> the guarded orphan scrub. The design and roadmap live in the author's untracked notes.
 
 ## The schedule
 

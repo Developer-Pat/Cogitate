@@ -23,8 +23,8 @@ of a fourth row in ``limits.py``.
 Why these are reached through FUNCTION CALLS, not bare constants
 ---------------------------------------------------------------
 So the SOURCE behind a number can change without a single call site moving. Today every
-accessor returns a code default; the banked successor (config service — the census is
-``local/tool-loop/limits-and-tweak-points.md``) makes them read Settings, a per-agent row or
+accessor returns a code default; the banked successor (config service, from the tool-loop census)
+makes them read Settings, a per-agent row or
 a session override, and the loops, the guard and the call sites stay exactly as they are.
 This is the shape ``Paths`` already has for paths: one place resolves, everybody imports it,
 and the argument for it is the failure of the opposite — a number typed twice drifts, and the

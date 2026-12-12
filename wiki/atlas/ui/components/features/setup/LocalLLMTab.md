@@ -53,7 +53,7 @@ An address without a scheme is refused client-side (the endpoint refuses it too)
 
 ## Copy
 
-Two separate facts, in the design's words (`local/first-run-door/design.md` §3): a local model answers
+Two separate facts, in the first-run door design's words (§3): a local model answers
 chat while the tool-using paths need a model that can hold a tool contract (`strong` vs `grab bag`);
 and **Exa is unaffected** — it runs as an external agent over ACP on its own model. The copy names
 the protocol, never a runtime: Exa's agent is configurable, and Hermes is only today's default.

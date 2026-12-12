@@ -11,7 +11,7 @@
  * code now says what the box is. The copy that differs between the two mounts
  * lives in one place (CommandBoxPanel's `COPY`, keyed by `variant`).
  *
- * P2 of local/studies/exa-box-redesign-roadmap.md, the ATTACHMENT half. The
+ * P2 of the box redesign, the ATTACHMENT half. The
  * box used to be one component mounted in each page's header, so navigating
  * in place unmounted it, its open flag reset, and 19 pages never had it at
  * all. The sidebar is mounted ONCE by the shell and never remounts, which is

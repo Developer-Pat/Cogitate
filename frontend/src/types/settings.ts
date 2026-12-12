@@ -82,8 +82,8 @@ export interface AppearanceSettings {
    * open across navigations with its input focused, so several pages can be
    * visited from the keyboard. Default OFF — it changes behaviour everywhere,
    * so it is an explicit grant (integration-boundaries P4: capabilities start
-   * off, and the grant is visible and revocable). P1 of
-   * local/studies/exa-box-redesign-roadmap.md. */
+   * off, and the grant is visible and revocable). P1 of the box
+   * redesign. */
   keepCommandBoxOpen: boolean;
 }
 

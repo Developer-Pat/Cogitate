@@ -41,7 +41,7 @@ reloads the list. One event per deleted session would flood the bus for a
 whole-database clear; a delete-all that deleted nothing stays silent (a reload in
 every open tab is noise).
 
-## The phases (2026-08-25, the roadmap: local/cross-window-sync/)
+## The phases (2026-08-25)
 
 1. The sessions (the user's audit catch — the tabs were stale!)
 2. The agents (the adopt announced; the delete/rename didn't!)

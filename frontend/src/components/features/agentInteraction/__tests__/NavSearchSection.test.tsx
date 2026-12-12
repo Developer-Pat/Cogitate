@@ -40,8 +40,7 @@
  *    move the ACTIVE ROW over the one listbox model (candidates and Frequent
  *    together), Enter accepts the active row, Escape closes the list FIRST and
  *    the box on the second press, and Tab leaves the box as one stop — no row
- *    is a tab stop. See the study the pattern comes from,
- *    local/studies/keyboard-accelerators.md §3.
+ *    is a tab stop. See wiki/dev-notes/frontend/command-box.md, "The keyboard".
  */
 
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
@@ -542,8 +541,9 @@ describe('NavSearchSection — the mount without the Exa path', () => {
  * THE COMPLAINT: a keyboard user presses ArrowDown and nothing happens. The box
  * reached its rows with TAB — one stop per result — so the natural key for a
  * list did nothing, and the list announced itself to assistive tech as a run of
- * links rather than as ONE control with an active option. The pattern is
- * local/studies/keyboard-accelerators.md §3: DOM focus STAYS in the input, the
+ * links rather than as ONE control with an active option. The pattern
+ * (wiki/dev-notes/frontend/command-box.md, "The keyboard") is: DOM focus
+ * STAYS in the input, the
  * list carries a VIRTUAL focus (`aria-activedescendant`), Down/Up move over the
  * rows, Enter accepts one, Escape closes the list BEFORE the box, and Tab leaves
  * the box as ONE stop.
@@ -857,8 +857,7 @@ describe('NavSearchSection — the box is a combobox', () => {
     // at its LAST row and NOTHING scrolled down to it — moving the virtual focus
     // focuses no element, so no browser scrolling follows, and the panel's own
     // scrolling was precisely the arrow keys' old behaviour that the combobox
-    // consumed. Scrolling the row in is PART OF THE PATTERN
-    // (local/studies/keyboard-accelerators.md §3), not a nicety on top of it.
+    // consumed. Scrolling the row in is PART OF THE PATTERN, not a nicety on top of it.
     //
     // jsdom implements no `scrollIntoView` at all, so a stub is the only way to
     // see the call — and `block: 'nearest'` is the half that matters: it scrolls

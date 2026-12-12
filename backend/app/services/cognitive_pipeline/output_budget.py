@@ -1,6 +1,6 @@
 """The ONE place a call's output budget is decided (the token-limit arc, Phase B).
 
-The study (`local/token-limits/study.md` §3) found **seven writers** of one
+The token-limit study (§3) found **seven writers** of one
 turn's `max_tokens`: the client's belief, the declared value, the reasoning
 floor, the two executor caps, the deep pass's forced 4096, and a dead copy of
 it. Nothing said which one was authoritative, and the logged number was not

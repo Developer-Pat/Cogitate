@@ -99,7 +99,7 @@ Server→client: `{"type":"status","status":"cancelled"}` after either.
 
 ## Panel-side UX lessons (2026-08-13, from dialog captures)
 
-The user's `local/Exa/Exa_dialog_0*.md` captures (Copy-button output)
+The user's captures of the dialog (Copy-button output)
 caught three real bugs that backend-only testing missed — the dialog
 review ritual (read the capture, trace what Exa did, check the
 stop/queue interaction) is worth repeating:
@@ -205,7 +205,6 @@ for the full claimed/verified story.
 - **API**: [[atlas/api/routers/external-agent|External Agent API]]
 - **Feature/design**: [[dev-notes/agents/consulting-agent|Consulting Agent]]
 - **Vendor specifics**: [[dev-notes/agents/hermes|Hermes vendor note]]
-- Report: `local/roadmaps/agent-panel-implementation.md`
 - **scripts/diagnostics/**: internal legacy tooling —
   historical, not user-facing, left as-is.
 - **Backup**: backups/20260814_120224/ taken pre-change.

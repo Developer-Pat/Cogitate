@@ -78,9 +78,8 @@ function GlobalTheme() {
  *
  * REWRITTEN 2026-06-15: Replaced DaisyUI drawer component with plain flexbox layout.
  * The DaisyUI drawer's CSS Grid + @layer cascade system prevented inline width
- * overrides from taking effect (see local/issues/2026-06-15-navigation-drawer-toggle-not-working.md).
- * Flexbox gives us full control over sidebar width via inline style without
- * fighting cascade layers.
+ * overrides from taking effect. Flexbox gives us full control over sidebar
+ * width via inline style without fighting cascade layers.
  */
 function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation()

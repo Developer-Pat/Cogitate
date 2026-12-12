@@ -175,4 +175,3 @@ all, in-use reported not destroyed), **Strip metadata** checkbox,
 - [[atlas/api/routers/images|Images API]]
 - [[atlas/ui/pages/ImageManagement|Image Management]]
 - [[atlas/ui/services/domains/llm/imageService|imageService]]
-- Roadmap: `local/roadmaps/asset-management-roadmap.md`

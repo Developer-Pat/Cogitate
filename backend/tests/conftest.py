@@ -29,6 +29,100 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+# ── THE LEAK REPORTER (declared before the root it watches) ─────────────────
+# `TEST_ROOT` does not exist yet when these are DEFINED and does not need to: the
+# function reads it at CALL time. The ordering that matters is below — the root is
+# created and the cleanup registered on the next line, so no import can fail in
+# between and leave a root nobody reports.
+class TestInstallationLeakWarning(UserWarning):
+    """The temporary test installation survived its teardown.
+
+    Raised (never swallowed) when `_cleanup_test_db()` could not remove
+    TEST_ROOT. It is a warning and not an error on purpose: a run whose tests
+    all passed did not fail because the sandbox would not go — but the LEAK is
+    a fact about the run, and a fact nothing prints is a fact nobody fixes.
+    """
+
+
+# The roots already named by a leak warning in this process — see the guard in
+# `_cleanup_test_db`.
+_leaks_reported: set[str] = set()
+
+
+def _cleanup_test_db() -> None:
+    """Remove the whole temporary installation — and SAY SO when it will not go.
+
+    `ignore_errors=True` alone was the silence. A removal that fails — a writer
+    still holding a file, a directory that will not yield, an open WAL — left
+    the sandbox behind and reported nothing, so 57 roots and 248 MB had
+    accumulated in /tmp before anyone counted them.
+
+    The removal stays best-effort; what changes is that it is READ BACK. The
+    first refusal names the path it stopped at, the survivors are listed, and
+    the whole thing goes out as a warning — a visible event in the run's own
+    output. A warning is the channel that also survives `-n auto`: pytest
+    relays a worker's warning into the controller's summary, which is where
+    report.md picks it up.
+
+    Called twice by design (the engine fixture's teardown, then interpreter
+    exit); a root already reported is not reported again.
+
+    KEEP THIS FUNCTION IN THIS FILE. An external gate probe copies conftest.py
+    into a bare temporary directory and runs pytest there, so a sibling-module
+    import would be the one thing conftest cannot have. The test drives it
+    through `tests.conftest`, which pytest has already imported.
+    """
+    held: str | None = None
+    try:
+        # No ignore_errors here: the FIRST refusal is what names the holder.
+        shutil.rmtree(TEST_ROOT)
+    except FileNotFoundError:
+        return  # already gone — the ordinary, healthy case
+    except Exception as exc:
+        held = getattr(exc, "filename", None) or str(exc)
+        # Finish what can be done, so what is listed below is the real
+        # survivors rather than everything after the first refusal.
+        shutil.rmtree(TEST_ROOT, ignore_errors=True)
+
+    if not os.path.exists(TEST_ROOT):
+        return
+
+    # Once per root per process. The teardown names it and the exit retry would
+    # name it a second time, from `<sys>:0` — where the warnings registry cannot
+    # dedupe it, so the guard has to.
+    if TEST_ROOT in _leaks_reported:
+        return
+    _leaks_reported.add(TEST_ROOT)
+
+    leftovers = sorted(
+        os.path.relpath(os.path.join(dirpath, name), TEST_ROOT)
+        for dirpath, _dirs, names in os.walk(TEST_ROOT)
+        for name in names
+    )
+    if leftovers:
+        detail = f"{len(leftovers)} file(s) left: {', '.join(leftovers[:10])}"
+        if len(leftovers) > 10:
+            detail += ", ..."
+    else:
+        # Nothing reachable inside — name the entries themselves rather than
+        # report a leak that names nothing.
+        try:
+            entries = sorted(os.listdir(TEST_ROOT))
+        except OSError as exc:
+            entries = [f"<unreadable: {exc}>"]
+        detail = f"nothing reachable inside; entries: {', '.join(entries[:10])}"
+
+    warnings.warn(
+        f"the test installation {TEST_ROOT} survived its teardown"
+        + (f" — the removal stopped at {held}" if held else "")
+        + f". {detail}\n"
+        "      Something was still holding it (a writer, an engine, a subprocess).\n"
+        "      The next run gets its own root and this one stays — a leak, not a\n"
+        "      one-off. Reproduce with the same file/engine opened at teardown.",
+        TestInstallationLeakWarning,
+        stacklevel=2,
+    )
+
 # ── THE TEST ROOT (the isolation fix) ───────────────────────────────────────
 # Everything the application resolves from settings is redirected into ONE
 # temporary directory, and it is set BEFORE the app is imported. That ordering
@@ -46,6 +140,20 @@ _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 
 TEST_ROOT = tempfile.mkdtemp(prefix="cogitate-test-")
+
+# THE CLEANUP IS REGISTERED HERE — the NEXT LINE AFTER THE ROOT EXISTS — not at the
+# bottom of this file. Two facts meet at this line:
+#   * interpreter exit covers the processes that never instantiate the engine fixture —
+#     a `--collect-only`, the xdist CONTROLLER, a worker whose tests needed no database.
+#     They created a root at import and no code path ever removed it (measured: one
+#     collect-only run of tests/unit left 4.9 MB behind, every time).
+#   * the registration used to sit ~200 lines below, so anything that failed to IMPORT in
+#     between (an app import, a copy, a settings read) leaked the root in SILENCE: the
+#     reporter was registered after the failure it exists to report. Measured while
+#     pinning the leak warning: one broken intermediate conftest left three roots / 28 KB.
+# The fixture teardown still fires first on the ordinary path, and the exit call finds
+# nothing to do.
+atexit.register(_cleanup_test_db)
 
 # THE TRASH FOLLOWS THE INSTALLATION TOO. `Paths.trash_dir` is a CLASS-level
 # default (BASE_DIR/trash), while every other path is read through
@@ -149,107 +257,6 @@ _silence_litellm_io_noise()
 TEST_DATABASE_URL = f"sqlite+aiosqlite:///{_TEST_DB_PATH}"
 
 
-class TestInstallationLeakWarning(UserWarning):
-    """The temporary test installation survived its teardown.
-
-    Raised (never swallowed) when `_cleanup_test_db()` could not remove
-    TEST_ROOT. It is a warning and not an error on purpose: a run whose tests
-    all passed did not fail because the sandbox would not go — but the LEAK is
-    a fact about the run, and a fact nothing prints is a fact nobody fixes.
-    """
-
-
-# The roots already named by a leak warning in this process — see the guard in
-# `_cleanup_test_db`.
-_leaks_reported: set[str] = set()
-
-
-def _cleanup_test_db() -> None:
-    """Remove the whole temporary installation — and SAY SO when it will not go.
-
-    `ignore_errors=True` alone was the silence. A removal that fails — a writer
-    still holding a file, a directory that will not yield, an open WAL — left
-    the sandbox behind and reported nothing, so 57 roots and 248 MB had
-    accumulated in /tmp before anyone counted them.
-
-    The removal stays best-effort; what changes is that it is READ BACK. The
-    first refusal names the path it stopped at, the survivors are listed, and
-    the whole thing goes out as a warning — a visible event in the run's own
-    output. A warning is the channel that also survives `-n auto`: pytest
-    relays a worker's warning into the controller's summary, which is where
-    report.md picks it up.
-
-    Called twice by design (the engine fixture's teardown, then interpreter
-    exit); a root already reported is not reported again.
-
-    KEEP THIS FUNCTION IN THIS FILE. An external gate probe copies conftest.py
-    into a bare temporary directory and runs pytest there, so a sibling-module
-    import would be the one thing conftest cannot have. The test drives it
-    through `tests.conftest`, which pytest has already imported.
-    """
-    held: str | None = None
-    try:
-        # No ignore_errors here: the FIRST refusal is what names the holder.
-        shutil.rmtree(TEST_ROOT)
-    except FileNotFoundError:
-        return  # already gone — the ordinary, healthy case
-    except Exception as exc:
-        held = getattr(exc, "filename", None) or str(exc)
-        # Finish what can be done, so what is listed below is the real
-        # survivors rather than everything after the first refusal.
-        shutil.rmtree(TEST_ROOT, ignore_errors=True)
-
-    if not os.path.exists(TEST_ROOT):
-        return
-
-    # Once per root per process. The teardown names it and the exit retry would
-    # name it a second time, from `<sys>:0` — where the warnings registry cannot
-    # dedupe it, so the guard has to.
-    if TEST_ROOT in _leaks_reported:
-        return
-    _leaks_reported.add(TEST_ROOT)
-
-    leftovers = sorted(
-        os.path.relpath(os.path.join(dirpath, name), TEST_ROOT)
-        for dirpath, _dirs, names in os.walk(TEST_ROOT)
-        for name in names
-    )
-    if leftovers:
-        detail = f"{len(leftovers)} file(s) left: {', '.join(leftovers[:10])}"
-        if len(leftovers) > 10:
-            detail += ", ..."
-    else:
-        # Nothing reachable inside — name the entries themselves rather than
-        # report a leak that names nothing.
-        try:
-            entries = sorted(os.listdir(TEST_ROOT))
-        except OSError as exc:
-            entries = [f"<unreadable: {exc}>"]
-        detail = f"nothing reachable inside; entries: {', '.join(entries[:10])}"
-
-    warnings.warn(
-        f"the test installation {TEST_ROOT} survived its teardown"
-        + (f" — the removal stopped at {held}" if held else "")
-        + f". {detail}\n"
-        "      Something was still holding it (a writer, an engine, a subprocess).\n"
-        "      The next run gets its own root and this one stays — a leak, not a\n"
-        "      one-off. Reproduce with the same file/engine opened at teardown.",
-        TestInstallationLeakWarning,
-        stacklevel=2,
-    )
-
-
-# THE SECOND LEAK PATH, and the commoner one. `_cleanup_test_db` used to be
-# called ONLY from the engine fixture's teardown — so a process that imported
-# this conftest and never instantiated that fixture (a `--collect-only`, the
-# xdist CONTROLLER, any worker whose tests needed no database) created a root
-# at import and no code path ever removed it. Measured: one `--collect-only`
-# run of tests/unit left a 4.9 MB root behind, every time — which, not the
-# failed removal, is how 57 roots accumulated. Registering the cleanup with
-# the interpreter closes it for every process that ever imported this file;
-# the fixture teardown still fires first on the ordinary path, and the second
-# call finds nothing to do.
-atexit.register(_cleanup_test_db)
 
 
 @pytest_asyncio.fixture(scope="session")
@@ -727,7 +734,7 @@ async def client(test_engine) -> AsyncGenerator[AsyncClient, None]:
 import pytest
 
 # ── THE BACKEND-DEPENDENT TIER (2026-08-27, the development
-#    decision in local/test-sweeps-redesign/03-progress.md):
+#    decision taken at the test-sweep redesign):
 #    skip + warn by default, --require-backend for the strict runs.
 #    The pre-flight lives in the HARNESS (run_tests.py), not the
 #    test-order — the ordering is a known issue. ────────────────

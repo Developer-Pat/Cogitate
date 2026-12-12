@@ -25,8 +25,8 @@ def _locator_dir(field: str, fallback: Path) -> Path:
 
     ONE authority for where things live. The sweep asks `Paths` instead of
     repeating the path — two copies of one location is the drift class the
-    locator exists to end (and it is how every report ended up in `local/`,
-    which does not exist in an installation).
+    locator exists to end (and it is how every report ended up written beside
+    the working notes, which do not exist in an installation).
 
     The fallback keeps the sweep runnable on an interpreter that cannot import
     the app; it is the same value the locator declares.

@@ -1,6 +1,6 @@
 """The orphan scrub is dry-run by default, confirmed by matching counts, and re-audited after.
 
-THE GUARDRAILS (local/system-sweep/03-scrub.md): dry-run by
+THE GUARDRAILS (the sweep's scrub design): dry-run by
 default; the typed confirm (the counts must match the live truth);
 a DB backup before the real run; the outcome reported (the deleted
 counts + the re-audit).

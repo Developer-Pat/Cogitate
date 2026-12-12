@@ -2,7 +2,7 @@
 
 The curated set of capability slugs that ARM (Agent Resource
 Manager) will select on — the tool rewrite's frozen vocabulary.
-Study: local/tooling-study/12 (the first draft) + 10.
+Study: the tool rewrite's vocabulary study (the first draft).
 
 Naming rule: plain, verb-first or noun-verb, kebab-case. No
 vendor names (never 'duckduckgo' as identity), no persona names,

@@ -6,8 +6,8 @@ interface UIStore {
   sidebarCollapsed: boolean
   theaterModeActive: boolean
   /**
-   * The nav sidebar's Search box (2026-09-18) — P2 of
-   * local/studies/exa-box-redesign-roadmap.md.
+   * The nav sidebar's Search box (2026-09-18) — P2 of the box
+   * redesign.
    *
    * UI STATE, not a preference: this is "the section is unrolled right
    * now", the same kind of fact as `sidebarCollapsed` beside it, and it

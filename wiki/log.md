@@ -37,7 +37,7 @@ tags: [type/dev-notes]
 | 2026-07-28 | reverted | entities/agent-orchestration.md | Removed diagram links per user preference |
 | 2026-07-28 | reverted | entities/memory-system.md | Removed diagram links per user preference |
 | 2026-07-29 | created | wiki/help/ | 11 help pages seeded | Phase 1 of help convergence |
-| 2026-09-17 | created | wiki/dev-notes/frontend/streaming-render.md | The streaming render — the block-wise markdown path, its contract and its pitfalls | External developer reference; the arc's measurements stay in local/reports |
+| 2026-09-17 | created | wiki/dev-notes/frontend/streaming-render.md | The streaming render — the block-wise markdown path, its contract and its pitfalls | External developer reference; the arc's measurements stay in the working notes |
 | 2026-09-17 | created | wiki/atlas/ui/components/BuildModeBadge.md, BuildModeSwitch.md | The two frontend builds — the `DEV`/`PROD` badge and the switch dialog | The switch page documents the entry-module detection |
 | 2026-09-17 | created | wiki/dev-notes/lessons-learned/optimization-discipline.md | Measure before changing; a library's default configuration is often the slow one | New rule-class page |
 | 2026-09-17 | updated | wiki/atlas/api/routers/system.md | Added `GET` and `POST /api/v1/system/mode`, with their contract | The endpoint was undocumented entirely |

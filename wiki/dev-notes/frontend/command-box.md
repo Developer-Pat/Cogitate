@@ -246,8 +246,7 @@ The reported defect (2026-09-19): *a keyboard user presses ArrowDown and nothing
 happens.* The box reached its rows with **Tab** — one stop per result — so the
 natural key for a list did nothing, and assistive tech heard a run of links
 beside a text field rather than one control with an active option. The pattern
-that fixes it is the WAI-ARIA combobox
-(`local/studies/keyboard-accelerators.md` §3):
+that fixes it is the WAI-ARIA combobox:
 
 - **DOM focus never leaves the input.** The list carries a *virtual* focus: the
   active row is a highlight, named by the input's `aria-activedescendant`

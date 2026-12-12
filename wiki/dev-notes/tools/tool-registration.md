@@ -102,8 +102,8 @@ paths that never cast (`get_enabled_tools_for_agent`, `list_agent_tools`).
 should instead be its durable workspace key (the folder — which trivial and
 pseudo agents do not have) or its row id (a locator storage may reuse) is an open
 design question, and it cannot be settled before an agent packaging system
-exists to move an agent between installations. `local/agent-packaging-and-identification/preliminary-report.md`
-holds the question inventory, the identifier measured per surface, and the
+exists to move an agent between installations. A preliminary report, held in
+the author's untracked notes, has the question inventory, the identifier measured per surface, and the
 analogies to borrow from. Until it is settled, the code bridges the difference by
 casting — which works wherever caller and callee happen to agree, and nowhere
 else.

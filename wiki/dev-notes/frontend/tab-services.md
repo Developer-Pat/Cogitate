@@ -43,7 +43,7 @@ The smart-tab orchestration (the presence-registry, the heartbeat,
 the cross-tab focus-switch) was built and removed: the broadcast
 route-switch rewrote every tab's page, the browser's focus-policy
 is best-effort, and the multi-tab ambiguity isn't worth the
-maintenance. The record lives in `local/tab-services/01-study.md`.
+maintenance. The record lives in the author's untracked notes.
 
 ## The removed session-context service (the record)
 

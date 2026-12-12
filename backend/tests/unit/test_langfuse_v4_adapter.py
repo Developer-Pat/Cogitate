@@ -12,8 +12,8 @@ THE WITNESS is the SDK's own in-memory span exporter: a `Langfuse` client built 
 what it *would* have sent, and the LangChain callback handler resolves the same per-project resource
 manager, so the exported spans are the application's real output rather than a mock's opinion.
 
-Nothing here needs keys or a network. That is the line the repair has to be honest about (see
-`local/studies/langfuse-repair/01-what-v4-offers.md` §4): the call shapes are provable offline; that
+Nothing here needs keys or a network. That is the line the repair has to be honest about (§4 of the
+repair's own account): the call shapes are provable offline; that
 the traces *arrive* is the keyed pass.
 """
 

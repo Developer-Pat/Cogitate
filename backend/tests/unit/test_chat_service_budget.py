@@ -1,6 +1,6 @@
 """The non-chat writers call the resolver too (the token-limit arc, C.1).
 
-The study (`local/token-limits/study.md` §3) counted the STREAMING path's seven
+The token-limit study (§3) counted the STREAMING path's seven
 writers. Two more live writers were found when C's code was read, and the phase
 ruling was to fold them in rather than leave them: the `ChatService` (reached by
 the workflow distributor's "hand it a task") and the `/chat/delegate` endpoint

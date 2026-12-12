@@ -56,9 +56,9 @@ import { requestPageFocus } from '@/services/focusContract';
 
 /**
  * THE BOX'S LISTS ARE THE COMBOBOX'S LISTBOX (2026-09-19 — the user: a keyboard
- * user reaches for ArrowDown and nothing happens). The material is
- * local/studies/keyboard-accelerators.md: §3 is the pattern, §4 what the box did
- * before, §5 item 4 the Escape order.
+ * user reaches for ArrowDown and nothing happens). The pattern, what the box
+ * did before, and the Escape order all live in
+ * wiki/dev-notes/frontend/command-box.md ("The keyboard — the box is a COMBOBOX").
  *
  * A text input with a results list is a COMBOBOX, and the WAI-ARIA Authoring
  * Practices are explicit about where the focus is: DOM focus stays in the
@@ -72,9 +72,9 @@ import { requestPageFocus } from '@/services/focusContract';
  * scrolling of the panel was the arrow keys' behaviour that the combobox
  * replaced — so nothing here may assume the active row is visible. The panel
  * scrolls the row into view whenever it changes; see CommandBoxPanel's scroll
- * effect and local/studies/keyboard-accelerators.md §3.
+ * effect.
  *
- * ONE MODEL FOR EVERY LIST (§7). The candidate results, a tie's candidates and
+ * ONE MODEL FOR EVERY LIST. The candidate results, a tie's candidates and
  * the Frequent shortcuts are all `CommandOption`s drawn in ONE order, so the
  * keys and the ARIA contract cannot be right in one list and missing in another.
  * The ACTION is deliberately not on the row: `accept` is the one place a row
@@ -335,7 +335,7 @@ export function useCommandBox({
   /**
    * THE READER PUT THE POPUP AWAY (2026-09-19) — Escape's second job.
    *
-   * The settled rule (local/studies/keyboard-accelerators.md §5 item 4) is that
+   * The settled rule is that
    * Escape closes the LIST first and the box second. Until now only the lists a
    * COMMAND produced could answer "is a list on screen", so with Frequent in
    * front of the reader the first Escape closed the BOX — a key that dismissed
@@ -442,7 +442,7 @@ export function useCommandBox({
    * FIRST row returns to editing the input (`-1`) and Down at the last row
    * stays there — the convention, and the reason the caret and the list cannot
    * fight: the input never lost DOM focus, so "back to the input" is a flag,
-   * not a focus move (local/studies/keyboard-accelerators.md §3).
+   * not a focus move.
    *
    * WITH NO ROW ACTIVE THE TWO ARROWS OPEN THE LIST — Down at the FIRST row, Up
    * at the LAST (2026-09-19). The APG's editable combobox says exactly that, and
@@ -595,7 +595,7 @@ export function useCommandBox({
 
   /**
    * ESCAPE'S FIRST JOB: CLOSE THE LIST, WHATEVER LIST IS ON SCREEN (2026-09-19
-   * — the settled decision, local/studies/keyboard-accelerators.md §5 item 4:
+   * — the settled decision:
    * "Esc closes the list first, then the box").
    *
    * The box closes on the SECOND Escape (see the Escape listener below). One
@@ -961,8 +961,7 @@ export function useCommandBox({
   // wrapper that does not attach `wrapRef` has no click-away (the sidebar was
   // that wrapper until it attached the ref at its own boundary).
   //
-  // THE LIST FIRST, THE BOX SECOND (2026-09-19 — local/studies/
-  // keyboard-accelerators.md §5 item 4). Escape is the key that dismisses what
+  // THE LIST FIRST, THE BOX SECOND (2026-09-19). Escape is the key that dismisses what
   // is in front of the reader, and what is in front of them is the LIST: a box
   // that vanished whole would cost them the caret and re-typing the command for
   // the trouble of asking to see fewer rows. So the list closes and the box —

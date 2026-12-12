@@ -21,7 +21,7 @@ kind.")*
 **measured** today against the tree, not carried over from the 2026-11-28 measurement.
 **Where**: `wiki/atlas/ui/**` (the index pages), `wiki/dev-notes/**` (the leaf pages),
 `scripts/analysis/wiki_corpus_census.py` (the instrument), `scripts/core/check_atlas_validation.py`
-(the gate), `local/roadmaps/wiki-corpus-triage.md` (D2 and the bins table).
+(the gate), the triage roadmap (untracked; D2 and the bins table).
 
 ---
 
@@ -50,7 +50,7 @@ label**, and the fix is a labelling rule plus one sitting of reading — not 68 
 | 3 | census `stub_inbound` / `stub_unlinked` (**measured**) | 34 have an inbound link; **27** have none that resolves (sidebar only) | the sidebar, and the index that lists them |
 | 4 | census `short_index_pages` (**measured**) | **11** indexes list an incomplete sibling set — **10 of them are stub-labelled** | a reader who trusts the index to be complete |
 | 5 | `scripts/core/check_atlas_validation.py` (**source**) | no rule reads `confidence`; the gate enforces `verified:` per area and `path:` kind/subject | the gate — so the label is currently unmeasured by anything |
-| 6 | `local/roadmaps/wiki-corpus-triage.md` (**source**) | the bins table reads *"Stubs 68 — not docs, coverage placeholders; 28 unlinked"* | the plan that budgets B6 as a batch |
+| 6 | the triage roadmap, untracked (**source**) | the bins table reads *"Stubs 68 — not docs, coverage placeholders; 28 unlinked"* | the plan that budgets B6 as a batch |
 
 The count moved from **68** (2026-11-28) to **61** today without anyone editing a stub deliberately:
 B1/B2's walks promoted pages as a side effect. A bucket whose size drifts with unrelated work is not
@@ -148,7 +148,7 @@ goes in `wiki/SCHEMA.md` beside `verified:`, so a future `stub` means one thing.
 
 ## Where the work would live if this is taken up
 
-`local/roadmaps/wiki-corpus-triage.md` — B6 (stubs), and the index half rides B5. **Landed:**
+The triage roadmap (untracked) — B6 (stubs), and the index half rides B5. **Landed:**
 
 - **`c15d2c0`** — the rule is in `wiki/SCHEMA.md` (Confidence Policy: `stub` is a leaf state, never an
   index; an index's confidence comes from its child list, which the census checks). **39** indexes took

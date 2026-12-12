@@ -1,7 +1,7 @@
 """The model's context window — READ, never chosen (the token-limit arc, Phase E.1).
 
 The window is the one number in the limit model that is **physics rather than
-policy** (`local/token-limits/roadmap.md` §2): we do not pick it, we cannot raise
+policy** (the arc's ruling §2): we do not pick it, we cannot raise
 it, and the only thing it is allowed to do to a budget we DID pick is lower it.
 Everything else in the arc is a number someone chose; this is a fact about the
 driver, so the arc's rules about it are different in three ways:

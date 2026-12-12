@@ -1,7 +1,7 @@
 /**
  * focusContract — WHERE THE CARET BELONGS, stated once (2026-09-18).
  *
- * P4 of local/studies/exa-box-redesign-roadmap.md. A page built around one
+ * P4 of the box redesign. A page built around one
  * field — the chat page's composer, a search page's box — DECLARES it by
  * putting `data-autofocus` on that element. Anything about to take the caret
  * asks here first, so "does this page own the caret?" is answered in ONE place

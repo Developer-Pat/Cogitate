@@ -9,9 +9,9 @@ citation of it in the shipped tree points a reader at a file their clone does
 not have, and it hands an agent working in the repository knowledge that is not
 part of the product.
 
-Why a gate rather than a style note: the convention already existed and drifted
-— measured the day the ruling was taken, ~110 citations across ~85 tracked files.
-A rule with no checker is a wish.
+Why a gate rather than a style note: `local/` is the author's scratch space and
+the convention already existed — it simply drifted, because a rule with no
+checker is a wish. The shipped tree must hold on its own.
 
 WHAT IT FLAGS
     a bare `local/` token starting a path: `local/token-limits/study.md`,
@@ -24,17 +24,23 @@ WHAT IT FLAGS
     * vocabulary and literals — `local/cloud`, `local/self-hosted`, a model id
       such as `local/x.gguf`
 
-    and it skips the two files whose JOB is to name the directory: `.gitignore`
-    (the rule itself) and `cogitate.sh` (the exclusion list).
+    and it skips the files whose JOB is to name the directory: the ignore rule
+    (`.gitignore`), the uninstall exclusion list (`cogitate.sh`), this gate and
+    its wiring, the commit-citation classifier, and the generated catalog that
+    quotes it. Keep that list short — a file that merely CITES a note is a
+    violation like any other.
 
-THE BASELINE
-    `scripts/core/local_reference_baseline.txt` lists the files that still carry
-    a citation. The gate fails only on a file OUTSIDE that list, so the backlog
-    cannot grow while it is burned down; a baseline entry that has become clean
-    is reported so the file can be trimmed. Delete the baseline when it empties.
+THE BASELINE (absent)
+    `scripts/core/local_reference_baseline.txt` was the staging list the gate
+    landed with: while it exists, the gate fails only on a file OUTSIDE it, so a
+    partial burn-down cannot grow. The backlog has been burned down and the file
+    is deleted, so the gate now holds the WHOLE tree — any citation, anywhere,
+    fails it. Reintroduce a baseline only to stage a known regression; the
+    mechanism (and the "BASELINE NOW CLEAN" report) stays in the code.
 
 Usage: python3 scripts/core/check_local_references.py [--dump-baseline] [-v]
-Exit 1 when a file outside the baseline names `local/`.
+Exit 1 when a tracked file names `local/` (an optional baseline can stage a
+known remainder; none is staged today).
 """
 
 from __future__ import annotations
@@ -60,7 +66,7 @@ RULE_HOLDERS = {
     ".gitignore",                                        # the ignore rule
     "cogitate.sh",                                       # the uninstall exclusion list
     "scripts/core/check_local_references.py",            # this gate
-    "scripts/core/local_reference_baseline.txt",         # the backlog list
+    "scripts/core/check_commit_references.py",           # classifies the prefix in commit messages
     "scripts/testing/precommit_path_checks.py",          # the hook that runs it
     "scripts/testing/verify_flat_tree.sh",               # the gate list
     "wiki/docs/script-catalog.md",                       # generated: quotes this gate

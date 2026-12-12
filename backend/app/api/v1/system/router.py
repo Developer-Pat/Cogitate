@@ -533,8 +533,7 @@ class ScrubRequest(BaseModel):
 
 @router.post("/audit/scrub-orphans")
 async def scrub_orphans(req: ScrubRequest) -> Dict[str, Any]:
-    """THE ORPHAN SCRUB (2026-08-24, the sweep's cleanup half —
-    local/system-sweep/03-scrub.md).
+    """THE ORPHAN SCRUB (2026-08-24, the sweep's cleanup half).
 
     The guardrails: dry-run by default; the typed confirm (the
     counts must match the live truth); a DB backup before the
