@@ -20,14 +20,13 @@ import copy
 import logging
 from typing import Any, Optional, cast
 
-from app.domain.providers.config_service import ProviderConfig
 from app.core.config import get_settings
-
-logger = logging.getLogger(__name__)
-
+from app.domain.providers.config_service import ProviderConfig
 from app.domain.providers.provider_classes import PROVIDER_CLOUD_TYPES, provider_location
 from app.domain.providers.provider_endpoints import compat_root_offer, resolve_endpoint
 from app.domain.providers.resolution_notes import note_nothing_configured
+
+logger = logging.getLogger(__name__)
 
 # The value a KEYLESS endpoint still has to be given: the openai adapter refuses to construct
 # without a non-empty key, so a loopback service (the local llama.cpp server) gets a placeholder.

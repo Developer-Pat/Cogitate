@@ -14,17 +14,16 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-logger = logging.getLogger(__name__)
-
-from pathlib import Path
-
-from app.infrastructure.database.models import Agent, ChatSession
+from app.domain.collections.models import CollectionItem
 # the full model chain (the Tool→TeamTool→Collection mapper cycle
 # requires importing the whole chain, not isolated models)
 from app.domain.tools.models import AgentTool, AgentToolGrant
-from app.domain.collections.models import CollectionItem
+from app.infrastructure.database.models import Agent, ChatSession
+
+logger = logging.getLogger(__name__)
 
 # the UUID-column form note: raw rows store hyphen-less ids; the
 # ORM models are used here so the mapping is handled by SQLAlchemy

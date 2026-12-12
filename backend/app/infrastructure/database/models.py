@@ -10,7 +10,6 @@ from typing import Any, Optional, List, Dict
 import time
 import sqlalchemy as sa
 from sqlalchemy import (
-    JSON,
     Boolean,
     Date,
     DateTime,

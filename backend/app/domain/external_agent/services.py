@@ -23,12 +23,20 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
+import shlex
 import signal
 import json
 import logging
 import os
 import shutil
 from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.external_agent.schemas import ExternalAgentConfig
+from app.domain.tools.models import Tool
+from app.infrastructure.database.models import UserSettings
 
 logger = logging.getLogger(__name__)
 
@@ -819,15 +827,6 @@ def get_acp_client(command: list[str] | None = None, cwd: str | None = None, fix
 # ────────────────────────────────────────────────────────────────
 # Configuration (Agent Integration page)
 # ────────────────────────────────────────────────────────────────
-
-import shlex
-
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
-from app.domain.external_agent.schemas import ExternalAgentConfig
-from app.domain.tools.models import Tool
-from app.infrastructure.database.models import UserSettings
 
 # UserSettings JSON key under which the external-agent config lives
 CONFIG_KEY = "external_agent"

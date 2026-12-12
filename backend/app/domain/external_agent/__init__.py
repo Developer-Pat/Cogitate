@@ -5,7 +5,10 @@ protocol, event streaming). The API router (app/api/v1/...)
 transports WebSocket messages and delegates here.
 """
 
-from app.domain.external_agent import activation
+# The package's `activation` module is imported for its ATTRIBUTE, not for a name
+# used here: callers reach `app.domain.external_agent.activation`. The redundant
+# alias is how that is stated to linters.
+from app.domain.external_agent import activation as activation
 from app.domain.external_agent.schemas import (
     DEFAULT_BRAINS,
     ExaBrain,

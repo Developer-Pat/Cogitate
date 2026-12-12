@@ -215,7 +215,7 @@ class TurnVectorStore(VectorStore):
         conn = self._get_conn()
         try:
             rows = conn.execute(
-                f"""
+                """
                 SELECT tc.session_id, tc.role, tc.content, tc.turn_index, vt.distance
                 FROM vec_turns AS vt
                 JOIN turn_chunks AS tc ON tc.id = vt.chunk_id

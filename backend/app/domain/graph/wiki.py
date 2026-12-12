@@ -109,8 +109,8 @@ class WikiGraphProvider(GraphProvider):
         for d in docs:
             incoming_ids = [
                 resolved["id"]
-                for l in d.get("links", [])
-                if (resolved := _resolve_link(l, docs)) is not None
+                for link in d.get("links", [])
+                if (resolved := _resolve_link(link, docs)) is not None
             ]
             if page_id in incoming_ids:
                 edges.append({

@@ -258,7 +258,8 @@ class SkillAwareContextBuilder(ContextBuilder):
         skill_names = getattr(agent, 'skills', None)
         if not skill_names and hasattr(agent, 'folder') and agent.folder:
             # Try to load from agent.json
-            import json as _json, os as _os
+            import json as _json
+            import os as _os
             from app.core.config import Paths, get_settings
             agent_json_path = _os.path.join(
                 str(Paths.from_settings(get_settings()).agents_dir / agent.folder / "agent.json")

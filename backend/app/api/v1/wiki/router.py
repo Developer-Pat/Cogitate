@@ -12,12 +12,12 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
+from app.core.config import Paths, get_settings
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/wiki", tags=["wiki"])
 
-# Resolve wiki/ relative to project root (4 levels up from this file)
-from app.core.config import Paths, get_settings
 WIKI_ROOT = Paths.from_settings(get_settings()).wiki_dir
 
 

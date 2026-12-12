@@ -143,10 +143,6 @@ async def external_agent_status(db=Depends(_db)):
     # the status call is also where the live singleton learns the decision —
     # a surface that reads state syncs the gate as a side effect of reading
     client = get_acp_client(enabled=cfg.enabled)
-    # Phase D: the badge reads the GRANT state (the flag is a view
-    # over the session grants — the first-class object)
-    from app.domain.external_agent.services import get_fix_grant_state
-    fix_mode = await get_fix_grant_state(db) or cfg.fix_mode
     m = _read_exa_model_config()
     blocked = probe_runnable(cfg)
     return ExternalAgentStatus(
@@ -959,6 +955,10 @@ async def external_agent_ws(websocket: WebSocket) -> None:
                 # and the adapter timed out (60s) -> denied.
                 async def _stream_run(prompt_data: dict = data) -> None:
                     nonlocal streaming, time_limit_hit, stream_crashed, turn_usage
+                    # `cancelled_reported` IS read by _report_cancelled: the reason
+                    # status sent below (time limit / tool-call limit) suppresses the
+                    # halt's own 'cancelled', or the panel shows two messages.
+                    nonlocal cancelled_reported
                     tool_calls_this_turn = 0
                     last_checkin_count = 0
                     try:

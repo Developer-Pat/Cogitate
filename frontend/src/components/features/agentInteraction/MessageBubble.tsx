@@ -283,12 +283,31 @@ function MessageBubble({
 }: MessageBubbleProps) {
   const addNotification = useNotificationStore((state) => state.addNotification)
 
+  // THE DATE APPEARS ONLY WHEN IT IS NOT TODAY. A transcript printed time-of-day
+  // alone, so an answer from a previous session read as this afternoon — it was
+  // nearly filed as the agent answering from stale context. Today's rows keep the
+  // narrow form (the header line is centred and tight); an older day gains its
+  // date, and the year only when it differs, since that is the part a reader
+  // cannot infer. Both roles render through this one function.
   const formatTimestamp = (timestamp: Date) => {
-    return new Date(timestamp).toLocaleTimeString('en-US', {
+    const when = new Date(timestamp)
+    const now = new Date()
+    const time = when.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
     })
+    const sameDay =
+      when.getFullYear() === now.getFullYear() &&
+      when.getMonth() === now.getMonth() &&
+      when.getDate() === now.getDate()
+    if (sameDay) return time
+    const day = when.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      ...(when.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' as const })
+    })
+    return `${day}, ${time}`
   }
 
   const copyToClipboard = async (text: string) => {
