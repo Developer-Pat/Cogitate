@@ -28,7 +28,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "scripts/core")
+# The repo root comes from the Paths locator, never a __file__ crawl or a relative
+# insert — the sweep is a script tree that is not installed, so it goes on sys.path
+# by ABSOLUTE path or the module collects only from the repo root.
+from app.core.config import Paths  # noqa: E402
+
+sys.path.insert(0, str(Paths.root / "scripts" / "core"))
 
 # The sweep is a script tree, not a typed package, and it is outside the hook's mypy scope
 # (`cd backend && uv run mypy app`). The ignore keeps this file's own type report honest.

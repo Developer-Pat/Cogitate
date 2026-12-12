@@ -11,12 +11,13 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 
+from app.core.config import Paths, get_settings
+
 router = APIRouter(prefix="/workflows/templates", tags=["workflow-templates"])
 
 # Database path — the canonical locator (the parent×5 arithmetic
 # was OFF BY ONE: it resolved to a phantom <install-root>.db —
 # an empty database beside the real one. Fixed 2026-08-17 via the locator.)
-from app.core.config import Paths, get_settings
 DB_PATH = Paths.from_settings(get_settings()).shared_db
 
 

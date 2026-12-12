@@ -15,7 +15,6 @@ import os
 import signal
 import subprocess
 import sys
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated
@@ -46,7 +45,6 @@ from app.domain.rag.service import (
     _read_status_file,
     _write_status_file,
 )
-from fastapi import Depends
 
 logger = logging.getLogger(__name__)
 

@@ -19,9 +19,10 @@ import sqlite3
 from datetime import datetime, UTC
 from typing import Any, Optional
 
+from app.core.config import Paths, get_settings
+
 logger = logging.getLogger(__name__)
 
-from app.core.config import Paths, get_settings
 DB_PATH = Paths.from_settings(get_settings()).shared_db
 
 

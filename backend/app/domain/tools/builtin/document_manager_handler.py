@@ -77,17 +77,22 @@ class DocumentManagerTool:
                 if action == "list":
                     return cls._resp(await client.get(DOC_ENDPOINT))
                 if action == "read":
-                    if not entity_id: return {"success": False, "error": "id is required"}
+                    if not entity_id:
+                        return {"success": False, "error": "id is required"}
                     return cls._resp(await client.get(f"{DOC_ENDPOINT}/{entity_id}"))
                 if action == "create":
-                    if not data: return {"success": False, "error": "data is required"}
+                    if not data:
+                        return {"success": False, "error": "data is required"}
                     return cls._resp(await client.post(DOC_ENDPOINT, json=data))
                 if action == "update":
-                    if not entity_id: return {"success": False, "error": "id is required"}
-                    if not data: return {"success": False, "error": "data is required"}
+                    if not entity_id:
+                        return {"success": False, "error": "id is required"}
+                    if not data:
+                        return {"success": False, "error": "data is required"}
                     return cls._resp(await client.put(f"{DOC_ENDPOINT}/{entity_id}", json=data))
                 if action == "delete":
-                    if not entity_id: return {"success": False, "error": "id is required"}
+                    if not entity_id:
+                        return {"success": False, "error": "id is required"}
                     return cls._resp(await client.delete(f"{DOC_ENDPOINT}/{entity_id}"))
                 if action == "search":
                     return cls._resp(await client.get(DOC_ENDPOINT, params={"q": query}))
@@ -108,6 +113,8 @@ class DocumentManagerTool:
             except Exception:
                 return {"success": True, "data": response.text, "status_code": response.status_code}
         else:
-            try: detail = response.json()
-            except: detail = response.text
+            try:
+                detail = response.json()
+            except Exception:
+                detail = response.text
             return {"success": False, "error": f"API error {response.status_code}: {detail}", "status_code": response.status_code}

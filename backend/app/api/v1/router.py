@@ -74,10 +74,23 @@ from app.api.v1.ab_tests_router import router as ab_tests_router
 from app.api.v1.wiki.router import router as wiki_router
 from app.api.v1.knowledge.router import router as knowledge_router
 from app.api.v1.setup.router import router as setup_router
+from app.api.v1.macros.router import router as macros_router
+
+# Import RAG API router
+from app.api.v1.rag.router import rag_router
+
+# Import Cognitive Pipeline routers
+from app.api.v1.cognitive_pipeline.memory_profiles import router as memory_profiles_router
+from app.api.v1.cognitive_pipeline.cognitive_profiles import router as cognitive_profiles_router
+from app.api.v1.cognitive_pipeline.components import router as cognitive_components_router
+from app.api.v1.cognitive_memory.router import memory_router
+from app.api.v1.cognitive_vectors.router import router as vectors_router
+
+# Agent Registry router (Phase 3)
+from app.api.v1.agent_registry.router import router as agent_registry_router
 
 router = APIRouter(prefix="/api/v1")
 
-from app.api.v1.macros.router import router as macros_router
 router.include_router(wiki_router)  # /api/v1/wiki/*
 router.include_router(knowledge_router)  # /api/v1/knowledge/* (the expertise wiring)
 router.include_router(macros_router)  # /api/v1/macros/*
@@ -135,7 +148,6 @@ router.include_router(agent_chat_router)  # /api/v1/agent-chat/*
 router.include_router(external_agent_router)  # /api/v1/external-agent/*
 
 # Include RAG API router
-from app.api.v1.rag.router import rag_router
 router.include_router(rag_router, prefix="/rag")
 
 # Include workflow API routers (Phase 2)
@@ -159,13 +171,6 @@ router.include_router(webhooks_router)  # /api/v1/webhooks/*
 router.include_router(versions_router)  # /api/v1/workflows/{template_id}/versions/*
 router.include_router(ab_tests_router)  # /api/v1/ab-tests/*
 
-# Import Cognitive Pipeline routers
-from app.api.v1.cognitive_pipeline.memory_profiles import router as memory_profiles_router
-from app.api.v1.cognitive_pipeline.cognitive_profiles import router as cognitive_profiles_router
-from app.api.v1.cognitive_pipeline.components import router as cognitive_components_router
-from app.api.v1.cognitive_memory.router import memory_router
-from app.api.v1.cognitive_vectors.router import router as vectors_router
-
 # Include Cognitive Pipeline routers
 router.include_router(memory_profiles_router)  # /api/v1/memory-profiles/*
 router.include_router(cognitive_profiles_router)  # /api/v1/cognitive-profiles/*
@@ -174,5 +179,4 @@ router.include_router(memory_router)  # /api/v1/cognitive/memory/*
 router.include_router(vectors_router)  # /api/v1/cognitive/vectors/*
 
 # Include Agent Registry router (Phase 3)
-from app.api.v1.agent_registry.router import router as agent_registry_router
 router.include_router(agent_registry_router)  # /api/v1/agent-registry/*

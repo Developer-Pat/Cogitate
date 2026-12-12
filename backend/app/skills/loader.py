@@ -114,9 +114,9 @@ class SkillLoader:
 
         skill.raw_frontmatter = fm
 
-        for field in REQUIRED_FRONTMATTER_FIELDS:
-            if field not in fm:
-                skill.errors.append(SkillValidationError(field, f"Missing required field: '{field}'"))
+        for field_name in REQUIRED_FRONTMATTER_FIELDS:
+            if field_name not in fm:
+                skill.errors.append(SkillValidationError(field_name, f"Missing required field: '{field_name}'"))
 
         skill.name = str(fm.get("name", ""))
         skill.description = str(fm.get("description", ""))
@@ -127,9 +127,9 @@ class SkillLoader:
         if skill.description and len(skill.description) > MAX_DESCRIPTION_LENGTH:
             skill.errors.append(SkillValidationError("description", f"Description exceeds {MAX_DESCRIPTION_LENGTH} chars"))
 
-        for field in RECOMMENDED_FRONTMATTER_FIELDS:
-            if field not in fm:
-                skill.warnings.append(SkillValidationError(field, f"Missing recommended field: '{field}'"))
+        for field_name in RECOMMENDED_FRONTMATTER_FIELDS:
+            if field_name not in fm:
+                skill.warnings.append(SkillValidationError(field_name, f"Missing recommended field: '{field_name}'"))
 
         skill.version = str(fm.get("version", ""))
         skill.author = str(fm.get("author", ""))

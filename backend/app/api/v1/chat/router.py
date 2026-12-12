@@ -1041,7 +1041,6 @@ async def chat_delegate(
     # suppressed AND the stale agent_tools links are ignored. The
     # kit's tools come from the tools table BY SLUG (no agent_tools
     # row needed — the kit grant IS the surface).
-    from app.domain.tools.execution_service import ToolExecutionService
     _toolkit_svc = ToolExecutionService(db)
     try:
         _kit_slugs = await _toolkit_svc._toolkit_slugs_for_agent(str(agent.id))
@@ -1267,8 +1266,6 @@ async def chat_delegate(
 
 
     max_iterations = turn_config.loop_rounds()
-
-    _twu_ = False  # Track if any tool calls were made
 
     content = ""
 
@@ -1941,7 +1938,7 @@ async def generate_stream(
 
             yield f"data: {json.dumps({'choices': [{'delta': {'content': stub_text}}]})}\n\n"
 
-            yield f"data: [DONE]\n\n"
+            yield "data: [DONE]\n\n"
 
             executor_trace = ComponentTrace(
 
@@ -2663,7 +2660,7 @@ async def generate_stream(
         if decision.route == Route.DELEGATE and decision.target_agent_id:
             import httpx
             yield f"data: {json.dumps({'cognitive_delegate_started': {'agent_id': decision.target_agent_id, 'reason': decision.reason}})}\n\n"
-            delegate_url = f"http://localhost:8000/api/v1/chat/delegate"
+            delegate_url = "http://localhost:8000/api/v1/chat/delegate"
             session_context = accumulated_content or ""
             if request_kwargs and request_kwargs.get("messages"):
                 # Extract previous messages for context

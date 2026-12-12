@@ -11,6 +11,7 @@ from typing import Any, Optional, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Paths, get_settings
 from app.core.database import get_db_session
 from app.domain.macros.export_service import MacroExportService
 
@@ -19,8 +20,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/export-import", tags=["macros-export"])
 
 # Templates directory - backend/templates/macros/
-# Go up from: backend/app/api/v1/macros/ to backend/
-from app.core.config import Paths, get_settings
 TEMPLATES_DIR = Paths.from_settings(get_settings()).macro_templates_dir
 
 

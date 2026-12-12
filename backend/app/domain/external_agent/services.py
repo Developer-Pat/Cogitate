@@ -23,12 +23,20 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
+import shlex
 import signal
 import json
 import logging
 import os
 import shutil
 from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.external_agent.schemas import ExternalAgentConfig
+from app.domain.tools.models import Tool
+from app.infrastructure.database.models import UserSettings
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +67,36 @@ def cancelled_outcome() -> dict:
 # adapter's own requester timeout (60s default), so the reply never lands after
 # the agent gave up. A module constant so a test can shorten it.
 PERMISSION_TIMEOUT_SECONDS = 60
+
+
+class ExternalAgentStartError(RuntimeError):
+    """The runtime never reached a usable session, so no prompt can be answered.
+
+    THE THIRD STATE (2026-12-12, measured on the install target): `enabled` is the
+    user's decision (ExternalAgentInactive), a turn can fail on its own, and this
+    is the state between them — the decision was ON, the process was allowed to
+    run, and it did not get as far as accepting a prompt (a spawn that died, a
+    `session/new` that never answered, a warm-up that timed out). Every branch
+    that raises it CLOSES the subprocess first: a client that is connected but
+    sessionless is a dead end, because the router's retry check reads
+    `connected` — without the close, every later prompt fails on an internal
+    assertion and the page shows nothing (measured: `status: ready` with
+    `sessionId: null`, then `"call start() first"`, then no frame for 90s).
+
+    The message is USER-FACING — it goes to the page as the turn's one error
+    frame — so it says what failed and what happens next, never a bare reason.
+    """
+
+    code = "external_agent_start_failed"
+
+
+# HOW LONG A COLD START MAY TAKE, measured rather than guessed. `hermes acp`
+# spawns, loads 62 plugins, auto-starts its gateway and only then answers
+# `session/new`: 34.7s on the install target (2026-12-12), which left the old
+# 30s window a 4.7s margin — a loaded box crossed it, the client was abandoned
+# half-open, and every prompt after that died on an assertion. 120s is real
+# headroom under the 900s turn cap, and a module constant so a test can shrink it.
+SESSION_NEW_TIMEOUT_SECONDS = 120
 
 
 class ExternalAgentInactive(RuntimeError):
@@ -151,7 +189,21 @@ class AcpClient:
 
     @property
     def connected(self) -> bool:
+        """The subprocess is alive — NOT the same thing as ready to answer."""
         return self._proc is not None and self._proc.returncode is None
+
+    @property
+    def ready(self) -> bool:
+        """A prompt can be sent: the process is alive AND a session exists.
+
+        THE DEFECT THIS NAMES (2026-12-12): `connected` was the only check the
+        router's spawn path used, so a client whose `session/new` had timed out
+        (process alive, no session) passed it and was never restarted — every
+        prompt then raised the internal `assert self._session_id`. The two facts
+        are separate and must stay separate: a live process with no session can
+        only be CLOSED and respawned.
+        """
+        return self.connected and self._session_id is not None
 
     async def _next_id(self) -> int:
         self._msg_id += 1
@@ -465,9 +517,35 @@ class AcpClient:
             logger.warning("external-agent: edit-approval policy set timed out")
 
     async def start(self) -> None:
-        """Spawn the subprocess + initialize + create a session."""
-        if self.connected:
+        """Spawn the subprocess + initialize + create a session.
+
+        THE CONTRACT (2026-12-12): on return the client is READY, and on failure
+        it is CLOSED. Never half-open — a live process with no session cannot be
+        reused (`stream_prompt` needs a session) and cannot be retried either,
+        because the router's spawn path checks `connected`. Every failure here
+        kills the subprocess before raising, so the next prompt starts clean and
+        the page hears WHY in one sentence.
+        """
+        if self.ready:
             return
+        if self.connected:
+            # a previous start left a live process with no session — clear it
+            logger.warning("external-agent: clearing a connected-but-sessionless client before restart")
+            await self.close()
+        try:
+            await self._start_session()
+        except (ExternalAgentInactive, ExternalAgentStartError):
+            raise
+        except Exception as exc:
+            await self.close()
+            raise ExternalAgentStartError(
+                "Exa's runtime did not finish starting ("
+                + (str(exc) or type(exc).__name__)
+                + "). The next attempt starts a fresh process — send the prompt again."
+            ) from exc
+
+    async def _start_session(self) -> None:
+        """The spawn and handshake itself — `start()` owns the close-on-failure rule."""
         # THE GATE: checked before anything is created, so a de-activated Exa
         # costs no process, no failed spawn and no confusing traceback.
         if not self.enabled:
@@ -537,7 +615,7 @@ class AcpClient:
             "method": "session/new",
             "params": self._session_new_params(),
         })
-        resp = await asyncio.wait_for(fut, timeout=30)
+        resp = await asyncio.wait_for(fut, timeout=SESSION_NEW_TIMEOUT_SECONDS)
         result = resp.get("result", {})
         if isinstance(result, dict) and result.get("sessionId"):
             self._session_id = result["sessionId"]
@@ -588,7 +666,11 @@ class AcpClient:
         reading, which arrives after every model call; the lock releases
         when the generator exhausts or is closed.
         """
-        assert self._session_id, "call start() first"
+        if not self.ready:
+            raise ExternalAgentStartError(
+                "Exa's runtime is not ready — its start did not finish (no session). "
+                "Send the prompt again; the next attempt starts a fresh process."
+            )
         async with self._prompt_lock:
             queue: asyncio.Queue[AcpEvent] = asyncio.Queue()
             self._active_queue = queue
@@ -819,15 +901,6 @@ def get_acp_client(command: list[str] | None = None, cwd: str | None = None, fix
 # ────────────────────────────────────────────────────────────────
 # Configuration (Agent Integration page)
 # ────────────────────────────────────────────────────────────────
-
-import shlex
-
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
-from app.domain.external_agent.schemas import ExternalAgentConfig
-from app.domain.tools.models import Tool
-from app.infrastructure.database.models import UserSettings
 
 # UserSettings JSON key under which the external-agent config lives
 CONFIG_KEY = "external_agent"

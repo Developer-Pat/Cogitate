@@ -19,7 +19,9 @@ import sqlite3
 import json
 import uuid
 from typing import Dict, Any, Optional, List
+from pathlib import Path
 
+from app.core.config import Paths, get_settings
 from app.domain.workflows.schemas.version_config import (
     WorkflowVersion,
     VersionCreate,
@@ -32,8 +34,6 @@ logger = logging.getLogger(__name__)
 
 # Database path — resolve from the app's canonical BASE_DIR so we always
 # use the same cogitate.db as the SQLAlchemy engine, regardless of CWD.
-from app.core.config import Paths, get_settings
-from pathlib import Path
 DB_PATH = Paths.from_settings(get_settings()).shared_db
 
 

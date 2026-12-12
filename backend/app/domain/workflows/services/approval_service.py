@@ -21,14 +21,15 @@ import json
 import uuid
 from typing import Dict, Any, Optional, List, Literal
 from datetime import datetime, timedelta, UTC
+from pathlib import Path
 
 from pydantic import BaseModel, Field
+
+from app.core.config import Paths, get_settings
 
 logger = logging.getLogger(__name__)
 
 # Database path - project root
-from app.core.config import Paths, get_settings
-from pathlib import Path
 DB_PATH = Paths.from_settings(get_settings()).shared_db
 
 

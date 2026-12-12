@@ -59,8 +59,8 @@ from app.infrastructure.database.models import (
 logger = logging.getLogger(__name__)
 
 # Where the number came from — the `source=` on the log line, and the honest
-# answer to "should I trust this?".
-SOURCE_CURATED = "curated"    # a curated row states it
+# answer to "should I trust this?". SOURCE_CURATED is the shared label (imported
+# from reasoning_support above); these two are this module's own.
 SOURCE_CACHE = "cache"        # the provider's own discovery said so
 SOURCE_NONE = "none"          # nobody has recorded it: unknown
 

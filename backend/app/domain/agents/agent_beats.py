@@ -389,8 +389,8 @@ class AgentBeatStore:
         if end is None:
             end = len(lines)
 
-        block = [l for l in lines[start:end] if l.strip().startswith("- ")]
-        current = [l.strip()[2:].strip() for l in block]
+        block = [line for line in lines[start:end] if line.strip().startswith("- ")]
+        current = [line.strip()[2:].strip() for line in block]
 
         if remove:
             lowered = {c.lower() for c in current}

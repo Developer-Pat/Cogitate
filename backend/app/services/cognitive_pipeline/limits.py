@@ -387,9 +387,9 @@ def call_soft_limits(
                     # complaint that could not be fixed by wording alone — the warning used to name
                     # a cause nobody had measured.
                     + (f" This call's prompt measured: {composition}." if composition else "")
-                    + f" The count covers the system prompt, the tool schemas, the replayed "
-                    f"thinking and the history it keeps; the tool results the turn adds after "
-                    f"assembly are not re-judged. Nothing is blocked; the turn carries on."
+                    + " The count covers the system prompt, the tool schemas, the replayed "
+                    "thinking and the history it keeps; the tool results the turn adds after "
+                    "assembly are not re-judged. Nothing is blocked; the turn carries on."
                 ),
             )
         )

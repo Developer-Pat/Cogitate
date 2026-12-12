@@ -25,11 +25,11 @@ from app.domain.workflows.schemas.composition_config import (
     WorkflowReference,
 )
 from app.workflows.state.workflow_state import WorkflowState
+from app.core.config import Paths, get_settings
 
 logger = logging.getLogger(__name__)
 
 # Database path - project root
-from app.core.config import Paths, get_settings
 DB_PATH = Paths.from_settings(get_settings()).shared_db
 
 

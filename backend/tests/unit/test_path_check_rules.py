@@ -25,16 +25,19 @@ runs and the gate the suite runs cannot disagree.
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 import pytest
 
 # The repo root comes from the Paths locator, never a __file__ crawl — re-deriving
 # it by hand is the phantom-path class the gate this module tests exists to stop.
-sys.path.insert(0, "backend")
-sys.path.insert(0, "scripts/core")
-
+# `app` is installed (editable), so the locator resolves from ANY cwd; the sweep is
+# a script tree that is not installed, so IT is what this module puts on sys.path —
+# and it is put there as an ABSOLUTE path, or the module collects only from the repo
+# root and says `No module named 'sweep'` everywhere else.
 from app.core.config import Paths  # noqa: E402
+
+sys.path.insert(0, str(Paths.root / "scripts" / "core"))
+
 from sweep import backend as sweep_backend  # noqa: E402
 
 _SAMPLES = Paths.root / "backend" / "tests" / "meta" / "path_rule_samples.txt"
