@@ -29,6 +29,9 @@ the runner not being root and on the filesystem's own behaviour.
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 import warnings
 from pathlib import Path
 
@@ -135,3 +138,71 @@ def test_a_refusal_that_leaves_nothing_reachable_names_its_entries(tmp_path, mon
         cf._cleanup_test_db()
 
     assert "nothing reachable inside" in str(record[0].message)
+
+
+def test_a_conftest_that_fails_to_import_still_takes_its_root(tmp_path):
+    """THE IMPORT WINDOW: the root exists, and the cleanup is already registered there.
+
+    The sandbox is created at import and removed at interpreter exit — so a conftest that
+    fails to IMPORT leaves the root behind unless the registration sits beside the creation.
+    It did not: `atexit.register` lived ~200 lines below the `mkdtemp`, and one broken
+    intermediate conftest left three roots / 28 KB, silently, because the reporter was
+    registered AFTER the failure it exists to report.
+
+    HOW THIS IS PROVED, without trusting the file's current line numbers: a COPY of the
+    real conftest is run as a script with a failure injected at an anchor that used to sit
+    inside that window — `_Paths.trash_dir = Path(TEST_ROOT) / "trash"`, just below the app
+    import — and with `mkdtemp` aimed at a directory this test can inspect. The copy must
+    die at the anchor (asserted, so a moved anchor fails loudly rather than passing empty)
+    and must leave NOTHING behind.
+
+    Run as a script and not through pytest on purpose: this is about module-level code and
+    what `atexit` does when that module dies, which a collected conftest would blur into a
+    collection error.
+    """
+    source = Path(cf.__file__).read_text(encoding="utf-8")
+
+    anchor = '_Paths.trash_dir = Path(TEST_ROOT) / "trash"'
+    assert anchor in source, (
+        "the probe's anchor moved — pick a line that is still inside the import window "
+        "(after the root is created, before the old registration point at the file's end)"
+    )
+
+    roots = tmp_path / "roots"
+    roots.mkdir()
+    probe_dir = tmp_path / "probe"
+    probe_dir.mkdir()
+
+    copy = (
+        source.replace(
+            'TEST_ROOT = tempfile.mkdtemp(prefix="cogitate-test-")',
+            f'TEST_ROOT = tempfile.mkdtemp(prefix="cogitate-test-", dir={str(roots)!r})',
+        ).replace(
+            anchor,
+            anchor + '\nraise RuntimeError("IMPORT WINDOW PROBE")',
+        )
+    )
+    assert 'dir=' in copy and "IMPORT WINDOW PROBE" in copy
+    script = probe_dir / "conftest.py"
+    script.write_text(copy, encoding="utf-8")
+
+    # cwd = the backend root, so `app` resolves exactly as it does for the real conftest.
+    backend_root = Path(cf.__file__).resolve().parents[1]
+    result = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=str(backend_root),
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env=os.environ.copy(),
+    )
+
+    assert result.returncode != 0, "the probe was supposed to fail at its injected raise"
+    assert "IMPORT WINDOW PROBE" in result.stderr, (
+        f"the injected failure did not fire — the probe proved nothing.\n{result.stderr[-2000:]}"
+    )
+    survived = sorted(p.name for p in roots.iterdir())
+    assert survived == [], (
+        "the conftest died between creating its root and registering the cleanup, and the "
+        f"root survived: {survived}"
+    )
