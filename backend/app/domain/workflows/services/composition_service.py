@@ -19,8 +19,9 @@ import json
 import uuid
 from typing import Dict, Any, Optional, List
 from datetime import datetime, UTC
+from pathlib import Path
 
-
+from app.core.config import Paths, get_settings
 from app.domain.workflows.schemas.composition_config import (
     WorkflowComposition,
     CompositionExecutionResult,
@@ -29,8 +30,6 @@ from app.domain.workflows.schemas.composition_config import (
 logger = logging.getLogger(__name__)
 
 # Database path - project root
-from app.core.config import Paths, get_settings
-from pathlib import Path
 DB_PATH = Paths.from_settings(get_settings()).shared_db
 
 

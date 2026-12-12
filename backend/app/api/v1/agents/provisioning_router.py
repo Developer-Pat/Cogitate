@@ -13,12 +13,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Paths, get_settings as _get_settings
 from app.core.database import get_db_session
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/agents", tags=["agents-provisioning"])
 
-from app.core.config import Paths, get_settings as _get_settings
 
 def _agents_dir() -> str:
     """The agents root, resolved PER CALL.

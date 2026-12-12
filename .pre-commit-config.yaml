@@ -7,6 +7,7 @@
 # WHAT RUNS HERE: static checks only (~4s measured). NOT the test suite — that is 9-10 minutes
 # and belongs at push/sweep time, not on every commit.
 #
+#   ruff .......... 0.1s   the shipped surface (backend/app); the CI job runs the same scope
 #   mypy .......... 2.3s   type annotations, checked across files
 #   path checks ... 0.8s   resolver discipline + no absolute paths
 #   script catalog  0.8s   the generated page matches the scripts (content only: the
@@ -19,6 +20,14 @@
 repos:
   - repo: local
     hooks:
+      - id: ruff
+        name: ruff - the shipped surface (backend/app)
+        entry: bash -c 'cd backend && uv run ruff check app'
+        language: system
+        pass_filenames: false
+        files: \.py$
+        stages: [pre-commit]
+
       - id: mypy
         name: mypy - type annotations
         entry: bash -c 'cd backend && uv run mypy app'

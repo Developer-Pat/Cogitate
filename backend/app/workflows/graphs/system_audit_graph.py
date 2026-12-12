@@ -131,11 +131,11 @@ def analyze_node(state: AuditState) -> Dict[str, Any]:
     total = result.get("total_findings", 0)
 
     lines = [
-        f"# System Consistency Audit",
-        f"",
+        "# System Consistency Audit",
+        "",
         f"**Status:** {status} — {total} finding(s)",
         f"**Audited at:** {result.get('audited_at', '?')}",
-        f"",
+        "",
     ]
     for check_name, findings in checks.items():
         if findings:
@@ -157,7 +157,7 @@ def analyze_node(state: AuditState) -> Dict[str, Any]:
         lines.append("")
 
     verify = state.get("verify_result", {})
-    lines.append(f"## Verification")
+    lines.append("## Verification")
     lines.append(f"- method: {verify.get('method', '?')}")
     lines.append(
         f"- {('VERIFIED — the re-run matches' if verify.get('verified') else 'MISMATCHED — the re-run differs')}"

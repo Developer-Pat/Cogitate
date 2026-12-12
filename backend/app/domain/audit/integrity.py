@@ -206,7 +206,6 @@ class IntegrityAudit:
                     procs.append({"pid": pid, "ppid": ppid, "age_min": age_min, "cmd": cmdline[:90]})
                 except (OSError, ValueError):
                     continue
-            live_pids = {p["pid"] for p in procs}
             for p in procs:
                 # an orphan: the parent is dead (reparented to init)
                 if p["ppid"] == 1 and int(str(p["age_min"])) > 5:

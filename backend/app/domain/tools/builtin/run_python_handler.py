@@ -163,7 +163,7 @@ class RunPythonTool:
                 "output": buf.getvalue()[:MAX_OUTPUT_CHARS],
                 "truncated": len(buf.getvalue()) > MAX_OUTPUT_CHARS,
             }
-        except Exception as e:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             self._error = traceback.format_exc(limit=3)
 
     async def execute(self, config: Dict[str, Any], **kwargs) -> Dict[str, Any]:

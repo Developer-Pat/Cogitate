@@ -550,7 +550,8 @@ async def save_meta_topic_to_file(
     from app.infrastructure.database.models import MacroSet
     from sqlalchemy import select
     from app.core.database import AsyncSessionLocal
-    import json, os
+    import json
+    import os
 
     try:
         async with AsyncSessionLocal() as odb:
@@ -609,7 +610,8 @@ async def save_meta_topic_to_file(
 @router.get("/saves")
 async def list_saved_meta_topics():
     """List previously saved meta-topic files."""
-    import json, os
+    import json
+    import os
 
     from app.core.config import Paths, get_settings
 
@@ -645,7 +647,8 @@ async def load_meta_topic_from_file(
     """Load a saved meta-topic file and import it into the database."""
     from app.infrastructure.database.models import MacroSet, MetaTopic
     from sqlalchemy import select
-    import json, os
+    import json
+    import os
 
     from app.core.config import Paths, get_settings
 

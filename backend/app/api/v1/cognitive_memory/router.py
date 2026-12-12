@@ -189,8 +189,6 @@ async def memory_status(agent_folder: str):
     if status["has_cognitive_memory_db"]:
         try:
             conn = _sqlite3.connect(mem_db)
-            cursor = conn.execute("SELECT COUNT(*) FROM cognitive_memory")
-            total = cursor.fetchone()[0]
             # Count sessions (keys that don't start with 'summary:' or are 'facts')
             cursor = conn.execute(
                 "SELECT key FROM cognitive_memory"
@@ -319,7 +317,8 @@ async def clear_agent_folder(agent_folder: str):
 @memory_router.delete("/{agent_folder}/clear/sessions")
 async def clear_agent_sessions(agent_folder: str):
     """Clear session entries but keep summaries and facts."""
-    import os as _os, sqlite3 as _sqlite3
+    import os as _os
+    import sqlite3 as _sqlite3
     from app.core.config import Paths, get_settings
     base = str(Paths.from_settings(get_settings()).agents_dir / agent_folder)
     mem_db = _os.path.join(base, "cognitive_memory.db")

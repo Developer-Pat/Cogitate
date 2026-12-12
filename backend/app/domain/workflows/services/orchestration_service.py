@@ -14,9 +14,11 @@ import sqlite3
 import json
 from typing import Dict, Any, Optional, List
 from datetime import datetime, UTC
+from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from app.core.config import Paths, get_settings
 from app.domain.workflows.schemas.multi_agent_config import MultiAgentConfig
 from app.workflows.graphs.multi_agent_graph import build_multi_agent_graph
 from app.workflows.state.workflow_state import RunMetadata
@@ -27,8 +29,6 @@ logger = logging.getLogger(__name__)
 
 # Database path — resolve from the app's canonical BASE_DIR so we always
 # use the same cogitate.db as the SQLAlchemy engine, regardless of CWD.
-from app.core.config import Paths, get_settings
-from pathlib import Path
 DB_PATH = Paths.from_settings(get_settings()).shared_db
 
 

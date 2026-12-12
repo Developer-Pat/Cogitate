@@ -20,11 +20,11 @@ from app.domain.workflow_lists.schemas import (
     WorkflowListUpdate,
     WorkflowListResponse,
 )
+from app.core.config import Paths, get_settings
 
 logger = logging.getLogger(__name__)
 
 # Database path for workflow templates - project root
-from app.core.config import Paths, get_settings
 DB_PATH = Paths.from_settings(get_settings()).shared_db
 
 

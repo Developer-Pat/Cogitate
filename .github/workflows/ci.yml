@@ -60,6 +60,40 @@ jobs:
           path: ${{ runner.temp }}/test-runs
           if-no-files-found: ignore
 
+  # The static gate: the two checks the pre-commit hook runs, on ONE leg rather than in every
+  # matrix member — a lint failure names the file, not the partition, so running it four times
+  # would only report the same finding four times.
+  #
+  # SCOPE IS `app`, DELIBERATELY. The test tree legitimately sets environment variables and
+  # sys.path BEFORE it imports the app, so its import preambles are E402 by design (209 of
+  # them); gating that backlog would demand a `# noqa` on the convention itself. The shipped
+  # surface is clean and stays that way, and the same scope as mypy means the two gates agree
+  # about what "the code" is.
+  lint:
+    name: backend · lint and types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install the project's Python (the version pinned in .python-version)
+        run: uv python install
+
+      - name: Install dependencies from the lockfile
+        run: uv sync --frozen
+
+      - name: ruff — the shipped surface
+        working-directory: backend
+        run: uv run ruff check app
+
+      - name: mypy — the same scope the pre-commit hook uses
+        working-directory: backend
+        run: uv run mypy app
+
   frontend:
     name: frontend · typecheck, tests, build
     runs-on: ubuntu-24.04

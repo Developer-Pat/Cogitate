@@ -32,7 +32,6 @@ from app.infrastructure.database.models import (
     ChatMessage,
     Agent,
     RuntimeConfig,
-    Provider,
     UsageLog,
 )
 from app.domain.providers.completion_service import (
