@@ -9,16 +9,9 @@ Two patterns, both left over from removals:
   one baseline now (`0001`), so a revision number in prose or a comment points
   at a file that does not exist. Describe the state instead.
 
-Files listed in ALLOWED may carry the names, on purpose:
-
-- `todo/done/`, `todo/old/`, `todo/banks/` — completed records, kept verbatim
-  (the todo rules forbid rewriting them).
-- `todo/master.md` — the live ruling that names the removed tools in order to
-  keep them removed.
-- `wiki/dev-notes/known-issues.md` — a removal record names what it removed.
-- the three tool-curation tests — they ASSERT the names are absent from tool
-  descriptions; deleting the names deletes the guard.
-- the two atlas checkers — they list the names as forbidden patterns.
+Files listed in ALLOWED may carry the names, on purpose: completed records, the
+removal record, the tests that assert the names are gone, and the checkers that
+list them as forbidden patterns.
 
 Usage: python3 scripts/core/check_stale_references.py [--verbose]
 Exit code 1 when a mention appears outside the allowed set.
@@ -38,11 +31,11 @@ PATTERNS = {
 
 ALLOWED = {
     "scripts/core/check_stale_references.py",  # this gate names them
-    # completed and archived records
+    # records kept verbatim
     "todo/done/",
     "todo/old/",
     "todo/banks/",
-    # the live ruling and the removal record
+    # the removal record
     "todo/master.md",
     "wiki/dev-notes/known-issues.md",
     # negative assertions and forbidden-pattern lists
