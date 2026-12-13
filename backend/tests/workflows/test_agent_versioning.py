@@ -15,6 +15,7 @@ sys.path.insert(0, str(backend_path))
 
 from app.workflows.agent_versioning.registry import AgentRegistry, AgentConfig  # noqa: E402
 from app.workflows.agent_versioning.ab_testing import ABTestManager, ABTestConfig, ABTestVariant  # noqa: E402
+from tests.support.routes import route_paths
 
 
 def test_agent_registry():
@@ -239,7 +240,7 @@ def test_api_endpoints() -> None:
     """
     from app.main import app
 
-    routes = {route.path for route in app.routes}
+    routes = route_paths(app)
     required_endpoints = [
         "/api/v1/agents",
         "/api/v1/agents/{agent_id}",

@@ -12,6 +12,7 @@ import os
 import pytest
 
 from app.workflows.observability import LangfuseManager
+from tests.support.routes import route_paths
 
 requires_langfuse = pytest.mark.skipif(
     not LangfuseManager.is_enabled(), reason="Langfuse is not configured on this machine"
@@ -55,7 +56,7 @@ def test_debug_endpoints() -> None:
     """
     from app.main import app
 
-    routes = {route.path for route in app.routes}
+    routes = route_paths(app)
     for path in (
         "/api/v1/workflows/{workflow_id}/debug/state",
         "/api/v1/workflows/{workflow_id}/debug/trace",

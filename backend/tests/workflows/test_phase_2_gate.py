@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from tests.support.routes import route_paths
 
 # Add backend to path
 backend_path = Path(__file__).parent.parent.parent.parent  # path-ok: locates the SOURCE tree to read source files; only DATA follows the installation root
@@ -53,7 +54,7 @@ def test_session_46_observability():
     tests_total += 1
     try:
         from app.workflows.app import app
-        routes = {route.path for route in app.routes}
+        routes = route_paths(app)
         has_debug_state = any("debug/state" in path for path in routes)
         has_debug_trace = any("debug/trace" in path for path in routes)
         if has_debug_state and has_debug_trace:
@@ -143,7 +144,7 @@ def test_session_47_agent_versioning():
     tests_total += 1
     try:
         from app.workflows.app import app
-        routes = {route.path for route in app.routes}
+        routes = route_paths(app)
         has_agents = any("/agents" in path for path in routes)
         has_ab_tests = any("ab-tests" in path for path in routes)
         has_route = any("/route" in path for path in routes)
@@ -229,7 +230,7 @@ def test_session_48_error_handling():
     tests_total += 1
     try:
         from app.workflows.app import app
-        routes = {route.path for route in app.routes}
+        routes = route_paths(app)
         has_rollback = any("/rollback" in path for path in routes)
         has_recover = any("/recover" in path for path in routes)
         has_checkpoints = any("/checkpoints" in path for path in routes)
@@ -270,7 +271,7 @@ def test_integration():
     tests_total += 1
     try:
         from app.workflows.app import app
-        routes = {route.path for route in app.routes}
+        routes = route_paths(app)
         
         # Count Phase 2 routes
         phase2_routes = [
