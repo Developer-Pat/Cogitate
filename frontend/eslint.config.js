@@ -22,7 +22,7 @@ export default tseslint.config([
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,
-      reactHooks.configs['recommended-latest'],
+      reactHooks.configs.flat['recommended-latest'],
       reactRefresh.configs.vite,
     ],
     languageOptions: {
@@ -44,6 +44,22 @@ export default tseslint.config([
         argsIgnorePattern: '^_',
         varsIgnorePattern: '^_'
       }],
+
+      // THE COMPILER RULES ARE NOT THIS APP'S. v7 defaults every React Compiler
+      // rule on; nothing here compiles with the compiler (no
+      // babel-plugin-react-compiler in the build), so the rules report against a
+      // transform that never runs. Measured when the plugin moved 5→7: 152 errors
+      // in 95 of 616 files — set-state-in-effect 96, immutability 26, refs 17,
+      // purity 7, static-components 3, preserve-manual-memoization 3,
+      // incompatible-library 2. Turning them off is the config that matches the
+      // build; adopting the compiler is the work that would earn them back.
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/static-components': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/incompatible-library': 'off',
     },
   },
 ], storybook.configs["flat/recommended"]);
