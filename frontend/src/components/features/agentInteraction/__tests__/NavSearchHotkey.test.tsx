@@ -158,7 +158,7 @@ describe('NavSearchHotkey', () => {
     expect(input()).not.toBeNull();
 
     // the reader puts it away, then collapses and expands the rail
-    fireEvent.click(screen.getByLabelText('Close Search'));
+    fireEvent.click(screen.getByLabelText('Close Search / Nav'));
     act(() => {
       useUIStore.setState({ sidebarCollapsed: true });
       useUIStore.setState({ sidebarCollapsed: false });

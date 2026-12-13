@@ -1,14 +1,17 @@
 /**
  * NavSearchSection — the command box's NAV SIDEBAR attachment.
  *
- * IN THE UI THIS BOX IS CALLED "Search" (2026-09-18). The sidebar's box is a
- * NAVIGATOR: snappy, local, no model call, so it reads "Search" and its button
- * RUNS the command ("Go") instead of sending it. The header's flyout is the
+ * IN THE UI THIS BOX IS CALLED "Search / Nav" (2026-12-13; it read "Search" alone
+ * from 2026-09-18). The sidebar's box is a NAVIGATOR: snappy, local, no model call,
+ * so its button RUNS the command ("Go") instead of sending it. A plain "Search"
+ * read as a FILTER, so a stranger never tried to move with it — "Search / Nav"
+ * is one label for the two things it does. The header's flyout is the
  * Exa surface and keeps the Exa name and "Send". THE FILE, THE COMPONENT AND
- * THE STORE FIELDS CARRY THAT NAME TOO (2026-09-19): this file was
+ * THE STORE FIELDS CARRY THE OLDER NAME TOO (2026-09-19): this file was
  * AskExaSidebarSection and the store's flag was `askExaOpen`, and both were
- * renamed once the user confirmed it — the box's identity is Search, and the
- * code now says what the box is. The copy that differs between the two mounts
+ * renamed once the user confirmed it — the store's `navSearchOpen` is still
+ * named for the search half, and renaming it again would churn every consumer
+ * for a label. The copy that differs between the two mounts
  * lives in one place (CommandBoxPanel's `COPY`, keyed by `variant`).
  *
  * P2 of the box redesign, the ATTACHMENT half. The
@@ -228,7 +231,7 @@ export function NavSearchSection() {
   return (
     <section
       className="sticky bottom-0 flex-shrink-0 border-t border-base-300 bg-base-200 px-4 pt-2 pb-4"
-      aria-label="Search"
+      aria-label="Search / Nav"
     >
       {/* THE BOX'S OWN REGION — and it is the boundary the hook's click-away
           measures (`wrapRef`). The hook closes when a `mousedown` lands
@@ -252,17 +255,17 @@ export function NavSearchSection() {
             the name this mount's box goes by — it is a navigator, not an Exa
             surface (see the docstring). */}
         <label className="flex cursor-pointer items-center justify-between gap-2">
-          <span className="text-sm font-semibold">Search</span>
+          <span className="text-sm font-semibold">Search / Nav</span>
           <span
             className="tooltip tooltip-left"
-            data-tip={open ? 'Hide the command box' : 'Search from any page'}
+            data-tip={open ? 'Hide the box' : 'Search or jump to any page'}
           >
             <input
               type="checkbox"
               className="toggle toggle-primary toggle-sm"
               checked={open}
               onChange={toggleNavSearch}
-              aria-label="Search"
+              aria-label="Search / Nav"
             />
           </span>
         </label>
