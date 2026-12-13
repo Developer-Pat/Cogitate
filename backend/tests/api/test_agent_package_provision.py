@@ -10,7 +10,7 @@ The HONEST 400 when the matcher finds nothing.
 import uuid
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.infrastructure.database.models import Agent, Provider, CuratedModel
 
@@ -56,6 +56,19 @@ async def provision_env(test_session):
         CuratedModel(model_id="qwen/qwen3.8-max", model_name="Qwen3.8 Max", provider_id=orp.id, is_free=True, thinking="high", location="cloud", context_length=1048576),
         CuratedModel(model_id="llama3.2:latest", model_name="Llama 3.2", provider_id=llama.id, is_free=True, thinking="none", location="local", context_length=128000),
     ])
+    await test_session.flush()
+    # THE OTHER LOCAL CANDIDATES GO (measured 2026-12-13). The reference rows the suite
+    # reloads carry a local `Bonsai-27B-Q1_0.gguf` on `llama` too, so the matcher had two
+    # qualifying local models and ranked that one first — which made this file's "the
+    # matcher picks llama3.2:latest" assertion (and the provider-from-the-row rule beside
+    # it) measure the FIXTURE FILE's content instead of the provisioning contract. The
+    # test provisions the candidate set it reads, so it owns every part of it.
+    await test_session.execute(
+        delete(CuratedModel).where(
+            CuratedModel.location == "local",
+            CuratedModel.model_id != "llama3.2:latest",
+        )
+    )
     await test_session.commit()
     return test_session
 

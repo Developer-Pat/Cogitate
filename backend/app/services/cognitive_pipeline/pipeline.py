@@ -314,6 +314,16 @@ class CognitivePipeline:
                 # Reinitialize connection with new path
                 memory_manager._init_db()
 
+        # THE SWITCH THE CONFIG CARRIES. `summarization_enabled` / `compaction_threshold`
+        # travel on the config and the switch lives on the manager, so this is the ONE place
+        # the two are joined: a path that resolves a profile (chat, agent_chat) no longer has
+        # to reach into the registered singleton itself. The bool is always assigned — the
+        # managers are singletons, so a turn that leaves it alone would inherit the previous
+        # agent's answer.
+        if config.compaction_threshold is not None:
+            memory_manager.summarization_threshold = config.compaction_threshold
+        memory_manager._summarization_enabled = config.summarization_enabled
+
         try:
             memory_delta_result, trace.memory_manager = await run_memory_manager(
                 manager=memory_manager,

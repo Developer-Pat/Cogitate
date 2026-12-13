@@ -110,7 +110,7 @@ const renderSectionInShell = () =>
     </MemoryRouter>
   );
 
-const toggle = () => screen.getByRole('checkbox', { name: 'Search' });
+const toggle = () => screen.getByRole('checkbox', { name: 'Search / Nav' });
 const input = () => screen.queryByLabelText('Search commands') as HTMLInputElement | null;
 /** The panel's shell — the element the `sidebar` variant draws. */
 const shell = () => input()!.closest('.max-h-64') as HTMLElement;
@@ -188,7 +188,7 @@ describe('NavSearchSection', () => {
     renderSection();
     fireEvent.click(toggle());
 
-    fireEvent.click(screen.getByLabelText('Close Search'));
+    fireEvent.click(screen.getByLabelText('Close Search / Nav'));
 
     expect(input()).toBeNull();
     expect(useUIStore.getState().navSearchOpen).toBe(false);
@@ -260,17 +260,17 @@ describe('NavSearchSection — the box is "Search", and the flyout\'s controls a
     localStorage.clear();
   });
 
-  it('names the box Search — the section label, its toggle, and the panel itself', () => {
+  it('names the box "Search / Nav" — the section label, its toggle, and the panel itself', () => {
     renderSection();
-    // rolled up, the section's own label is the only "Search" on screen
-    expect(screen.getByRole('checkbox', { name: 'Search' })).toBeTruthy();
-    expect(screen.getByText('Search')).toBeTruthy();
+    // rolled up, the section's own label is the only "Search / Nav" on screen
+    expect(screen.getByRole('checkbox', { name: 'Search / Nav' })).toBeTruthy();
+    expect(screen.getByText('Search / Nav')).toBeTruthy();
 
     fireEvent.click(toggle());
 
     // the PANEL names itself too — its aria-label is the variant's copy, not
     // the section's, so the rename has to have reached the panel as well
-    expect(shell().getAttribute('aria-label')).toBe('Search');
+    expect(shell().getAttribute('aria-label')).toBe('Search / Nav');
     // and the input's label says what this box takes: commands
     expect(screen.getByLabelText('Search commands')).toBeTruthy();
   });

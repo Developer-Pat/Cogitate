@@ -247,10 +247,27 @@ async def _resolve_agent_cognitive_config(
             config.executor = profile.executor
             config.memory_manager = profile.memory_profile.strategy if profile.memory_profile else "default"
             config.response_formatter = profile.response_formatter
+            # THE SWITCH (the chat path's resolver carries the same two): without these the
+            # agent-chat path runs the profile's `kv_store` manager but never summarises or
+            # extracts, because the switch is what the manager's summary step gates on.
+            config.compaction_threshold = (
+                profile.memory_profile.compaction_threshold
+                if profile.memory_profile else None
+            )
+            config.summarization_enabled = (
+                profile.memory_profile.summarization
+                if profile.memory_profile else False
+            )
 
     # Step 3: Session-level overrides take precedence
     if session_override:
+        # An override names the four component strategies only (`from_dict` reads nothing
+        # else), so the profile's switch is carried ACROSS it rather than reset — a payload
+        # that names an executor must not silently switch summarization off.
+        threshold, enabled = config.compaction_threshold, config.summarization_enabled
         config = PipelineConfig.from_dict(session_override)
+        config.compaction_threshold = threshold
+        config.summarization_enabled = enabled
 
     return config
 

@@ -316,3 +316,60 @@ class TestCognitivePipeline:
         )
         assert result.metrics.total_duration_ms >= 0
         assert result.metrics.llm_calls == 1  # Mock executor counts as 1 call
+
+
+class TestTheSwitchTheConfigCarries:
+    """`summarization_enabled` / `compaction_threshold` on the config reach the manager.
+
+    The switch lives on the manager and the answer lives on the profile; the pipeline is the
+    one place the two meet. Before this, a path could carry the fields and still never
+    summarise, because nothing read them — the chat router applied them by hand and every
+    other consumer silently ran with the switch off.
+    """
+
+    @pytest.mark.asyncio
+    async def test_config_turns_the_switch_on(self):
+        pipeline = make_mock_pipeline()
+        manager = pipeline.memory_managers.get("default")
+        assert manager._summarization_enabled is False  # the code default, not inherited
+
+        result = await pipeline.run(
+            user_message="Tell me about Python",
+            agent=AgentDescriptor(id=1, name="DeepBot", system_prompt="Assistant."),
+            config=PipelineConfig(compaction_threshold=5, summarization_enabled=True),
+        )
+
+        assert result.error is None
+        assert manager.summarization_threshold == 5
+        assert manager._summarization_enabled is True
+
+    @pytest.mark.asyncio
+    async def test_a_later_turn_switches_it_back_off(self):
+        """Managers are singletons — a turn that carries no switch must not inherit one."""
+        pipeline = make_mock_pipeline()
+        manager = pipeline.memory_managers.get("default")
+        manager._summarization_enabled = True  # a previous agent's answer
+
+        result = await pipeline.run(
+            user_message="Hello",
+            agent=AgentDescriptor(id=2, name="StatelessBot", system_prompt="Assistant."),
+            config=PipelineConfig(),
+        )
+
+        assert result.error is None
+        assert manager._summarization_enabled is False
+
+    @pytest.mark.asyncio
+    async def test_no_threshold_leaves_the_manager_threshold_alone(self):
+        """`compaction_threshold=None` means the profile has no answer — not zero."""
+        pipeline = make_mock_pipeline()
+        manager = pipeline.memory_managers.get("default")
+        manager.summarization_threshold = 50
+
+        await pipeline.run(
+            user_message="Hello",
+            agent=AgentDescriptor(id=3, name="Bot", system_prompt="Assistant."),
+            config=PipelineConfig(compaction_threshold=None, summarization_enabled=False),
+        )
+
+        assert manager.summarization_threshold == 50

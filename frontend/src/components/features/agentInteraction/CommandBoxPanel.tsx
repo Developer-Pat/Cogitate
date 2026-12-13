@@ -81,11 +81,14 @@ const COPY = {
     closeLabel: 'Close Ask Exa',
   },
   sidebar: {
-    title: 'Search',
+    // "Search / Nav" (2026-12-13): the plain "Search" read as a FILTER, so a stranger
+    // never tried to move with it — the box navigates as well as searches, and one
+    // label has to say both. The button stays "Go" (nothing is sent from it).
+    title: 'Search / Nav',
     inputLabel: 'Search commands',
     submit: 'Go',
     submitLabel: 'Go',
-    closeLabel: 'Close Search',
+    closeLabel: 'Close Search / Nav',
   },
 } as const;
 
