@@ -18,6 +18,7 @@ sys.path.insert(0, str(backend_path))
 from app.workflows.error_handling.retry import RetryConfig, execute_with_retry, execute_with_retry_async  # noqa: E402
 from app.workflows.error_handling.recovery import RecoveryWorkflow, RecoveryStrategy  # noqa: E402
 from app.workflows.checkpointing.config import CheckpointerManager  # noqa: E402
+from tests.support.routes import route_paths
 
 
 def _run_retry_logic():
@@ -228,7 +229,7 @@ def _run_api_endpoints():
 
         # The MAIN app: `app.workflows.app` is a bare test app whose routers carry no /api/v1
         # prefix, so every path below reads as missing there.
-        routes = {route.path for route in app.routes}
+        routes = route_paths(app)
         required_endpoints = [
             "/api/v1/workflows/{workflow_id}/rollback",
             "/api/v1/workflows/{workflow_id}/recover",
