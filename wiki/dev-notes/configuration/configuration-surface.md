@@ -101,8 +101,8 @@ then `python3 scripts/dev/generate_env_example.py`. Do not edit the file by hand
 a cwd-relative `.env` names a file this repository does not have, and configuration used to arrive anyway only
 because litellm calls `load_dotenv()` at import and that walks up to the root file. The anchored path keeps the
 store identical to the one `EnvKeyStore` writes and the one the installer tells you to create, and it no longer
-depends on import order. A `backend/.env` is **not** read; `backend/.env.example` is a pointer stub kept only
-for older instructions.
+depends on import order. A `backend/.env` is **not** read, and there is one example file — the root
+`.env.example`, generated and gated; the per-directory copies are gone.
 
 ## Key facts
 
