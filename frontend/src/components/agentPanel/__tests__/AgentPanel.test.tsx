@@ -11,6 +11,7 @@ import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { AgentPanel } from '../AgentPanel';
+import { STARTING_NOTE } from '@/services/exaSocketPolicy';
 
 class FakeWebSocket {  url: string;
 
@@ -449,5 +450,37 @@ describe('AgentPanel — the inactive gate at the wiring', () => {
     // is correct here (and the budget refilled with it).
     act(() => window.dispatchEvent(new CustomEvent('open-agent-panel')));
     expect(FakeWebSocket.instances).toHaveLength(2);
+  });
+});
+
+describe('AgentPanel — the cold start says what it waits for', () => {
+  // ITS OWN harness: a `describe` appended to a file is a SIBLING and inherits none of the
+  // block above (the stale-double trap that made a whole block measure nothing).
+  beforeEach(() => {
+    FakeWebSocket.instances = [];
+    vi.stubGlobal('WebSocket', FakeWebSocket as unknown as typeof WebSocket);
+    useNotificationStore.setState({ notifications: [] });
+    expect(FakeWebSocket.instances).toHaveLength(0);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('a `connecting` frame puts the sentence up, and the frame that ENDS the wait takes it down', async () => {
+    render(<AgentPanel />);
+    act(() => window.dispatchEvent(new CustomEvent('open-agent-panel')));
+    const ws = FakeWebSocket.instances[0];
+    ws.open();
+
+    // Nothing is announced before the runtime says it is starting.
+    expect(screen.queryByRole('status')).toBeNull();
+
+    ws.emit({ type: 'status', status: 'connecting' });
+    // The SAME sentence the Exa page shows — asserted against the shared policy's own
+    // constant, so a copy that drifts from `statusNote` fails here rather than in review.
+    expect(screen.getByRole('status').textContent).toContain(STARTING_NOTE);
+
+    ws.emit({ type: 'status', status: 'ready', sessionId: 's1' });
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });

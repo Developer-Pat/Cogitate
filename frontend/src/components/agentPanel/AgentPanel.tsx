@@ -19,7 +19,7 @@ import { SessionService } from '@/services/domain/SessionService';
 import { addTopics, removeTopics } from '@/services/messagingFeed';
 import { uuidv4 } from '@/utils/uuid';
 import { eventBus } from '@/services/eventBus';
-import { backoffDelay, shouldReconnectOnClose } from '@/services/exaSocketPolicy';
+import { backoffDelay, shouldReconnectOnClose, statusNote } from '@/services/exaSocketPolicy';
 import type { ConversationSession } from '@/types/agentInteraction';
 import { frontendLoggingService } from '@/services/frontendLoggingService';
 
@@ -184,6 +184,11 @@ export function AgentPanel() {
   const [input, setInput] = useState('');
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
+  // THE COLD START (2026-12-12): a cold runtime answers in ~35 s, and this panel said only
+  // "Connecting…" in a disabled box. Same sentence as the Exa page, from the SAME policy
+  // (`statusNote`): a `connecting` frame puts it up, the frame that ends the wait takes it
+  // down — one state, two surfaces, so they cannot drift.
+  const [startingNote, setStartingNote] = useState<string | null>(null);
   // WHOLE-TURN TIMER (2026-08-14): elapsed seconds while busy, so the
   // user can tell 'working' from 'hung' and gauge the configured cap.
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -370,6 +375,12 @@ export function AgentPanel() {
             msg = JSON.parse(String(ev.data));
           } catch {
             return;
+          }
+          if (msg.type === 'status') {
+            // EVERY status frame re-answers the question: `connecting` raises the cold-start
+            // sentence, and any other status (ready / error / inactive / cancelled …) is the
+            // frame that ends the wait, so the note comes down on the same call.
+            setStartingNote(statusNote(msg.status));
           }
           if (msg.type === 'status' && msg.status === 'ready') {
             setConnected(true);
@@ -934,6 +945,18 @@ export function AgentPanel() {
             </div>
           )}
         </div>
+
+        {/* THE COLD START (2026-12-12): the sentence the Exa page shows, in the panel —
+            a first run takes ~35 s and the placeholder alone read as a dead box. A live
+            STATE, so `role="status"` (announced politely) and a spinner, not a hover tip. */}
+        {startingNote && (
+          <div className="flex-shrink-0 px-3 py-2 border-t border-base-300 bg-base-200/60" role="status">
+            <div className="flex items-center gap-2">
+              <span className="loading loading-spinner loading-xs" aria-hidden="true" />
+              <span className="text-xs text-base-content">{startingNote}</span>
+            </div>
+          </div>
+        )}
 
         {/* Input */}
         <div className="border-t border-base-300 p-3 flex gap-2 flex-shrink-0">

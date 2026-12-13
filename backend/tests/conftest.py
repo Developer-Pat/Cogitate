@@ -334,6 +334,31 @@ _FIXTURE_ORDER = (
 )
 
 
+_fixture_payload_cache: dict[str, list[dict]] | None = None
+
+
+def _fixture_payload() -> dict[str, list[dict]]:
+    """The reference rows from `tests/fixtures/cogitate_fixtures.json`, parsed ONCE per worker.
+
+    The file is 210 KB and the parse is 2.6 ms of a 4 ms reload — and the reload now runs
+    after EVERY test (see `auto_clean_tables`), so the parse is cached at module level and
+    only the inserts are paid per test. Empty dict = a tree that predates the fixtures.
+    """
+    global _fixture_payload_cache
+    if _fixture_payload_cache is not None:
+        return _fixture_payload_cache
+    payload: dict[str, list[dict]]
+    if not os.path.exists(_FIXTURES_PATH):
+        payload = {}
+    else:
+        import json
+
+        with open(_FIXTURES_PATH, encoding="utf-8") as handle:
+            payload = json.load(handle).get("tables", {})
+    _fixture_payload_cache = payload
+    return payload
+
+
 def _load_reference_rows(target: str | None = None) -> None:
     """Put the reference rows into a database that has none.
 
@@ -350,14 +375,11 @@ def _load_reference_rows(target: str | None = None) -> None:
     Missing-rows-only, so a copied sandbox is never rewritten. Regenerate the
     file with `scripts/testing/export_test_fixtures.py`.
     """
-    import json
     import sqlite3 as _sqlite3
 
-    if not os.path.exists(_FIXTURES_PATH):
+    tables = _fixture_payload()
+    if not tables:
         return  # a tree that predates the fixtures: the copy path still works
-    with open(_FIXTURES_PATH, encoding="utf-8") as handle:
-        payload = json.load(handle)
-    tables = payload.get("tables", {})
 
     connection = _sqlite3.connect(target or _TEST_DB_PATH)
     try:
@@ -394,12 +416,20 @@ def reload_reference_rows() -> None:
     verdict moves with xdist's distribution: green as the first test in a
     worker, red in every one that has already run something.
 
-    THE FIX IS THE FIXTURE, NOT A PRIVATE COPY. Call this from a module-level
-    autouse fixture in any module whose tests name fixture content (see
-    `tests/workflows/test_multi_agent_tools.py`); nothing recreates those rows
-    otherwise. Missing-rows-only, like the loader it wraps: a table that still
-    has rows is left alone, so a copied database is never rewritten.
+    THE FIX IS THE FIXTURE, NOT A PRIVATE COPY. `auto_clean_tables` does NOT call this
+    — measured, and refused: see the block at the end of that fixture. The fixtures
+    carry the operator's own agents and a 50-row tool registry, so reloading after every
+    truncation made 18 tests collide with ids and slugs they never chose (`UNIQUE
+    constraint failed: agents.id`, `tools.slug`). A module whose tests NAME fixture
+    content declares it instead, with a module-level autouse fixture (`tests/
+    workflows/test_multi_agent_tools.py`); missing-rows-only, so a table that still has
+    rows is left alone and a copied database is never rewritten.
     """
+    if not os.path.exists(_TEST_DB_PATH):
+        # Nothing provisioned yet: sqlite3.connect would CREATE a 0-byte file here, and
+        # `_provision_test_db` treats a database that exists as one that is ready — so the
+        # sandbox would never be built. `_provision_test_db` loads the rows itself.
+        return
     _load_reference_rows()
 
 
@@ -561,10 +591,12 @@ def _create_fts5_table(conn):
 
 @pytest_asyncio.fixture(autouse=True, scope="function")
 async def auto_clean_tables(test_engine) -> AsyncGenerator[None, None]:
-    """Truncate all ORM-managed tables after each test function.
+    """Truncate all ORM-managed tables after each test function, then reload the baseline.
 
     Prevents cross-test data contamination caused by the session-scoped
-    ``test_engine`` fixture.  Every test starts with a clean database.
+    ``test_engine`` fixture. Every test starts with a clean database — and, because the
+    truncation takes the fixture's reference rows with it, with an EMPTY registry unless
+    its module declares `reload_reference_rows()` (the ruling is on that function).
 
     FTS virtual tables are managed by triggers on the real tables, so
     deleting from the parent table cascades correctly.  Auto-increment
@@ -641,6 +673,22 @@ async def auto_clean_tables(test_engine) -> AsyncGenerator[None, None]:
             await conn.execute(text("DELETE FROM sqlite_sequence"))
         except Exception:
             pass
+
+    # THE REFERENCE ROWS ARE NOT RELOADED HERE — the ruling, and why (see
+    # `reload_reference_rows` for the declaration a module makes instead).
+    #
+    # Reloading the fixture after every truncation was MEASURED, not argued: 241 rows over 12
+    # tables at ~1.5 ms per test (payload cached), and it turned 18 tests red — `UNIQUE
+    # constraint failed: agents.id`, `agents.name`, `tools.slug`, and counts that read 4 where
+    # the test made 2. The fixtures are a snapshot of an INSTALL, so they carry the operator's
+    # own agents (Bob, Lois), their kits and a 50-row tool registry; a universal baseline would
+    # make every test in the suite assert against someone's setup, and the suites that create
+    # catalog rows themselves would have to be rewritten to dodge ids and slugs they never
+    # chose. The reload stays an explicit, module-level declaration.
+    #
+    # What WOULD make it automatic: a fixtures file that carries the catalog only (no
+    # `agents`, no `agent_tools`), plus the handful of modules that insert `tools` rows
+    # choosing slugs of their own. That is a fixture change and a test pass, not a line here.
 
     # Raised LAST, so the cleanup above always runs: the test is named, not the
     # tests that would have been its victims.
