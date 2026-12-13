@@ -108,7 +108,11 @@ REGISTERED: list[tuple[str, str, str]] = [
     (
         "VITE_API_URL",
         "frontend/src/services/apiClient.ts (build-time, via import.meta.env)",
-        "the backend origin the browser talks to; unset means same origin",
+        (
+            "the backend origin the browser talks to; unset means same origin. Leave it at '/' or "
+            "unset: a direct :8000 origin is a SECOND host, and the per-host 6-connection limit plus "
+            "CORS is what caused the periodic 'Backend Unavailable' toasts"
+        ),
     ),
     (
         "COGITATE_BACKEND_URL",
