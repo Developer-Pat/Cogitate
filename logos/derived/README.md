@@ -9,7 +9,7 @@ project's render of the brain, not the mark.
 | `avatar-500.png` | 500×500 | GitHub repo avatar (Settings → General). The mark is padded to 82% so the circular mask never clips a lobe. |
 | `favicon-32.png` | 32×32 | Browser tab / bookmark, where the app's SVG favicon is not used. |
 | `favicon-64.png` | 64×64 | Retina tab, and any surface that wants a second icon size. |
-| `social-preview-1280x640.png` | 1280×640 | GitHub social preview (Settings → General). The project's render of the brain at the card's 2:1 aspect. |
+| `social-preview.png` | 1152×704 | GitHub social preview (Settings → General) — this exact file is the one uploaded. The project's render of the brain, not the mark. |
 
 The master SVG's `feDropShadow` filter is dropped for these renders: at icon sizes it produced a grey halo on
 light backgrounds, and on the `#111726` plate it is invisible anyway.
