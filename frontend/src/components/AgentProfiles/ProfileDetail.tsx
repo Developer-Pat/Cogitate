@@ -9,6 +9,7 @@ import { getCuratedModelsForProvider, type CuratedModel } from '@/config/curated
 import { fetchCuratedModels } from '@/services/domains/providers/curatedModelsService'
 import { modelBrowserService } from '@/services/domains/providers/modelBrowserService'
 import type { ModelInfo } from '@/services/domains/providers/modelBrowserService'
+import { modelIdentityValue, parseModelIdentityValue } from '@/utils/modelIdentity'
 import { useProviderConfig } from '@/hooks/useProviderConfig'
 import CollectionsTab from './CollectionsTab'
 import AgentToolsTab from './AgentToolsTab'
@@ -351,6 +352,40 @@ export default function ProfileDetail({
     setError(null)
   }
 
+  // THE PROVIDER AND THE MODEL ARE ONE IDENTITY — the pair (provider, model id). Changing the
+  // provider breaks the pair, so the model is cleared rather than left in the form as a slug the
+  // new provider may not serve (the browser select would show no matching option while the form
+  // quietly kept the old model and saved it under the new provider).
+  const handleProviderChange = (provider: string) => {
+    if (provider === formData.provider) return
+    const updatedData = { ...formData, provider, model: '' }
+    setFormData(updatedData)
+
+    const profileId = action === 'edit' && profile ? profile.id : null
+    profileService.saveFormState(profileId, updatedData)
+
+    setError(null)
+  }
+
+  // The model picker's option VALUE is the pair (see utils/modelIdentity): choosing an option
+  // selects BOTH halves, so a row under another provider cannot ride in on a shared slug — and
+  // two curated rows for one model under two providers are two distinct options.
+  const handleModelSelectChange = (value: string) => {
+    if (value === '') {
+      handleInputChange('model', '')
+      return
+    }
+    const identity = parseModelIdentityValue(value)
+    if (!identity) return
+    const updatedData = { ...formData, provider: identity.provider, model: identity.modelId }
+    setFormData(updatedData)
+
+    const profileId = action === 'edit' && profile ? profile.id : null
+    profileService.saveFormState(profileId, updatedData)
+
+    setError(null)
+  }
+
   const handleParametersChange = (field: string, value: unknown) => {
     const updatedData = {
       ...formData,
@@ -687,8 +722,9 @@ export default function ProfileDetail({
                 </label>
                 <div className="tooltip tooltip-top" data-tip="Select the AI provider for this profile">
                   <select
+                    aria-label="Provider"
                     value={formData.provider}
-                    onChange={(e) => handleInputChange('provider', e.target.value)}
+                    onChange={(e) => handleProviderChange(e.target.value)}
                     disabled={isSaving}
                     className="select select-bordered rounded-[var(--form-input-radius)] px-[var(--form-input-padding)] bg-[var(--form-select-bg)] border-[var(--form-select-border)] text-[var(--form-select-text)] focus:border-[var(--form-input-focus-border)] transition-all duration-[var(--button-transition)]"
                   >
@@ -725,8 +761,9 @@ export default function ProfileDetail({
                   {availableModels.length > 0 && !loadingModels ? (
                     <div className="tooltip tooltip-top" data-tip="Select a model">
                       <select
-                        value={formData.model}
-                        onChange={(e) => handleInputChange('model', e.target.value)}
+                        aria-label="Model"
+                        value={formData.model ? modelIdentityValue(formData.provider, formData.model) : ''}
+                        onChange={(e) => handleModelSelectChange(e.target.value)}
                         disabled={isSaving || loadingModels}
                         className="select select-bordered flex-1 rounded-[var(--form-input-radius)] px-[var(--form-input-padding)] bg-[var(--form-select-bg)] border-[var(--form-select-border)] text-[var(--form-select-text)] focus:border-[var(--form-input-focus-border)] transition-all duration-[var(--button-transition)]"
                       >
@@ -737,17 +774,25 @@ export default function ProfileDetail({
                             <option value="">Select a model...</option>
                             {availableModels.map((model) => {
                               // Handle different model types (OllamaModel, ModelInfo, CuratedModel)
-                              // VALUE = the string saved to the agent. Curated rows carry the
-                              // API model id in `id` ('qwen/qwen3.8-flash') and the display
-                              // name in `name` ('Qwen: Qwen3.8 Flash'); the value MUST be the
-                              // id — saving the display name breaks the runtime (2026-09-08
-                              // live: Bob got saved as 'Qwen: Qwen3.8 Flash', the runtime
-                              // built 'openrouter/Qwen: Qwen3.8 Flash', and the agent failed).
-                              const key = 'category' in model
+                              // VALUE = the IDENTITY of the model: the PAIR (provider, model id),
+                              // never the display name (saving the display name breaks the runtime
+                              // — 2026-09-08 live: Bob got saved as 'Qwen: Qwen3.8 Flash', the
+                              // runtime built 'openrouter/Qwen: Qwen3.8 Flash', and the agent
+                              // failed). Curated rows carry the API model id in `id`
+                              // ('qwen/qwen3.8-flash') and the display name in `name`
+                              // ('Qwen: Qwen3.8 Flash'); the provider comes from the row itself
+                              // when it names one (a curated row always does), else the form's
+                              // current provider. Two curated rows for one model under two
+                              // providers are two distinct values, not one.
+                              const modelId = 'category' in model
                                 ? (model as CuratedModel).id
                                 : 'name' in model
                                   ? (model as OllamaModel).name
                                   : (model as ModelInfo).id
+                              const modelProvider = 'provider' in model && (model as CuratedModel).provider
+                                ? (model as CuratedModel).provider
+                                : formData.provider
+                              const value = modelIdentityValue(modelProvider, modelId)
                               const label = 'display_name' in model && (model as ModelInfo).display_name
                                 ? (model as ModelInfo).display_name
                                 : 'name' in model
@@ -757,7 +802,7 @@ export default function ProfileDetail({
                               const isFree = 'isFree' in model ? (model as CuratedModel).isFree : false
                               const verified = 'verified' in model ? (model as CuratedModel).verified : false
                               return (
-                                <option key={key} value={key}>
+                                <option key={value} value={value}>
                                   {label}{sizeInfo}{isFree ? ' (Free)' : ''}{verified ? ' ✓' : ''}
                                 </option>
                               )
