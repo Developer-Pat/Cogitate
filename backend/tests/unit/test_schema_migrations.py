@@ -191,3 +191,93 @@ async def test_the_migration_does_not_disable_the_apps_loggers(tmp_path):
     await apply_pending_migrations(url)
 
     assert not probe.disabled
+
+
+# The thirteen indexes 0004 backfills: the model's declarations that never reached the
+# live database (create_all adds no index to a table that already exists). Hard-coded
+# here as the independent list — a 0004 that drops one must fail this test.
+_BACKFILLED_INDEXES = {
+    ("agents", "ix_agents_cognitive_profile_id"),
+    ("agents", "ix_agents_kit_id"),
+    ("agents", "ix_agents_package_id"),
+    ("agents", "ix_agents_workspace_key"),
+    ("chat_messages", "ix_chat_messages_created_at"),
+    ("chat_messages", "ix_chat_messages_role"),
+    ("chat_messages", "ix_chat_messages_session_id"),
+    ("chat_sessions", "ix_chat_sessions_is_active"),
+    ("usage_logs", "ix_usage_logs_agent_id"),
+    ("usage_logs", "ix_usage_logs_created_at"),
+    ("usage_logs", "ix_usage_logs_model"),
+    ("usage_logs", "ix_usage_logs_provider"),
+    ("usage_logs", "ix_usage_logs_session_id"),
+}
+
+
+def _index_names(path: Path) -> set[tuple[str, str]]:
+    connection = sqlite3.connect(path)
+    try:
+        return {
+            (row[0], row[1])
+            for row in connection.execute(
+                "SELECT tbl_name, name FROM sqlite_master WHERE type='index'"
+            )
+        }
+    finally:
+        connection.close()
+
+
+async def test_the_index_backfill_adds_the_thirteen_to_a_database_that_lacks_them(tmp_path):
+    """The live shape before 0004: the tables exist, `create_all` never added the indexes.
+
+    Dropping the thirteen reproduces it — `usage_logs` and `chat_messages` with no index
+    at all. 0004 must create every one of them and record the revision.
+    """
+    url = _url(tmp_path / "indexes.db")
+    path = Path(url.replace("sqlite:///", ""))
+    _create_all(url)
+    connection = sqlite3.connect(path)
+    for _table, name in sorted(_BACKFILLED_INDEXES):
+        connection.execute(f"DROP INDEX {name}")
+    connection.commit()
+    connection.close()
+    command.stamp(_config(url), "0003")
+
+    outcome = await apply_pending_migrations(url)
+
+    assert outcome.action == "upgraded"
+    assert (outcome.from_rev, outcome.to_rev) == ("0003", _head())
+    assert _BACKFILLED_INDEXES <= _index_names(path)
+
+
+async def test_the_index_backfill_leaves_a_complete_database_alone(tmp_path):
+    """Every create_all-built install already carries all thirteen; skip them, never fail."""
+    url = _url(tmp_path / "complete.db")
+    path = Path(url.replace("sqlite:///", ""))
+    _create_all(url)
+    command.stamp(_config(url), "0003")
+    before = _index_names(path)
+
+    outcome = await apply_pending_migrations(url)
+
+    assert outcome.action == "upgraded"
+    assert _version(url) == [_head()]
+    assert _index_names(path) == before, "the guarded revision changed an index set it should skip"
+
+
+async def test_the_index_backfill_downgrade_keeps_the_thirteen(tmp_path):
+    """`0001` owns these thirteen, so 0004's downgrade must leave them alone.
+
+    A chain-built database gets them from `0001`; dropping them in 0004's downgrade
+    would break `0001`'s own downgrade (`no such index`). The pre-0004 state of a
+    legacy database — missing indexes — is the defect, not a shape to restore.
+    """
+    url = _url(tmp_path / "downgrade.db")
+    path = Path(url.replace("sqlite:///", ""))
+    _create_all(url)
+    command.stamp(_config(url), "0003")
+    await apply_pending_migrations(url)
+
+    command.downgrade(_config(url), "0003")
+
+    assert _BACKFILLED_INDEXES <= _index_names(path)
+    assert _version(url) == ["0003"]
