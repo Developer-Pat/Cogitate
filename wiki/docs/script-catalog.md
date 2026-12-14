@@ -3,7 +3,7 @@ title: Script Catalog
 type: atlas-docs
 path: scripts/ + backend/scripts/
 confidence: medium
-updated: 2026-12-12
+updated: 2026-12-14
 tags: [type/docs, domain/docs]
 ---
 
@@ -232,7 +232,7 @@ Backend-internal: tools, schema, docs DB, workflows.
 | [`render_catalog_scan.py`](backend/scripts/render_catalog_scan.py) | Render the description scan — every module and its rendered description, one page. | `uv run python backend/scripts/render_catalog_scan.py` |
 | [`rotate_logs.py`](backend/scripts/rotate_logs.py) | Log Rotation Script for Cogitate — Rotates log files to prevent disk space issues by: | `uv run python backend/scripts/rotate_logs.py` |
 | [`run_tag_survey_trickle.py`](backend/scripts/run_tag_survey_trickle.py) | The tag-survey TRICKLE run (the atlas's probe config). — Runs the real graph — the rewired pseudo-agent nodes — over a bounded slice of the wiki: 2 batches of 3 files, one worker thread… | `uv run python backend/scripts/run_tag_survey_trickle.py` |
-| [`schema_parity_check.py`](backend/scripts/schema_parity_check.py) | C3 gate 1 — the models can build the database the app runs on. — Builds a database from `Base.metadata.create_all` into a temp file and diffs it against the live `cogitate.db`. | `python scripts/schema_parity_check.py [--verbose]` |
+| [`schema_parity_check.py`](backend/scripts/schema_parity_check.py) | C3 gate 1 — the models can build the database the app runs on. — Builds a database from `Base.metadata.create_all` into a temp file and diffs it against the live `cogitate.db`. | `python scripts/schema_parity_check.py [--verbose] [--db PATH]` |
 | [`seed_all_tools.py`](backend/scripts/seed_all_tools.py) | Master Tool Seeding Script — Consolidated from 9 individual scripts. — Replaces the following scripts (all deleted): | `uv run python backend/scripts/seed_all_tools.py` |
 | [`seed_workspace_kit.py`](backend/scripts/seed_workspace_kit.py) | The Workspace Kit seed: the SECOND toolkit (the write/state surface). | `uv run python backend/scripts/seed_workspace_kit.py` |
 
