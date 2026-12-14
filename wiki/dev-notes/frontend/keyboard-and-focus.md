@@ -5,7 +5,7 @@ category: frontend
 subtopic: navigation
 order: 3
 confidence: high
-updated: 2026-09-19
+updated: 2026-12-14
 tags: [domain/dev-notes, domain/frontend, domain/navigation]
 ---
 
@@ -33,7 +33,9 @@ boxes.
 
 Local keys (the box's own) are in the command-box note: Down/Up/Home/End walk the
 rows, Enter accepts one, `Alt+Down` opens the list, Escape closes the list first
-and the box second, Tab leaves as one stop.
+and the box second, Tab leaves as one stop, and `Alt+←` / `Alt+→` walk the tab's
+visited pages (the box's Back / Next arrows — consumed only while the caret is in
+the box, so they never eject the reader from the app).
 
 ### The co-existence rule
 

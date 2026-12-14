@@ -3,7 +3,7 @@ title: navHistory
 type: atlas-service
 path: frontend/src/services/navHistory.ts
 confidence: high
-updated: 2026-12-06
+updated: 2026-12-14
 verified: 2026-12-06
 tags: [type/service, domain/navigation, status/active]
 ---
@@ -51,6 +51,7 @@ exports plus the type.
 
 ## Related
 
+- [[atlas/ui/services/navVisitStack|navVisitStack]] — the ordered visit stack beside it (the box's Back / Next arrows)
 - [[atlas/ui/services/appNavigation|appNavigation]] — the route table the `to` values come from
 - [[dev-notes/frontend/command-box]] — the box that renders the list
 
