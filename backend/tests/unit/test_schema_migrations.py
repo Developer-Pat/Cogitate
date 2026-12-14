@@ -143,6 +143,39 @@ async def test_an_empty_database_is_refused_rather_than_stamped(tmp_path):
         await apply_pending_migrations(url)
 
 
+async def test_the_new_revision_leaves_an_install_that_already_has_the_table_alone(tmp_path):
+    """Every install since 2026-11-21 got `setup_picks` from create_all.
+
+    A guardless `create_table` in 0003 would fail on all of them — an outage at the
+    next start, which is the opposite of what the revision is for. The revision must
+    record itself and touch nothing: the loaded picks are the user's data.
+    """
+    url = _url(tmp_path / "install.db")
+    _create_all(url)
+    command.stamp(_config(url), "0002")
+
+    connection = sqlite3.connect(url.replace("sqlite:///", ""))
+    connection.execute(
+        "INSERT INTO setup_picks (key, label, provider_name, provider_type, model_id,"
+        " tier, needs_kind, sort_order, is_active)"
+        " VALUES ('deepseek-flash', 'DeepSeek', 'deepseek', 'deepseek', 'deepseek-flash',"
+        " 'strong', 'key', 10, 1)"
+    )
+    connection.commit()
+    connection.close()
+
+    outcome = await apply_pending_migrations(url)
+
+    assert outcome.action == "upgraded"
+    assert (outcome.from_rev, outcome.to_rev) == ("0002", _head())
+    connection = sqlite3.connect(url.replace("sqlite:///", ""))
+    try:
+        picks = [row[0] for row in connection.execute("SELECT key FROM setup_picks")]
+    finally:
+        connection.close()
+    assert picks == ["deepseek-flash"], "the revision disturbed the loaded picks"
+
+
 async def test_the_migration_does_not_disable_the_apps_loggers(tmp_path):
     """`alembic.ini`'s [loggers] block plus env.py's fileConfig would do exactly that.
 
