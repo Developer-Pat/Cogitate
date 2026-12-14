@@ -19,6 +19,7 @@ import { AgentPanel } from './components/agentPanel'
 import FirstRunRedirect from './components/FirstRunRedirect'
 import { NavSearchSection } from './components/features/agentInteraction/NavSearchSection'
 import { NavSearchHotkey } from './components/features/agentInteraction/NavSearchHotkey'
+import { NavVisitRecorder } from './components/features/agentInteraction/NavVisitRecorder'
 import { routes } from './config/routes'
 import PageLoader from './components/Loading/PageLoader'
 import RouteGuard from './components/RouteGuard'
@@ -729,6 +730,11 @@ function App() {
               collapsed: a listener inside that section could not answer the
               one case the key exists for. One listener, no output. */}
           <NavSearchHotkey />
+          {/* THE TAB'S ORDERED VISIT STACK (2026-12-14) — the shell's location watcher, which
+              feeds the box's Back / Next arrows. Mounted once beside the hotkey, never
+              unmounted: an arrival must be recorded wherever the navigation came from, even
+              while the sidebar (and the box) is collapsed. No output. */}
+          <NavVisitRecorder />
           <CognitiveHubProvider>  {/* ← Cognitive Hub wraps the app */}
             <AppSyncBridge />
             <ScrollToTop />

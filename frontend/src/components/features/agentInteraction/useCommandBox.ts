@@ -28,6 +28,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { clearNavHistory, navHistory, recordNav, type NavHistoryEntry } from '@/services/navHistory';
+import {
+  stepVisitBack,
+  stepVisitNext,
+  subscribeVisitStack,
+  visitStack,
+  type VisitEntry,
+  type VisitStackState,
+} from '@/services/navVisitStack';
 import { notifyBus } from '@/services/notifyBus';
 import { navigateTo } from '@/services/crossTab/navigationService';
 import { useNavigate } from 'react-router-dom';
@@ -312,6 +320,14 @@ export function useCommandBox({
   const [history, setHistory] = useState<NavHistoryEntry[]>([]);
   /** True when the shortcut list is expanded past its first six. */
   const [showAllHistory, setShowAllHistory] = useState(false);
+  /**
+   * THE TAB'S ORDERED VISIT STACK (2026-12-14) — what the box's Back / Next arrows walk.
+   * `navHistory` is a frequency aggregate and cannot answer "where was I just now"; see
+   * services/navVisitStack. The subscription keeps the arrows' enabled state and labels in
+   * step with the shell's location watcher, which records every arrival.
+   */
+  const [visit, setVisit] = useState<VisitStackState>(() => visitStack());
+  useEffect(() => subscribeVisitStack(() => setVisit(visitStack())), []);
   /** The `list` verb's grouped matches — the box's listbox; nothing opened. */
   const [results, setResults] = useState<SearchResults | null>(null);
 
@@ -592,6 +608,26 @@ export function useCommandBox({
     setResults(null);
     go(target);
   }, [go, navigate]);
+
+  /**
+   * THE BACK / NEXT ARROWS (2026-12-14) — walk the tab's ordered visit stack.
+   *
+   * `stepVisitBack`/`stepVisitNext` move the stack's cursor and return the entry to go to;
+   * this takes the reader there IN PLACE (the `nav` axis), through the same `go` every other
+   * navigation uses — so the destination is recorded as a shortcut and the caret travels to
+   * the page. The cursor moved first, so the arrival's `recordVisit` matches the entry already
+   * on it and does not append a duplicate.
+   */
+  const visitStep = useCallback((step: () => VisitEntry | null) => {
+    const entry = step();
+    if (!entry) return;
+    const target = targetForPath(entry.to, entry.label);
+    if (target.kind !== 'tab') target.landing = 'replace';
+    go(target);
+  }, [go]);
+
+  const visitBack = useCallback(() => visitStep(stepVisitBack), [visitStep]);
+  const visitNext = useCallback(() => visitStep(stepVisitNext), [visitStep]);
 
   /**
    * ESCAPE'S FIRST JOB: CLOSE THE LIST, WHATEVER LIST IS ON SCREEN (2026-09-19
@@ -1060,6 +1096,10 @@ export function useCommandBox({
     showAllHistory,
     setShowAllHistory,
     clearHistory,
+    // THE BACK / NEXT ARROWS (2026-12-14) — the ordered visit stack, and the two step actions.
+    visit,
+    visitBack,
+    visitNext,
     results,
     setResults,
     outcome,
