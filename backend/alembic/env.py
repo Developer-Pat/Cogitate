@@ -34,13 +34,21 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 target_metadata = Base.metadata
 
-# THE DATABASE URL COMES FROM THE APP, NOT THIS FILE.
+# THE DATABASE URL COMES FROM THE APP, UNLESS THE CALLER NAMED ONE.
 #
 # The app resolves `settings.database_url` from `DATABASE_URL` (see
 # core/config.py), and alembic has to migrate the database the app will open —
-# not a second one at a hardcoded path. Otherwise a `DATABASE_URL` override (a
-# stranger's alternate install, a VM test) migrates the project's default
-# `cogitate.db` while the app reads somewhere else, silently.
+# not a second one at a hardcoded path. `alembic.ini` therefore ships no
+# `sqlalchemy.url` (its line is commented out on purpose).
+#
+# A CALLER THAT SET `sqlalchemy.url` ON THE CONFIG MEANS IT. The two throwaway
+# gates — `scripts/alembic_roundtrip.py` and `scripts/make_baseline.py` — hand
+# alembic a temp file and expect the DDL to land there. This module used to
+# overwrite that value unconditionally, which pointed the roundtrip's DOWNGRADE
+# at the live database: it deleted the null-model setup picks and left
+# `cogitate.db` at 0001, so every later start died on NOT NULL, while the gate
+# went on reporting against a temp file it had never touched. Resolve from
+# settings ONLY when nothing was set.
 #
 # Two mechanical differences: alembic drives a SYNCHRONOUS engine, so the app's
 # async driver is stripped; and configparser treats `%` as interpolation, so a
@@ -50,7 +58,13 @@ def _sync_url(url: str) -> str:
     return url.replace("+aiosqlite", "")
 
 
-config.set_main_option("sqlalchemy.url", _sync_url(get_settings().database_url).replace("%", "%%"))
+def _named_url() -> str:
+    """The URL a caller set on the Config, or '' when nobody named one."""
+    return (config.get_main_option("sqlalchemy.url") or "").strip()
+
+
+if not _named_url():
+    config.set_main_option("sqlalchemy.url", _sync_url(get_settings().database_url).replace("%", "%%"))
 
 
 def _configured_url() -> str:

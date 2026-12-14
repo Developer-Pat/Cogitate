@@ -9,6 +9,7 @@ Usage: python scripts/make_baseline.py
 """
 
 import os
+import sqlite3
 import tempfile
 
 from alembic import command
@@ -30,6 +31,22 @@ def main() -> None:
     # comparison run against zero tables, which is what makes the revision a
     # full create_table script rather than a diff.
     command.stamp(cfg, "head")
+
+    # THE SAME GUARD THE ROUNDTRIP GATE CARRIES: the stamp must land in the temp
+    # file. `alembic/env.py` once overwrote the URL this script sets, so the stamp
+    # went to the live database and the autogenerate below compared against
+    # nothing. Refuse rather than write a revision on that footing.
+    stamped = {
+        row[0]
+        for row in sqlite3.connect(url.replace("sqlite:///", "")).execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )
+    }
+    if "alembic_version" not in stamped:
+        raise SystemExit(
+            f"REFUSING to autogenerate: the stamp did not land in {url}. "
+            "Check how alembic/env.py resolved the URL."
+        )
 
     command.revision(cfg, message="baseline", rev_id="0001", autogenerate=True)
     print("generated rev 0001 against", url)
