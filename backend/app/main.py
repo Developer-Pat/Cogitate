@@ -223,6 +223,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     await init_db()
     logger.info("✅ Main database initialized")
 
+    # THE SCHEMA'S HISTORY, BEFORE ANYTHING WRITES THROUGH IT. `create_all` above
+    # builds missing tables and never alters an existing one, so an install that
+    # pulled a schema change stayed at the old revision until the loader wrote a
+    # value the old column rejected and startup died (2026-12-13). This runs the
+    # pending revisions, forward only, and says which one it moved from and to.
+    # See app/core/migrations.py for why the seam is here and not the launcher.
+    from app.core.migrations import apply_pending_migrations
+
+    await apply_pending_migrations()
+
     # Seed external access flag in system_flags table
     from app.api.v1.agent_chat.middleware import seed_external_access_flag
     await seed_external_access_flag()

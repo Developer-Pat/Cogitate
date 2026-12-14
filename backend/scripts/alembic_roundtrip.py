@@ -126,10 +126,21 @@ def main() -> int:
     url = f"sqlite:///{migrated_path}"
     cfg = alembic_config(url)
 
+    print(f"target: {migrated_path}")
+    print("   (a throwaway file — the live database must never be opened by this gate)")
     print("upgrade head ...")
     command.upgrade(cfg, "head")
     after_upgrade = tables(sqlite3.connect(migrated_path)) - NOT_IN_BASELINE
     print(f"   {len(after_upgrade)} tables")
+    if not after_upgrade:
+        # THE GATE MAY NOT TOUCH ANY OTHER DATABASE. If the DDL did not land in
+        # this temp file, then `downgrade base` can only reach whatever
+        # `alembic/env.py` resolved instead — the developer's live database, which
+        # is exactly how this script once deleted the null-model setup picks and
+        # left `cogitate.db` at revision 0001. Stop before the downgrade.
+        print("   REFUSING to downgrade: the migration did not run on the throwaway file.")
+        print("   Nothing else was touched. Check how alembic/env.py resolved the URL.")
+        return 1
 
     print("downgrade base ...")
     command.downgrade(cfg, "base")
