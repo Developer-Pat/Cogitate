@@ -55,6 +55,9 @@ class Paths:
         monitor_dir: the product/report delivery dir (data/monitor).
         agents_dir: the agent workspaces dir (root/agents).
         logs_dir: the backend logs dir (root/backend/logs).
+        alembic_dir: the migration chain (backend/alembic) — its env.py and
+            versions/, and the Config the startup seam builds. Resolved here so
+            the seam does no path arithmetic of its own.
         tests_dir: the backend test tree (backend/tests) — the groups.
         selftest_dir: the page's own exercise (backend/selftest) — outside
             tests/ on purpose, so no group and no sweep collects it.
@@ -98,6 +101,10 @@ class Paths:
     # testing router does no path arithmetic of its own (the bug class the
     # docstring above names).
     tests_dir: Path = BASE_DIR / "backend" / "tests"
+    #   THE MIGRATION CHAIN'S HOME. The startup seam and its tests resolve it HERE,
+    #   through Paths, rather than walking up from __file__ (the phantom-DB class
+    #   this docstring names at the top).
+    alembic_dir: Path = BASE_DIR / "backend" / "alembic"
     selftest_dir: Path = BASE_DIR / "backend" / "selftest"
     #   THE PAGE'S OWN EXERCISE. Deliberately OUTSIDE tests/: `testpaths`
     #   is ["tests"] and every runner group selects tests/, so a fixture
