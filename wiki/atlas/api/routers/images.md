@@ -6,15 +6,14 @@ category: api-atlas
 order: 12
 confidence: high
 verified: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-15
 tags: [type/api, domain/assets, status/active]
 ---
 
 # Images — API
 
 > Router: `backend/app/api/v1/images_router.py` — the
-> image-asset store (asset-management roadmap Phase 1; images-only
-> scope, other asset kinds later).
+> image-asset store (images-only scope; other asset kinds later).
 > Status: **ACTIVE** — the store behind the
 > [[atlas/ui/pages/ImageManagement|Image Management]] page.
 
@@ -47,7 +46,7 @@ Returns `{ images: [...], total, page, page_size }`. Each image:
 | `size` / `mime` / `created_at` | File metadata |
 | `used_by` | `number[]` — agent ids whose `profile_image_url` references it |
 
-**Query params (2026-08-11)**:
+**Query params**:
 
 | Param | Values | Meaning |
 |---|---|---|
@@ -64,14 +63,14 @@ Validates content-type (`image/png|jpeg|gif|webp|svg+xml`) + size
 (5MB), stores as `img_<uuid>.<ext>`. Returns
 `{ filename, url, size, deduped }` — 201 on success.
 
-**Dedup (2026-08-11)**: uploads are deduplicated by **pixel
+**Dedup**: uploads are deduplicated by **pixel
 fingerprint** (`app/domain/assets` — MD5 of PNG dimensions +
 decompressed IDAT). Re-uploading the same image — including a
 metadata-stripped copy with different bytes — reuses the existing
 file instead of creating a duplicate uuid copy. Returns the
 existing filename; no duplicate file is written.
 
-**Strip metadata (2026-08-11)**: `strip=true` strips EXIF/ComfyUI
+**Strip metadata**: `strip=true` strips EXIF/ComfyUI
 workflow metadata (tEXt/zTXt/iTXt/eXIf chunks) from PNGs before
 storing, via `app/domain/assets.strip_metadata()`. Pixels/colors
 untouched (critical + color chunks kept). The backend NEVER strips
@@ -118,7 +117,7 @@ traversal → `failed`. Mirrors the Sessions bulk-delete shape:
 `POST /api/v1/images/restore-curated`
 
 Re-copies the 15 canonical files from `assets/agent-images/` into
-the store. **Additive-only** (2026-08-11 decision): uploads
+the store. **Additive-only**: uploads
 untouched, existing files not overwritten, no agent rewiring, no
 orphan removal. Idempotent — safe to click repeatedly. Returns
 `{ restored: [...], skipped: N, total: N }`. 404 when the curated
@@ -163,11 +162,11 @@ size-checks each. `strip=true` strips PNG metadata per file.
 Returns `{ added: [...], added_count, errors: [...],
 stripped_count }` — 201.
 
-**Round-trip semantics (2026-08-11, user-caught bug)**: import
+**Round-trip semantics**: import
 PRESERVES original filenames — it does NOT rename to `img_<uuid>`.
 Export → delete → import restores the store exactly (agent URLs
 reference canonical names like `/static/blondie.png`, so renaming
-broke restore + left agent references 404). Pixel-deduped per
+would break restore and leave agent references 404). Pixel-deduped per
 file, so re-importing an unchanged store adds nothing (idempotent
 round-trip).
 

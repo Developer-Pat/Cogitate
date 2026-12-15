@@ -5,7 +5,7 @@ path: backend/app/main.py + backend/app/api/v1/agent_chat/middleware.py
 category: api-atlas
 order: 20
 confidence: medium
-updated: 2026-08-07
+updated: 2026-12-15
 tags: [type/api, domain/cross-cutting, status/active]
 ---
 
@@ -35,7 +35,7 @@ single-operator system. Access control is:
 | `POST /api/v1/chat/stream` | `chat/router.py` | Chat token stream (user chat) — the cognitive TRACE also rides the messaging bus (the migration, see [[atlas/api/routers/messaging|Messaging]]) |
 | `POST /api/v1/agent-chat/...` | `agent_chat/router.py` | Agent chat events |
 | `GET /api/v1/logs/stream` | `logs/router.py` | Live log feed |
-| `GET /api/v1/messaging/stream` | `messaging/router.py` | **The event bus** (2026-08-24) — the generic pub-sub stream; any topic; see [[atlas/api/routers/messaging|Messaging]] |
+| `GET /api/v1/messaging/stream` | `messaging/router.py` | **The event bus** — the generic pub-sub stream; any topic; see [[atlas/api/routers/messaging|Messaging]] |
 
 ## WebSockets
 
@@ -94,15 +94,15 @@ flowchart LR
 - [[atlas/services/providers|Providers Services]]
 - [[dev-notes/tracing/tracing-architecture|Tracing Architecture]]
 
-## Path resolution — the Paths locator (2026-08-17)
+## Path resolution — the Paths locator
 
 The backend resolves its canonical paths through ONE locator:
 `Paths.from_settings()` (core/config.py) — the shared DB (derived
 from `settings.database_url`), data/monitor, agents/, logs/. Every
 module that opens the shared DB imports the locator; hand-computed
 path arithmetic (`__file__` parent-crawls, `BASE_DIR / name`,
-cwd-dependent paths) is banned — it produced a phantom empty DB
-(workflow routers, Aug 9) and the TestAgent production-write
-(provisioning router). The health endpoint reports each path's
+cwd-dependent paths) is banned — it produces phantom empty DBs
+(the workflow routers) and production writes from tests (the
+provisioning router). The health endpoint reports each path's
 resolution. See
 [[dev-notes/architecture/Paths and Path Resolution]].

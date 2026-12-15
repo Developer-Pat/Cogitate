@@ -6,7 +6,7 @@ category: api-atlas
 order: 43
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 tags: [type/api, domain/trash, status/active]
 ---
 
@@ -98,10 +98,9 @@ flag: it is additive and recoverable.
 
 **Containment — enforced, mechanical.** Nothing outside the trash is ever removed
 (the rule lives in `domain/trash/mechanics.py`, and every destroying path goes
-through it). The typed phrase that used to gate emptying is out of the product: it
-named the wrong thing for a single entry, and a sentence retyped from the dialog in
-front of you is a speed bump rather than a guard. The confirmation a person gives is
-the page's dialog
+through it). Emptying carries no typed phrase: a sentence retyped from the dialog
+in front of you is a speed bump rather than a guard. The confirmation a person
+gives is the page's dialog
 ([[atlas/ui/components/features/trash/EmptyShelfModal|EmptyShelfModal]]).
 **A caller who means it can still empty a shelf in one request — that is the
 design.**
@@ -118,8 +117,8 @@ payload.
 ## Status
 
 **ACTIVE** — the trash page (`/trash`) is its consumer, and Exa is its machine
-reader. The three delegates that used to stand under `/api/v1/testing` are gone,
-in the same commit as their last caller.
+reader. Trash has one address — `/api/v1/trash`; no `/api/v1/testing` route retires,
+restores or empties a shelf.
 
 ## Related
 

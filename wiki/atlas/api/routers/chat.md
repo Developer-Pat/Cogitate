@@ -6,7 +6,7 @@ category: api-atlas
 order: 9
 confidence: medium
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 tags: [type/api, domain/chat, status/active]
 ---
 
@@ -56,7 +56,7 @@ generation** (auto session titles + metrics).
 
 ## Behavior notes
 
-- **Ollama provider remap (2026-08-14)**: the DB stores provider
+- **Ollama provider remap**: the DB stores provider
   `ollama` (base_url lookup), but LiteLLM's `ollama` provider is
   classified function-UNSUPPORTED (forces format=json, tools as
   prompt text — tool calls silently become JSON content in

@@ -6,7 +6,7 @@ category: api-atlas
 order: 2
 confidence: medium
 verified: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-15
 tags: [type/api, domain/agents, status/active]
 ---
 
@@ -40,21 +40,21 @@ service, template service, provisioning service, health service.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/agents` | List agents (with health state) — **FULL LIST by default** (the 2026-08-17 pagination-trap fix: bounded registries return everything; the UI opts into `page`/`page_size`) |
+| `GET` | `/agents` | List agents (with health state) — **FULL LIST by default** (bounded registries return everything; the UI opts into `page`/`page_size`) |
 | `POST` | `/agents` | Create agent |
 | `GET` | `/agents/stats` | Aggregate stats |
 | `GET` | `/agents/duplicates` | Find duplicate agents |
-| `GET` | `/agents/seed-status` | The last seed outcome of each shipped agent package (`key`, `name`, `status`, `detail`, `recorded_at`) — the "why" behind an empty roster. Registered BEFORE `/{agent_id}` (a literal path must match first). 2026-12-11 |
+| `GET` | `/agents/seed-status` | The last seed outcome of each shipped agent package (`key`, `name`, `status`, `detail`, `recorded_at`) — the "why" behind an empty roster. Registered BEFORE `/{agent_id}` (a literal path must match first). |
 | `GET` | `/agents/{agent_id}` | Get agent |
 | `PUT` | `/agents/{agent_id}` | Update agent (profile, model, provider) |
-| `DELETE` | `/agents/{agent_id}?hard=false` | **The recoverable delete (DEACTIVATE)** — soft-deletes the row (deleted_at + archived_path), archives the workspace (agents/.archived/<key>-<ts>/, never hard-deleted), removes relational rows (tool links/grants/collections/chat sessions), KEEPS execution history; returns the result report (bom + archived_path). Built-ins → 403. 2026-08-16 |
-| `DELETE` | `/agents/{agent_id}?hard=true` | **The PERMANENT scrub (2026-08-19)** — IRREVERSIBLE: the row + every reference (tool links, grants, collections, sessions, messages, usage logs, versions, runtime configs) + the workspace (archived or live) + the cognitive-memory file, all removed. The caller gates it (the keyed tier + explicit confirmation). Nothing restores it |
+| `DELETE` | `/agents/{agent_id}?hard=false` | **The recoverable delete (DEACTIVATE)** — soft-deletes the row (deleted_at + archived_path), archives the workspace (agents/.archived/<key>-<ts>/, never hard-deleted), removes relational rows (tool links/grants/collections/chat sessions), KEEPS execution history; returns the result report (bom + archived_path). Built-ins → 403. |
+| `DELETE` | `/agents/{agent_id}?hard=true` | **The PERMANENT scrub** — IRREVERSIBLE: the row + every reference (tool links, grants, collections, sessions, messages, usage logs, versions, runtime configs) + the workspace (archived or live) + the cognitive-memory file, all removed. The caller gates it (the keyed tier + explicit confirmation). Nothing restores it |
 | `POST` | `/agents/{agent_id}/duplicate` | Clone an agent |
-| `GET` | `/agents/{agent_id}/card` | Agent card — the A2A discovery doc + the **ARM resource card** block (`arm`: depth, competence, spec, capability — Phase F: the selection surface Exa reads when composing orchestrations; the user sees the persona, ARM sees the card) |
+| `GET` | `/agents/{agent_id}/card` | Agent card — the A2A discovery doc + the **ARM resource card** block (`arm`: depth, competence, spec, capability — the selection surface Exa reads when composing orchestrations; the user sees the persona, ARM sees the card) |
 | `GET` | `/agents/{agent_id}/export` | Export as JSON |
 | `POST` | `/agents/import` | Import agent JSON |
-| `POST` | `/agents/{agent_id}/image` | Upload avatar image (deduped by pixel fingerprint — re-uploading the same image reuses the existing file, 2026-08-11) |
-| `GET` | `/agents/deleted` | Soft-deleted agents + their archive paths — the restore view's data (recovery is DB-discoverable). Registered BEFORE /{agent_id} (path-param order). 2026-08-16 |
+| `POST` | `/agents/{agent_id}/image` | Upload avatar image (deduped by pixel fingerprint — re-uploading the same image reuses the existing file) |
+| `GET` | `/agents/deleted` | Soft-deleted agents + their archive paths — the restore view's data (recovery is DB-discoverable). Registered BEFORE /{agent_id} (path-param order). |
 | `POST` | `/agents/{agent_id}/restore` | Restore a soft-deleted agent: the archived workspace moves back, delete markers clear, the row is live again — ADDITIVE, explicit (never automatic). 400 if not soft-deleted |
 | `GET` | `/agents/by-name/{name}` | Resolve a unique name to an agent — the white pages (strict; 404 if missing) |
 | `POST` | `/agents/select` | The yellow pages — filter + rank the pool by criteria; returns ARM cards with `matched_on` |
@@ -135,7 +135,7 @@ Agents section (Profiles, Templates pages) and the agent registry
   surface
 - [[dev-notes/agents/agent-lifecycle|Agent Lifecycle (dev-notes)]]
 
-## Repository seam (agent-lifecycle Phase A–D)
+## Repository seam
 
 Agent storage goes through `AgentRepository` (backend/app/domain/
 agents/repository.py) — the ABC contract: create_agent,
@@ -146,7 +146,7 @@ filesystem scan. The factory (`get_agent_repository`) returns the
 disk implementation today; the industrial fork swaps in a DB
 implementation (the fork boundary).
 
-**The lifecycle contract (Phase B–D):**
+**The lifecycle contract:**
 - **Create** scaffolds the workspace: `agents/<workspace_key>/`
   with a DERIVED agent.json (regenerable from the row —
   `_derived: true`) + skills/; the row is the source of truth.
@@ -162,7 +162,7 @@ implementation (the fork boundary).
 - **Depth** is derived (workspace_key present = deep), never a
   flag — the UI shows the 'deep' badge.
 
-## The adopt-package (2026-08-24, the agent-package Phase 2)
+## The adopt-package
 
 POST /api/v1/agents/{agent_id}/adopt-package with
 {"package_id": "..."} — copy the package's kit_id + skills +

@@ -5,7 +5,7 @@ path: backend/app/api/v1/ab_tests_router.py
 category: api-atlas
 order: 10
 confidence: medium
-updated: 2026-08-07
+updated: 2026-12-15
 tags: [type/api, domain/ab-tests, status/dormant]
 ---
 
@@ -33,7 +33,7 @@ Workflow A/B experimentation: create/start/pause/stop, assign, compare, results.
 | `POST` | `/api/v1/ab-tests/{test_id}/start` | Start A/B Test |
 | `POST` | `/api/v1/ab-tests/{test_id}/stop` | Stop A/B Test |
 
-**DORMANT** — core purpose (workflow experimentation), un-expanded. Demo rows kept as test material (user decision 2026-08-07). Documented for the state map.
+**DORMANT** — core purpose (workflow experimentation), un-expanded. Demo rows kept as test material. Documented for the state map.
 ## Status
 
 **DORMANT** — core purpose, un-expanded (kept; see audit).

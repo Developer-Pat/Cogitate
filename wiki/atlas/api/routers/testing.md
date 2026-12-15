@@ -6,7 +6,7 @@ category: api-atlas
 order: 42
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 tags: [type/api, domain/testing, status/active]
 ---
 
@@ -58,9 +58,7 @@ sweep collide through ONE mechanism — and a run survives a backend restart.
 **Not here.** This page retires a run INTO the trash and that is all it does with
 it; the shelf, its entries, the way back and the permanent removal are
 [[atlas/api/routers/trash|the trash surface]] (`/api/v1/trash`, the `test-runs`
-shelf). The three delegates that used to stand here (`/testing/trash`,
-`/testing/trash/restore/{name}`, `/testing/trash/empty`) were a second address for
-one implementation and went with their last caller.
+shelf). Trash has one address: no `/testing/trash` route exists.
 
 ## The artifacts
 

@@ -6,7 +6,7 @@ category: api-atlas
 order: 5
 confidence: medium
 verified: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-15
 tags: [type/api, domain/workflows, status/active]
 ---
 
@@ -67,17 +67,14 @@ events), **workflow lists** (curated collections), and
 |--------|------|---------|
 | `GET` | `/workflows/templates/categories` | Template categories |
 | `GET` | `/workflows/templates` | List templates (filters: category, tags, limit, offset) |
-| `POST` | `/workflows/templates` | **Create template** — body: `{name, description?, category?, version?, author?, tags?, workflow_type?, config?, is_public?, is_customizable?, inputs?}`; the WorkflowTemplates editor's save path (was MISSING — 405, the New Template flow was dead end-to-end) |
+| `POST` | `/workflows/templates` | **Create template** — body: `{name, description?, category?, version?, author?, tags?, workflow_type?, config?, is_public?, is_customizable?, inputs?}`; the WorkflowTemplates editor's save path |
 | `PUT` | `/workflows/templates/{id}` | **Update template** — partial body; 404 if missing |
 | `DELETE` | `/workflows/templates/{id}` | **Delete template** — 404 if missing |
 | `POST` | `/workflows/templates/validate` | **Validate before save** — the editor's save gate; `{name, description?, steps?, config?}` → `{isValid, errors, warnings}` |
 | `POST` | `/workflows/templates/{id}/validate-execution` | **Validate execution inputs** — body `{inputs: {...}}` (WRAPPED, matching the frontend) against the template's declared inputs; 404 if missing |
 
-> CRUD was missing until 2026-08-14 (only GET list/categories existed;
-> the 33 templates were seeded). The editor called POST/PUT/DELETE +
-> both validate endpoints — all dead (405/404), so "New template" and
-> "Save" never worked. Fixed with the endpoints above; 9 regression
-> tests (test_workflow_template_crud.py); live-verified end-to-end.
+> The CRUD endpoints and both validate endpoints above are the editor's save path.
+> Regression tests: `tests/unit/test_workflow_template_crud.py`.
 
 ### Versions (`backend/app/api/v1/versions_router.py` — `/api/v1/workflows/{template_id}/versions`)
 

@@ -6,7 +6,7 @@ category: api-atlas
 order: 4
 confidence: medium
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 tags: [type/api, domain/tools, status/active]
 ---
 
@@ -19,8 +19,8 @@ tags: [type/api, domain/tools, status/active]
 ## Purpose
 
 Tool management: **capabilities** (the canonical vocabulary —
-`web-search`, `file-read`, `db-query`... the ARM selection axis,
-Phase A of the tooling canonical upgrade), **categories**
+`web-search`, `file-read`, `db-query`... the ARM selection axis),
+**categories**
 (hierarchical tool taxonomy for display), **tool CRUD** (the tool
 registry — builtin + custom tools), **agent-tool assignment**
 (which tools each agent can use), **execution** (run a tool by
