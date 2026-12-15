@@ -2,7 +2,7 @@
 title: The Research-Framework Identity
 type: devnote
 confidence: high
-updated: 2026-08-17
+updated: 2026-12-15
 tags: [type/dev-notes, domain/design]
 ---
 
@@ -24,5 +24,4 @@ The demo direction this points at: a LOCAL model doing the grunt work while a
 cloud model orchestrates — the arrangement the hypothesis says should beat either
 alone. The release documentation states this as Cogitate's purpose.
 
-**Deferred**: the agent-shipping decision (QA Phase A) is informed
-by this — ship the harness + proven demos, not a test roster.
+**Deferred**: the agent-shipping decision is informed by this — ship the harness + proven demos, not a test roster.

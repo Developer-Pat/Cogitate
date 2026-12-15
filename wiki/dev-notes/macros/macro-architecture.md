@@ -4,7 +4,7 @@ type: atlas-devnote
 category: macros
 order: 1
 confidence: medium
-updated: 2026-08-05
+updated: 2026-12-15
 tags: [type/dev-notes, domain/macros]
 ---
 
@@ -42,7 +42,7 @@ meta-topics, with export/backup support.
 ## Macro set → agent binding (CMN addresses)
 
 `cmn_resolver.py` resolves CMN addresses programmatically (no LLM
-mapping — a former error source):
+mapping; an LLM mapping would be an error source):
 
 ```
 System (full):     SM.<MT>.<T>.<M>.<F>
@@ -59,14 +59,13 @@ Agent:             AM.<MT>.<T>.<F>
 
 `frontend/src/pages/Macros.tsx` + `useSystemMacrosStore`
 (`stores/macroSetsStore.ts`) using raw `fetch` against the REST
-surface (`/api/v1/macros/*`) — the legacy `chatMacrosStore` and the
-`macroSetsService`/`metaTopicsService` modules are gone (deleted;
-the store is the only macro state holder).
+surface (`/api/v1/macros/*`) — the store is the only macro state
+holder.
 
 ## The A-key bank (the second macro surface)
 
 The chat input's A1-A5 keys are a SECOND macro bank, distinct from
-the F/M topic keys (2026-09-03, the akeys arc):
+the F/M topic keys:
 
 - **Semantics**: F-keys are topic-scoped CONTENT (what to ask —
   changes with the selected M topic). A-keys are
@@ -77,7 +76,7 @@ the F/M topic keys (2026-09-03, the akeys arc):
   source's first-5 mapped macro sets; the flyout items = that
   set's non-empty f1-f5 macros. Full + compact layouts render
   from the same builder (MacroKeyboard.tsx).
-- **THE SURFACE SPLIT (2026-09-03, Phase 5a)**: the agent chat and
+- **THE SURFACE SPLIT**: the agent chat and
   the Exa page render the SAME ChatInterface but keep FOUR
   independent selections — Agent/Exa × F/A. utils/macroSurface.ts
   scopes the storage keys: the agent surface keeps the legacy
@@ -94,17 +93,17 @@ the F/M topic keys (2026-09-03, the akeys arc):
   meta-topic → NULL (deactivated with a visible reason).
   Deliberately NOT the F-side first-available fallback — A
   content is semantic, wrong content is worse than none.
-- **DIRECT SELECTION — the keyboard selectors (Phase 5b)**: each
+- **DIRECT SELECTION — the keyboard selectors**: each
   bank has a tiny icon selector on the keyboard row (TopicFlyoutButton
   with bank='f'|'a' + iconOnly): the F selector after the M group,
   the A selector beside the A keys. SELECT IS PERSIST — the A
   pick calls setAKeysDefault (no separate Load/Set steps); the
   tooltips carry the state readout ("F topic: X" / "A source:
-  Y"). The standalone row-2 topic pill is gone. The Macros page
-  shows only the audit readout (Phase 5d).
-- **NO REFRESH BUTTON (Phase 5c)**: MacroReloadButton.tsx is
-  DELETED — useMacroSync (App-level, the event bus) reloads both
-  banks on every macro:* / meta-topic:* change event. Edits made
+  Y"). There is no standalone row-2 topic pill; the Macros page
+  shows only the audit readout.
+- **NO REFRESH BUTTON**: there is no refresh button —
+  useMacroSync (App-level, the event bus) reloads both banks
+  on every macro:* / meta-topic:* change event. Edits made
   anywhere propagate to open chat pages automatically.
 - **The seed**: backend/app/domain/macros/seeds.py — idempotent
   startup seed (wired in main.py beside seed_agent_packages)

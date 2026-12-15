@@ -4,7 +4,7 @@ type: atlas-devnote
 category: agents
 order: 8
 confidence: high
-updated: 2026-08-13
+updated: 2026-12-15
 tags: [type/dev-notes, domain/agents, status/active, feature/external-agent]
 ---
 
@@ -15,7 +15,7 @@ as the consulting agent via ACP. OpenClaw (and any future ACP-speaking
 agent) gets its own note here when it joins — **the feature is generic,
 these are the vendor differences**.
 
-## Protocol quirks (verified 2026-08-11/12)
+## Protocol quirks
 
 1. `session/new` **requires `cwd`** — missing → `Invalid params`
 2. `mcpServers` must be a **LIST `[]`** — dict rejected
@@ -29,17 +29,16 @@ these are the vendor differences**.
    "tool_call"` — payload `{kind, locations, title, toolCallId}`
    (the watchable workspace; the app forwards these to the panel)
 
-## The startup race (live-caught 2026-08-11)
+## The startup race
 
 Hermes emits `available_commands` + a startup `usage_update` AFTER
 `session/new`'s result. A prompt sent before those finish is
 **silently lost** — `start()` waits for the startup usage event as
 the session-ready signal. Same for ANY early protocol call: a
 `session/set_config_option` sent before the ready signal **times out
-unanswered** (observed 2026-08-13 — fixed by ordering policy set
-after the ready-wait).
+unanswered** — the ordering policy is set after the ready-wait.
 
-## EDIT-APPROVAL GATE (the big discovery, 2026-08-13)
+## EDIT-APPROVAL GATE
 
 Hermes' ACP adapter has a **per-session edit-approval policy** —
 the real tool-level enforcement point for the fix-mode grant:
@@ -64,7 +63,7 @@ the real tool-level enforcement point for the fix-mode grant:
   layer covering that; strictTools (`capabilities.strictTools: true`
   on session/new) blocks the dedicated write tools as an extra layer
 
-## HALT PATH — session/cancel (the gentle stop, 2026-08-13)
+## HALT PATH — session/cancel (the gentle stop)
 
 ACP has a **standard cancel**: `AGENT_METHODS["session_cancel"] =
 "session/cancel"` (acp/meta.py) — a NOTIFICATION (no id, no
@@ -85,11 +84,11 @@ wiring):
    Targeted by ownership, not by name — NEVER `pkill -f
    "hermes acp"` (substring match = suicide bomb; it kills every
    hermes acp including the transport doing the stopping).
-3. **WS disconnect** → auto-halt (a mid-turn disconnect used to
-   only DETACH the stream while the subprocess ran on — the actual
-   runaway; now it cancels too)
+3. **WS disconnect** → auto-halt: the handler cancels
+   (`session/cancel`) and escalates to the kill — a detach alone
+   would leave the subprocess running (the actual runaway).
 
-## THE PROMPT QUEUE — "Queued for the next turn." (2026-08-13)
+## THE PROMPT QUEUE — "Queued for the next turn."
 
 Hermes' ACP adapter maintains `state.queued_prompts` per session
 (acp_adapter/server.py ~line 1376). When a `session/prompt` arrives
@@ -112,7 +111,7 @@ Critical implications for the stop-runaway architecture:
   subprocess (Force Kill / escalation) respawns a NEW session on the
   next prompt → empty queue. That is the ONLY reliable queue-clear.
 - **The queue can only fill via double-send.** The panel's busyRef
-  guard (2026-08-13) prevents two prompts in the same tick; a typed
+  guard prevents two prompts in the same tick; a typed
   prompt auto-discards a pending hand-off. With those in place the
   queue stays empty in practice — but any future client that sends
   two prompts back-to-back will re-introduce the gap.

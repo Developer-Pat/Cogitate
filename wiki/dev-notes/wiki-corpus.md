@@ -5,7 +5,7 @@ path: scripts/core/check_atlas_validation.py + scripts/analysis/wiki_corpus_cens
 category: dev-notes
 confidence: high
 verified: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-15
 tags: [type/dev-notes, domain/dev-notes, domain/wiki]
 ---
 
@@ -14,7 +14,7 @@ tags: [type/dev-notes, domain/dev-notes, domain/wiki]
 `wiki/` is the project's statement about itself: 652 tracked markdown pages that a reader browses,
 the help drawer answers from, and the agents search. This page is the corpus's own contract — what a
 page declares, what each field is read by, the two instruments that measure it, and the batch flow
-used to correct it.
+that corrects it.
 
 It is a dev note about the *machinery*. What the machinery is for is
 [[dev-notes/system-expertise/System Expertise Index|System Expertise]].

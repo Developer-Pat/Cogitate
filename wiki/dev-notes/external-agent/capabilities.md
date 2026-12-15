@@ -2,14 +2,14 @@
 title: Exa Capabilities
 type: devnote
 confidence: high
-updated: 2026-08-19
+updated: 2026-12-15
 tags: [type/dev-notes, domain/external-agent]
 ---
 
 # Exa Capabilities
 
 What Exa can do, what it cannot, and how we know — the capability
-inventory from the QA probes (2026-08-17). Exa is the external
+inventory from the QA probes. Exa is the external
 agent: a Hermes ACP subprocess (`hermes acp`) driven through the
 the Exa Agent page or the AcpClient. **Tested on Hermes v0.18.2 with
 `deepseek-v4-flash` (deepseek provider).**
@@ -19,12 +19,12 @@ the Exa Agent page or the AcpClient. **Tested on Hermes v0.18.2 with
 | Capability | Probe | Result |
 |---|---|---|
 | Read live APIs + compose + place + verify | 1 — agents report | PASSED (read the router source for the endpoint shape; composed a roster table; POSTed to /external-agent/report; verified the file on disk) |
-| Read the full registry (after the pagination fix) | 2 — agents report re-run | PASSED (all 13 agents; verified the count; added a provider breakdown + deep-agents analysis) |
+| Read the full registry (the full list by default) | 2 — agents report re-run | PASSED (all 13 agents; verified the count; added a provider breakdown + deep-agents analysis) |
 | Workflow + lifecycle READ | 3 — workflow/lifecycle survey | PASSED (33 templates categorized; the coupling-by-id insight; 13 agents + health) |
 | WRITE ops + clean shutdown | 4 — lifecycle round-trip | PASSED (provisioned → verified → archived → attempted restore/re-archive → cleaned up flawlessly; no residue) |
 | Failure-mode analysis | 4 | PASSED (found + explained the folder-only archive bug; recommended the unification fix) |
 
-## The failure-mode battery (2026-08-17) — 3/3 fail loudly
+## The failure-mode battery — 3/3 fail loudly
 
 | Failure mode | Verdict | What it looked like |
 |---|---|---|
@@ -53,7 +53,7 @@ cannot be called from a running event loop".
 
 ## Known limits
 
-1. **The search-tool regex contract (2026-08-17)**: Hermes's
+1. **The search-tool regex contract**: Hermes's
    search treats a multi-term pattern like `deleted_at|archived_path`
    as a LITERAL string — 0 matches even when both fields exist.
    Exa concluded "these fields don't exist" from the false
@@ -64,16 +64,16 @@ cannot be called from a running event loop".
    contract is subtly wrong, Exa's reports can carry wrong
    conclusions with full confidence. Verify critical claims with
    a second source (the pagination trap — fixed at the API).
-3. **The pagination trap (FIXED 2026-08-17)**: the agents list
+3. **The pagination trap (fixed)**: the agents list
    defaulted to page_size=10; Exa reported "10 agents" with
-   `total: 14` in the response. Bounded collections now return
+   `total: 14` in the response. Bounded collections return
    the full list by default.
 
 ## What this means
 
 - Exa is **read/write capable** on the Cogitate surfaces tested —
-  the Phase D hypothesis (Exa managing workflows + agent
-  lifecycle) is plausible; the write path is proven.
+  the hypothesis that Exa can manage workflows + agent lifecycle
+  is plausible; the write path is proven.
 - The lifecycle unification fix (the folder-only archive bug,
   probe 4) is a PRE-SHIP must-fix — the shipped system would
   have un-restorable archives.
@@ -81,41 +81,39 @@ cannot be called from a running event loop".
   `deepseek-v4-flash`-specific. A stronger model may close the
   search/verification gaps; a weaker one may open new ones.
 
-## The Exa-Expertise program's additions (2026-08-18/19)
+## The expertise pattern — Exa as system-domain agent
 
-Exa is now the SYSTEM-DOMAIN agent — the first instance of the
+Exa is the SYSTEM-DOMAIN agent — the first instance of the
 expertise pattern (a domain corpus + skills + scoped tools + the
-verification loop, provisioned on boot). What the program added:
+verification loop, provisioned on boot). The pattern comprises:
 
 - **A Cogitate-local home** (`cogitate/.hermes`, HERMES_HOME) —
   fully isolated from the operator's `~/.hermes`; provisioned +
-  verified (Phase 1).
+  verified.
 - **The seed skills** (8, in the local home) — the system map, the
   API surface, the monitor ops, set-trigger-schedule,
-  report-verified-state, ask-before-destructive (Phase 3).
+  report-verified-state, ask-before-destructive.
 - **The typed tool family** — set-trigger-schedule (hardened with a
   read-back verify), verify-trigger-config, verify-backend-health,
   search-knowledge (the whole-wiki RAG, 506 files/current),
   graph-query (the topology: 690 nodes/2313 edges), restart-backend
   (KEYED — the fix-mode grant gates it; the handler verifies after
-  the restart) (Phases 2/4/5).
+  the restart).
 - **The verification loop** — every verified op records to
   verification_store.db: the verified-facts channel + the track
-  record (the Exa restart is a row: claimed success, verified
-  broken, outcome mismatched) (Phase 6).
+  record (e.g. claimed success, verified broken, outcome mismatched).
 - **The honest spine** — after each run: "Exa claimed:
   X; VERIFIED (read-back): Y" — the DB truth below the claim.
 
-## The reframe (2026-08-19)
+## The pattern, not the tools
 
-The repurpose is the PATTERN, not the tools: Exa holds SYSTEM
+The expertise is the PATTERN, not the tools: Exa holds SYSTEM
 expertise; other agents get OTHER domains' expertise (the tool
-model translates; the exact tools do not). The system-manager
-agent may be a casualty — Exa is the system agent.
+model translates; the exact tools do not). Exa is the system agent.
 
-## The probe harness (2026-08-17)
+## The probe harness
 
-The QA probes are now a PERSISTENT script, not throwaways:
+The QA probes are a PERSISTENT script, not throwaways:
 
     python3 scripts/core/exa_probe.py            # all probes
     python3 scripts/core/exa_probe.py --probe agents   # one probe

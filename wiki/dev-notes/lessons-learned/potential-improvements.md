@@ -4,7 +4,7 @@ type: atlas-devnote
 category: lessons-learned
 order: 2
 confidence: medium
-updated: 2026-08-06
+updated: 2026-12-15
 tags: [type/dev-notes, domain/lessons-learned]
 ---
 
@@ -35,9 +35,9 @@ pattern works; the *construction* is the weak spot.
 **Where it stands:** `ProviderConfig.default_model` is a property over the row's own
 `config["default_model"]` — the same key `capabilities._model_from_config` reads off the ORM row, so
 "the model this row serves" has ONE spelling. `Settings.default_llm_provider` /
-`Settings.default_llm_model` are empty and nothing reads them: the split this section used to
-describe (provider rows vs settings) is closed, and `run_post`'s checks read the model off the row
-they already read rather than off settings.
+`Settings.default_llm_model` are empty and nothing reads them: there is no split between provider
+rows and settings, and `run_post`'s checks read the model off the row they already read rather than
+off settings.
 
 **Still open, and worth reading before the next surface assumes otherwise:** `run_post`'s two checks
 report under a `SystemManagerConfig` label while actually reading the DEFAULT PROVIDER ROW — the
@@ -94,22 +94,22 @@ justified in a comment. A grep gate for `except Exception:\s*pass`
 improvement on this list** — the others are architecture; this one is
 prevention.
 
-## 7. Deprecation needs a zero-refs gate (already adopted)
+## 7. Deprecation needs a zero-refs gate (adopted)
 
-**Symptom:** `system_modes` phantom survived the modes
-removal (both were REMOVED in the 2026-08 deprecation cleanup) because
-removal sweeps were grep-based and missed undefined names.
+**Symptom:** a `system_modes` phantom survived the modes removal sweep
+because the sweep was grep-based and missed undefined names.
 
-**Gap:** the team already adopted the "zero refs" policy for removed
-systems (verified). The additional lesson: *type checkers catch
-what grep misses* (undefined names, dead imports). Deprecations
-should end with a mypy run, not just a grep.
+**Gap:** the "zero refs" policy for removed systems is adopted and
+verified. The additional lesson: *type checkers catch what grep misses*
+(undefined names, dead imports). Deprecations should end with a mypy
+run, not just a grep.
 
-## 8. RAG ingestion paths were stale until the docs removal
+## 8. RAG ingestion paths drift silently
 
-**Symptom:** `rag/schemas.py` ingestion_dirs pointed at
-`docs/atlas`, `docs/dev_notes` — both removed this session; now
-re-pointed at `wiki/entities` + `wiki/dev-notes`.
+**Symptom:** `rag/schemas.py`'s `ingestion_dirs` is a hand-written list
+(`wiki/entities`, `wiki/dev-notes`) with no check that the directories
+exist, so a moved directory leaves the list naming something the tree
+does not carry.
 
 **Gap:** config lists of file paths drift silently (no validation that
 dirs exist). A startup check (warn if an ingestion dir is missing)

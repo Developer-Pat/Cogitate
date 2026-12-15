@@ -2,7 +2,7 @@
 title: The Control System
 type: devnote
 confidence: high
-updated: 2026-09-06
+updated: 2026-12-15
 tags: [type/dev-notes, domain/design]
 ---
 
@@ -43,9 +43,9 @@ rules for every page: apply them to the next page, not just the last.
 - **One solid fill per view** = the CTA. Everything else demotes down
   the ladder: solid → semantic outline (`btn-<semantic> btn-outline`)
   → ghost (icon-only buttons only).
-- **Checkboxes check in action-blue** (2026-09-06): every checkbox
-  carries `checkbox-primary` (`-sm` for compact rows — `xs` is
-  retired, `sm` is the size floor). The checked state is an
+- **Checkboxes check in action-blue**: every checkbox
+  carries `checkbox-primary` (`-sm` for compact rows — `sm` is
+  the size floor). The checked state is an
   affirmation — the same semantic as the one-solid CTA — so the
   plain DaisyUI checkbox (its checked fill defaults to a faint 20%
   base-content mix) reads as broken/atypical and is banned.
@@ -57,7 +57,7 @@ rules for every page: apply them to the next page, not just the last.
 - **Badges mirror buttons**: decorative filled badges → semantic
   outlines (`badge-primary` → `badge-primary badge-outline`); the ONE
   real status per context keeps its fill as the focal point.
-- **The muted tier (2026-09-07 — the vocabulary expansion)**: the
+- **The muted tier**: the
   genuinely-neutral statuses (completed/skipped/ignored, the
   status-map defaults) use `badge badge-muted badge-outline` — the
   `--color-muted` token (tokens.css), a theme-keyed gray between
@@ -65,8 +65,7 @@ rules for every page: apply them to the next page, not just the last.
   ~46%). NOT for readouts that carry a hue semantic: the depth
   chip (deep/shallow/balanced) is `badge-info badge-outline` — the
   label text carries the value, the chip stays one consistent blue
-  (corrected 2026-09-07 after the user's catch: nobody had decided
-  the chip should be gray; it was always an info-blue readout).
+  (an info-blue readout, not a gray status chip).
   NEVER `badge-neutral badge-outline`: the neutral token is the
   near-black FILL (the dark pills + the gray escapes) and its
   outline is dark-on-dark on dark themes. The base-content outline
@@ -86,7 +85,7 @@ rules for every page: apply them to the next page, not just the last.
   tooltip span so the hint still fires, page-top controls open DOWN
   (bottom) — an up-opening tip on a control near the top of a
   page/panel gets cut off at the container edge (the depth-chip
-  catch, 2026-09-07); the same rule applies to the first rows of a
+  catch); the same rule applies to the first rows of a
   page under its header (Macros). Mid-page/table tooltips open up
   by default. Icon-only controls always get one, self-labeled
   clusters (page numbers) use `aria-label` instead of hover noise.
@@ -107,18 +106,18 @@ rules for every page: apply them to the next page, not just the last.
   `@layer`'d classes at any specificity. Blanket rules that touch
   `--btn-color`/`--btn-bg` must exclude the semantics with
   `:not(:where(.btn-primary, …))` — and legacy blanket overrides
-  (e.g. an old `.dropdown .btn` background hack) silently override
+  (e.g. a blanket `.dropdown .btn` background hack) silently override
   every semantic: when a control refuses its color, hunt the blanket
   rule before adding hacks.
-- **The alias rule (2026-09-07)** — semantic names over palette
+- **The alias rule** — semantic names over palette
   values: where two semantics share a value, ONE declaration owns
   the value and the other is an alias (`--severity-high:
   var(--caution-bg)`) with a comment saying why. NEVER two literals
   of the same color, never a raw palette value inline in a
   component. One token backstops another, so retuning the source
   token retunes every alias.
-- **The quiet-hover rule (2026-09-07, the user — hovers read VERY
-  bright on the dark)** — hovers never jump to a SOLID fill.
+- **The quiet-hover rule (hovers read very bright on the dark)** —
+  hovers never jump to a SOLID fill.
   DaisyUI's outline/dash buttons drop their outline var-set while
   hovered and fall back to the base solid fill (its intended
   invert); the ghost paints the base-content directly. The app
@@ -132,7 +131,7 @@ rules for every page: apply them to the next page, not just the last.
   Do NOT restore the solid-invert hover; if a button's hover reads
   wrong, tune the tint strengths (one place, two numbers) or
   promote them to a named token.
-- **The text-role rule (2026-09-07, the grays work)** — text
+- **The text-role rule (the grays work)** — text
   carries a ROLE, not a bare tier. The roles (tokens.css:
   `--text-*`, classes in index.css: `.text-*`):
   - `.text-body` — the primary text (`--text-body` = base-content).
@@ -140,7 +139,7 @@ rules for every page: apply them to the next page, not just the last.
     weight (font-medium) and the size do the label's work, never a
     dimmer color (labels must read as strongly as the body).
   - `.text-readout` — metadata / readouts (dates, counts,
-    descriptions) — the old text-base-content/60 tier, named.
+    descriptions) — the text-base-content/60 tier, named.
   - `.text-disabled` — the GRAY'S HOME (the user's doctrine):
     disabled / inactive text, the dimmest tier — dimmer than the
     readout so the hierarchy survives.

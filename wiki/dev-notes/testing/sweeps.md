@@ -3,13 +3,13 @@ title: Sweeps (the system checks)
 type: dev-note
 confidence: medium
 created: 2026-11-18
-updated: 2026-12-03
+updated: 2026-12-15
 tags: [type/dev-notes]
 ---
 
 # Sweeps (the system checks)
 
-The sweeps' documentation (2026-08-27 — the retool).
+The sweeps' documentation.
 
 ## The purpose — DIFFERENT from the tests
 
@@ -31,27 +31,26 @@ python3 scripts/core/sweep.py backend --parallel
 python3 scripts/core/sweep.py full --roll-baseline
 ```
 
-## The checks (2026-08-27 inventory)
+## The checks
 
 The BACKEND (12):
 - mypy, the import check, the deprecation warnings
 - pytest (the fast gate) / pytest-all (the slow, with --include-slow)
 - the router-decorator check, the path-arithmetic check
 - the stale-cogitate-db check, the ghost-database scan
-- **the stale /tmp temp-db scan** (2026-08-27 — the tests' session-
+- **the stale /tmp temp-db scan** (the tests' session-
   engine leftovers: the timeout-kills bypass the teardown + the
   xdist workers accumulate; age-based (>1h), REPORT-ONLY)
-- **the zombie test-process scan** (2026-08-27 — the leak class:
+- **the zombie test-process scan** (the leak class:
   the reparented (ppid 1) pytest/run_tests/fake-acp/HERMES-ACP
-  processes — the agent-family joined after the 08-27 zombie-agent
-  (the old Exa connection's process survived the restart and
-  contended with the live agent); the 08-26 PID 531696 held 4 fds
-  on the db; REPORT-ONLY)
+  processes — the agent-family is in the list because a stale agent
+  process survives a restart and contends with the live agent, and a
+  leaked process can hold fds on the db; REPORT-ONLY)
 - the atlas validation, the agent-health scan
 
 The FRONTEND (5): tsc, eslint, vitest, the build, **the dev-servers'
-health check** (2026-08-27 — the backend's health + the vite's root;
-the vite's IPv6-only default refused the panel's IPv4 ws-connections
+health check** (the backend's health + the vite's root;
+the vite's IPv6-only default refuses the panel's IPv4 ws-connections
 (the offline bug) — the launch: `npx vite --host 0.0.0.0 --port 5173`;
 REPORT-ONLY).
 

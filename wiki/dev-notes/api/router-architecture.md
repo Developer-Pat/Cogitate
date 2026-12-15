@@ -4,7 +4,7 @@ type: atlas-devnote
 category: api
 order: 1
 confidence: high
-updated: 2026-08-07
+updated: 2026-12-15
 tags: [type/dev-notes, domain/api]
 ---
 
@@ -52,5 +52,4 @@ tags: [type/dev-notes, domain/api]
 
 ## Verification note
 
-Written from current router.py + agents/router.py + chat/router.py
-(2026-08-07). The old ROUTER_ARCHITECTURE_ANALYSIS is superseded.
+Written from the current router.py + agents/router.py + chat/router.py.

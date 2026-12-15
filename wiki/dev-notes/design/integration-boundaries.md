@@ -5,7 +5,7 @@ category: design
 order: 1
 confidence: high
 created: 2026-08-13
-updated: 2026-08-13
+updated: 2026-12-15
 tags: [type/dev-notes, domain/design, status/active, feature/external-agent]
 ---
 
@@ -13,7 +13,7 @@ tags: [type/dev-notes, domain/design, status/active, feature/external-agent]
 
 How Cogitate integrates EXTERNAL systems (agents, services, tools):
 the principles distilled from the external-agent / consulting-agent
-arc (2026-08-11 → 13). These are the WHY behind the architecture —
+integration. These are the WHY behind the architecture —
 apply them to the next integration, not just this one.
 
 ## Principle 1 — The thin-client rule
@@ -25,9 +25,9 @@ rebuild the capability.
 
 - The external agent does all its own thinking, tools, and memory;
   Cogitate manages a subprocess + relays text over JSON-RPC (ACP)
-- The failed experiment this corrects: an in-app rule-engine agent
-  ("the in-app agent experiment") that reimplemented agent behavior
-  inside the app — own tables, own session logic — and was removed
+- The anti-pattern this rules out: an in-app rule-engine agent
+  ("the in-app agent experiment") that reimplements agent behavior
+  inside the app — own tables, own session logic.
 
 **Test**: if you are writing *behavior* for an external system, stop.
 Write the *interface* instead.
@@ -100,11 +100,10 @@ value. The test: if a user must know it to USE the feature, it
 belongs in the UI/help; if it's context for MAINTAINING the feature,
 it belongs in dev notes.
 
-- Canonical example (2026-08-13): the Exa Agent help page initially
-  told the naming story (Exa-Agent, the old system-agent name), had a
-  "What it is not" section, and leaked implementation talk
-  (subprocess, ACP). Rewritten lean; the naming story lives only in
-  the dev notes now.
+- Canonical example: the Exa Agent help page states what the feature
+  does — the naming story (Exa-Agent, the system-agent name), a
+  "What it is not" section, and implementation talk (subprocess, ACP)
+  are dev-notes material, not help-page copy.
 - The user flags over-shares as **TMI** and they accumulate in
   `todo/ideas.md` for a dedicated cleanup session.
 
@@ -120,7 +119,7 @@ Vendor neutrality (P5) ─ defines ──▶ how the interface is documented/tes
 
 ## Related
 
-- [[dev-notes/agents/consulting-agent|Consulting Agent]] — the feature that birthed these
+- [[dev-notes/agents/consulting-agent|Consulting Agent]] — the feature these principles govern
 - [[dev-notes/agents/hermes|Hermes vendor note]] — the enforcement-point case study
 - [[dev-notes/agents/external-agent-domain|External Agent Domain]] — the thin client
 - [[atlas/api/routers/external-agent|External Agent API]]

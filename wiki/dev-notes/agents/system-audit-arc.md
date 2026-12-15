@@ -4,7 +4,7 @@ type: atlas-devnote
 category: dev-notes
 order: 2
 confidence: high
-updated: 2026-08-24
+updated: 2026-12-15
 tags: [type/dev-notes, domain/agents, feature/audit, domain/system]
 ---
 
@@ -18,7 +18,7 @@ tags: [type/dev-notes, domain/agents, feature/audit, domain/system]
 
 `ConsistencyAudit` (backend/app/domain/audit/) walks the reference
 graph and reports every DANGLING edge — rows pointing at agents,
-tools, or workflows that no longer exist:
+tools, or workflows that do not exist:
 
 | Check | What it finds |
 |---|---|

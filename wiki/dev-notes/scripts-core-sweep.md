@@ -11,9 +11,10 @@ tags: [type/dev-note, domain/devtooling, status/active]
 The SECOND sweep surface (the runtime sweep is the IntegrityAudit in
 `backend/app/domain/audit/`). The scripts-core sweep scans the CODE
 quality: `scripts/core/sweep/` (backend.py + frontend.py + shared.py
-+ cli.py). 2026-08-25: the two sweeps had NO cross-reference — the
-scripts sweep was effectively lost (the path-crawl check existed but
-nobody knew). This note is the indexing fix.
++ cli.py). The two sweeps are separate surfaces: the runtime audit
+names `scripts/core/sweep/backend.py` as its manual twin for the
+ghost-database checks, and the system-audit graph names the
+code-quality sweep. This note is the index of what it scans.
 
 ## The checks (backend.py)
 

@@ -4,7 +4,7 @@ type: atlas-devnote
 category: dev-notes
 order: 3
 confidence: high
-updated: 2026-08-24
+updated: 2026-12-15
 tags: [type/dev-notes, domain/agents, domain/system]
 ---
 
@@ -70,7 +70,7 @@ The sweep is the `system-audit` workflow kind (audit → verify →
 analyze → report), executed by the one-shot schedule; the same
 graph runs on demand. The report is a `system-check` WorkflowProduct.
 
-## The checks (2026-08-25)
+## The integrity checks
 
 The integrity run covers six checks:
 - **cascade_audit** — the declared FKs' targets exist + the pragma

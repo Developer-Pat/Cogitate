@@ -3,7 +3,7 @@ title: Dev Notes
 type: atlas-index
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 tags: [type/index, domain/dev-notes]
 ---
 
@@ -67,7 +67,7 @@ is decided over time.
   two-sources-of-truth drift, loop/tool guards, clone and delegation
   traps (check here first when something surprising shows up)
 - [[dev-notes/external-agent/capabilities|Exa Capabilities]] —
-  what Exa can/can't do (the QA probe inventory, 2026-08-17)
+  what Exa can/can't do (the QA probe inventory)
 - [[dev-notes/external-agent/known-issues|Exa Known Issues]] —
   the Exa-reliability issue register (the failure classes + their
   guards + current state)

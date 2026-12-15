@@ -8,8 +8,8 @@ tags: [type/dev-note, domain/agent-packages]
 
 # The Agent Package's UI
 
-The package's UI half (the backend's phases 1-5 done 2026-08-24;
-the UI's 2026-08-25 — from the design's UI-half proposal).
+The package's UI half — the profile's Package tab, from the
+design's UI-half proposal.
 
 ## The flow
 
@@ -23,7 +23,7 @@ contents!) + the Adopt (the confirm's Now vs After).
   the id -> the collection's name (the user: "the toolkit id is
   unreadable").
 - **The modals: the SCHEDULER PATTERN, never modal-box** — the
-  48px rule (the 4th/5th recurrence, 2026-08-25!). The
+  48px rule. The
   copy-paste template: wiki/dev-notes/frontend/modal-dialogs.md.
 - **The ownership rule** — the agent owns its copies; the package
   never owns the agent. The adopt copies, the package_id's the

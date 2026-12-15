@@ -5,7 +5,7 @@ category: dev-notes
 order: 99
 confidence: high
 created: 2026-08-30
-updated: 2026-08-30
+updated: 2026-12-15
 tags: [type/dev-notes, domain/dev-notes]
 ---
 
@@ -57,8 +57,9 @@ tags: [type/dev-notes, domain/dev-notes]
 
 ## The connection gotchas
 
-- The **ACP button dims** when Exa is offline (the ws reconnect) —
-  a click in that window used to do nothing silently.
+- The **ACP button dims** when Exa is offline (the ws reconnect) and its
+  tooltip says so (`ACP actions — Exa is offline (reconnecting)`) —
+  the offline state is visible rather than a silent no-op click.
 - The **ws can blip mid-turn**; a fresh turn (< 15s old) is left to
   the reconnect (the fresh-turn grace) — older turns halt (the
   runaway-protection).

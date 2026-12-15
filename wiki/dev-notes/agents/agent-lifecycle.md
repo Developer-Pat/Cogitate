@@ -4,7 +4,7 @@ type: atlas-devnote
 category: agents
 order: 1
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-15
 tags: [type/dev-notes, domain/agents]
 ---
 
@@ -14,7 +14,7 @@ tags: [type/dev-notes, domain/agents]
 
 Agents are the core actors of the system. Each agent has a provider +
 model pairing, a capability profile, enabled tools, health state —
-and, since the lifecycle upgrade (2026-08-16), an ON-DISK identity:
+and, since the lifecycle upgrade, an ON-DISK identity:
 a stable-keyed workspace folder with a derived agent.json. The
 storage layer goes through the **repository seam** (`AgentRepository`
 ABC + `DiskAgentRepository`, backend/app/domain/agents/repository.py)
@@ -28,7 +28,7 @@ All lifecycle operations route through the seam. The contract:
 |-----------|-------------|
 | `create_agent(data)` | Row first, then the workspace scaffold; folder-write failure rolls back the row (no half-created agents) |
 | `delete_agent(id)` | BOM gather → archive the workspace → soft-delete the row → the result report (the DEACTIVATE tier — recoverable) |
-| `hard_delete_agent(id)` | The IRREVERSIBLE scrub (2026-08-19): every reference (tool links, grants, collections, sessions, messages, usage logs, versions, runtime configs) + the workspace (archived or live) + the memory file → the row itself. Gated by the caller (the keyed tier + explicit confirmation) |
+| `hard_delete_agent(id)` | The IRREVERSIBLE scrub: every reference (tool links, grants, collections, sessions, messages, usage logs, versions, runtime configs) + the workspace (archived or live) + the memory file → the row itself. Gated by the caller (the keyed tier + explicit confirmation) |
 | `resolve_agent(name)` | The white pages — strict; soft-deleted agents never resolve |
 | `agent_workspace(id)` | The folder path BY COLUMN (workspace_key) — no filesystem scan |
 | `select_agents(criteria)` | The yellow pages — the ARM cards; excludes deleted |
@@ -48,7 +48,7 @@ Creating an agent builds its on-disk identity (`workspace.py`):
 2. **workspace_key** — a stable, unique slug from the name
    (`agents/<key>/`). NOT the raw name: folder-safe + rename-proof
    (renames never move files).
-3. **The face** (2026-09-10) — a plain create with no
+3. **The face** — a plain create with no
    `profile_image_url` gets one from `pick_agent_face()`
    (`assets/agent-images/`, preferring an unused face); the template
    apply has its own allocation. A face must never block a create.
@@ -90,7 +90,7 @@ clears the markers — the agent is live again. Explicit, never
 automatic (the destructive-UX rule: deletion stays possible,
 recovery is a deliberate action).
 
-## The PERMANENT delete (2026-08-19) — the scrub
+## The PERMANENT delete — the scrub
 
 `DELETE /agents/{id}?hard=true` — the IRREVERSIBLE tier: the row
 + EVERY reference (tool links, grants, collections, sessions,
@@ -102,24 +102,24 @@ The BOM report shows exactly what was scrubbed. (The repository's
 `hard_delete_agent`; `DELETE /agents/{id}` without the flag stays
 the recoverable deactivate.)
 
-**The UI's archived section** (2026-08-19): the sidebar shows
+**The UI's archived section**: the sidebar shows
 "Archived profiles (N)" always (the count is visible, not hidden
 — the user's "agents the user can't see" concern). Each row:
 Restore (recoverable) + Delete permanently (typed-name confirm).
 The paths display FOLDER NAMES (the archiveFolderName helper —
 legacy rows carried raw ../../.. forms).
 
-## Rename (2026-08-19) — a supported feature
+## Rename — a supported feature
 
-The architecture always decoupled name from workspace_key
-("renames never move files"). The update path now enforces the
+The architecture decouples name from workspace_key
+("renames never move files"). The update path enforces the
 NAME BAN (a duplicate → clean 400, the create pattern) + syncs
 the workspace agent.json's name. The folder + workspace_key stay
 stable — chat history, memory, and skills keep their home.
 Verified live: the DB name + agent.json both update; the folder
 never moves.
 
-## Reset memory (2026-08-19) — the deep agent restarts fresh
+## Reset memory — the deep agent restarts fresh
 
 `POST /agents/{id}/reset-memory` (repository `reset_agent_memory`):
 the cognitive-memory table clears + the chat sessions/messages
@@ -153,7 +153,7 @@ flows through the agents API + `agentProfilesStore` (zustand).
 
 ## Migration note
 
-The workspace_key column (0070) was backfilled for existing deep
-agents (researcher, system-manager); agents without a folder have
+The workspace_key column (0070) is backfilled for existing deep
+agents (researcher, system-manager); agents without a folder hold
 NULL until the scaffold creates it. The soft-delete columns (0071)
-were added without a backfill — existing rows are live.
+have no backfill — existing rows are live.

@@ -4,7 +4,7 @@ type: atlas-devnote
 category: configuration
 order: 1
 confidence: medium
-updated: 2026-11-18
+updated: 2026-12-15
 tags: [type/dev-notes, domain/configuration]
 ---
 
@@ -15,7 +15,7 @@ tags: [type/dev-notes, domain/configuration]
 Application settings are declared in `Settings`
 (backend/app/core/config.py) — a pydantic BaseSettings model loaded
 from environment variables + `.env`. **The .env file is the sole
-secrets store** (2026-08-04 decision): provider API keys live there,
+secrets store**: provider API keys live there,
 never in the main DB.
 
 ## Setting groups
@@ -36,8 +36,8 @@ never in the main DB.
   allowed_image_types, profile_images_dir
 - **Logging/cache**: log_level, log_file, cache_ttl_seconds
 
-There is no address setting, and no embedding-model setting either. `ollama_base_url` was a setting
-until it was retired: an address the app dials is a **decision**, so the row carries it and
+There is no address setting (`ollama_base_url` is not one), and no embedding-model setting either. An
+address the app dials is a **decision**, so the row carries it and
 `provider_endpoints.resolve_endpoint` resolves it — a settings field would be the second home for one
 address, and the local embedding server's issue page is the record of that ruling
 (`wiki/issues/resolved/embedded-service-literals/local-embedding-server.md`). A provider **type's** own endpoint is the other half, and it
@@ -98,11 +98,11 @@ then `python3 scripts/dev/generate_env_example.py`. Do not edit the file by hand
 
 **Where the values are read from.** `Settings` loads `BASE_DIR / ".env"` — the **project root**, by path, not
 `".env"` relative to the process cwd. That matters because `cogitate.sh` changes into `backend/` before uvicorn:
-a cwd-relative `.env` names a file this repository does not have, and configuration used to arrive anyway only
-because litellm calls `load_dotenv()` at import and that walks up to the root file. The anchored path keeps the
-store identical to the one `EnvKeyStore` writes and the one the installer tells you to create, and it no longer
-depends on import order. A `backend/.env` is **not** read, and there is one example file — the root
-`.env.example`, generated and gated; the per-directory copies are gone.
+a cwd-relative `.env` names a file this repository does not have. The anchored path keeps the
+store identical to the one `EnvKeyStore` writes and the one the installer tells you to create, and it
+does not depend on import order — litellm's `load_dotenv()` at import walks up to the root file, but
+nothing relies on that. A `backend/.env` is **not** read, and there is one example file — the root
+`.env.example`, generated and gated.
 
 ## Key facts
 

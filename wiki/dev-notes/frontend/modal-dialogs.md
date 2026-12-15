@@ -4,7 +4,7 @@ type: atlas-devnote
 category: frontend
 order: 4
 confidence: high
-updated: 2026-08-25
+updated: 2026-12-15
 tags: [type/dev-notes, domain/frontend]
 ---
 
@@ -13,9 +13,8 @@ tags: [type/dev-notes, domain/frontend]
 > **THE HOUSE SHELL IS THE PATTERN.** `components/ui/Modal` — a native
 > `<dialog className="modal">` opened with `showModal()` — is what a modal in this
 > app renders through. It carries Escape, focus containment, focus return, the top
-> layer and the one-Escape-one-modal router, which the hand-rolled overlay had to
-> re-earn every time — and, in the copies, did not. REACH FOR IT FIRST; the
-> history of how the hand-rolled template was learned is at the bottom.
+> top layer and the one-Escape-one-modal router — which a hand-rolled overlay has to
+> re-earn every time, and usually does not. REACH FOR IT FIRST.
 
 ## The pattern (copy this, do not hand-roll)
 
@@ -41,7 +40,7 @@ header + scrolling body, or a transparent click-capture layer behind a dropdown 
 have no centred panel to shell; the rule for them is unchanged (never `modal-box`, never a named
 `max-w-*`, and measure the panel).
 
-## The legacy template (superseded, keep for reference only)
+## The hand-rolled overlay (what the shell replaces — reference only)
 
 ```tsx
 <div
@@ -58,11 +57,11 @@ have no centred panel to shell; the rule for them is unchanged (never `modal-box
 </div>
 ```
 
-## The rules (each one was learned the hard way)
+## The rules
 
 1. **NEVER use the DaisyUI `modal-box` class.** In this Tailwind v4
-   setup it renders at **48px wide** — and the `max-w-*` classes used to
-   "fix" it are broken too (see the section below: `max-w-md` is 16px,
+   setup it renders at **48px wide** — and the `max-w-*` classes that
+   look like a fix are broken too (see the section below: `max-w-md` is 16px,
    `max-w-lg` is 24px, `max-w-xl` is `none`). The only safe forms are a
    `.modal.modal-open` wrapper or a native `<dialog>.showModal()` — and
    even those are NOT the house style.
@@ -107,8 +106,8 @@ the running app:
 
 **What it looks like:** a block child of an `items-center` column flex is sized by
 its max-width, so the text comes out **one word per line** in a 16px column —
-a hair different from the modal symptom, and the same cause. This is how the
-user-testing page's Live-tab empty state read before it was caught:
+a hair different from the modal symptom, and the same cause. The user-testing
+page's Live-tab empty state reads exactly like that when sized with `max-w-md`:
 *"Start / one / from / Runnable, / Conditional…"*.
 
 **`w-full` does NOT rescue it.** `width: 100%` is still capped by the broken
@@ -118,21 +117,21 @@ max-width; the box stays 16px.
 one-column explanation — `style={{ maxWidth: 'var(--content-measure)' }}` (see
 `design-tokens.md`) — or `min(var(--dialog-width-md), 95vw)` as this template does.
 
-**THE SILENT VARIANT, found 2026-09-28** (the cloud-providers arc, Phase 6): the Model Browser
-panel in `ProviderDashboard.tsx` sized itself with `max-w-5xl`, which in this setup resolves to
-**`none`** — so the panel was as wide as its `w-full` parent happened to make it (**measured: the
-overlay 1280px, the panel ~1248px inside the `p-4`**) and `computedStyle.maxWidth` read `none`.
-Nothing looked broken, which is the point: the tiny values below ANNOUNCE themselves, and `none`
-does not. The panel was wide by luck, and a change to its parent would have silently taken that
-away. Fixed to `min(var(--dialog-width-xl), 95vw)` — the token for a data-heavy panel — and the
-same VERIFY step proves it: **1000px, the token, no viewport overflow.** Prefer the token:
+**THE SILENT VARIANT**: a panel sized with `max-w-5xl` resolves to
+**`none`** in this setup — so the panel is as wide as its `w-full` parent happens to make it
+(**measured: the overlay 1280px, the panel ~1248px inside the `p-4`**) and
+`computedStyle.maxWidth` reads `none`. Nothing looks broken, which is the point: the tiny values
+below ANNOUNCE themselves, and `none` does not. Such a panel is wide by luck, and a change to its
+parent silently takes that away. The Model Browser panel in `ProviderDashboard.tsx` carries
+`min(var(--dialog-width-xl), 95vw)` — the token for a data-heavy panel — and the same VERIFY step
+proves it: **1000px, the token, no viewport overflow.** Prefer the token:
 
 ```
 style={{ width: 'min(var(--dialog-width-lg), 95vw)' }}
 ```
 
-**A census of `max-w-sm|md|lg` in `frontend/src` returns ZERO.** Every named-key site was
-converted to an explicit width — `max-w-[24rem]`, `w-56`, `--content-measure` via `style`, or
+**A census of `max-w-sm|md|lg` in `frontend/src` returns ZERO.** Every named-key site uses an
+explicit width — `max-w-[24rem]`, `w-56`, `--content-measure` via `style`, or
 `max-w-[var(--dialog-width-sm)]` — because a named key resolves against this project's spacing
 namespace (`max-w-md` = 16px) instead of the container scale. The alternative root fix, defining
 `--container-sm|md|lg|xl|2xl` in the `@theme` block of `tokens.css`, would repair every such
@@ -142,12 +141,12 @@ choice — grep the diff for `max-w-(xs|sm|md|lg|xl|2xl)` and measure the block.
 
 ---
 
-## Nested modals — one Escape must close ONE of them (measured 2026-12-03)
+## Nested modals — one Escape must close ONE of them
 
 Two native `<dialog className="modal">` shells can be open at once — the Manage Tools modal with a
 tool's config modal inside it. The browser does NOT give a one-level Escape there: one press fires
 `cancel` on BOTH dialogs (measured, with a listener on each), and that `cancel` cannot be cancelled —
-`preventDefault()` leaves `defaultPrevented === false`. Both closed.
+`preventDefault()` leaves `defaultPrevented === false`. Both close.
 
 What works:
 
@@ -158,7 +157,7 @@ What works:
 - and have every other shell bail on `e.defaultPrevented`: the innermost's handler runs first, and
   the dialog it closes changes the `[open]` list for the handlers behind it.
 
-Also measured while chasing this: reparenting an open dialog (a portal to `body`) after
+Also measured: reparenting an open dialog (a portal to `body`) after
 `showModal()` takes it out of the top layer's close routing — Escape then closes the OTHER dialog.
 Do not reparent an open dialog.
 
@@ -187,8 +186,7 @@ Verify a panel with `scrollWidth === clientWidth` while the tip is hovered, not 
 
 ## Converting an existing site
 
-`grep 'className="[^"]*modal-box'` is the census — a list of sites assembled by reading code once will
-miss some (one enumeration named seven; the census found twelve). Then:
+`grep 'className="[^"]*modal-box'` is the census — a hand enumeration misses sites.
 
 - **`modal modal-open` div** → `<Modal>`: the div had no Escape, no focus containment and no focus
   return; do not port the backdrop `onClick`/`stopPropagation`, the shell owns both.
@@ -202,26 +200,10 @@ miss some (one enumeration named seven; the census found twelve). Then:
   and if the "nothing to show" case was only visible through the closed dialog's text, assert the
   surface that DOES speak (a message-centre toast, a switch label) instead.
 
-## The history (the recurrences)
+## Why the procedure leads
 
-- **2026-09-15** — LifecycleCard (the shutdown confirm, Dashboard): `dialog.modal`
-  + `modal-box max-w-sm` → **8px wide, one character per line.** The note was not
-  read first; the template was not copied. Fixed by copying the verbatim template
-  and using `--dialog-width-sm`. The VERIFY step (`getBoundingClientRect`) caught
-  it — 8 → 500 after the fix. **This recurrence is the argument for the note
-  leading with "copy verbatim": knowing about the trap is not the same as
-  following the procedure.**
-
-- **2026-08-11** — ProfileImagePicker: `modal-box` + `z-[100]` →
-  the dark overlay with no visible box. Fixed with the plain
-  container.
-- **2026-08-14** — WorkflowProducts report viewer + the Clear
-  confirm: the same mask-without-box. Fixed the same way.
-- **2026-08-18** — the Scheduler modal + the products delete modal:
-  `modal-box` renders **48px wide** — the width classes do nothing.
-  Fixed with the width var + `p-6`. (The SchedulerModal is the
-  canonical working example.)
-- **2026-08-25** — the PackageTab detail + confirm modals: the
-  `modal-box` again → 48px again. Fixed by copying the Scheduler
-  pattern verbatim. **The user: "this is the 4th or 5th time" — the
-  recurrence stops here: this note leads with the procedure.**
+The trap takes two shapes: `modal-box` renders **48px wide** (one character per line), or — paired
+with a fixed overlay — a dark mask with no visible box at all; the width classes do nothing either
+way. VERIFY (`getBoundingClientRect`) reads 48 (or 8) instead of the token, and catches it before
+the user sees it. `SchedulerModal` is the working example to copy verbatim. **Knowing about the
+trap is not the same as following the procedure: copy the template, then measure.**

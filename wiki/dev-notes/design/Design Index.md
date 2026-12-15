@@ -3,7 +3,7 @@ title: Dev Notes — Design
 type: atlas-index
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 tags: [type/index, domain/design]
 ---
 
@@ -27,11 +27,11 @@ feature, not just the last one.
   framework insight (honesty = loop property, trust =
   f(verification coverage)), the verify tools, the
   verification store, the panel surface, the limits. The Exa
-  program's Phase 6 (2026-08-19).
+  program's verification layer.
 - [[dev-notes/design/integration-boundaries|Integration Boundaries]] —
   integrating EXTERNAL systems (agents, services): thin clients,
   enforcement points, boundaries, vendor neutrality. Founded on the
-  external-agent / consulting-agent arc (2026-08-11 → 13).
+  external-agent / consulting-agent integration.
 - [[dev-notes/design/control-system|The Control System]] — the UI
   house rules: hue meanings, the one-solid-CTA ladder, the selected
   state, Quiet Mode, the tooltip + expander + dropdown rules, the

@@ -4,18 +4,18 @@ type: atlas-devnote
 category: lessons-learned
 order: 3
 confidence: high
-updated: 2026-08-14
+updated: 2026-12-15
 tags: [type/dev-notes, domain/lessons-learned, domain/testing]
 ---
 
 # Destructive-Test Discipline
 
-**The incident (2026-08-05, keys-tab live test):** verifying a
-throwaway provider key wrote the throwaway value BACK into `.env`
-instead of restoring the original. The restore step did a
-READ-AFTER-WRITE — it read the file after the test had already
-overwritten it, so "restore" saved the test value. The original key
-was gone; recovery required a backup.
+**The failure mode (a keys-tab live test):** verifying a
+throwaway provider key writes the throwaway value BACK into `.env`
+instead of restoring the original. A READ-AFTER-WRITE restore reads
+the file after the test has already overwritten it, so "restore"
+saves the test value: the original key is gone, and recovery requires
+a backup.
 
 ## The rules
 

@@ -2,7 +2,7 @@
 title: Agent Design Guidelines
 type: dev-note
 created: 2026-09-22
-updated: 2026-09-24
+updated: 2026-12-15
 status: draft
 tags: [type/dev-note, domain/agents]
 ---
@@ -178,8 +178,8 @@ after a few hundred tokens.
   provider's own claim comes first (`reasoning` in its model payload), then the curated
   row's label — which `verify-window` ADOPTS from that claim — then the agent's
   `llm_spec.thinking`, and only then the name patterns (`r1`, `-r`, `deepseek-v4`). Any
-  one of them saying "this thinks" is enough, so a routed thinking model is no longer
-  floored only when its name happens to match. Treat an empty or unexpectedly short
+  one of them saying "this thinks" is enough: a routed thinking model is floored by
+  the chain, not only when its name happens to match. Treat an empty or unexpectedly short
   answer from an unfamiliar model as a BUDGET question first.
 - **The provider's own claim is the durable signal, not our label.** A
   driver's `reasoning: {mandatory, default_enabled, default_effort}` comes

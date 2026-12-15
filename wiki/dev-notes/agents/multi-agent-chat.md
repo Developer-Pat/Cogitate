@@ -4,7 +4,7 @@ type: atlas-devnote
 category: agents
 order: 2
 confidence: medium
-updated: 2026-08-05
+updated: 2026-12-15
 tags: [type/dev-notes, domain/agents]
 ---
 
@@ -45,7 +45,7 @@ The full generate_stream event list + payloads:
 [[dev-notes/tracing/tracing-architecture|Tracing Architecture]]
 (cognitive SSE events + tool_output + error events).
 
-## The response UX (2026-08-24)
+## The response UX
 
 - **THE THINKING FOLD** — the reasoning tokens stream SEPARATELY
   (`delta.reasoning`, content='') and ride the message metadata; the
@@ -89,7 +89,7 @@ The full generate_stream event list + payloads:
 - **The empty-message guard** — an assistant message with zero
   content is never persisted (the finalization guard refuses).
 
-## The Exa chat (2026-08-25)
+## The Exa chat
 
 - **THE THINKING FOLD** — the external-agent bridge forwards the
   ACP thought chunks (`{type: 'thought'}` from agent_thought_chunk);
@@ -97,13 +97,10 @@ The full generate_stream event list + payloads:
   ('reasoning') — the SAME Thinking fold component as the main chat
   renders them. (The live session; the reload persistence is a
   possible-improvement.)
-- **THE QUICK CONSULT (Ask Exa) — REMOVED (2026-09-03)** — the
-  chat-bubble consult button is GONE and the
-  macro-reload button beside it is gone too;
-  `ConsultComposer.tsx` survives in the tree but no page mounts it
-  anymore. The Exa consult path now lives on the Exa page (the ACP
-  trio on the keyboard row).
-- **THE FLICKER FIX** — the tool_call chip update used to REPLACE
-  the message content with '' (the bubble blanked on every tool
-  call); the metadata-only update (the content-optional) preserves
-  the streamed text.
+- **The Exa consult path lives on the Exa page** (the ACP trio on
+  the keyboard row) — there is no consult button in the chat bubble;
+  `ConsultComposer.tsx` remains in the tree with no page mounting it.
+- **The tool_call chip update carries only the activity metadata**
+  (the content-optional): it preserves the streamed text instead of
+  replacing the message content with '' (which would blank the bubble
+  on every tool call).

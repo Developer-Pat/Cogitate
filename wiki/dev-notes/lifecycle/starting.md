@@ -4,7 +4,7 @@ type: atlas-devnote
 category: lifecycle
 order: 2
 confidence: high
-updated: 2026-09-17
+updated: 2026-12-15
 tags: [type/dev-notes, domain/lifecycle]
 ---
 
@@ -137,8 +137,8 @@ curl -s -D- -o /dev/null -X OPTIONS http://127.0.0.1:8000/api/v1/system/status \
 ```
 
 On an alternate port, all four must answer for **that** port, and the original
-must be dead. Measured 2026-09-15 on `8100`/`5273`: 200 / 200 / 200 /
-`access-control-allow-origin: http://localhost:5273`.
+must be dead. With the pair moved to `8100`/`5273`, the four answers are 200 /
+200 / 200 / `access-control-allow-origin: http://localhost:5273`.
 
 ## The sweeps and tests follow
 

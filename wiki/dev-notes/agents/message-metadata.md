@@ -4,7 +4,7 @@ type: atlas-devnote
 category: agents
 order: 4
 confidence: high
-updated: 2026-08-07
+updated: 2026-12-15
 tags: [type/dev-notes, domain/agents]
 ---
 
@@ -40,6 +40,5 @@ stored in the `chat_messages` table.
 
 ## Verification note
 
-The old message-metadata-developer-guide-2026-03-19 is superseded —
-this page is written from the current `ChatMessage` model
+This page is written from the current `ChatMessage` model
 (backend/app/infrastructure/database/models.py).

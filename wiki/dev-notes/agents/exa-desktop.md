@@ -4,13 +4,13 @@ type: atlas-devnote
 category: agents
 order: 3
 confidence: high
-updated: 2026-08-21
+updated: 2026-12-15
 tags: [type/dev-notes, domain/agents, feature/external-agent, feature/workspace]
 ---
 
 # The Exa Desktop (the workspace + the delivery)
 
-The home/workspace split (2026-08-20 — the OpenClaw pattern:
+The home/workspace split (the OpenClaw pattern:
 HOME = identity, WORKSPACE_DIR = work area):
 
 - **.hermes/** — Exa's IDENTITY home (Hermes state: memory,
@@ -49,10 +49,9 @@ DB row; the white pages stay strict). This is the answer to
 - Option C (synthetic registry entry) — rejected: contaminates
   the strict white pages
 
-**Live-verified (2026-08-20)**: the system-check product landed
-in the inbox (`system-check-2026-08-20.md`); the startup hook's
-run landed `system-check-2026-08-21.md` — the boot state reaches
-the system agent automatically.
+**The system-check product lands in the inbox**
+(`system-check-<date>.md`): the startup hook's run files it there —
+the boot state reaches the system agent automatically.
 
 ## The skill
 

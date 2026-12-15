@@ -5,7 +5,7 @@ category: frontend
 subtopic: navigation
 order: 3
 confidence: high
-updated: 2026-12-14
+updated: 2026-12-15
 tags: [domain/dev-notes, domain/frontend, domain/navigation]
 ---
 
@@ -22,8 +22,8 @@ axes a destination can land on, and the focus contract that decides who wins.
 `NavSearchHotkey` (mounted by the shell, never unmounted) owns every app-wide
 chord. No mount arms a key of its own — `hotkey: false` in both mounts — because
 a listener inside a mount dies with it (the sidebar's box is not even rendered
-while the rail is collapsed) and two armed mounts once made one keystroke open two
-boxes.
+while the rail is collapsed) and two armed mounts would open two boxes on one
+keystroke.
 
 | key | what it does |
 |---|---|
@@ -84,11 +84,10 @@ into `resolveTarget` (it is what breaks a name that is both a page and a tab —
 ### A LIST ROW IS A `nav`
 
 The rows in the Search box (results, a tie's candidates, the Frequent shortcuts)
-carry a bare PATH, and that is all. They used to be rebuilt as `kind: 'route'`
-with no landing — and `openTarget`'s default is *no landing = tab* — so **every row
-took a tab while every verb that produced it moved the page.** The reported defect
-was exactly that: *"selecting from the list opens a new tab as opposed to
-navigating the current page."*
+carry a bare PATH, and that is all. A row is never rebuilt as `kind: 'route'`
+with no landing — `openTarget`'s default is *no landing = tab* — which would make
+**every row take a tab while every verb that produced it moved the page.** A row
+is a `nav`: selecting from the list navigates the current page.
 
 - `targetForPath(to, label?)` answers what a path IS, from the same tables the
   resolver uses: a path that is a TAB APP and has no page route of its own
@@ -100,7 +99,7 @@ navigating the current page."*
   that keeps the other axis reachable from it.
 
 `openTarget`'s **default stays a tab**, deliberately: Exa's `OPEN:` marker is a
-caller with no landing, and it keeps the behaviour it has always had.
+caller with no landing.
 
 ## Who holds the caret
 
@@ -116,11 +115,11 @@ free.
 **A declaration is a YIELD — somebody has to act on it.** `claimDeclaredPrimaryInput()`
 is the page's own half: the page focuses its field on mount. That is not
 bookkeeping — **routes are lazy**, so on a cold load the page's chunk resolves
-AFTER the shell's arrival effect has run, which meant the box claimed the caret
-with no declaration in the document to yield to, and nothing ever took it back.
-Measured: a cold load of the Message Center left the caret in the box while its
-search field sat there declared and empty. Pages that declare today: Message
-Center, Workflow Kinds, Agent Templates.
+AFTER the shell's arrival effect has run: without the claim, the box holds the
+caret with no declaration in the document to yield to, and nothing ever takes it
+back. Measured: a cold load of the Message Center leaves the caret in the box
+while its search field sits there declared and empty. Pages that declare today:
+Message Center, Workflow Kinds, Agent Templates.
 
 ### The handoff (a navigation the reader asked for)
 
@@ -136,7 +135,7 @@ itself and the arrival answers it:
 - it **yields** if the caret is already on the page, because a page's own field
   effect runs first (children before parents, same commit);
 - the box **peeks** (`pageFocusRequested()`) and stands down, so it cannot win the
-  race — which is what it used to do every time.
+  race.
 
 **The token, not a call, because a NEW TAB cannot be reached from the opener**
 (browser security). It rides `localStorage` under `cogitate-focus-handoff` with a
@@ -148,15 +147,14 @@ arrival, dropped if stale. The shape is the house's own — see
 token, so the box keeps the caret exactly as it always did — the ruling behind the
 box's own "caret on arrival" behaviour still stands for a load nobody asked for.
 
-### The preference that narrowed
+### What `keepCommandBoxOpen` decides
 
-`appearance.keepCommandBoxOpen` (Settings > Appearance) used to mean "hand the
-input back after a navigation". It now decides only what it can honestly decide:
-on a **TAB** landing — the destination is a window of its own and this document is
-untouched — a mount that stays open keeps its input ready for the next command. An
-**in-place** navigation hands the caret to the page for every mount; no preference
-overrules the reported defect. Nothing in the hook ever closed a box on a
-navigation, and that is unchanged.
+`appearance.keepCommandBoxOpen` (Settings > Appearance) decides only what it can
+honestly decide: on a **TAB** landing — the destination is a window of its own
+and this document is untouched — a mount that stays open keeps its input ready
+for the next command. An **in-place** navigation hands the caret to the page for
+every mount; no preference overrules that. Nothing in the hook ever closed a box
+on a navigation, and that is unchanged.
 
 ## One window per destination
 

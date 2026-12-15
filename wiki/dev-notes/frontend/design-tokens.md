@@ -6,7 +6,7 @@ subtopic: design
 order: 1
 confidence: high
 created: 2026-08-31
-updated: 2026-08-31
+updated: 2026-12-15
 tags: [domain/dev-notes, domain/frontend]
 ---
 
@@ -97,7 +97,7 @@ The PageBanner's `action` slot holds the header widgets (the
 Temporary Mute, the Help button) — the top-of-page actions ride
 the title's line, not a card below it.
 
-### THE GHOST BUBBLES (2026-09-01 → 2026-09-03, the chat bubbles)
+### THE GHOST BUBBLES
 
 The chat message bubbles (`index.css` ~L136-200) — the user's
 clutter-free look:
@@ -116,12 +116,10 @@ clutter-free look:
   bubble fades in a soft modal-like glow: a 1px ring at ~7%
   content alpha + a contact shadow at 10% + a 24px halo at 18%
   (color-mix on the content token — theme-aware). It fades back
-  out on mouse-leave (0.2s). The pre-2026-09-04 hover repainted
-  the fill via the `--background-burn/dodge-color` tokens —
-  REMOVED (the user's call: the glow alone is the selection cue).
+  out on mouse-leave (0.2s). The glow alone is the selection cue;
+  hover never repaints the fill.
 - **The input widget** — the wrapper behind the input is
-  transparent; the black band that once used the system-bubble
-  message token as a page surface is gone.
+  transparent — no page-surface fill.
 
 ## The conventions
 
@@ -139,9 +137,3 @@ clutter-free look:
 - **THE TABLE LISTS** — the list UIs are tables with the
   selectable rows + the explicit action button (never a bare
   row-click).
-
-## The history
-
-The dated design material (the 2026-02 primer, the token-system
-critiques) lives in the gitignored working notes — this note is
-the living current-state.
