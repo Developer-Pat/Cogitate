@@ -67,7 +67,10 @@ token or control it is checking.
   between the two builds. It keeps the **same address**, so you stay signed
   in and your sessions, settings and open tabs are untouched. Switching **to
   production builds first** and swaps the server only if that build
-  succeeds — a failed build leaves the running app exactly as it was.
+  succeeds — a failed build leaves the running app exactly as it was. When the
+  switch lands, every other open tab reloads onto the new build by itself; a
+  tab that was asleep (or a switch made from the terminal) shows a **New Build
+  Available!** banner when you return to it — press **Reload**.
 - **Clear Cache** — clears the browser's cached copy and reloads.
 - **Help button** — opens this help drawer.
 

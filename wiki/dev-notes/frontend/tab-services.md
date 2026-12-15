@@ -16,10 +16,33 @@ new-tab model).
 ## The harness — `crossTab.ts`
 
 The singleton `BroadcastChannel('cogitate-tabs')` wrapper. One
-channel, same-origin only, no server. The message-type: `notify`
-(the registry/focus machinery and the session-context service were
-removed by design — the session-context transport went with the
-engage-flow deletion on 2026-09-04).
+channel, same-origin only, no server. Two message kinds: `notify`
+(the message center's cross-tab writes; the registry/focus machinery
+and the session-context service were removed by design — the
+session-context transport went with the engage-flow deletion on
+2026-09-04) and `reload` (the frontend mode switch's coordinated
+reload, below). `BroadcastChannel` never delivers a message to the
+tab that posted it, and never replays it to a tab that was suspended.
+
+## The coordinated reload — `crossTabReloadReceiver.ts`
+
+The frontend mode switch (the Dashboard button, or
+`./cogitate.sh mode`) swaps the build on the same origin. When the
+initiating tab sees the new build serving, it posts a `reload`
+message (`publishReload('mode-switch')`) and reloads itself; every
+other open tab hears it in `enableCrossTabReloadReceiver` (mounted at
+the app boot beside the notify receiver) and reloads — at most once
+per mount, so a duplicate signal cannot double-navigate. The initiator
+does not hear its own message, so there is no loop.
+
+**The asleep-tab net.** A tab that was suspended misses the message,
+and a switch made from the terminal posts none. `BuildChangeBanner`
+(app-wide, mounted in `App.tsx`) covers both: on mount and on
+`visibilitychange`→visible / `window.focus` it compares the entry
+module the server serves (`fetchServedEntry`) with the one this page
+was loaded from, and raises its "New Build Available!" banner;
+**Reload** is a plain reload, so the sign-in and the persisted stores
+survive.
 
 ## The navigation service — `navigationService.ts`
 
