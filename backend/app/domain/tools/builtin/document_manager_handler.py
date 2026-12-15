@@ -16,6 +16,13 @@ logger = logging.getLogger(__name__)
 DOC_ENDPOINT = "/documents"
 
 
+def _api_base_url() -> str:
+    """The app's own API root — resolved from config, never a :8000 literal."""
+    from app.core.config import backend_base_url
+
+    return f"{backend_base_url()}/api/v1"
+
+
 class DocumentManagerTool:
     """Dedicated document management tool for the system manager."""
 
@@ -32,7 +39,7 @@ class DocumentManagerTool:
             "base_url": {
                 "type": "string",
                 "description": "Backend API base URL",
-                "default": "http://localhost:8000/api/v1",
+                "default": _api_base_url(),
             },
         },
     }
@@ -65,7 +72,7 @@ class DocumentManagerTool:
 
     @classmethod
     async def execute(cls, config: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
-        base_url = config.get("base_url", "http://localhost:8000/api/v1")
+        base_url = config.get("base_url") or _api_base_url()
         action = kwargs.get("action", "")
         entity_id = kwargs.get("id")
         data = kwargs.get("data")

@@ -25,8 +25,12 @@ from app.services.cognitive_pipeline.reasoning_support import THINKING_LEVELS
 logger = logging.getLogger(__name__)
 
 # The app's own API. This tool drives the SAME endpoints a person would, which is
-# what makes the ritual auditable after the fact.
-_API = "http://localhost:8000/api/v1"
+# what makes the ritual auditable after the fact. The origin is resolved per call
+# (`backend_base_url`), never a literal: the port is the launcher's.
+def _api_base() -> str:
+    from app.core.config import backend_base_url
+
+    return f"{backend_base_url()}/api/v1"
 
 
 def _detail(resp: Any) -> str:
@@ -166,8 +170,9 @@ class ProviderManagerTool:
     async def execute(self, operation: str, **kwargs) -> Dict[str, Any]:
         """Execute a provider or curated-model management operation."""
         import httpx
-        base = f"{_API}/providers/config"
-        curated = f"{_API}/curated-models"
+        api = _api_base()
+        base = f"{api}/providers/config"
+        curated = f"{api}/curated-models"
 
         try:
             if operation == "list":

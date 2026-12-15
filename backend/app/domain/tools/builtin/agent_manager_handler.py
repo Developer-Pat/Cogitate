@@ -12,6 +12,14 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
+
+def _api_base_url() -> str:
+    """The app's own API root — resolved from config, never a :8000 literal."""
+    from app.core.config import backend_base_url
+
+    return f"{backend_base_url()}/api/v1"
+
+
 AGENT_ENDPOINTS = {
     "agent": "/agents",
     "agent-template": "/agents/templates",
@@ -37,7 +45,7 @@ class AgentManagerTool:
             "base_url": {
                 "type": "string",
                 "description": "Backend API base URL",
-                "default": "http://localhost:8000/api/v1",
+                "default": _api_base_url(),
             },
         },
     }
@@ -88,7 +96,7 @@ class AgentManagerTool:
     @classmethod
     async def execute(cls, config: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
         """Execute an agent operation."""
-        base_url = config.get("base_url", "http://localhost:8000/api/v1")
+        base_url = config.get("base_url") or _api_base_url()
         action = kwargs.get("action", "")
         domain = kwargs.get("domain", "")
         entity_id = kwargs.get("id")

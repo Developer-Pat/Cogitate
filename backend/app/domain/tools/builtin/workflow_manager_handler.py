@@ -45,7 +45,8 @@ class WorkflowManagerTool:
     async def execute(self, operation: str, **kwargs) -> Dict[str, Any]:
         """Execute a workflow management operation."""
         import httpx
-        base = "http://localhost:8000/api/v1/workflows"
+        from app.core.config import backend_base_url
+        base = f"{backend_base_url()}/api/v1/workflows"
 
         try:
             if operation == "list":

@@ -11,6 +11,8 @@ from pathlib import Path
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+import os
+
 # =============================================================================
 # BASE_DIR Configuration
 # =============================================================================
@@ -525,3 +527,56 @@ def get_settings() -> Settings:
         Settings: Application settings instance
     """
     return Settings()
+
+
+def backend_port() -> int:
+    """The port the backend is actually bound to.
+
+    `cogitate.sh` owns the bind: it resolves `COGITATE_BACKEND_PORT` (default
+    8000), exports it and starts uvicorn with `--port`. A bare
+    `uvicorn app.main:app` has no such export, so `Settings.port` (`.env`'s
+    `PORT`, default 8000) is the fallback.
+    """
+    raw = os.environ.get("COGITATE_BACKEND_PORT", "").strip()
+    if raw.isdigit():
+        return int(raw)
+    return get_settings().port
+
+
+def sqlite_file_path(url: str) -> Path | None:
+    """The local file a SQLite URL names, or None for a non-SQLite/pathless URL.
+
+    The two slash conventions `Paths.from_settings` documents:
+      sqlite+aiosqlite:///relative.db   -> relative.db
+      sqlite+aiosqlite:////abs/path.db  -> /abs/path.db
+    """
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url or "")
+    if "sqlite" not in (parsed.scheme or ""):
+        return None
+    raw = parsed.path
+    if not raw:
+        return None
+    if raw.startswith("//"):
+        raw = raw[1:]  # the absolute form: drop ONE leading slash
+    else:
+        raw = raw.lstrip("/")  # the relative form: drop the leading slash
+    return Path(raw)
+
+
+def backend_base_url() -> str:
+    """The backend's own origin — the ONE place a callback URL is composed.
+
+    `COGITATE_BACKEND_URL` wins when set (the documented override for tests and
+    for an installation reached through a proxy). Otherwise the host and port
+    the backend actually bound: a wildcard bind (`0.0.0.0` / `::`) is dialled
+    as `localhost`, since nothing can connect to the wildcard itself.
+    """
+    override = os.environ.get("COGITATE_BACKEND_URL", "").strip().rstrip("/")
+    if override:
+        return override
+    host = (get_settings().host or "").strip()
+    if not host or host in ("0.0.0.0", "::"):
+        host = "localhost"
+    return f"http://{host}:{backend_port()}"

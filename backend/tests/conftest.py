@@ -1191,7 +1191,11 @@ def resolve_backend_available() -> bool:
     if override is not None:
         return override == "1"
 
-    base = _os.environ.get("COGITATE_BACKEND_URL", "http://127.0.0.1:8000")
+    base = _os.environ.get("COGITATE_BACKEND_URL", "").strip().rstrip("/")
+    if not base:
+        from app.core.config import backend_base_url
+
+        base = backend_base_url()
     for _attempt in range(2):
         try:
             with urllib.request.urlopen(f"{base}/api/v1/health", timeout=5) as resp:

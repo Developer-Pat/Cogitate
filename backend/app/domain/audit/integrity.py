@@ -306,13 +306,20 @@ class IntegrityAudit:
                     "message": f"{rel} ({p.stat().st_size} bytes) — {reason}",
                 })
 
-            # the canonical DBs (allowed to exist)
+            # the canonical DBs (allowed to exist). The docs DB is resolved
+            # from DOCUMENTS_DATABASE_URL — the setting that places it — never
+            # a literal, or a moved docs DB is reported as a ghost while the
+            # old default path stays allow-listed.
+            from app.core.config import get_settings, sqlite_file_path
+
             canonical = {
                 self.db_path.resolve(),
                 (repo_root / "checkpoints.db").resolve(),
-                (repo_root / "data" / "cogitate_docs_en.db").resolve(),
                 (repo_root / "backend" / "checkpoints.db").resolve(),
             }
+            docs_db = sqlite_file_path(get_settings().documents_database_url)
+            if docs_db is not None:
+                canonical.add(docs_db.resolve())
             skip_names = {
                 "backups", "trash", ".mypy_cache", "node_modules",
                 ".venv", ".git", ".hermes",  # .hermes: the agent home — its DBs are legit
