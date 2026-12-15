@@ -20,14 +20,25 @@ export interface NotifyMessage {
   ts: number
 }
 
-export type CrossTabMessage = NotifyMessage
+/**
+ * Ask every OTHER tab to reload the page — the frontend mode switch's
+ * coordinated reload (the new build is serving on the same origin).
+ */
+export interface ReloadMessage {
+  type: 'reload'
+  /** Why the reload was asked for ('mode-switch'). */
+  reason: string
+  ts: number
+}
+
+export type CrossTabMessage = NotifyMessage | ReloadMessage
 
 const CHANNEL_NAME = 'cogitate-tabs'
 
 /**
  * THE CROSS-TAB HARNESS: the singleton channel + the message pump.
  */
-class CrossTabHarness {
+export class CrossTabHarness {
   private channel: BroadcastChannel | null = null
   private listeners = new Set<(msg: CrossTabMessage) => void>()
 
@@ -45,6 +56,22 @@ class CrossTabHarness {
       ...notify,
       ts: Date.now(),
     } satisfies NotifyMessage)
+  }
+
+  /**
+   * ask the OTHER tabs to reload. `ensureChannel` first: the publisher may have
+   * no subscriber of its own (a tab on the Dashboard is subscribed at boot, but
+   * the channel must not silently drop the message if it is not).
+   * BroadcastChannel never delivers to the posting context, so the initiator
+   * cannot hear its own signal — it reloads itself, once.
+   */
+  publishReload(reason: string) {
+    this.ensureChannel()
+    this.channel?.postMessage({
+      type: 'reload',
+      reason,
+      ts: Date.now(),
+    } satisfies ReloadMessage)
   }
 
   private ensureChannel() {

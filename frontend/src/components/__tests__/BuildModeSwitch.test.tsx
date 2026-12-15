@@ -10,10 +10,11 @@
  * The button's own labels are tested too, because they are the user's only clue
  * about which direction the switch goes.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import BuildModeSwitch from '../BuildModeSwitch'
 import { entryFromHtml, entryFromDocument } from '@/utils/buildMode'
+import { crossTab } from '@/services/crossTab/crossTab'
 
 vi.mock('@/stores/notificationStore', () => ({
   useNotificationStore: (selector: (s: unknown) => unknown) =>
@@ -22,6 +23,10 @@ vi.mock('@/stores/notificationStore', () => ({
 
 vi.mock('@/services/domains/system/modeService', () => ({
   default: { get: vi.fn(), switchTo: vi.fn() },
+}))
+
+vi.mock('@/services/crossTab/crossTab', () => ({
+  crossTab: { publishReload: vi.fn(), publishNotify: vi.fn(), subscribe: vi.fn() },
 }))
 
 // A Vite dev-server index.html and a production one, in the parts that matter.
@@ -82,5 +87,76 @@ describe('BuildModeSwitch', () => {
     fireEvent.click(screen.getByText('Switch to production'))
     fireEvent.click(screen.getByText('Cancel'))
     expect(document.querySelector('dialog')).toBeNull()
+  })
+})
+
+describe('the coordinated reload (Phase C)', () => {
+  let script: HTMLScriptElement
+  let restoreLocation: (() => void) | null = null
+
+  const stubReload = () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'location')!
+    const reload = vi.fn()
+    const loc = window.location
+    Object.defineProperty(window, 'location', {
+      value: {
+        origin: loc.origin,
+        href: loc.href,
+        pathname: loc.pathname,
+        search: loc.search,
+        hash: loc.hash,
+        reload,
+      },
+      writable: true,
+      configurable: true,
+    })
+    restoreLocation = () => Object.defineProperty(window, 'location', original)
+    return reload
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    script = document.createElement('script')
+    script.type = 'module'
+    script.setAttribute('src', '/src/main.tsx')
+    document.head.appendChild(script)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    restoreLocation?.()
+    restoreLocation = null
+    script.remove()
+  })
+
+  it('announces the landed switch to the other tabs and reloads this tab', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => PROD_HTML }))
+    const reload = stubReload()
+
+    render(<BuildModeSwitch />)
+    fireEvent.click(screen.getByText('Switch to production'))
+    fireEvent.click(screen.getAllByText('Switch to production').at(-1)!)
+
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(crossTab.publishReload).toHaveBeenCalledWith('mode-switch')
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not announce while the old build is still serving', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => DEV_HTML }))
+    const reload = stubReload()
+
+    render(<BuildModeSwitch />)
+    fireEvent.click(screen.getByText('Switch to production'))
+    fireEvent.click(screen.getAllByText('Switch to production').at(-1)!)
+
+    await vi.advanceTimersByTimeAsync(4000)
+
+    expect(crossTab.publishReload).not.toHaveBeenCalled()
+    expect(reload).not.toHaveBeenCalled()
   })
 })

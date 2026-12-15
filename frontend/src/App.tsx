@@ -5,10 +5,12 @@ import { HelmetProvider } from 'react-helmet-async'
 import './App.css'
 import { QueryProvider } from './providers/QueryProvider'
 import { NotificationContainer } from './components/NotificationContainer'
+import { BuildChangeBanner } from './components/BuildChangeBanner'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useWorkflowToasts } from './hooks/useWorkflowToasts'
 import { useNotifyBridge } from './hooks/useNotifyBridge'
 import { enableCrossTabNotifyReceiver } from './services/crossTab/crossTabNotifyReceiver'
+import { enableCrossTabReloadReceiver } from './services/crossTab/crossTabReloadReceiver'
 import { useAgentSync } from './hooks/useAgentSync'
 import { useSessionSync } from './hooks/useSessionSync'
 import { useMacroSync } from './hooks/useMacroSync'
@@ -711,6 +713,12 @@ function App() {
   useEffect(() => {
     return enableCrossTabNotifyReceiver()
   }, [])
+
+  // THE COORDINATED RELOAD'S RECEIVER (the mode switch, Phase C): another tab's
+  // mode switch announces the new build; this tab reloads onto it.
+  useEffect(() => {
+    return enableCrossTabReloadReceiver()
+  }, [])
   // Load settings on app mount
   const loadSettings = useSettingsStore((state) => state.loadSettings);
 
@@ -772,6 +780,9 @@ function App() {
               </Suspense>
             </Layout>
             <NotificationContainer />
+            {/* THE ASLEEP-TAB NET (the frontend mode switch, Phase C) — app-wide, so a tab on
+                any page that missed the cross-tab reload message sees the banner on return. */}
+            <BuildChangeBanner />
             <HelpModal />
             <AgentPanel />
           </CognitiveHubProvider>
