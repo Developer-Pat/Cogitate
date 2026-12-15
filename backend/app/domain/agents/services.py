@@ -17,6 +17,7 @@ from app.domain.agents.schemas import (
     AgentHealth,
     AgentOutputBudget,
     AgentObservedBudget,
+    AgentToolRecord,
     AgentCapabilities,
     checked_parameters,
     AgentCreate,
@@ -285,6 +286,76 @@ class AgentService:
                 path=str(budget.get("path") or ""),
                 at=message.created_at,
             )
+        return out
+
+    async def tool_record_for_agents(
+        self, agents: List[Any]
+    ) -> Dict[int, AgentToolRecord]:
+        """agent_id -> this agent's tool use, rolled up over its saved turns.
+
+        The per-turn tool numbers are already on every assistant row the chat path
+        saves (`chat_messages.metadata.tool_call_summary`, plus `tools_offered` as
+        the denominator since the per-agent record landed); "this agent's record"
+        is a JOIN through `chat_sessions.agent_id`, not a key on the trace. One
+        query for the whole page, like `_observed_budgets`.
+
+        A row with no `tool_call_summary` says nothing about tools and is skipped;
+        an agent with no such row is ABSENT from the map (never a zero record). A
+        row carrying the summary but not `tools_offered` still counts in `turns`,
+        while `turns_offers_recorded` grows only for the rows that carry the
+        denominator — an absent denominator is NOT a zero offer.
+        """
+        from app.infrastructure.database.models import ChatMessage, ChatSession
+
+        ids = [i for i in (getattr(a, "id", None) for a in (agents or [])) if i is not None]
+        if not ids or self.db is None:
+            return {}
+
+        result = await self.db.execute(
+            select(ChatMessage, ChatSession.agent_id)
+            .join(ChatSession, ChatSession.id == ChatMessage.session_id)
+            .where(
+                ChatMessage.role == "assistant",
+                ChatSession.agent_id.in_(ids),
+                ChatMessage.meta.isnot(None),
+            )
+        )
+
+        out: Dict[int, AgentToolRecord] = {}
+        for message, agent_id in result.all():
+            if agent_id is None:
+                continue
+            meta = message.meta
+            if not isinstance(meta, dict):
+                continue
+            summary = meta.get("tool_call_summary")
+            if not isinstance(summary, dict):
+                continue
+            record = out.get(agent_id)
+            if record is None:
+                record = out[agent_id] = AgentToolRecord()
+            record.turns += 1
+            offered = meta.get("tools_offered")
+            if isinstance(offered, int) and not isinstance(offered, bool):
+                record.turns_offers_recorded += 1
+                if offered > 0:
+                    record.turns_offered += 1
+            record.calls += int(summary.get("total_calls") or 0)
+            record.blocked += int(summary.get("blocked") or 0)
+            record.attempts += int(summary.get("attempts") or 0)
+            record.failures += int(summary.get("failures") or 0)
+            record.failures_unnamed += int(summary.get("failures_unnamed") or 0)
+            by_type = summary.get("failures_by_type") or {}
+            if isinstance(by_type, dict):
+                for error_class, count in by_type.items():
+                    key = str(error_class)
+                    record.failures_by_type[key] = (
+                        record.failures_by_type.get(key, 0) + int(count or 0)
+                    )
+            if message.created_at is not None and (
+                record.last_at is None or message.created_at > record.last_at
+            ):
+                record.last_at = message.created_at
         return out
 
     async def health_for_agents(self, agent_ids: List[int]) -> Dict[int, AgentHealth]:

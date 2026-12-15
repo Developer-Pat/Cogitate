@@ -187,6 +187,9 @@ async def list_agents(
     # runs, per distinct driver, so the profile page shows the number that goes
     # out beside the one the row declares — and the reason they differ.
     budget_map = await service.output_budget_for_agents(agents)
+    # ...and the agent's own tool record (the per-agent tool record): the per-turn
+    # numbers the chat path saves, rolled up per agent — one query for the page.
+    tool_record_map = await service.tool_record_for_agents(agents)
 
     # ...and the CURRENT question (phase 6, G5-F2's agent half): can each agent run RIGHT NOW?
     # One availability pass over every service these agents' chains name, then the SAME predicate
@@ -198,6 +201,7 @@ async def list_agents(
         resp = AgentResponse.model_validate(a)
         resp.health = health_map.get(a.id)
         resp.output_budget = budget_map.get(a.id)
+        resp.tool_record = tool_record_map.get(a.id)
         resp.service_availability = _availability_out(readiness_map.get(a.id))
         prof = profile_map.get(a.cognitive_profile_id) if a.cognitive_profile_id is not None else None
         if prof:
@@ -401,6 +405,8 @@ async def get_agent(
     resp.health = health_map.get(agent.id)
     # The same declared-vs-sent read the list carries (G.1).
     resp.output_budget = (await service.output_budget_for_agents([agent])).get(agent.id)
+    # ...and the agent's tool record, the same read the list carries.
+    resp.tool_record = (await service.tool_record_for_agents([agent])).get(agent.id)
     # ...and the same current-availability read (G5-F2) — the detail view answers it too.
     resp.service_availability = _availability_out(
         (await chat_readiness(service.db, [agent])).get(agent.id)
@@ -607,6 +613,8 @@ async def update_agent(
     # The save that just changed the declaration returns what it now resolves to
     # (G.1) — so the edit loop shows the new declared-vs-sent pair without a refetch.
     resp.output_budget = (await service.output_budget_for_agents([agent])).get(agent.id)
+    # ...and the tool record, unchanged by a config save but part of the same read.
+    resp.tool_record = (await service.tool_record_for_agents([agent])).get(agent.id)
     # ...and the availability the save just changed (G5-F2): pointing an agent at a service
     # that is down must show up on the very response that did it.
     resp.service_availability = _availability_out(

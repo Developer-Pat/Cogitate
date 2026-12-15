@@ -212,7 +212,8 @@ A source guard refuses an uncounted provider call. The four tool fields are the 
 the **offers** are the denominator that separates a model which declined a tool from one that was
 never offered one, the **blocked** count is the guard's own refusals (never among the calls that
 happened), and the **failures** are the calls that ran and did not succeed — grouped by class in the
-saved row's `tool_call_summary`.
+saved row's `tool_call_summary`, with the **offers** riding the row's `metadata.tools_offered`
+beside it.
 
 **D.2 — the soft lines** (`1af34efa`, `b61fb88b`, `8b67a086`). The armed set: provider calls 8, tool
 calls 20, wall clock 300 s (turn-scoped) and output tokens at 90 % of the **call's** budget. The

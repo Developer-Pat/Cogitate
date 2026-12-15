@@ -242,7 +242,9 @@ The same numbers ride the saved row (`chat_messages.metadata.tool_call_summary`)
 including the failure classes (`failures_by_type`, `failures_unnamed`) — so a turn
 reloaded from the database still says what its tools did, and a model that was
 offered tools and called none stays distinguishable from a turn that had none to
-call.
+call. The denominator rides beside it as the row's own **`tools_offered`** key
+(same value as the line) — absent on turns saved before it was recorded, never a
+zero invented for them.
 
 ## Tests that pin this behaviour
 

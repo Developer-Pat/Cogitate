@@ -495,6 +495,50 @@ class AgentObservedBudget(BaseModel):
     at: Optional[datetime] = Field(default=None, description="When that turn finished")
 
 
+class AgentToolRecord(BaseModel):
+    """This agent's tool use, rolled up over its recorded turns.
+
+    Read from the assistant rows the chat path saves (`chat_messages.metadata`):
+    `tool_call_summary` carries the per-turn numbers and `tools_offered` the
+    turn's denominator (how many provider calls that turn was given a tools
+    array). The roll-up adds nothing the rows do not say:
+
+    - `turns` — assistant turns carrying a tool record (the population).
+    - `turns_offers_recorded` — how many of those carry `tools_offered`. Turns
+      saved before the record existed lack it and are counted HERE rather than
+      treated as zero offers.
+    - `turns_offered` — of the recorded ones, how many had `tools_offered > 0`.
+    - `calls` — executed calls; `blocked` — calls the guard refused (never among
+      the calls); `attempts` — the turns' own recorded attempts; `failures` and
+      `failures_by_type` / `failures_unnamed` — calls that ran and did not
+      succeed, grouped by the recorded class (executor PascalCase and handler
+      snake_case reported AS RECORDED, not normalized).
+    - `last_at` — when the newest recorded turn finished.
+
+    Describes the chat path (`/api/v1/chat`, the only path that writes the
+    record); `/agent-chat` runs its own executor and does not write it.
+    """
+
+    turns: int = Field(default=0, description="Assistant turns carrying a tool record")
+    turns_offers_recorded: int = Field(
+        default=0, description="Turns whose row carries the tools_offered denominator"
+    )
+    turns_offered: int = Field(
+        default=0, description="Recorded turns where tools were actually offered (tools_offered > 0)"
+    )
+    calls: int = Field(default=0, description="Executed tool calls (sum of total_calls)")
+    blocked: int = Field(default=0, description="Calls the guard refused (never among calls)")
+    attempts: int = Field(default=0, description="Recorded attempts (calls + blocked, as each turn wrote it)")
+    failures: int = Field(default=0, description="Calls that ran and did not succeed")
+    failures_by_type: Dict[str, int] = Field(
+        default_factory=dict, description="Failures grouped by the recorded error class"
+    )
+    failures_unnamed: int = Field(default=0, description="Failures whose class nobody named")
+    last_at: Optional[datetime] = Field(
+        default=None, description="When the newest recorded turn finished"
+    )
+
+
 class AgentResponse(AgentBase):
     """Schema for agent response."""
 
@@ -514,6 +558,10 @@ class AgentResponse(AgentBase):
     # caller did not ask for it (a create/delete response, a write that returns
     # the record without resolving anything).
     output_budget: Optional[AgentOutputBudget] = None
+    # THE TOOL RECORD (the per-agent tool record) — the same shape as `health` and
+    # `output_budget`: a read-out computed for the read, never stored on the row.
+    # `None` when the caller did not ask for it or nothing has been recorded yet.
+    tool_record: Optional[AgentToolRecord] = None
     # THE CEILING (D3) — the DERIVED bound every declaration is checked against,
     # served here so a UI bound can READ it instead of typing a second copy
     # (which is how the profile form came to refuse legal budgets above 8192).

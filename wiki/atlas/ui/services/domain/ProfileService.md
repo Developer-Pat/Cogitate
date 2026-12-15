@@ -105,7 +105,7 @@ export const profileService = new ProfileService()
   sends `parameters: null` when nothing was declared; `updateProfile` treats an explicit `null` as
   "clear it" (`'parameters' in updates`) while an absent key leaves the row untouched. The same
   passthrough applies to `llm_spec`, whose `output_budget`/`budget_ceiling` the page renders as the
-  server's numbers.
+  server's numbers, and to `tool_record` (the per-agent tool read-out).
 - **Image URLs stay relative** (`/static/<name>.png`): `convertToProfile` keeps what the row carries,
   and `updateProfile` strips any origin before saving so a dev origin cannot round-trip into the DB.
   `uploadProfileImage` accepts PNG/JPEG/WebP only and returns the stored URL.
