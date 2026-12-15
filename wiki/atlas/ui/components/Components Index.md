@@ -15,6 +15,7 @@ The shared application components — error handling, loading states, and the pa
 
 ## Inventory
 
+- [[atlas/ui/components/BuildChangeBanner|BuildChangeBanner]]
 - [[atlas/ui/components/BuildModeBadge|BuildModeBadge]]
 - [[atlas/ui/components/BuildModeSwitch|BuildModeSwitch]]
 - [[atlas/ui/components/CacheBuster|CacheBuster]]

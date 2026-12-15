@@ -223,7 +223,7 @@ Shared, area-agnostic pieces live outside `features/`:
 - `components/help/` — `HelpModal`, `HelpButton`.
 - `components/agentPanel/` — `AgentPanel`, `AskExaButton`.
 - Top-level shell pieces — `NotificationContainer`, `RouteGuard`, `ErrorBoundary`,
-  `PageLoader` (`components/Loading/`), `CacheBuster`, `FirstRunRedirect`,
+  `PageLoader` (`components/Loading/`), `CacheBuster`, `BuildChangeBanner`, `FirstRunRedirect`,
   `BuildModeBadge`, `BuildModeSwitch`, plus the `dashboard/`, `history/`, `logs/`,
   `sessions/`, `settings/`, `Teams/`, `Tools/`, `AgentProfiles/` area folders that the
   pages import directly.
@@ -278,10 +278,11 @@ outside world. It is organized as:
   `readinessService.ts`, `workflowKindsService.ts`, `exaSocketPolicy.ts`, plus the
   navigation family: `appNavigation.ts` (name/path → target, generated from the route
   table), `navHistory.ts`, `focusContract.ts`.
-- **`crossTab/`** — the `BroadcastChannel` channel: `crossTab.ts` (the wrapper),
-  `navigationService.ts` (`nav`/`goto` move the current tab, `open`/`show` take a new
-  tab), `crossTabNotifyReceiver.ts` (notifications from every tab land in this tab's
-  message store, deduped by event id).
+- **`crossTab/`** — the `BroadcastChannel` channel: `crossTab.ts` (the wrapper; `notify` and
+  `reload` messages), `navigationService.ts` (`nav`/`goto` move the current tab, `open`/`show`
+  take a new tab), `crossTabNotifyReceiver.ts` (notifications from every tab land in this tab's
+  message store, deduped by event id), `crossTabReloadReceiver.ts` (a mode switch's `reload`
+  message reloads this tab once).
 - **`domains/llm/`** — the chat pipeline: `chatService.ts`, `sessionService.ts`,
   `agentService.ts`, `imageService.ts`, `triggerService.ts`, `workflowService.ts`,
   `workflowListsService.ts`.

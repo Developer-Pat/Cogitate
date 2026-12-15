@@ -25,8 +25,12 @@ export const buildModeInfo = (isDev: boolean): { label: string; tip: string } =>
 })
 
 /**
- * The module entry an index.html points at — `/src/main.tsx` on the dev
- * server, `/assets/index.HASH.js` in production.
+ * The module entry an index.html points at — the FIRST module script with a
+ * `src`: `/@vite/client` on the dev server (Vite injects it first) and
+ * `/assets/index.HASH.js` in production. The app's own dev entry
+ * (`/src/main.tsx?t=<hmr stamp>`) carries a timestamp that changes on every
+ * edit, so reading the first one is also what keeps the comparison stable
+ * between edits.
  */
 export const entryFromHtml = (html: string): string | null => {
   const match = html.match(/<script[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/i)
@@ -37,4 +41,21 @@ export const entryFromHtml = (html: string): string | null => {
 export const entryFromDocument = (doc: Document): string | null => {
   const script = doc.querySelector('script[type="module"][src]')
   return script ? script.getAttribute('src') : null
+}
+
+/**
+ * Ask the server which entry module it serves RIGHT NOW. The same comparison
+ * the mode switch's poll makes — shared so the CacheBuster's asleep-tab net
+ * watches the same signal. Returns null when the server cannot be read (it is
+ * down during a switch) or the response carries no module script (an error
+ * page) — never a guess.
+ */
+export const fetchServedEntry = async (): Promise<string | null> => {
+  try {
+    const response = await fetch('/', { cache: 'no-store' })
+    if (!response.ok) return null
+    return entryFromHtml(await response.text())
+  } catch {
+    return null
+  }
 }

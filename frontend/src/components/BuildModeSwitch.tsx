@@ -2,8 +2,9 @@ import { useState } from 'react'
 import PortalTooltip from './ui/PortalTooltip'
 import Modal from './ui/Modal'
 import { useNotificationStore } from '@/stores/notificationStore'
+import { crossTab } from '@/services/crossTab/crossTab'
 import modeService, { type FrontendMode } from '@/services/domains/system/modeService'
-import { entryFromHtml, entryFromDocument } from '@/utils/buildMode'
+import { entryFromDocument, fetchServedEntry } from '@/utils/buildMode'
 
 /**
  * THE MODE SWITCH (2026-09-17) — the button that changes which build the
@@ -73,15 +74,14 @@ export const BuildModeSwitch = () => {
     const deadline = Date.now() + SWITCH_TIMEOUT_MS
     while (Date.now() < deadline) {
       await sleep(POLL_INTERVAL_MS)
-      try {
-        const html = await fetch('/', { cache: 'no-store' }).then((r) => r.text())
-        const next = entryFromHtml(html)
-        if (next && next !== before) {
-          window.location.reload()
-          return
-        }
-      } catch {
-        // The frontend is down for part of the switch. Expected — keep waiting.
+      const next = await fetchServedEntry()
+      if (next && next !== before) {
+        // THE COORDINATED RELOAD (Phase C): every other open tab reloads off
+        // this message; this tab reloads itself. BroadcastChannel never
+        // delivers to the poster, so this tab cannot hear its own signal.
+        crossTab.publishReload('mode-switch')
+        window.location.reload()
+        return
       }
     }
 

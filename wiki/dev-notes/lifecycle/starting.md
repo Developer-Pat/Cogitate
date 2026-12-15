@@ -100,10 +100,17 @@ supervisor would dutifully undo.
 **Which build is serving?** The dashboard's **build-mode badge** — `DEV` or `PROD` — and it
 reports the *build*, not the host, because Vite bakes the flag in at build time; a scratch
 server and a deployed one both read `PROD` and both are right. Programmatically, the served
-entry module is `/src/main.tsx` in development and `/assets/index.<hash>.js` in production.
-**That entry module is also how a client detects a completed switch** — the mode record is
-written *before* the new server binds, so a client polling the record would reload straight
-back into the old build.
+entry module is the first module script with a `src`: `/@vite/client` in development and
+`/assets/index.<hash>.js` in production. **That entry module is also how a client detects a
+completed switch** — the mode record is written *before* the new server binds, so a client
+polling the record would reload straight back into the old build. **And a landed switch
+reloads every open tab:** once the initiating tab sees the new entry serving, it posts a
+`reload` message on the cross-tab channel (`crossTab.publishReload`) and reloads itself;
+every other open tab reloads off that message (`crossTabReloadReceiver`). The poster never
+hears its own message, so there is no loop. A tab that missed the message — suspended, or a
+switch made from the terminal — shows `BuildChangeBanner`'s "New Build Available!" banner
+(mounted app-wide) when it is looked at again (focus or visibility), and its Reload is a
+plain reload (the sign-in and persisted stores are untouched).
 
 **In production an edit is invisible until the bundle is rebuilt** — HMR does not apply.
 Before concluding that a change "didn't take", check the badge: that is what makes a stale
