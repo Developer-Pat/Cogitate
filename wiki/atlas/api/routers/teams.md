@@ -5,7 +5,7 @@ path: backend/app/api/v1/teams/router.py
 category: api-atlas
 order: 10
 confidence: medium
-updated: 2026-12-07
+updated: 2026-12-15
 verified: 2026-12-07
 tags: [type/api, domain/teams, status/active]
 ---
@@ -16,13 +16,11 @@ tags: [type/api, domain/teams, status/active]
 
 Teams of agents (collectives): CRUD, members, tool assignment — direct
 tools AND toolkits — and the sync that propagates a team's tools to its
-members. The team→toolkit assignment was removed once as dead (the
-tooling canonical upgrade) and re-opened by a ruling on 2026-12-07: a
-toolkit (a collection with `entity_type: 'tool'`) expands into per-tool
-`team_tools` rows carrying the toolkit as `source_id`, and the whole set
-is removed as one act. `agent_tools` remains the gate on an agent's own
-tool surface; the team layer is the organizational source the sync feeds
-it from.
+members. A toolkit (a collection with `entity_type: 'tool'`) assigned to
+a team expands into per-tool `team_tools` rows carrying the toolkit as
+`source_id` (`source_type: 'toolbox'`), and the whole set is removed as
+one act. `agent_tools` remains the gate on an agent's own tool surface;
+the team layer is the organizational source the sync feeds it from.
 
 ## Endpoints
 

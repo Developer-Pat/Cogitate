@@ -6,7 +6,7 @@ category: api-atlas
 order: 19
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 tags: [type/api, domain/skills, status/active]
 ---
 
@@ -14,7 +14,7 @@ tags: [type/api, domain/skills, status/active]
 
 > Router: `backend/app/api/v1/skills_router.py`.
 > Status: **ACTIVE** — the asset-management model applied to the
-> skill library (2026-08-14).
+> skill library.
 
 ## Purpose
 
