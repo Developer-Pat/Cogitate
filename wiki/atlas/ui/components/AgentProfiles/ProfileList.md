@@ -3,8 +3,8 @@ title: ProfileList
 type: atlas-component
 path: frontend/src/components/AgentProfiles/ProfileList.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-06
+updated: 2026-12-15
+verified: 2026-12-15
 tags: [type/component, domain/atlas-ui]
 ---
 # ProfileList
@@ -44,7 +44,7 @@ interface ProfileListProps {
 ## Behaviour
 
 - **Rows** sort alphabetically by name, then filter on the search box (name or description, case-insensitive).
-- **Row contents** — 48 px thumbnail or 👤; name with `AgentHealthCell` and `AgentServiceBadge` (both compact); `provider • model`; the output-budget read `declared → effective · reason` (a `—` when nothing is declared, and `· last N` only when the last turn differed); `CollectionsBadges`.
+- **Row contents** — 48 px thumbnail or 👤; name with `AgentHealthCell` and `AgentServiceBadge` (both compact); `provider • model`; the output-budget read `declared → effective · reason` (a `—` when nothing is declared, and `· last N` only when the last turn differed); the compact tool-record line (`{calls} calls · {blocked} refused · {failures}` — nothing when the agent has no recorded turn); `CollectionsBadges`.
 - **Per-row actions** — Add to collection (opens `AddToCollectionModal`, `entityType="agent"`) and Duplicate; both icon buttons are named for assistive tech (`aria-label` names the profile). Duplicate calls `onDuplicate` when supplied; otherwise it calls `profileService.duplicateAgent`, whose new profile is prepended to the service's list and pushed to subscribers — no page reload.
 - **Import** — renders only when `onImportBundle` is passed: a header button and an empty-state button, both opening one hidden `<input type="file" accept=".json">`. Import lives at list level because a fresh install has zero profiles and never reaches the detail pane where export/import used to be.
 - **View toggle** — renders only when `onViewModeChange` is passed (unlike `AgentTable`, whose toggle is unconditional).
@@ -62,6 +62,7 @@ interface ProfileListProps {
 | `CollectionsBadges` | Child | Collection chips on the row |
 | `AgentHealthCell` | Child | Provider-health badge |
 | `AgentServiceBadge` | Child | Service-availability badge (only the exception is drawn) |
+| `ToolRecordReadout` | Child | The per-agent tool record's compact line (nothing when no turn is recorded) |
 | `Profile` / `Collection` | Types | Row and team shapes |
 
 ## State Used

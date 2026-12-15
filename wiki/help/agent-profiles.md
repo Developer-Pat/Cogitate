@@ -51,6 +51,12 @@ Agent profiles let you configure how each agent behaves — its provider, model,
   (`cognitive_memory.db` under the agent's workspace).
 
 ## Tools
+- **Tool record** — the card at the top of the Tools tab: what this agent did with the
+  tools it was offered, across its recorded chat turns — turns offered tools, calls
+  made, calls the guard refused, and failures by class. **Offers not recorded** means
+  the turns predate the denominator; **nothing shown** means no turn is recorded yet.
+  The profile list shows the compact line (calls · refused · failures). The numbers
+  are read from the chat path's saved turns; the Agent Chat pipeline does not write them.
 - **Agent Tool Manager** — the agent's own tool set: the Assigned / Enabled
   / Disabled / Available counts, **Enable All** / **Disable All**, and the
   table (tool, tags, status, priority, config).

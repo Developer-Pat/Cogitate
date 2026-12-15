@@ -30,3 +30,4 @@ The Agent Profiles components — the profile list, table, detail editor, and th
 - [[atlas/ui/components/AgentProfiles/ProfileDetail|ProfileDetail]]
 - [[atlas/ui/components/AgentProfiles/ProfileImageUpload|ProfileImageUpload]]
 - [[atlas/ui/components/AgentProfiles/ProfileList|ProfileList]]
+- [[atlas/ui/components/AgentProfiles/ToolRecordReadout|ToolRecordReadout]]

@@ -3,15 +3,15 @@ title: ProfileDetail
 type: atlas-component
 path: frontend/src/components/AgentProfiles/ProfileDetail.tsx
 confidence: high
-updated: 2026-12-07
-verified: 2026-12-07
+updated: 2026-12-15
+verified: 2026-12-15
 tags: [type/component, domain/atlas-ui]
 ---
 
 # ProfileDetail
 
 **Path**: `frontend/src/components/AgentProfiles/ProfileDetail.tsx`
-**Last Updated**: 2026-12-07
+**Last Updated**: 2026-12-15
 
 ## Purpose
 
@@ -70,6 +70,25 @@ output_budget?: {
 } | null
 // The DERIVED ceiling every declaration is checked against, served with it.
 budget_ceiling?: number
+
+// THE PER-AGENT TOOL RECORD: the per-turn tool numbers rolled up per agent by
+// the backend (the chat path's saved rows, joined through chat_sessions.agent_id).
+// Absent when the agent has no recorded turn — never a zero record. The
+// denominator is counted honestly: `turns_offers_recorded` says how many turns
+// carry `tools_offered`, so an old row without it is "not recorded", not a zero
+// offer; `turns_offered` is how many recorded turns were actually offered tools.
+tool_record?: {
+  turns: number
+  turns_offers_recorded: number
+  turns_offered: number
+  calls: number
+  blocked: number
+  attempts: number
+  failures: number
+  failures_by_type: Record<string, number>
+  failures_unnamed: number
+  last_at?: string | null
+} | null
 ```
 
 `ProfileCreate` / `ProfileUpdate` carry the same `parameters` + `llm_spec` shapes (a create or an edit writes the declaration through `llm_spec.max_output`); neither has a budget default — an agent that declares nothing runs on the resolver's fallback.
@@ -96,6 +115,7 @@ Prop-driven behavior:
 | `ProfileImageUpload` — `components/AgentProfiles/ProfileImageUpload.tsx` | Child component | Avatar preview + upload; calls `profileService.uploadProfileImage` → `POST /api/v1/agents/{id}/image` |
 | `CollectionsTab` — `components/AgentProfiles/CollectionsTab.tsx` | Child component | Collections membership management (edit mode) |
 | `AgentToolsTab` — `components/AgentProfiles/AgentToolsTab.tsx` | Child component | Thin wrapper rendering `AgentToolManager` with toast/logging callbacks (edit mode) |
+| `ToolRecordReadout` — `components/AgentProfiles/ToolRecordReadout.tsx` | Child component | The per-agent tool record card at the top of the Tools tab (renders nothing when nothing is recorded) |
 | `CognitiveProfileSelector` — `components/features/cognitive/CognitiveProfileSelector.tsx` | Child component | Radio-card cognitive profile picker; `cognitiveProfileService.list()` → `GET /api/v1/cognitive-profiles?include_builtin=true` |
 | `PackageTab` — `components/AgentProfiles/PackageTab.tsx` | Child component | The Package tab: provenance, the package table, adopt |
 | `ToggleSwitch` — `components/ui/ToggleSwitch.tsx` | Child component | The Declare-sampling and Enable-Memory switches |
@@ -130,7 +150,7 @@ Real usage from the parent page `pages/AgentProfiles.tsx` (master-detail layout,
 | Behavior | always | System Prompt Template selector, System Prompt textarea, Enable Memory toggle (marked "Coming Soon") |
 | Advanced | always | a **Declare sampling** switch over the Temperature / Top P sliders (OFF on a new agent; while it is off the sliders are disabled and read "not set", and the line beneath states the consequence), Max Tokens input (the DECLARATION, written to `llm_spec.max_output`, with the resolved declared-vs-sent readout and the last turn's carried number beneath it), Quick Presets (Precise / Balanced / Creative / Declare nothing) |
 | Collections | edit only | `CollectionsTab` (the profile's collection memberships) |
-| 🛠️ Tools | edit only | `AgentToolsTab` → `AgentToolManager` (tool enable/disable/priority/config) |
+| 🛠️ Tools | edit only | `ToolRecordReadout` (the agent's tool record) + `AgentToolsTab` → `AgentToolManager` (tool enable/disable/priority/config) |
 | 🧠 Cognitive | edit only | `CognitiveProfileSelector` bound to `formData.cognitive_profile_id` |
 | Package | edit only | `PackageTab` — the agent's package (read-only provenance + contents plus the Phase-2 picker/preview; resolves the kit name from `package_id`/`kit_id`) |
 
