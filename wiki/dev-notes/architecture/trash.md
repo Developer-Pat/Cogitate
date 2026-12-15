@@ -4,7 +4,7 @@ type: devnote
 path: backend/app/domain/trash/ + backend/app/api/v1/trash/
 confidence: high
 verified: 2026-11-29
-updated: 2026-10-06
+updated: 2026-12-15
 tags: [type/dev-notes, domain/architecture]
 ---
 
@@ -162,10 +162,9 @@ additive and recoverable, and a confirmation on the way BACK would be a checkpoi
 with nothing behind it.
 
 **The confirmation — the caller's, deliberately.** Beyond the flag, `purge` and
-`empty` ask no phrase and no password. A typed phrase used to gate emptying,
-checked by the service; it is out of the product because it named the wrong thing
-(the sentence for emptying a shelf is not the sentence for removing one entry) and
-because a sentence read off the dialog in front of you and typed back is a speed
+`empty` ask no phrase and no password. A typed phrase names the wrong thing
+(the sentence for emptying a shelf is not the sentence for removing one entry), and
+a sentence read off the dialog in front of you and typed back is a speed
 bump rather than a guard. What remains is the act: an irreversible removal asked
 for deliberately, in a dialog that names what goes
 ([[atlas/ui/components/features/trash/PurgeEntryModal|PurgeEntryModal]],

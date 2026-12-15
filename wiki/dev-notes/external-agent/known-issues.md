@@ -2,7 +2,7 @@
 title: Exa Known Issues
 type: devnote
 confidence: high
-updated: 2026-09-08
+updated: 2026-12-15
 tags: [type/dev-notes, domain/external-agent]
 ---
 
@@ -14,17 +14,17 @@ FIXED when the guard ships, OPEN when it does not.
 
 ## The dead-model-request hang — FIXED
 
-A model request that never returns used to wedge Exa in
-"generating but not responding" indefinitely: requests ran on the
-OpenAI SDK default (~10 min), a frozen stream never recovered, and
-the whole-turn cap could not fire because it is checked BETWEEN
+A model request that never returns wedges Exa in "generating but
+not responding" indefinitely without the guard: requests run on the
+OpenAI SDK default (~10 min), a frozen stream never recovers, and
+the whole-turn cap cannot fire because it is checked BETWEEN
 events — a hung request emits none.
 
 **Guard**: the provider request timeout. The Exa home's config
 (`.hermes/config.yaml`) sets
 `providers.deepseek.request_timeout_seconds: 300`; the hermes
 machinery (`get_provider_request_timeout`) applies it to every
-request. A dead API call now ERRORS at 300s and the turn ends
+request. A dead API call errors at 300s and the turn ends
 with the error instead of hanging. (The config is gitignored —
 the provisioning/reprovision path must carry the setting.)
 
@@ -65,10 +65,10 @@ config (0 = off), adjustable on the Exa Agent page.
 
 The data isolation (HERMES_HOME = the project `.hermes` — Exa's own
 memories/skills/config/session state, never the operator's `~/.hermes`)
-was conditional on ONE exact-match guard (`command[0] == "hermes"`):
-a command-shape change (an absolute path to the binary, a different
-agent name) would have silently fallen through to the operator's
-home — memories, skills, keys.
+needs a guard that survives command-shape changes (an absolute path to
+the binary, a different agent name): an exact-match on one command
+string silently falls through to the operator's home — memories,
+skills, keys.
 
 **Guard**: the spawn guard fires on the command's BASENAME
 (`hermes` / `hermes.exe`), so any hermes-shaped command gets the
@@ -88,14 +88,14 @@ Cogitate-owned install.
 
 The "write_file was ACP-denied" quirk: the fix tier's auto-approve
 (workspace_session) covers ONLY the session's cwd, and the session
-cwd defaulted to `backend/` (the config's `cwd` = "" falls back to
-the spawn process's working dir). Exa's legitimate writes to the
-project root (`.exa-workspace/`, `frontend/`, `wiki/`) were OUTSIDE
-the auto-approve scope → the ask-path → an unanswered permission
-request → 60s → denied → the terminal-heredoc fallback (terminal
-is the execution class, always allowed). The write tools are never
-tool-layer-blocked (strictTools is not set in any tier); the tier
-is the gate.
+cwd defaults to `backend/` when the config's `cwd` = "" (it falls
+back to the spawn process's working dir). Exa's legitimate writes to
+the project root (`.exa-workspace/`, `frontend/`, `wiki/`) are
+OUTSIDE the auto-approve scope → the ask-path → an unanswered
+permission request → 60s → denied → the terminal-heredoc fallback
+(terminal is the execution class, always allowed). The write tools
+are never tool-layer-blocked (strictTools is not set in any tier);
+the tier is the gate.
 
 **Guard**: the Exa session's `cwd` = the project root (the
 fix-tier's intended scope) — write_file/patch auto-approve across

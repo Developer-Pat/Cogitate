@@ -5,7 +5,7 @@ category: dev-notes
 order: 10
 confidence: high
 created: 2026-08-30
-updated: 2026-08-30
+updated: 2026-12-15
 tags: [type/dev-notes, domain/assets, domain/messaging]
 ---
 
@@ -20,16 +20,15 @@ tags: [type/dev-notes, domain/assets, domain/messaging]
 
 | Setting | Home | Default |
 |---|---|---|
-| `audio_enabled` (the "Play a sound with toasts" toggle) | The Sounds page → the notification-sound card; the `notifications` UserSettings blob | off |
-| `sound_id` (the fallback wav) | The same card; 5 curated wavs | `gentle-ping.wav` |
-| `sound_success` / `sound_warning` / `sound_error` (the per-class wavs) | The same card's three per-class pickers | `end-of-run.wav` / `alert.wav` / `emergency.wav` |
-| `sound_level` (the minimum class that pings) | The same card's Sound level picker | `warning` |
-| `volume` (0-1) | The same card's Volume slider; applied at play | 1.0 |
+| `audio_enabled` (the "Play a sound with toasts" toggle) | The Notifications page → the notification-sound card; the `notifications` UserSettings blob | off |
+| `sound_id` (the fallback wav) | No UI control — the backend's quiet fallback (5 curated wavs) | `gentle-ping.wav` |
+| `sound_success` / `sound_warning` / `sound_error` (the per-class wavs) | The Notifications page → Events tab, the class-row pickers | `end-of-run.wav` / `alert.wav` / `emergency.wav` |
+| `sound_level` (the minimum class that pings) | The Notifications page → the Sound level picker | `warning` |
+| `volume` (0-1) | The Notifications page → the Volume slider; applied at play | 1.0 |
 
 The class filter: success (the run-complete bell), warning (the
 alert), and error (the emergency) each play their own wav; the quiet
-info stays silent. The preview buttons follow the slider for instant
-audition.
+info stays silent. The Sounds page's preview plays at full volume.
 
 ## The browser side (the OTHER half)
 
@@ -72,17 +71,24 @@ has interacted with the site. Consequences:
 - The sounds must flow through `soundFileUrl()` only — a raw
   `/sounds/` path returns the SPA's HTML and fails silently.
 
-## The _27 UI re-homes (2026-08-31)
+## Where the surfaces live
 
-- The Sounds page is now the PURE CATALOG — the TTS/STT lives at
-  /speech (the Speech page — the providers/voices/source + the
-  test facility), the notification configs at /notifications-config
-  (the Config + Events tabs).
+- The Sounds page (/sounds) is the PURE CATALOG — the wav assets:
+  upload, browse, preview, delete, the curated filter, and
+  Restore curated.
+- The Speech page (/speech) holds the TTS/STT preferences — the
+  Auto-voice toggle, the Voice picker, the Sticky alerts mode, the
+  Rate slider, and the round-trip test facility; the engine is
+  chosen on /providers/capabilities.
+- The Notifications page (/notifications-config) holds the
+  notification config — the Config tab (the audio toggle, Sound
+  level, Volume, and the Temporary Mute) and the Events tab (the
+  per-class pickers + the data-driven system-rows).
 - THE PER-CLASS NONE: the empty per-class value = the per-class
   silent (the backend accepts the empty; the container's play-hooks
   skip it — no fallback).
 - THE EVENTS TABLE: the per-class sounds' ONE place — the
   class-rows' pickers + the data-driven system-rows (the
   message-store's distinct sources/kinds).
-- The legacy sound_id (the plain Sound box) is RETIRED from the UI
-  — it stays the backend's quiet fallback.
+- The plain `sound_id` has no UI control — it stays the backend's
+  quiet fallback.

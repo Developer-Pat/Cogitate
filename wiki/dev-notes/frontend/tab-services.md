@@ -17,10 +17,9 @@ new-tab model).
 
 The singleton `BroadcastChannel('cogitate-tabs')` wrapper. One
 channel, same-origin only, no server. Two message kinds: `notify`
-(the message center's cross-tab writes; the registry/focus machinery
-and the session-context service were removed by design — the
-session-context transport went with the engage-flow deletion on
-2026-09-04) and `reload` (the frontend mode switch's coordinated
+(the message center's cross-tab writes; the harness carries no
+registry/focus machinery and no session-context transport) and
+`reload` (the frontend mode switch's coordinated
 reload, below). `BroadcastChannel` never delivers a message to the
 tab that posted it, and never replays it to a tab that was suspended.
 
@@ -54,28 +53,26 @@ The destinations: exa `/exa`, messages `/messages`, sessions
 
 The consumers:
 - The **Exa-button** (the AgentInteraction's header, the icon-
-  button) — opens the Exa Agent page (a PLAIN open since 2026-09-04
-  — no session-context hand-off; the engage-flow was deprecated as
-  too clunky).
+  button) — opens the Exa Agent page (a PLAIN open — no
+  session-context hand-off).
 - The **message-buttons** (the AgentInteraction + the ExaChat
   headers) — open the Message Center.
 
-## The rejected experiment (the record)
+## What the simple model rejects
 
-The smart-tab orchestration (the presence-registry, the heartbeat,
-the cross-tab focus-switch) was built and removed: the broadcast
-route-switch rewrote every tab's page, the browser's focus-policy
-is best-effort, and the multi-tab ambiguity isn't worth the
-maintenance. The record lives in the author's untracked notes.
+Not built, deliberately: the smart-tab orchestration (the
+presence-registry, the heartbeat, the cross-tab focus-switch). A
+broadcast route-switch would rewrite every tab's page, the browser's
+focus-policy is best-effort, and the multi-tab ambiguity isn't worth
+the maintenance.
 
-## The removed session-context service (the record)
+## No session-context service
 
-`sessionContextService.ts` (the inter-tab engage-context — the
-agent-chat's active session published for the Exa side) was deleted
-on 2026-09-04 with the engage-flow it fed: the agent-chat's Exa
-button now just opens the Exa page, and the Exa page's
-"Engaging from" banner + Diagnose button were removed root-and-
-branch (the user's call — no context transfer needed).
+`sessionContextService.ts` does not exist, and there is no inter-tab
+engage-context (an agent-chat's active session published for the Exa
+side): the agent-chat's Exa button just opens the Exa page, and the
+Exa page carries no "Engaging from" banner and no Diagnose button —
+no context transfer.
 
 ## Related
 

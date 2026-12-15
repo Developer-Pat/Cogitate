@@ -2,7 +2,7 @@
 title: Turn Limits and Budgets
 type: dev-note
 created: 2026-09-23
-updated: 2026-09-24
+updated: 2026-12-15
 status: draft
 tags: [type/dev-note, domain/agents]
 ---
@@ -66,11 +66,12 @@ rendering the log's own line uses (`prompt_accounting.describe_account`, one hom
 names), and it states the budget's boundary: the count covers the system prompt, the schemas, the
 replayed thinking and the kept history, while the tool results the turn adds *after assembly* are
 not re-judged. Where the caller cannot measure (the declaration sites, a path with no messages in
-hand) the sentence names no numbers at all. (It used to name a cause it had never measured — "the
-persona, the tools and the message" — while the measurement said the persona is 579 tokens and it
-is the fetched pages that fill the prompt; a sentence that cannot measure must not assert.)
+hand) the sentence names no numbers at all. (The rule: a sentence that cannot
+measure must not assert — the fixed prompt is small and it is the fetched pages
+that fill the prompt, so naming a cause the caller never measured is the error
+this avoids.)
 
-**What the trim counts** (Phase B of the input-budget arc). The budget deducts the **fixed part**
+**What the trim counts**. The budget deducts the **fixed part**
 — the system prompt, the **tool schemas** (the request's `tools=[…]` field, measured serialized:
 the same number the window clamp uses, one home for both) and the response headroom — and then
 selects history newest-first, counting each message's `content` **plus the `reasoning_content`
@@ -83,7 +84,7 @@ counted. Two consequences worth knowing:
 - **a fixed part larger than the whole budget cannot empty the history** — the ≥1-pair rule
   stands, and the line says `reason=fixed_exceeds_budget` instead of failing quietly.
 
-**The per-call account** (Phase A) is the reading behind all of it: every provider call logs one
+**The per-call account** is the reading behind all of it: every provider call logs one
 line naming what its prompt carried, by contributor — `📐 PROMPT ACCOUNT … measured · system …
 · history … · tool results … · tool schemas … · replayed reasoning … · the trim counts … of it
 (content alone) · ceiling … · soft …`. It observes and nothing more: no line of it trims, blocks

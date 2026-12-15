@@ -5,48 +5,47 @@ category: dev-notes
 order: 99
 confidence: high
 created: 2026-09-04
-updated: 2026-09-04
+updated: 2026-12-15
 tags: [type/dev-notes, domain/frontend]
 ---
 
-# The ONE apiClient (the _34 consolidation, 2026-09-04)
+# The ONE apiClient
 
 > WHAT IS (current-state): there is ONE api client —
 > `frontend/src/services/apiClient.ts` — the file ~51 consumers +
-> the domains services import. The duplicate
-> `domains/shared/apiClient.ts` was DELETED (its machinery ported
-> in). Verified live: the outage probe (backend kill -> the
-> message-center entry at the 3rd consecutive failure -> the
+> the domains services import. There is no `domains/shared/apiClient.ts`;
+> its machinery lives here. Verified live: the outage probe (backend kill ->
+> the message-center entry at the 3rd consecutive failure -> the
 > recovery toast on the restart).
 
 ## The client's machinery (all in apiClient.ts)
 
-- THE CLEAN JOIN (the 2026-08-29 '//'-bug fix) — no relative-base
-  pitfalls; the params builder appends onto the joined URL with
-  the right '?'/'&' separator.
+- THE CLEAN JOIN — the URL join leaves no relative-base pitfalls
+  (duplicate slashes collapse); the params builder appends onto the
+  joined URL with the right '?'/'&' separator.
 - Retries (3, exp backoff) + the 10s timeout + the 401
   clearAuth/redirect + the 429 Retry-After wait.
 - THE RETURN CONTRACT: `{data}|{error}` — failures are RETURNED,
   never thrown (the 51 callers were written against that shape).
-- THE OUTAGE TRACKER (ported 2026-09-04): consecutive-failure
+- THE OUTAGE TRACKER: consecutive-failure
   counting — the toast fires at the 3rd CONSECUTIVE failure (the
   flood threshold; the first two track silently) or every 5th,
   rate-limited to one per 10s; the RECOVERY toast fires on the
   first success after a 3+ streak (same rate limit — a recovery
   seconds after the down-toast is redundant).
-- THE PARAMS SUPPORT (the real one): `params: { hard: true }`
-  finally reaches the URL — ProfileService's hard-delete flag
-  used to be silently dropped (hard deletes were soft deletes).
+- THE PARAMS SUPPORT: `params: { hard: true }` reaches the URL —
+  ProfileService's hard-delete flag is never silently dropped (a
+  dropped flag would turn a hard delete into a soft delete).
 - THE FINAL-ERROR LOG: the all-retries-failed path logs through
-  the funnel. The per-attempt debug lines were NOT ported (the
-  92MB-log flood source).
+  the funnel. There are no per-attempt debug lines (a 92MB-log
+  flood source).
 - THE STREAM'S SIGNAL COMBINING: `stream()` merges the internal
   timeout controller with the caller's signal via `AbortSignal.any`
-  (the listener fallback when unsupported). The old Proxy-over-
-  EventTarget fake failed the browser's WebIDL brand check
-  ('signal member of RequestInit does not implement interface
-  AbortSignal') — every abortable chat stream crashed at fetch()
-  time. A fetch() signal must be a GENUINE AbortSignal.
+  (the listener fallback when unsupported). A fetch() signal must be a
+  GENUINE AbortSignal: a Proxy-over-EventTarget fake fails the browser's
+  WebIDL brand check ('signal member of RequestInit does not implement
+  interface AbortSignal'), crashing every abortable chat stream at fetch()
+  time.
 - THE ABORT POLICY: an external AbortError — the caller's own
   signal (page navigation, unmount) — returns EARLY: no streak
   increment, no error log. Only a genuine self-timeout (the
@@ -57,7 +56,7 @@ tags: [type/dev-notes, domain/frontend]
   — the frontend log flush (logsService, 2s→5s timeout) opts out
   entirely: a dropped log can never count as a backend-down
   signal. Telemetry stays out of the outage math.
-- THE OUTAGE-EPISODE GATE (2026-09-04): the client's
+- THE OUTAGE-EPISODE GATE: the client's
   down/recovery announcements consult `services/outageGate.ts` —
   the FIRST down-detector of an outage episode announces, the
   first recovery-detector closes it, and the other notifiers (the
@@ -74,10 +73,10 @@ stacks (frontendLoggingService -> logsService -> apiClient;
 notificationStore -> notificationConfigStore ->
 notificationConfigService -> apiClient). It can NEVER import
 either stack:
-- a STATIC import closes a cycle (the 2026-09-03 app-killer);
-- a DYNAMIC import raced the vitest module registry across
-  test-file transitions (the full-suite hang, 2026-09-04).
-THE FIX: `services/notifyBus.ts` — a leaf module (imports
+- a STATIC import closes a cycle (an app-killing cycle);
+- a DYNAMIC import races the vitest module registry across
+  test-file transitions (and hangs the full suite).
+THE BUS: `services/notifyBus.ts` — a leaf module (imports
 NOTHING) that the client imports statically; the real handlers
 (the notification store + the logging funnel) register ONCE at
 the boot (`main.tsx`), after the module graph is loaded. Before

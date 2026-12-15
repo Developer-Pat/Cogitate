@@ -5,7 +5,7 @@ category: frontend
 subtopic: navigation
 order: 2
 confidence: high
-updated: 2026-12-14
+updated: 2026-12-15
 tags: [domain/dev-notes, domain/frontend, domain/navigation]
 ---
 
@@ -85,11 +85,10 @@ move.
 ### A list ROW is a `nav`
 
 The rows in the box (results, a tie's candidates, the Frequent shortcuts) carry a
-bare PATH, and that was the whole of it: they were rebuilt as `kind: 'route'` with
-no landing, and `openTarget`'s default is *no landing = tab* — so **every row took
-a tab while every verb that produced it moved the page.** The user hit it exactly
-that way: *"selecting from the list opens a new tab as opposed to navigating the
-current page."*
+bare PATH, and that is the whole of it: a row is never rebuilt as `kind: 'route'`
+with no landing — `openTarget`'s default is *no landing = tab*, which would make
+**every row take a tab while every verb that produced it moved the page.** A row
+is a `nav`: selecting from the list navigates the current page.
 
 - `targetForPath(to, label?)` answers what a path IS, from the same tables the
   resolver uses: a path that is a TAB APP with no page route of its own (`/wiki`,
@@ -128,14 +127,13 @@ eleven entries and a new alias never needs a new help line.
 | `atlas` | — | the best atlas page — `atlas settings page` | current page |
 | `search` | `find` | the WIKI's own search across every namespace, listed and NOT opened — `search triggers`; `info` opens the best hit instead | nowhere |
 
-**`search` was `list`'s alias until 2026-09-19** (and that is why the sidebar
-box, named "Search", did not search). It is the wiki's own search now — no
-prefix, so every namespace is searched — and `find` is the alias it gained in
-the move. The two verbs are told apart by what they DO with the hits, not by
-what they search: `info` opens the single best page, `search` returns all of them
-as candidates and opens none, and `list` is the app map plus the wiki, grouped.
-`parseCommand('search triggers')` therefore resolves to the `search` verb, not to
-`list`.
+**`search` is the wiki's own search** — no prefix, so every namespace is
+searched — and `find` is its alias. It is not `list`'s alias: the sidebar box,
+named "Search", does search. The two verbs are told apart by what they DO with
+the hits, not by what they search: `info` opens the single best page, `search`
+returns all of them as candidates and opens none, and `list` is the app map plus
+the wiki, grouped. `parseCommand('search triggers')` therefore resolves to the
+`search` verb, not to `list`.
 
 `config` rides the declared alias table, so `config theme` reaches
 `/settings?tab=appearance` — the Appearance *tab*, not merely the Settings page.
@@ -161,11 +159,10 @@ user meant locally. `nearVerb` applies the near-miss rule one level up, and it
 scans the aliases as well as the canonical verbs: "gotto" is one edit from the
 alias `goto`, which a canonical-only scan misses entirely.
 
-The scan moved with `search` (2026-09-19): "serch" is one edit from `search` and
-offers the same word it always did, but that word now resolves to the SEARCH verb
-rather than to `list` — the offer was right and its destination changed with the
-verb. "fnd" is one edit from the alias `find`, which a canonical-only scan would
-miss exactly as it misses `gotto`.
+The scan covers the verb set as it stands: "serch" is one edit from `search` and
+offers that word, which resolves to the SEARCH verb; "fnd" is one edit from the
+alias `find`, which a canonical-only scan would miss exactly as it misses
+`gotto`.
 
 Two SPELLINGS of one verb are not ambiguity: "confg" is one edit from both
 `conf` and `config` — the same destination twice. Rivals are different VERBS at
@@ -242,11 +239,11 @@ drawn. The content is identical.
 
 ## The keyboard — the box is a COMBOBOX
 
-The reported defect (2026-09-19): *a keyboard user presses ArrowDown and nothing
-happens.* The box reached its rows with **Tab** — one stop per result — so the
-natural key for a list did nothing, and assistive tech heard a run of links
-beside a text field rather than one control with an active option. The pattern
-that fixes it is the WAI-ARIA combobox:
+A keyboard user presses ArrowDown and the active row moves: the box reached its
+rows with **Tab** would be one stop per result, leaving the natural key for a
+list doing nothing, and assistive tech hearing a run of links beside a text field
+rather than one control with an active option. The pattern is the WAI-ARIA
+combobox:
 
 - **DOM focus never leaves the input.** The list carries a *virtual* focus: the
   active row is a highlight, named by the input's `aria-activedescendant`
@@ -257,7 +254,7 @@ that fixes it is the WAI-ARIA combobox:
   results, a tie's candidates and the Frequent shortcuts, in draw order. The
   panel draws them (`role="listbox"` per group, `role="option"` per row) and the
   keys move over the SAME array, so the two cannot disagree about "the next row".
-- **There is ONE popup, and it is that whole array** (2026-09-19). `listOpen`
+- **There is ONE popup, and it is that whole array**. `listOpen`
   and `aria-expanded` are `options.length > 0` — so *any* drawn list counts, the
   Frequent list included — and the panel gates each block on its own rows, so a
   heading or a Clear button cannot outlive the rows under it.
@@ -281,14 +278,13 @@ that fixes it is the WAI-ARIA combobox:
 | Tab | leave the box (closes the list; the typed value is what was accepted) |
 | **Alt+← / Alt+→** | walk the tab's visited pages — the header's **Back / Next** arrows — in place, like a browser's history control |
 
-**The active row is scrolled into view as it moves** (2026-09-19 — the reported
-defect: *"the arrows DO scroll through the list one item at a time starting at
-the bottom which is off the screen"*). This is part of the pattern, and it was
-the missing piece that made Up look broken. Moving the active row moves a
-VIRTUAL focus: no element is focused, so the browser scrolls nothing — and the
-panel's own scrolling under the arrow keys was exactly the behaviour the
-combobox consumed without replacing. Up opens the list at its LAST row, and with
-nothing scrolling to it that row sat below the visible area.
+**The active row is scrolled into view as it moves** — the arrows walk the list
+one item at a time from the bottom, and an active row below the visible area is
+invisible to the reader. This is part of the pattern. Moving the active row moves
+a VIRTUAL focus: no element is focused, so the browser scrolls nothing — the
+panel's own scrolling under the arrow keys is exactly the behaviour the combobox
+consumes without replacing. Up opens the list at its LAST row, and with nothing
+scrolling to it that row sits below the visible area.
 
 The panel does the scrolling (`CommandBoxPanel`, on every change of the active
 row) with `scrollIntoView({ block: 'nearest' })`: the minimum scroll that
@@ -302,9 +298,9 @@ list at once.
 **The sidebar's shell reserves the pinned input row's height** (`scroll-pb-14`,
 the same fix). The input row is `sticky bottom-0`, so the bottom ~49px of that
 scrollport is painted over by it, and `scrollIntoView` — which knows the box but
-not what is drawn on top of it — stopped with the last row underneath the input.
-Measured before the fix: `End` and Up-from-closed both put the last Frequent row
-at 336–360px in a shell whose input row began at 312px, i.e. scrolled to and
+not what is drawn on top of it — stops with the last row underneath the input.
+Measured without that padding: `End` and Up-from-closed both put the last Frequent
+row at 336–360px in a shell whose input row begins at 312px — scrolled to and
 still invisible.
 
 **Closing the popup and opening it again.** The Frequent list has no state of its
@@ -313,12 +309,12 @@ first press sets `listDismissed`, which empties the drawn set: no list, no
 heading, no Clear button, `aria-expanded=false`, the caret untouched. Up, Down
 and Alt+Down put it back (`moveActive`/`openList` clear the flag), a command
 clears it (`ask` is the funnel every submitted command goes through), and so does
-reopening the box. That flag is what gives a keyboard user a way IN: before it,
-Up with nothing active did nothing at all, End was refused (no list was "up"),
-and the only way into Frequent was one Down per row.
+reopening the box. That flag is what gives a keyboard user a way IN: without it,
+Up with nothing active does nothing at all, End is refused (no list is "up"),
+and the only way into Frequent is one Down per row.
 
-**Accept has two shapes, and both already existed.** The panel's row click and
-its tie-candidate click are now one `accept` in the hook, keyed by the row's
+**Accept has two shapes.** The panel's row click and
+its tie-candidate click are one `accept` in the hook, keyed by the row's
 group: a result or shortcut row records the destination and clears the list; a
 tie's candidate opens the page the resolver had already validated, without
 recording a shortcut for a guess.
@@ -332,16 +328,14 @@ whatever sat at the top of Frequent instead of going to Logs. A command whose
 answer IS a list does activate its first row, which is the same reset kept where
 it is true.
 
-**The APG's whole key set is wired now.** `Alt+Down` was left out at first — "there
-is no closed list to open on demand, the candidates arrive with a command" — and
-that reasoning only held while Frequent was not a popup: it is the LIST, and the
-list can be closed. `Ctrl+F` joined `Ctrl+K` on the shell's ONE listener
-(2026-09-19): the study's §1 platform test settles the key — the browser's find
-bar means nothing in an app with its own search — so it runs the SAME
-`openNavSearch()` action rather than growing a listener of its own, and its
-`preventDefault` is what keeps the find bar out of the way. The accelerator
-SERVICE the rest of the study describes still does not exist; this is one key on
-the listener that already was there.
+**The APG's whole key set is wired.** `Alt+Down` opens the list on demand —
+though the candidates arrive with a command, Frequent is itself a popup that can
+be closed. `Ctrl+F` rides the shell's ONE listener beside `Ctrl+K`: the study's §1
+platform test settles the key — the browser's find bar means nothing in an app
+with its own search — so it runs the SAME `openNavSearch()` action rather than
+growing a listener of its own, and its `preventDefault` is what keeps the find bar
+out of the way. The accelerator SERVICE the rest of the study describes does not
+exist; this is one key on the listener that already carries the others.
 
 ## The shortcuts
 
@@ -365,7 +359,7 @@ arrow would land on.
 beside `NavSearchHotkey`) fills it from `useNavigationType()`: an ordinary arrival (`PUSH`)
 records a visit; a browser back/forward (`POP`) moves the cursor over the adjacent entry
 instead of appending; a `REPLACE` overwrites the entry on the cursor. A flag set by our own
-`popstate` listener was tried and missed — the router re-renders before the listener runs — so
+`popstate` listener misses — the router re-renders before the listener runs — so
 the router's own action is the record read.
 
 An arrow steps the cursor first, then navigates in place through the same `go` as a `nav`
@@ -392,8 +386,8 @@ and never eject the reader from the app.
   (`NavSearchHotkey`, rendered by `App.tsx`). It cannot live inside a mount: the
   sidebar's section is not even rendered while the rail is collapsed, so a
   listener there would be dead in the very case the key exists to serve — and
-  with two mounts armed it was a real bug (Ctrl+K opened the flyout AND pulled
-  focus into the sidebar box). No mount sets `hotkey: true`; the hook keeps the
+  with two mounts armed one keystroke would open both boxes (Ctrl+K opened the
+  flyout AND pulled focus into the sidebar box). No mount sets `hotkey: true`; the hook keeps the
   capability for a surface with no shell around it. The shell writes one store
   action (`navSearchFocusPending`), and the section — which owns the input's ref
   — answers the focus signal.
@@ -406,8 +400,8 @@ and never eject the reader from the app.
   (that page's declared field, else `<main>`). The box PEEKS at the request; it
   never consumes it. And a declaring page takes its own field on mount
   (`claimDeclaredPrimaryInput()`), because **lazy routes mount after the box's
-  arrival effect has already run** — a cold load of the Message Center used to
-  leave the caret in the box with its search field declared and empty. An explicit
+  arrival effect has already run** — a cold load of the Message Center would
+  otherwise leave the caret in the box with its search field declared and empty. An explicit
   Ctrl+K or Ctrl+F is not governed by any of this: a keystroke that asks for the
   box is intent, not an arrival.
 
@@ -438,16 +432,16 @@ directive is now built on first use.
   closes the list before the box, and no row is a tab stop. jsdom cannot move
   focus on Tab, so the file pins what the markup actually promises there; the
   behaviour itself was checked by hand in the running app.
-- **The active row is kept on screen** (same file, 2026-09-19): jsdom implements
+- **The active row is kept on screen** (same file): jsdom implements
   no `scrollIntoView` at all, so the test stubs it and pins that the call lands
   on the row the virtual focus moved to, that it asks for `block: 'nearest'`
   (the half that keeps the page still), that it follows the selection from one
   keypress to the next, and that a box with no active row scrolls nothing. The
   overflowing-panel half was measured in the running app: a Down-walk over a
   43-row listing plus Frequent kept the active row fully visible at every step,
-  and Up from a closed list (the reported case) opened at the last row with the
+  and Up from a closed list opens at the last row with the
   row on screen.
-- **The landing and the caret** (2026-09-19, the same file): a row lands in the page the reader is ON
+- **The landing and the caret** (the same file): a row lands in the page the reader is ON
   (`window.open` is NOT called, the router moved), `Ctrl/⌘+Enter` takes the tab instead, and the caret
   ends up on the page — the shell's half pinned as COMPOSITION (`ShellHandoff`, the two lines of
   `Layout` this needs). The pieces underneath have their own files:
@@ -455,7 +449,7 @@ directive is now built on first use.
   never honoured for a cold arrival, yielding to a page that already has the caret), and
   `navigationService.test.ts` the one-window rule (load a window that did not exist, SWITCH to one
   that did without reloading it, fall back when there is no handle, and Agent Chat's exemption).
-- **The ONE popup, and the Frequent list as part of it** (same file, 2026-09-19):
+- **The ONE popup, and the Frequent list as part of it** (same file):
   `aria-expanded` is true with Frequent alone on screen and End/Home jump its
   rows; Up with nothing active opens the list at its LAST row while the caret
   never leaves the input; Escape puts the popup away (heading and Clear button

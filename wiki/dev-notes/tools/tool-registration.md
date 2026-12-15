@@ -4,7 +4,7 @@ type: atlas-devnote
 category: tools
 order: 4
 confidence: high
-updated: 2026-09-13
+updated: 2026-12-15
 tags: [type/dev-notes, domain/tools]
 ---
 
@@ -112,7 +112,7 @@ else.
 
 `open-page` offers a model a closed set of destinations, and that set has to BE
 the app's real pages. A hand-kept list drifts; the model then gets offered a page
-that no longer exists and the jump 404s.
+the app does not have and the jump 404s.
 
 The pattern: **generate it from the single source, commit the artifact, and gate
 the two together.**

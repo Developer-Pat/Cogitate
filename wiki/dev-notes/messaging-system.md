@@ -4,13 +4,13 @@ type: atlas-devnote
 category: dev-notes
 order: 1
 confidence: high
-updated: 2026-09-05
+updated: 2026-12-15
 tags: [type/dev-notes, domain/messaging]
 ---
 
 # The Messaging System
 
-> The application's pub-sub transport (2026-08-24) — a MAJOR
+> The application's pub-sub transport — a MAJOR
 > structural addition. The backend bus + the SSE bridge + the
 > frontend aggregator, with the Boss-Batching pipeline as ONE
 > consumer. The API surface: [[atlas/api/routers/messaging|Messaging
@@ -126,7 +126,7 @@ publishes `agent:<id>:updated` → every tab hears it → the React
 Query agent keys invalidate → every open page refetches. The app
 stays in sync across windows.
 
-## The chat-stream migration (2026-08-24)
+## The chat-stream trace on the bus
 
 The chat's cognitive trace rides the bus (`chat:<session>:<kind>`
 with the kind discriminator); the content chunks stay on the
@@ -136,13 +136,13 @@ roadmap live in the author's untracked notes. The STREAM's own
 cognitive parsing is now DORMANT (the tool-purge absorbs the
 surgical removal).
 
-## The observability (the strain is visible, 2026-08-24)
+## The observability — the strain is visible
 
 The bus logs its crashes AND its strain — a bog-down is visible the
 moment it happens:
 
 - **The SSE queue is bounded** (maxsize 500 per client). A slow
-  consumer's memory can no longer grow unbounded; a FULL queue logs
+  consumer's memory cannot grow unbounded; a FULL queue logs
   `⚠️ SSE queue FULL (N/500) — dropped event <topic> (slow
   consumer)` — the QueueFull surfaces in the loop-side wrapper (the
   `call_soon_threadsafe` boundary), never in the foreign thread.

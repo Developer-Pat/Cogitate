@@ -4,7 +4,7 @@ type: atlas-entity
 path: backend/app/infrastructure/database/models.py
 confidence: medium
 verified: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-15
 tags: [type/entity, domain/entities]
 ---
 
@@ -19,7 +19,7 @@ modules).
 
 | DB | Location | Purpose |
 |---|---|---|
-| Main app | `cogitate.db` (project root) | **56 tables on a live install** — the 54 the models build, plus `alembic_version` and the runtime `_sqlite_manager_audit_log` (57 with SQLite's own `sqlite_sequence`) — agents, chat, sessions, providers, curated_models, tools, macros, workflows, collections, capabilities (alembic: one baseline, `0001`) |
+| Main app | `cogitate.db` (project root) | **56 tables on a live install** — the 54 the models build, plus `alembic_version` and the runtime `_sqlite_manager_audit_log` (57 with SQLite's own `sqlite_sequence`) — agents, chat, sessions, providers, curated_models, tools, macros, workflows, collections, capabilities (alembic chain `0001`–`0004`) |
 | Workflow checkpoint journal | `checkpoints.db` (project root, the default rooted path) | LangGraph workflow state (SqliteSaver); separate from the main DB |
 | Documents | `data/cogitate_docs_en.db` | document corpus for RAG |
 | Pipeline traces | `data/pipeline_traces.db` | per-request pipeline traces (30-day TTL) — **the single trace store** |
@@ -45,9 +45,12 @@ Each has exactly one home:
 
 ## Main schema notes
 
-- **Migration-managed**: one baseline revision (`0001`), generated
-  from the models, so `create_all` (which `init_db` runs at startup)
-  and `alembic upgrade head` build the same schema. See
+- **Migration-managed**: `init_db`'s `create_all` builds a fresh
+  database from the models, and the alembic chain carries an existing
+  one forward: `0001` baseline → `0002` `setup_picks.model_id` nullable
+  → `0003` `setup_picks` table → `0004` the thirteen missing indexes.
+  The startup seam (`apply_pending_migrations`, after `init_db` and
+  before the seeds) stamps or upgrades an existing database. See
   [[dev-notes/configuration/alembic-migrations]].
 - **Curated models**: `curated_models` (provider_id FK, model_id,
   name, category, verified, thinking, location) — the DB is the

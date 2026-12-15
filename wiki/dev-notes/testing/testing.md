@@ -4,7 +4,7 @@ type: atlas-devnote
 category: testing
 order: 1
 confidence: medium
-updated: 2026-08-05
+updated: 2026-12-15
 tags: [type/dev-notes, domain/testing]
 ---
 
@@ -56,7 +56,7 @@ tags: [type/dev-notes, domain/testing]
 Run: `unset CORS_ORIGINS; python -m pytest backend/tests/ -q` —
 854 tests (7 skipped).
 
-## Offline by design — the tests never hit the network (2026-08-12)
+## Offline by design — the tests never hit the network
 
 Every sweep is 100% offline; there is no internet dependency.
 

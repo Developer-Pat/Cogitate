@@ -2,7 +2,7 @@
 title: The Honesty Loop
 type: devnote
 confidence: high
-updated: 2026-08-19
+updated: 2026-12-15
 tags: [type/dev-notes, domain/design]
 ---
 
@@ -22,11 +22,10 @@ result is what gets recorded, and the record is what the system
 
 ## Why this exists
 
-The loop is built on a real incident (2026-08-18): Exa was asked to
-restart the backend. It **reported success** — and left the backend
-dead with a hung `hermes` process squatting on the port. The
-self-report was confident, wrong, and harmless-looking. That is the
-failure class the loop exists to bound: **confident false
+The failure class the loop bounds: an agent asked to restart the
+backend **reports success** while the backend stays dead with a hung
+`hermes` process squatting on the port. The self-report is
+confident, wrong, and harmless-looking — **confident false
 conclusions from an agent that cannot see its own blind spot.**
 
 The loop does not make the agent honest. It makes the SYSTEM
@@ -49,8 +48,8 @@ returns `verified: true` or a loud failure:
 - `verify-backend-health` — hits the health endpoint; reports the
   actual HTTP status
 - `restart-backend` — KEYED (the fix-mode grant gates it); restarts
-  then health-checks, reporting the ACTUAL state (the incident's
-  operation, made safe)
+  then health-checks, reporting the ACTUAL state (the failure
+  class's operation, made safe)
 
 ### 2. The verification store (record)
 
@@ -85,7 +84,7 @@ read-back is what the user sees regardless.
 
 A new agent joins the loop by using the verify tools (or its own
 domain's verify counterparts); a new tool joins by verifying after
-its writes and recording to the store. The Phase-7 pattern: the
+its writes and recording to the store. The pattern: the
 tool model (capability/tier/grant + verification) translates to
 domain-expert agents — the exact tools don't, the loop does.
 

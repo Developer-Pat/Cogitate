@@ -2,14 +2,14 @@
 title: Agent Depth — the Nomenclature
 type: dev-note
 created: 2026-09-02
-updated: 2026-09-10
+updated: 2026-12-15
 status: current
 tags: [type/dev-note, domain/agents]
 ---
 
 # Agent Depth — the Nomenclature
 
-> THE STANDARD (2026-09-02, the user's call): the depth ladder for
+> THE STANDARD (the user's call): the depth ladder for
 > agents. What an agent HAS (a name, a row, a workspace, memory)
 > defines its depth tier. Current-state only — the code's "depth"
 > axis (the ARM card, `deep | shallow | balanced`) folds into this.
@@ -44,8 +44,7 @@ its workspace; it just has no memory subsystem.
 1. **The git-repo packaging study**: the depth tier determines what ships. Definitions
    ship for every tier above pseudo; state files ship/install with
    the workspace for shallow+; memory is per-install, never shipped.
-2. **Bob is shallow** — he HAS a workspace now (2026-09-02, the
-   provisioning build; upgraded 2026-09-10): `agents/bob/` holds
+2. **Bob is shallow** — he HAS a workspace: `agents/bob/` holds
    agent.json + persona.md + `state.json` + a `skills/` carrying
    both `self-state-maintenance.skill.md` and `beat-sheets.skill.md`
    + `news-beats/middle-east-vox.md`. Giving him the folder did NOT

@@ -2,7 +2,7 @@
 title: UI Redesign Reports via Exa's Vision
 type: howto
 confidence: proven
-updated: 2026-08-22
+updated: 2026-12-15
 tags: [type/howto, domain/dev-notes, domain/design]
 ---
 
@@ -29,7 +29,7 @@ prompt runs. The main brain orchestrates; the vision model is the
 "eyes" (Hermes routes browser_vision to AUXILIARY_VISION_MODEL in
 Exa's .env — the UI writes it).
 
-## The mechanics (verified 2026-08-22)
+## The mechanics
 
 - Exa has the `browser` toolset (browser_navigate / screenshot /
   browser_vision) — confirmed in its platform toolset.
@@ -60,8 +60,8 @@ functional group; a badge = metadata; the ⋮ = overflow actions.
 
 ## Caveats
 
-- The vision models are new to the setup — the first run tells us
-  if their "eyes" are good (Gemini is the proven bet).
+- The vision models' "eyes" are the open question (Gemini is the
+  proven bet).
 - Screenshots capture the RENDERED page; browser_vision describes
   pixels, the main brain composes the report from that.
 - Exa's workspace is `.exa-workspace/` (the delivery convention).

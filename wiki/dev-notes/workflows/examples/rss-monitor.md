@@ -5,7 +5,7 @@ category: workflows
 order: 1
 confidence: high
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-15
 tags: [type/example, domain/workflows]
 ---
 
@@ -24,7 +24,7 @@ seed uses Hacker News + Ars Technica; you can set any feeds via
 
 ## Real output
 
-Run 1 (live 2026-08-10 — 5 fresh Hacker News stories):
+Run 1 (5 fresh Hacker News stories):
 
 ```markdown
 # RSS Digest — 2026-08-10T01:02:44Z

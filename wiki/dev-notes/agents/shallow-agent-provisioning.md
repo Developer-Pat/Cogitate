@@ -2,14 +2,14 @@
 title: Shallow-Agent Provisioning — the Workspace-First Partition
 type: dev-note
 created: 2026-09-02
-updated: 2026-09-10
+updated: 2026-12-15
 status: current
 tags: [type/dev-note, domain/agents]
 ---
 
 # Shallow-Agent Provisioning — the Workspace-First Partition
 
-> THE BUILD (2026-09-02, the user's call): an existing agent row is
+> THE BUILD (the user's call): an existing agent row is
 > provisioned to the SHALLOW tier — a workspace folder of its own,
 > personal state, and the WRITE tools to maintain that state itself.
 > Bob is the first tenant. The partition: what the agent OWNS lives
@@ -34,8 +34,8 @@ Three tiers, three homes — nothing drifts, nothing drops:
    - `skills/` — the agent's skill sheets. Scaffold SEEDS the row's
      named skills from the shared repo library `skills/`; an existing
      file is never overwritten ("skills grow")
-   - `news-beats/` — the agent's beat sheets (`<name>.md`); added by
-     the 2026-09-10 News Team arc (see [[dev-notes/agents/beats|Beats]])
+   - `news-beats/` — the agent's beat sheets (`<name>.md`); see
+     [[dev-notes/agents/beats|Beats]]
    - `assignments/` — the agent's NOTEBOOKS, one JSON file per piece of work it opened
      (`<id>.json`): the goal, its status, the notes it wrote and the sources it has
      already fetched. It is the one store that survives a TURN — a follow-up re-opens the
@@ -55,16 +55,16 @@ Three tiers, three homes — nothing drifts, nothing drops:
 `update-sources` / `update-state` (builtin, keyed, needs_workspace):
 the execution service injects the agent's OWN folder as base_path;
 writes land in state.json, never outside. Verified read-backs
-(what WAS written). update-state has set AND remove (2026-09-02 —
-facts can be deleted, not just tombstoned).
+(what WAS written). update-state has set AND remove (facts can be
+deleted, not just tombstoned).
 
-`update-beat` (builtin, keyed, needs_workspace — 2026-09-10, the News
-Team arc) is the third: it edits the agent's own beat sheet
+`update-beat` (builtin, keyed, needs_workspace) is the third: it
+edits the agent's own beat sheet
 (`news-beats/<name>.md`) and returns the verified read-back. Same
 workspace-grant mechanism as the state tools; see
 [[dev-notes/agents/beats|Beats]].
 
-### The notebook (2026-10-13, the research-run arc)
+### The notebook
 
 Four more workspace tools, one store: **`open-assignment`, `add-note`, `read-assignment`,
 `close-assignment`** (`app/domain/tools/builtin/assignment_handler.py` over
@@ -165,21 +165,20 @@ sources) and **YOUR ASSIGNMENTS** (`assignments.build_assignments_block` — the
 notebooks, what each holds, the sources already gathered). Both read the store the tools
 write; neither keeps a copy.
 
-## The beat has its own home (2026-09-10 — supersedes the single-home rule)
+## The beat has its own home
 
-The 2026-09-02 rule — "the beat IS the sources list in state.json" —
-is SUPERSEDED. A beat is now a sheet at
-`agents/<key>/news-beats/<name>.md`: the purpose, the interests
-(Subjects / People / Places) and a `## Sources` list, plain markdown,
-edited by `update-beat` in chat. Outlet names are bullets in the sheet
-— not entries in `state.json` and not persona prose. Prose that names
-outlets still drifts; the sheet is the one home. See
+A beat is a sheet at `agents/<key>/news-beats/<name>.md` — not the
+sources list in state.json: the purpose, the interests (Subjects /
+People / Places) and a `## Sources` list, plain markdown, edited by
+`update-beat` in chat. Outlet names are bullets in the sheet — not
+entries in `state.json` and not persona prose. Prose that names
+outlets drifts; the sheet is the one home. See
 [[dev-notes/agents/beats|Beats]] and
 [[dev-notes/agents/agent-cloning|Agent Cloning]].
 
 (Code-side: `backend/app/domain/agents/persona.py`'s module docstring
-still repeats the old single-home rule — it should point at the beat
-sheets.)
+describes the beat as the sources list in state.json rather than
+pointing at the beat sheets.)
 
 ## Code touchpoints
 

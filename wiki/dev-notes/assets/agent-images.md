@@ -5,15 +5,15 @@ category: dev-notes
 order: 9
 confidence: high
 created: 2026-08-10
-updated: 2026-12-10
+updated: 2026-12-15
 tags: [type/dev-notes, domain/assets]
 ---
 
 # Agent Images — canonical home
 
 > Where agent images live, and why there is only one source of
-> truth. Part of the asset-management roadmap (Phase 2 — the
-> bundled-images seed story).
+> truth. Part of the asset-management subsystem — the bundled-images
+> seed.
 
 ## The two stores
 
@@ -22,10 +22,10 @@ tags: [type/dev-notes, domain/assets]
 | **Canonical source** | `assets/agent-images/` | ✅ git-tracked (15 PNGs, ~9.3MB) | The curated "batteries-included" set — the source of truth |
 | **Runtime store** | `data/profile_images/` | ❌ gitignored | Served at `/static/`; derived from the source + user uploads |
 
-The curated source was moved from the old `img/profile_images/`
-(which was gitignored — a fresh clone had no images at all). The
-blanket `*.png` rule in `.gitignore` needed a negation
-(`!assets/agent-images/`) to track them.
+The curated source lives under `assets/agent-images/` (git-tracked via
+the `!assets/agent-images/` negation of `.gitignore`'s blanket `*.png`
+rule — the runtime store is gitignored, so a fresh clone would
+otherwise have no images).
 
 ## Why the names matter
 
@@ -34,9 +34,9 @@ blanket `*.png` rule in `.gitignore` needed a negation
 - **Uploads**: uuid (`img_<uuid>.png`) — collision-safe for
   arbitrary user content
 
-The **old design copied a curated image per agent assignment**
-(`agent_19_b2e437….png` ← `Bob.png`), duplicating files. The
-remap ended that: agents reference `/static/bob.png` directly.
+Agents reference `/static/bob.png` directly — there is no
+per-assignment copy of a curated image (`agent_19_b2e437….png` ←
+`Bob.png`), so no files are duplicated.
 
 ## The seed script
 
@@ -57,18 +57,18 @@ file bytes (agents 15/22 were exactly this: copies of
 `_pixel_fingerprint()` hashes PNG dimensions + decompressed IDAT,
 so re-encoded copies are still recognized for remap + cleanup.
 
-## The image store today
+## The image store
 
 ```
 data/profile_images/ → 15 files, all canonical (0 dupes, 0 orphans)
 14 agents → all resolve 200 (0 broken)
 ```
 
-Two genuine uploads existed at the remap and were kept (agents
-15/22) until proven pixel-identical to curated assets — then they
-were remapped too.
+Genuine uploads that are pixel-identical to a curated asset resolve
+to that asset (agents 15/22 were that case — copies of
+`scheherazade.png` / `alien-01.png`).
 
-## Upload dedup (2026-08-11)
+## Upload dedup
 
 Both upload paths — the profile form's Upload (`POST
 /agents/{id}/image`) and the Image Management page's Upload
@@ -82,16 +82,15 @@ fingerprint** via `backend/app/domain/assets/__init__.py`:
 3. Found → **reuse it** (return the existing filename, no new
    file written). Not found → save as a fresh uuid file
 
-This closes the last duplication source: re-uploading the same
-image (or a re-encoded copy) no longer creates duplicate uuid
-files — the same dedup logic that cleans the curated set now
-guards uploads. `dedup_upload()` returns `(filename, saved_new)`
+Re-uploading the same image (or a re-encoded copy) creates no
+duplicate uuid files — the same dedup logic that cleans the curated
+set guards uploads. `dedup_upload()` returns `(filename, saved_new)`
 so callers know whether a new file was written.
 
 Behavior: uploading an identical image twice returns the same
 filename both times; the store keeps exactly one file.
 
-## Metadata stripping (2026-08-11) — optional, never silent
+## Metadata stripping — optional, never silent
 
 `app/domain/assets.strip_metadata()` removes non-color PNG chunks
 (tEXt/zTXt/iTXt/eXIf) — where EXIF/GPS and **ComfyUI's embedded
@@ -110,17 +109,17 @@ own agent images from Comfy etc., so stripping is:
 - **BOUNDED** — PNG only (stdlib). JPEG/WebP EXIF stripping needs
   Pillow (a new dep); none in the store today — tracked gap
 
-## Import/export round-trip (2026-08-11, user-caught bug)
+## Import/export round-trip
 
 The zip Import PRESERVES original filenames (does NOT rename to
 `img_<uuid>`). Export → delete → import restores the store
 exactly. This matters because agent URLs reference canonical
-names: the old rename-on-import broke restore (blondie never came
-back) and left `/static/<name>` references 404. Import is also
+names: renaming on import breaks restore (blondie never comes back)
+and leaves `/static/<name>` references 404. Import is also
 pixel-deduped + idempotent — re-importing an unchanged store adds
 nothing.
 
-## Deletion policy + Restore curated (2026-08-11)
+## Deletion policy + Restore curated
 
 User decision: curated images are **deletable** (users may deploy
 their own resources — don't fight them) and **not auto-restored**
@@ -138,9 +137,9 @@ their own resources — don't fight them) and **not auto-restored**
 
 `app/domain/assets/curated.py` → `seed_curated_images_once()`, called from `main.py`'s
 lifespan after `init_db`. A fresh install's store is otherwise EMPTY except for the two faces
-the shipped-agent seed copies on its way past (`agents.shipped._ensure_face`), so a stranger's
-Image Management page and profile picker offered 2 of the 15 shipped images while the pool sat
-in the clone unused.
+the shipped-agent seed copies on its way past (`agents.shipped._ensure_face`), so the install
+seed copies the rest of the curated set; the Image Management page and profile picker then
+offer all 15 shipped images.
 
 - **One copy path.** `copy_missing(curated_dir, store_dir)` is what BOTH the install seed and
   ♻️ Restore curated call. Additive, missing-files-only: a replaced image keeps the user's
@@ -161,7 +160,7 @@ in the clone unused.
 ## Management UI
 
 The [[atlas/ui/pages/ImageManagement|Image Management]] page
-(Utilities → Images) is now a full collection: curated badge,
+(Utilities → Images) is a full collection: curated badge,
 filename search, **curated filter** (All/Curated/Uploads),
 **sortable columns** (Filename/Size/Type, default alphabetical),
 **bulk upload** (multi-file), **bulk delete** (checkbox + select-

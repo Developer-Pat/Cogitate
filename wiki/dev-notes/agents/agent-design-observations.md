@@ -2,7 +2,7 @@
 title: Agent Design Observations
 type: dev-note
 created: 2026-09-22
-updated: 2026-09-25
+updated: 2026-12-15
 status: draft
 tags: [type/dev-note, domain/agents]
 ---
@@ -31,7 +31,7 @@ tags: [type/dev-note, domain/agents]
 | Case | Driver (provider/model) | Budget | Observed | Evidence |
 |---|---|---|---|---|
 | Long-form news output — a 10-day forecast table (7 columns × 10 rows) plus a summary | openrouter/inclusionai/ling-3.0-flash | `max_tokens` 8192 (the row's declared budget) | the whole output needs ~2,100 tokens; at 2000 it arrived cut mid-table / cut in the summary and the stream's `truncated` flag said so — the measurement the sizing rule comes from | `agents/bob/issues/forecast-truncation-2026-09-22.md`; `backend/logs/frontend.log` — `Response truncated (token count fallback)` with `estimatedTokens` 2173 / 2417 / 2199 / 1969 against `maxTokens` 2000 |
-| The same turn's deep pass (the conduit's second, more thorough pass) | openrouter/inclusionai/ling-3.0-flash | `max_tokens` 8192 (the declaration — the pass takes the larger of it and its own 4096 minimum) | that pass used to close with no stop reason recorded anywhere, so a clipped pass was invisible; every stream now says why it ended (`finish_reason` + `truncated` on its `STREAM COMPLETED` line) | `backend/logs/app.log` — the `STREAM COMPLETED … session_id=115` lines and their `accumulated_chars` (the early measurement); current lines carry `finish_reason=stop truncated=False` |
+| The same turn's deep pass (the conduit's second, more thorough pass) | openrouter/inclusionai/ling-3.0-flash | `max_tokens` 8192 (the declaration — the pass takes the larger of it and its own 4096 minimum) | the pass closes with its stop reason recorded (`finish_reason` + `truncated` on its `STREAM COMPLETED` line), so a clipped pass is visible | `backend/logs/app.log` — the `STREAM COMPLETED … session_id=115` lines and their `accumulated_chars` (the early measurement); current lines carry `finish_reason=stop truncated=False` |
 | A thinking driver on a small budget (the pseudo-agent tag chain, pinned single-step specs) | openrouter/inclusionai/ling-3.0-flash-sante:free | 4000 → 16000 | at 4000: `out_tokens=4000` and an EMPTY answer (1 of 6 steps answered); at 16000: 5 of 5 answered, mean 20.7s, $0 | `backend/scripts/describer_dryrun.py --arm`; recorded in the backlog (the pseudo-agent `max_tokens` entry) |
 | A long-form answer that fits — the largest recorded stream | openrouter/inclusionai/ling-3.0-flash | 2000 (streamed longest under it) | 8,363 characters (~2,090 tokens) streamed in one pass | `backend/logs/app.log` — `STREAM COMPLETED … accumulated_chars=8363` |
 | A long-form ask at the raised budget — a 700-word explainer | openrouter/inclusionai/ling-3.0-flash | `max_tokens` 8192, both passes | 9,078 characters / 907 tokens rendered, 6.5 s, both streams `finish_reason=stop`, `truncated=False` — the size the sizing rule targets, with headroom rather than at the edge | `backend/logs/app.log` — the two `💰 EFFECTIVE OUTPUT BUDGET … session=133` lines (`max_tokens_sent=8192 reason=declared`), `STREAM COMPLETED … accumulated_chars=4539 finish_reason=stop`, and the turn's `🧮 TURN ACCOUNT` |

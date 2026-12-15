@@ -3,13 +3,13 @@ title: Consulting Agent
 type: atlas-note
 confidence: medium
 created: 2026-08-12
-updated: 2026-09-10
+updated: 2026-12-15
 tags: [type/note, domain/agents, status/active, feature/external-agent]
 ---
 
 # Consulting Agent
 
-**Naming convention (2026-08-12):**
+**Naming convention:**
 - **Consulting Agent** = the *feature/capability* — asking the external
   agent for a second opinion on agent/workflow/log questions. This note.
 - **External Agent** = the *technology* — the Hermes/OpenClaw ACP
@@ -19,9 +19,8 @@ tags: [type/note, domain/agents, status/active, feature/external-agent]
 
 ## What it is
 
-Reborn the original "talk to the system agent" debugging capability
-with the external agent. **KEYBOARD-TAKEOVER model (CORRECTION
-2026-08-12, twice):**
+The original "talk to the system agent" debugging capability, reborn
+with the external agent. **KEYBOARD-TAKEOVER model:**
 
 The consultant is a HERMES-LEVEL agent and manages its OWN diagnostics
 the same way the assistant works on this codebase — "like letting a
@@ -32,10 +31,10 @@ Cogitate agent may not need to know what's happening.
   read_file, write_file, search_files, patch, process, execute_code,
   web_search, skill_view, skills_list, memory, todo) — the consultant
   can tail logs, query traces, form hypotheses, verify, iterate.
-- **READ-ONLY FIRST (decision 2026-08-12):** diagnose with read-only
+- **READ-ONLY FIRST:** diagnose with read-only
   tools only. No writes.
-- **FIX MODE = EXPLICIT GRANT (BUILT 2026-08-13; the 3-WAY TIER
-  2026-08-21):** the Agent Integration page persists `permission_tier`
+- **FIX MODE = EXPLICIT GRANT (the 3-WAY TIER):** the Agent
+  Integration page persists `permission_tier`
   (`chat | fix | yolo`); `fix_mode` is a DEPRECATED compat view
   (`permission_tier == "fix"`), not the stored field. Enforcement is
   TOOL-LEVEL — Hermes' edit-approval policy (`workspace_session` vs
@@ -46,8 +45,7 @@ Cogitate agent may not need to know what's happening.
 - **Skills are the root**: orientation + analyze-logs (triage method).
 - **Panel = diagnostic workspace**: hand off active session +
   symptom; consultant works (tool calls + reasoning stream visibly);
-  reports findings + proposed fix. User watches; user executes fixes
-  until fix mode exists.
+  reports findings + proposed fix. User watches; user executes fixes.
 
 Secondary channel (kept): the `consult` tool — agent → consultant
 second opinions. May prove handy; NOT the diagnostic loop.
@@ -64,15 +62,15 @@ dev machine, not in the tree) — phases:
 2. Agent-askable consult tool (second-opinion channel) ✅
 3. User-askable surface (in-session dialog) ✅
 4. **Keyboard-takeover diagnostic mode** (read-only) ✅ BUILT
-   2026-08-12 — Diagnose button, embedded skills, live tool-call
-   streaming; fix mode = explicit grant, planned
+   — Diagnose button, embedded skills, live tool-call
+   streaming; fix mode = the explicit grant
 5. (parked) Tool taxonomy rewrite — GRAS + Restricted(keyed) —
    fix-mode gating is the first real application
 
-## What was built (2026-08-12) — Phase 4 live
+## What is built — the keyboard-takeover live
 
-- **Diagnose button** on the Agent Panel (situation-aware since
-  2026-08-13: renders only on a plain/Chat open — hidden when a
+- **Diagnose button** on the Agent Panel (situation-aware:
+  renders only on a plain/Chat open — hidden when a
   context hand-off is active): reads the ACTIVE session + agent from
   `cognitiveHubStore`, embeds the Cogitate skills in the hand-off
   prompt, streams the consultant's tool calls live in the panel —
@@ -87,9 +85,9 @@ dev machine, not in the tree) — phases:
   sends `sessionUpdate: "tool_call"` with `{kind, locations, title,
   toolCallId}`.
 - **Skills built**: `orientation` + `analyze-logs` (below) +
-  `macro-management` (2026-08-13, the Macros-page builder hand-off:
+  `macro-management` (the Macros-page builder hand-off:
   discover-then-write macro sets + meta-topics via the API) +
-  `create-agent` + `create-workflow` (2026-08-14 — the
+  `create-agent` + `create-workflow` (the
   Profiles/Workflow-Templates builder hand-offs; create-workflow
   required the template CRUD fix first, see known-issues). The
   loader validates all PASS.
@@ -98,9 +96,9 @@ dev machine, not in the tree) — phases:
   `pipeline_traces.db`, checks processes + git state — all its own
   loop, read-only.
 
-Known limits (2026-08-14; defaults raised 2026-08-22/09-08): the
-whole-turn caps now EXIST — `max_turn_seconds` (default 900, 0 =
-unlimited, Exa Agent page) and `max_tool_calls_per_turn` (default 75);
+Known limits: the whole-turn caps EXIST — `max_turn_seconds`
+(default 900, 0 = unlimited, Exa Agent page) and
+`max_tool_calls_per_turn` (default 75);
 a run that exceeds either auto-halts via the two-stage stop and reports
 `time_limit` / `tool_call_limit`. The 120s per-event wait is unchanged.
 
@@ -170,7 +168,7 @@ How skills reach Hermes:
 - **(b) Consult-tool-injected** — the consult tool reads the relevant
   SKILL.md (task type from the agent's request) and includes it in
   the prompt. Zero Hermes config; works for any ACP agent.
-- **DECISION (2026-08-12): (b)** — keeps Cogitate in control of what
+- **DECISION: (b)** — keeps Cogitate in control of what
   the consultant sees; same injection point RAG will use.
 
 ## Synthesis

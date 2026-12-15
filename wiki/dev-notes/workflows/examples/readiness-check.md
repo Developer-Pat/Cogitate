@@ -5,7 +5,7 @@ category: workflows
 order: 3
 confidence: high
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-15
 tags: [type/example, domain/workflows]
 ---
 
@@ -24,7 +24,7 @@ immediate results.
 
 ## Real output
 
-Live 2026-08-10:
+Live run:
 
 ```markdown
 # First-Run Readiness — 2026-08-10T01:38:04Z

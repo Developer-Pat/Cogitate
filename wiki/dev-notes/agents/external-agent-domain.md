@@ -4,7 +4,7 @@ type: atlas-note
 path: backend/app/domain/external_agent
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-15
 tags: [type/note, domain/agents, status/active, feature/external-agent]
 ---
 
@@ -18,7 +18,7 @@ The thin ACP client backing the Agent Panel — anti-reimplementation by constru
 
 - `services.py` — `AcpClient` (subprocess lifecycle, JSON-RPC 2.0 protocol, event streaming), `AcpEvent`, `get_acp_client()` singleton, `get_config`/`save_config` (UserSettings JSON blob, key `external_agent`), `command_parts` (shlex)
 - `activation.py` — the enable/disable decision: provisioning the home, merging the provider key into Exa's `.env`, and the model offer (never inherited)
-- `schemas.py` — `ExternalAgentConfig {command, cwd, permission_tier, max_turn_seconds, image, max_tool_calls_per_turn, tool_call_checkin_every}`, `ExternalAgentConfigUpdate`, `ExternalAgentStatus`. `permission_tier` (`chat | fix | yolo`, 2026-08-21) is the field of truth; `fix_mode` is now a computed `@property` compat view (`permission_tier == "fix"`), not a field
+- `schemas.py` — `ExternalAgentConfig {command, cwd, permission_tier, max_turn_seconds, image, max_tool_calls_per_turn, tool_call_checkin_every}`, `ExternalAgentConfigUpdate`, `ExternalAgentStatus`. `permission_tier` (`chat | fix | yolo`) is the field of truth; `fix_mode` is a computed `@property` compat view (`permission_tier == "fix"`), not a field
 - `timer_service.py` — the whole-turn timer behind `max_turn_seconds`
 - `__init__.py` — re-exports
 
@@ -31,13 +31,13 @@ The thin ACP client backing the Agent Panel — anti-reimplementation by constru
 5. Reply streams as `session/update` with `agent_message_chunk` / `agent_thought_chunk`
 6. Tool use streams as `session/update` with `sessionUpdate: "tool_call"` (`{kind, locations, title, toolCallId}`) — forwarded to the panel as the watchable workspace
 
-## Queue rework (2026-08-12) — per-prompt consumers
+## Queue — per-prompt consumers
 
 ACP allows ONE active prompt per session. `stream_prompt` is an async generator: it holds `_prompt_lock` for the whole turn, routes THIS prompt's events to its own queue (`_active_queue`); concurrent callers wait on the lock and each receives only its own events. No interleaving, no stolen chunks. Two panel tabs or a consult-tool call alongside the panel serialize cleanly. Tested with concurrent prompts against the echo fake.
 
 ## The startup race (live-caught)
 
-Hermes emits `available_commands` + a startup `usage_update` AFTER `session/new`'s result. A prompt sent before those finish is **silently lost** — `start()` waits for the startup usage event as the session-ready signal. **The same rule applies to any early protocol call** — `_set_edit_approval_policy` must run AFTER the ready-wait or Hermes never answers it (observed 10s timeout, 2026-08-13).
+Hermes emits `available_commands` + a startup `usage_update` AFTER `session/new`'s result. A prompt sent before those finish is **silently lost** — `start()` waits for the startup usage event as the session-ready signal. **The same rule applies to any early protocol call** — `_set_edit_approval_policy` must run AFTER the ready-wait or Hermes never answers it (a 10 s timeout).
 
 **A turn ends on the prompt's RESPONSE, never on a usage reading.** Hermes emits a `usage_update` after EVERY model call, so a stream that ended on `usage` closed a tool-using turn after its FIRST API call: the router sent `done` with an empty reply while the agent kept working for another 30–70 s, streaming hundreds of `agent_message_chunk` frames into a queue nobody was reading — single-call turns looked fine, which is why it read as an intermittent hang. `stream_prompt` now ends on the JSON-RPC response to `session/prompt` (the `done` sentinel) or the agent's death (`closed`); `usage` is kept as what it is, and the last reading rides the done frame for the bubble's context/time display.
 
@@ -50,7 +50,7 @@ Hermes emits `available_commands` + a startup `usage_update` AFTER `session/new`
 - **The model is OFFERED, never inherited.** This install's chat model rides the activation answer as `offer`; `needs_model` says Exa has none of its own and **cannot answer until one is chosen** (an unconfigured runtime fails its first prompt as an opaque `RequestError: Internal error`). `modelAskFrom()` reads that once for both doors — the integrations page and the Exa chat page.
 - **The ladder names what it searched.** The answer says which PATH was searched for a key or a model, and a credential is judged by its SHAPE — the offer carries the provider's key/type, not the row's display name.
 
-## FIX-MODE GATE (2026-08-13) — the tool-level enforcement
+## FIX-MODE GATE — the tool-level enforcement
 
 The explicit user grant, enforced three ways (defense in depth):
 
@@ -67,7 +67,7 @@ The explicit user grant, enforced three ways (defense in depth):
 
 Sensitive paths (`.env`, `.ssh`, `.git`) are always guarded by Hermes regardless of policy. Terminal-based writes bypass the edit gate — the prompt directive covers that layer.
 
-## HALT PATH — the WS protocol (INCIDENT 2026-08-13)
+## HALT PATH — the WS protocol
 
 The panel can stop a running agent two ways (client→server WS
 messages):
@@ -89,15 +89,16 @@ Server→client: `{"type":"status","status":"cancelled"}` after either.
   `stream_ended`, making the grace conclude "gentle worked" when it
   hadn't. It keeps consuming; the grace measures the agent's NATURAL
   end.
-- **Disconnect halt**: the WS going away mid-turn used to only
-  DETACH the stream (the subprocess ran on — the actual runaway).
-  Now the handler halts on disconnect: `session/cancel` then kill.
-  Next panel open respawns fresh.
+- **Disconnect halt**: the handler halts on disconnect: `session/cancel`,
+  then the kill if the stream does not end within the grace window —
+  a detach alone would leave the subprocess running (the actual
+  runaway). A turn younger than FRESH_TURN_GRACE_SECONDS is left to
+  the reconnect. Next panel open respawns fresh.
 - After a kill, `nuke()`/`close()` push a "closed" sentinel into the
   active queue so a stream blocked on `queue.get()` wakes and exits
   promptly.
 
-## Panel-side UX lessons (2026-08-13, from dialog captures)
+## Panel-side UX lessons (from dialog captures)
 
 The user's captures of the dialog (Copy-button output)
 caught three real bugs that backend-only testing missed — the dialog
@@ -112,9 +113,9 @@ stop/queue interaction) is worth repeating:
   with a SYNCHRONOUS `busyRef` (set before the WS write) + a typed
   prompt / Diagnose supersedes any pending hand-off. Rule: never
   send a second prompt while one is in flight.
-- **Single 'cancelled' status**: the receiver used to handle
-  cancel/nuke AND re-queue them, so the main loop sent a duplicate
-  status (double "⏹ Stopped."). Receiver now fully consumes them; a
+- **Single 'cancelled' status**: the receiver fully consumes
+  cancel/nuke (never re-queues them), so the main loop sends no
+  duplicate status (no double "⏹ Stopped."); a
   shared `cancelled_reported` flag dedupes the stream loop + halt +
   nuke tasks.
 - **close()/start() race**: `close()` referenced `self._proc` in its
@@ -126,21 +127,17 @@ stop/queue interaction) is worth repeating:
   renders only on a plain (no-context) open — hidden when a context
   hand-off is active, so users never see a button meant for a
   situation they don't know about.
-- **Whole-turn time limit (2026-08-14; default raised to 900 on
-  2026-08-22)**: a configurable `max_turn_seconds` cap (0 = unlimited,
-  default 900) auto-halts a
-  run via the EXISTING two-stage stop and reports a DISTINCT
-  `time_limit` status — the panel must say "time limit reached",
-  not "stopped", because the user didn't stop it. Live-testing
-  this exposed a latent double-send: the escalation path in
-  `_halt_agent` had an UNCONDITIONAL `send_json('cancelled')` after
-  `_report_cancelled()` — the dedup flag (2026-08-13) never gated
-  it, so a time-limit halt showed BOTH "⏱ Time limit reached" and
-  "⏹ Stopped.". Removed: `_report_cancelled()` is the single
-  sender. Lesson: the dedup flag must gate EVERY status send, not
-  just the first one discovered.
+- **Whole-turn time limit**: a configurable `max_turn_seconds` cap
+  (0 = unlimited, default 900) auto-halts a run via the two-stage
+  stop and reports a DISTINCT `time_limit` status — the panel must
+  say "time limit reached", not "stopped", because the user didn't
+  stop it. `_report_cancelled()` is the single status sender: the
+  escalation path in `_halt_agent` sends no status of its own,
+  because the dedup flag must gate EVERY status send — an
+  unconditional extra send would show BOTH "⏱ Time limit reached"
+  and "⏹ Stopped.".
 
-## THE LOCAL HOME (Phase 1, 2026-08-18) — HERMES_HOME
+## THE LOCAL HOME — HERMES_HOME
 
 The external agent gets its OWN Hermes home — `cogitate/.hermes/`
 (`Paths.exa_home`) — via the spawn env's `HERMES_HOME`. The
@@ -162,13 +159,13 @@ report-verified-state, ask-before-destructive, audit-consistency,
 cogitate-workspace (the desk). The skill probes verified: a fresh
 home lists all + picks the right tool for a task.
 
-**THE DESKTOP** (2026-08-20): the home is the brain;
+**THE DESKTOP**: the home is the brain;
 `.exa-workspace/` (Paths.exa_workspace) is the desk — inbox
 (workflow products land), reports, drafts, scratch. The exa-inbox
 delivery files products there. See
 [[dev-notes/agents/exa-desktop|the Exa desktop]].
 
-## THE TOOL FAMILY (Phase 2, 2026-08-18/19) — Exa's lifecycle tools
+## THE TOOL FAMILY — Exa's lifecycle tools
 
 The registry tools Exa uses (all keyed = fix-mode grant, verified
 after, recorded to the verification store — the claimed/verified
@@ -197,7 +194,7 @@ for the full claimed/verified story.
 - One long-lived session; **backend reload resets it** (uvicorn `--reload` recreates the singleton)
 - Subprocess runs with full user tool access; enforcement is the policy gate + prompt directive + watchable tool stream (not a per-tool whitelist)
 - stderr is captured + drained into the backend log (`external-agent stderr: <line>`) — deaths leave evidence
-- Whole-turn caps EXIST (2026-08-14; raised + extended 2026-08-22/09-08): `max_turn_seconds` (default 900, 0 = unlimited) auto-halts a long turn and reports `time_limit`; `max_tool_calls_per_turn` (default 75, 0 = unlimited) caps a runaway tool loop and reports `tool_call_limit`; `tool_call_checkin_every` (default 15) emits a `working` beacon. The 120s per-event wait is unchanged
+- Whole-turn caps: `max_turn_seconds` (default 900, 0 = unlimited) auto-halts a long turn and reports `time_limit`; `max_tool_calls_per_turn` (default 75, 0 = unlimited) caps a runaway tool loop and reports `tool_call_limit`; `tool_call_checkin_every` (default 15) emits a `working` beacon. The 120s per-event wait is unchanged
 
 ## Related (cross-surface)
 
@@ -205,11 +202,10 @@ for the full claimed/verified story.
 - **API**: [[atlas/api/routers/external-agent|External Agent API]]
 - **Feature/design**: [[dev-notes/agents/consulting-agent|Consulting Agent]]
 - **Vendor specifics**: [[dev-notes/agents/hermes|Hermes vendor note]]
-- **scripts/diagnostics/**: internal legacy tooling —
-  historical, not user-facing, left as-is.
-- **Backup**: backups/20260814_120224/ taken pre-change.
+- **scripts/diagnostics/**: internal legacy tooling — not
+  user-facing, left as-is.
 
 ## Chat authorization — see the dedicated page
 
-The per-edit Approve/Deny bridge (the third permission tier,
-2026-08-21) has its OWN design page: [[dev-notes/agents/chat-authorization|Chat Authorization]].
+The per-edit Approve/Deny bridge (the third permission tier)
+has its OWN design page: [[dev-notes/agents/chat-authorization|Chat Authorization]].

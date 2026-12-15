@@ -4,7 +4,7 @@ type: atlas-devnote
 category: lessons-learned
 order: 5
 confidence: high
-updated: 2026-09-10
+updated: 2026-12-15
 tags: [type/dev-notes, domain/lessons-learned, domain/refactoring]
 ---
 
@@ -25,9 +25,9 @@ audit found the premise false.
    repository path can return zero and read as "dead". Confirm with the
    basename before concluding anything has no consumers.
 3. **Churn counts history, not liveness.** The busiest file in the git
-   log can be a feature that no longer exists. Cross-read churn against
-   the current tree before treating a file as a hot spot — or as
-   evidence of a duplicate.
+   log can be a feature absent from the current tree. Cross-read churn
+   against the current tree before treating a file as a hot spot — or
+   as evidence of a duplicate.
 4. **Same-purpose stems across packages are not duplicates.** A stem
    match can be two different modules in two different packages. Read
    both before merging, renaming, or deleting either.

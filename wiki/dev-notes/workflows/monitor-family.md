@@ -5,7 +5,7 @@ category: workflows
 order: 6
 confidence: high
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-12-15
 tags: [type/dev-notes, domain/workflows]
 ---
 
@@ -79,11 +79,11 @@ keys are dropped. **A scheduled run carries only `{"trigger_id": …}` in `input
 - the API's `POST /execute` (`workflow_router.execute_workflow`), and
 - the scheduler's trigger path (`scheduler._build_trigger_state`).
 
-That sharing is the fix for a long quiet failure (2026-10-13): the scheduler seeded `"config": None` while
-the API seeded the config, so **every scheduled run resolved zero feeds** — and the crash that followed
-(`None.get`) was swallowed by the node's declared-*tolerant* grade, leaving the digest reading
-*"No new items this cycle."* A run whose feed list is empty now records an error and the digest reads
-*"Nothing gathered this cycle — see the errors below."*
+That sharing matters: a scheduler seeding `"config": None` while the API seeds the config makes
+**every scheduled run resolve zero feeds** — and the crash that follows (`None.get`) is swallowed by
+the node's declared-*tolerant* grade, leaving the digest reading *"No new items this cycle."* A run
+whose feed list is empty records an error and the digest reads *"Nothing gathered this cycle — see the
+errors below."*
 
 ## Triggers
 

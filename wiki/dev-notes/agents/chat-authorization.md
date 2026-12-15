@@ -4,11 +4,11 @@ type: atlas-devnote
 category: agents
 order: 4
 confidence: high
-updated: 2026-08-21
+updated: 2026-12-15
 tags: []
 ---
 
-# Chat Authorization — the permission bridge (2026-08-21)
+# Chat Authorization — the permission bridge
 
 > The third tier of the external agent's permission model. This
 > page is the DESIGN — why the model is shaped this way, how the
@@ -27,19 +27,18 @@ ladder of increasing trust:
 |---|---|---|---|
 | **Chat authorization** (default) | `ask` + the permission bridge | one edit at a time, user-approved in the chat | the granular tier — per-edit, in-context |
 | **Fix mode** | `workspace_session` | everything inside the ACP cwd | the scoped grant — the selector's middle tier |
-| **YOLO** (2026-08-21) | `session` | everything — the secret-path guard (.env/.ssh/.git) still asks | the broad grant — the selector's top tier; the chat Stop bounds the runaway risk |
+| **YOLO** | `session` | everything — the secret-path guard (.env/.ssh/.git) still asks | the broad grant — the selector's top tier; the chat Stop bounds the runaway risk |
 
-The old **read-only** tier (no handler → every `ask` edit timed out
-→ denied) is GONE as a spawn state: since 2026-08-21 the write
-tools are AVAILABLE in every tier (the per-edit card, the cwd
-auto-approve, or the everything auto-approve is the gate — never a
-tool-layer block). Read-only-ness for the consult surface is the
+There is no **read-only** spawn state (no handler → every `ask` edit
+times out → denied): the write tools are AVAILABLE in every tier
+(the per-edit card, the cwd auto-approve, or the everything
+auto-approve is the gate — never a tool-layer block).
+Read-only-ness for the consult surface is the
 directive + the 60s-denial of an unapproved edit.
 
-The tiers are deliberate: **granularity is the feature**. Before
-2026-08-21 the model was binary (read-only vs fix-mode-everything)
-— there was no way to say "yes to THIS file, nothing else." The
-chat tier fills that gap without weakening either neighbor.
+The tiers are deliberate: **granularity is the feature**. The chat
+tier gives per-edit consent — "yes to THIS file, nothing else" —
+without weakening either neighbor.
 
 ## Why it is NOT a kludge (the design argument)
 
@@ -117,7 +116,7 @@ The bridge sits between "policy" (the config value) and "audit"
 (the stream): it is the interactive decision point that the
 policy defers to.
 
-## The tier selector + the live-test findings (2026-08-21)
+## The tier selector + the live-test findings
 
 - **The 3-way selector** (`permission_tier: chat | fix | yolo`) on
   the Exa Agent page replaced the binary fix_mode bool. The tier is
@@ -138,7 +137,7 @@ policy defers to.
 - The **grant bridge** issues the session grants for BOTH fix and
   yolo (the granularity is the ACP policy, not the grants).
 
-## The Ox Alpha exercise findings (2026-08-21)
+## The Ox Alpha exercise findings
 
 The live exercise (adding a curated provider + a shallow agent on
 `stealth/ox-alpha`) surfaced FOUR defects, three of them in this
@@ -172,7 +171,7 @@ a curated list. That reading was exercised in a recorded ox-alpha exercise.
   gave up. An unanswered card = denied, not stuck.
 - **Single-flight** — one edit at a time per session; the adapter
   serializes, so the bridge is naturally one pending request.
-- **The `image` config field** (2026-08-21, same arc) — Exa's
+- **The `image` config field** — Exa's
   chat face is a configurable asset path on the Exa Agent page;
   the chat participant renders it. No emojis — the face is an image.
 - **Fix mode stays** — the broad grant is not weakened; chat

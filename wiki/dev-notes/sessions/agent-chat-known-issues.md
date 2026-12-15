@@ -2,7 +2,7 @@
 title: Agent-Chat Session Known Issues
 type: devnote
 confidence: high
-updated: 2026-09-09
+updated: 2026-12-15
 tags: [type/dev-notes, domain/sessions, domain/agent-chat]
 ---
 
@@ -27,7 +27,7 @@ row). The backend creates the real row at request time and emits a
 `session_id` SSE event mid-stream; the frontend swaps the temp id
 for the real id in the store. But the streaming callbacks captured
 the TEMP id at stream start, so the assistant-message writes look
-up a session that no longer exists — the store's add-message path
+up a session that does not exist — the store's add-message path
 returns silently on "session not found", dropping the message.
 The swap also left the message's `updatedAt` unbumped, so the
 panel sort never moved.
@@ -136,9 +136,7 @@ new messages; the panel order differs from the DB order by
 An agent turn ends mid-investigation: the last bubble promises
 work ("Let me read his persona...") and nothing follows. The user
 nudges, the agent "comes back blank", and the cycle repeats — it
-reads as the agent dying. (Bob's session "Top World Headlines
-Today", 2026-09-09 — the turns at 22:38 and 22:41, each a
-narration with no follow-through.)
+reads as the agent dying.
 
 **Root cause**: when a turn's context triggers the conduit's HYBRID
 deep pass (`chat/router.py`, the Route.HYBRID branch), that pass's
@@ -149,7 +147,7 @@ only `accumulated_content` and SILENTLY DISCARDED the calls. The
 turn finalized on the narration alone (~124 chars vs a real
 answer's hundreds), with the tool calls never executed.
 
-**Guard**: the HYBRID deep pass is now a bounded tool-loop (5
+**Guard**: the HYBRID deep pass is a bounded tool-loop (5
 rounds) mirroring the main tool loop: the tracker's loop/spam
 guard filters the calls, `_execute_tools` runs them, the results
 are recorded + streamed, and the pass re-requests until the model

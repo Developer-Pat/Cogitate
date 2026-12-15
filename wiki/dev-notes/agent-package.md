@@ -4,13 +4,13 @@ type: atlas-devnote
 category: dev-notes
 order: 2
 confidence: high
-updated: 2026-08-24
+updated: 2026-12-15
 tags: [type/dev-notes, domain/agents, domain/tools]
 ---
 
 # The Agent Package
 
-> The canned, reusable agent blueprint (2026-08-24) — toolkit +
+> The canned, reusable agent blueprint — toolkit +
 > skillset + the LLM capability contract, as ADVISORY definitional
 > metadata. A provisioner (Exa) reads a package and creates an
 > agent quickly. The design and its roadmap live in the author's untracked notes.
@@ -84,7 +84,7 @@ curated_models (the registry — the matcher's axes)
   an EMPTY tool-typed collection → per the toolkit policy, an
   owner gets ZERO tools. The seed is idempotent (startup-safe).
 
-## The live verification (2026-08-24)
+## The live verification
 
 - Bob (agent 19) adopted the shallow-agent package → his chat
   surface dropped to `Sending LLM request with 0 tools: []`.

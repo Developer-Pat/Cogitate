@@ -8,7 +8,7 @@ tags: [type/dev-note, domain/agent-provisioning]
 
 # Agent Provisioning Guidelines
 
-> THE HOW-TO (2026-08-25): how to pick the right driver for an
+> THE HOW-TO: how to pick the right driver for an
 > agent. Not a what's-what of models — a decision procedure. This
 > note is the source for the future agent-provisioning skill (from a
 > study that lives in the author's untracked notes).
@@ -62,7 +62,7 @@ anchors drift).
 
 ## The star catalog (the model side — the pickable)
 
-THE SURVEY (2026-08-25, OpenRouter — the convenient source; the
+THE SURVEY (OpenRouter — the convenient source; the
 Hugging Face cards confirm the specs). The bands are "at least" —
 anything higher in the band also qualifies.
 
@@ -96,8 +96,8 @@ Exa to walk the flow above when it creates agents.
 
 The bands anchor on the Epoch Capabilities Index (ECI — the
 two-anchor scale: Claude 3.5 Sonnet = 130, GPT-5 = 150, the IRT
-framework). The star catalog was surveyed from OpenRouter
-(2026-08-25); the local models' specs from the Ollama library;
+framework). The star catalog comes from OpenRouter;
+the local models' specs from the Ollama library;
 the Hugging Face model cards confirm the published details. The
 local models' band placement comes from our probe battery (the
 ECI has no scores for the obscure locals).

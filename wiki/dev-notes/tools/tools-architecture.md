@@ -4,7 +4,7 @@ type: atlas-devnote
 category: tools
 order: 1
 confidence: medium
-updated: 2026-09-10
+updated: 2026-12-15
 tags: [type/dev-notes, domain/tools]
 ---
 
@@ -50,7 +50,7 @@ set_timer, skill_reader, sqlite_query, state_dumper,
 system_diagnostics, wikipedia, workflow_manager.
 
 Several tools are registered INLINE in `registry.py` rather than as a
-builtin module: `calculator`; the Exa-program tools (2026-08-18/19) —
+builtin module: `calculator`; the Exa-program tools —
 `set-trigger-schedule`, `verify-trigger-config`, `verify-backend-health`,
 `restart-backend` (keyed), `search-knowledge` (the RAG lookup),
 `graph-query` (the topology), `delete-agent` (keyed — deactivate or
@@ -65,24 +65,22 @@ destination in this app, resolved against the GENERATED page map; see
 [[dev-notes/tools/tool-registration|Tool Registration]] for the generator,
 the artifact and the sync gate).
 
-(The 2026-08-19 list named several modules that do not exist in
-`builtin/` and have no registered slug — `line_editor`, `clipboard`,
-`tavily`, `summarize_llm`, `todo`, `log_reader`, `text_tools`,
-`sqlite_manager` — all dropped here. The self-state tools
-`update-state`, `update-sources`, `update-beat` were missing; they are
-the surface the agents subsystem's own docs describe.)
+(The inline list above is the registered surface: `line_editor`,
+`clipboard`, `tavily`, `summarize_llm`, `todo`, `log_reader`,
+`text_tools` and `sqlite_manager` have no module in `builtin/` and no
+registered slug. `update-state`, `update-sources`, `update-beat` are
+registered here and are the surface the agents subsystem's own docs
+describe.)
 
-## Agent wiring — the tooling paradigm (2026-08-19)
+## Agent wiring — the tooling paradigm
 
-**THE PARADIGM COMPLETION**: the manual agent_tools grid
-was the unfinished half of the tooling rewrite. The canonical rule
-(the study's "keyed tools need grants; read tools just work") is
-now the runtime:
+**THE PARADIGM**: the canonical rule (the study's "keyed tools need
+grants; read tools just work") is the runtime:
 
 - **GRAS tools** (read-only tier) are the default surface — the
   registry is the surface, no assignment row needed; an agent_tools
   row with `is_enabled=0` EXCLUDES one. **"To EVERY agent by default"
-  no longer holds**: the KITS layer (below) overrides the default.
+  is not the rule**: the KITS layer (below) overrides the default.
 - **Keyed tools** (write/admin: restart-backend, the write family)
   need the enabled link AND the grant (`agent_tool_grants`, the
   fix-mode mechanism) — enforced at execution.
@@ -92,14 +90,12 @@ now the runtime:
 - The chat context builder uses the SAME selection
   (get_enabled_tools_for_agent) — the LLM surface and the
   enforcement cannot diverge.
-- **agent_tools** is now the exception list (exclusions) + the
+- **agent_tools** is the exception list (exclusions) + the
   keyed-entry gate — not the primary access control.
 - The tier is DECLARED on the tool (access_tier: gras|keyed) or
   derived from the capability; the registry definition is the
   tier surface (the DB row can lag).
-- **THE KITS LAYER overrides the default** (2026-08-24, the
-  ownership correction; 2026-09-04, the union build) — the layer
-  this 2026-08-19 text predates and never named. An agent OWNS its
+- **THE KITS LAYER overrides the default** — an agent OWNS its
   kits: the `agent_kits` JOIN rows (many-to-many) ∪ the singular
   `agents.kit_id` slot (the back-compat read). The surface = the
   UNION of all owned kits' granted tools

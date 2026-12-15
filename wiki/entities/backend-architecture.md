@@ -4,7 +4,7 @@ type: atlas-entity
 path: backend/app/
 confidence: medium
 verified: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-15
 tags: [type/entity, domain/entities]
 ---
 
@@ -48,15 +48,17 @@ backend/
 │   │                         # agent_list_service, workflow_list_service
 │   ├── skills/  workflows/   # skill sources, LangGraph workflow graphs
 │   ├── core/                 # config, database, dependencies
-├── alembic/                  # migrations (one baseline, 0001)
+├── alembic/                  # migrations (chain 0001_baseline .. 0004)
 ├── tests/  scripts/  logs/
 ```
 
 ## Lifecycle
 
 `main.py` lifespan, in order: `init_db()` (create_all — the same schema
-the alembic baseline builds, see
-[[dev-notes/configuration/alembic-migrations]]), then the documents
+the alembic chain builds, see
+[[dev-notes/configuration/alembic-migrations]]), then
+`apply_pending_migrations()` (stamp or upgrade the alembic chain —
+forward only), then the documents
 DB, then the seeds (external-access flag, agent packages, shipped
 macro packs, A-Key macros, packaged kits), `AgentKitService
 .sync_from_agent_slots()`, `auto_sync_tools()`, and
