@@ -448,6 +448,46 @@ async def test_the_tool_summary_reaches_the_row_and_the_frame(
 
 
 @pytest.mark.anyio
+async def test_the_tools_offered_reach_the_row_and_the_frame_beside_the_summary(
+    test_session, monkeypatch, caplog,
+):
+    """THE DENOMINATOR ON THE RECORD (the per-agent tool record).
+
+    `tools_offered` was only ever in the TURN ACCOUNT line — the log rotates, so a
+    per-agent roll-up over saved turns could say "0 calls" and never "the model was
+    offered nothing". It now rides the row's meta and the done frame's metadata as
+    its own key beside `tool_call_summary`, and the value is the WIRE's own count
+    (summed over the calls that carried a tools array), not a second arithmetic.
+    """
+    from sqlalchemy import select
+
+    from app.infrastructure.database.models import ChatMessage
+
+    rounds, calls, frames, _account = await _run_turn(
+        test_session, monkeypatch, caplog, fail_first=False
+    )
+    offered = sum(1 for call in calls if call.get("tools"))
+
+    done = _done_payload(frames)
+    assert done, "the turn streamed no done frame"
+    frame_meta = done.get("metadata") or {}
+    assert frame_meta.get("tools_offered") == offered, (
+        f"the frame's tools_offered is not the wire's offer count ({offered}): {frame_meta}"
+    )
+
+    rows = (await test_session.execute(
+        select(ChatMessage).where(ChatMessage.role == "assistant")
+    )).scalars().all()
+    assert rows, "the turn saved nothing"
+    row_meta = rows[-1].meta or {}
+    assert row_meta.get("tools_offered") == offered, (
+        f"the saved row's tools_offered is not the wire's offer count ({offered}): {row_meta}"
+    )
+    # the summary is still there, beside it — the denominator is added, not swapped in
+    assert (row_meta.get("tool_call_summary") or {}).get("total_calls") == rounds
+
+
+@pytest.mark.anyio
 async def test_a_failing_tool_reaches_the_line_with_its_count(
     test_session, monkeypatch, caplog,
 ):

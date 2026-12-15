@@ -183,9 +183,19 @@ async def finalize_response(
     # the row's meta and the done frame's `metadata` — where the frontend already
     # reads (`parsed.metadata`) — instead of the frame's TOP LEVEL, where it used to
     # sit with no reader at all and never reached the row.
-    tool_meta: Dict[str, Any] = (
-        {"tool_call_summary": tool_summary} if tool_summary else {}
-    )
+    #
+    # THE DENOMINATOR BESIDE IT (the per-agent tool record): `tools_offered` is the
+    # turn's own count of provider calls that carried a non-empty tools array. The
+    # tracker cannot know it (it only sees calls that were MADE), so it comes from
+    # the turn's account and is written as its own key beside the summary. Without
+    # it a roll-up can say "0 calls" and never "the model was offered nothing" —
+    # the difference this metric exists to keep. Absent when the turn has no
+    # account (never a fabricated zero); a turn WITH an account records 0 honestly.
+    tool_meta: Dict[str, Any] = {}
+    if tool_summary:
+        tool_meta["tool_call_summary"] = tool_summary
+    if turn_state is not None:
+        tool_meta["tools_offered"] = turn_state.tools_offered
 
     # THE BUDGET THE WIRE ACTUALLY CARRIED (G-A ii). The declaration is what an agent
     # WOULD send; this is what this turn DID — {sent, declared, reason, path} of the
