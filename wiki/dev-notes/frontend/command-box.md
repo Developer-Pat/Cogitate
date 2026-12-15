@@ -5,7 +5,7 @@ category: frontend
 subtopic: navigation
 order: 2
 confidence: high
-updated: 2026-09-19
+updated: 2026-12-14
 tags: [domain/dev-notes, domain/frontend, domain/navigation]
 ---
 
@@ -279,6 +279,7 @@ that fixes it is the WAI-ARIA combobox:
 | **Ctrl/⌘+Enter** | accept the active row **in a NEW TAB** — the `open` axis asked for from the list (ctrl/⌘-click does the same) |
 | Escape | close the LIST first (putting the popup away, Frequent included); the box itself goes on the second press |
 | Tab | leave the box (closes the list; the typed value is what was accepted) |
+| **Alt+← / Alt+→** | walk the tab's visited pages — the header's **Back / Next** arrows — in place, like a browser's history control |
 
 **The active row is scrolled into view as it moves** (2026-09-19 — the reported
 defect: *"the arrows DO scroll through the list one item at a time starting at
@@ -350,6 +351,28 @@ first with recency as the tie-break, bounded (a shortcut list, not a log). It is
 a convenience, never a source of truth: a corrupt store degrades to "no
 history". One effect loads it whenever the box opens, however it was opened, so
 a click shows the list rather than an empty panel.
+
+## Back / Next — the tab's visit stack
+
+The panel header carries two arrows, **Back** and **Next**: they walk the pages THIS TAB has
+visited, in order, like a browser's history control. Both mounts draw them (one panel); they
+are always visible, disabled when there is nowhere to step, and the tooltip names the page the
+arrow would land on.
+
+`frontend/src/services/navVisitStack.ts` is that ordered stack — the other shape from
+`navHistory.ts`: entries in visit order plus a cursor, in `sessionStorage['cog-nav-visits']`
+(a history belongs to the tab), bounded to 100. `NavVisitRecorder` (mounted once by the shell
+beside `NavSearchHotkey`) fills it from `useNavigationType()`: an ordinary arrival (`PUSH`)
+records a visit; a browser back/forward (`POP`) moves the cursor over the adjacent entry
+instead of appending; a `REPLACE` overwrites the entry on the cursor. A flag set by our own
+`popstate` listener was tried and missed — the router re-renders before the listener runs — so
+the router's own action is the record read.
+
+An arrow steps the cursor first, then navigates in place through the same `go` as a `nav`
+verb: the arrival matches the entry already on the cursor and appends nothing, and a new visit
+after stepping back discards the forward branch. The keyboard equivalents are **Alt+← /
+Alt+→ in the input** — consumed there, so inside the box they always mean the box's own stack
+and never eject the reader from the app.
 
 ## Mounting
 

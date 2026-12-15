@@ -3,7 +3,7 @@ title: Services Index
 type: atlas-index
 path: frontend/src/services
 confidence: high
-updated: 2026-12-06
+updated: 2026-12-14
 verified: 2026-12-06
 tags: [type/index, domain/atlas-ui]
 ---
@@ -36,6 +36,7 @@ and the two leaves that make the layering possible — [[atlas/ui/services/notif
 - [[atlas/ui/services/logsService|Logs Service]] — the file-based log reads and the batch transport
 - [[atlas/ui/services/messagingFeed|messagingFeed]] — the one SSE feed into the event bus
 - [[atlas/ui/services/navHistory|navHistory]] — the command box's shortcut list
+- [[atlas/ui/services/navVisitStack|navVisitStack]] — the command box's ordered visit stack (Back / Next)
 - [[atlas/ui/services/notifyBus|notifyBus]] — the toast/log edge under the client (leaf)
 - [[atlas/ui/services/offlineSyncQueue|offlineSyncQueue]] — the retry timer for pending messages
 - [[atlas/ui/services/outageGate|outageGate]] — the one-announcement-per-outage latch (leaf)

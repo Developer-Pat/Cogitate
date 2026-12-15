@@ -4,7 +4,7 @@ type: atlas-index
 path: frontend/src/components/features/agentInteraction
 confidence: high
 verified: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-14
 tags: [type/index, domain/atlas-ui]
 ---
 
@@ -30,6 +30,7 @@ Two inventory entries below are not sources in this directory: `AgentPanel` docu
 - [[atlas/ui/components/features/agentInteraction/MacroKeyboard|MacroKeyboard]]
 - [[atlas/ui/components/features/agentInteraction/NavSearchHotkey|NavSearchHotkey]]
 - [[atlas/ui/components/features/agentInteraction/NavSearchSection|NavSearchSection]]
+- [[atlas/ui/components/features/agentInteraction/NavVisitRecorder|NavVisitRecorder]]
 - [[atlas/ui/components/features/agentInteraction/PromptHistoryList|PromptHistoryList]]
 - [[atlas/ui/components/features/agentInteraction/QuickSettingsPanel|QuickSettingsPanel]]
 - [[atlas/ui/components/features/agentInteraction/ResponseStream|ResponseStream]]

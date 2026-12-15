@@ -5,8 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-09-19
-updated: 2026-11-29
-verified: 2026-11-29
+updated: 2026-12-14
+verified: 2026-12-14
 tags: [domain/help]
 ---
 
@@ -33,6 +33,10 @@ the backend.
   because the panel is a toggle. It is a key the browser does nothing
   with, so it takes nothing away from it.
 - The **Search** toggle above the box shows it or hides it by hand.
+- **Back** and **Next** arrows in the box's header walk the pages you have
+  visited in this tab, in order, like a browser's back and forward. Their
+  tooltip names the page they would open, and they are greyed out when there
+  is nowhere to go that way. In the box, **Alt+←** and **Alt+→** do the same.
 - A command runs on **Enter**, or on the **Go** button — which stays
   disabled until you have typed something.
 - **✕** puts the box away.

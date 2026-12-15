@@ -3,7 +3,7 @@ title: NavSearchSection
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/NavSearchSection.tsx
 confidence: high
-updated: 2026-12-06
+updated: 2026-12-14
 verified: 2026-12-06
 tags: [type/component, domain/atlas-ui, domain/navigation]
 ---
@@ -31,7 +31,7 @@ The section is mounted **once by the shell** (`App.tsx`), inside the sidebar col
 | `staysOpen: true` | The section is a standing region of the page, so a resolved navigation must not take it away and must leave the input ready for the next command. The header's mount asks for the same thing only when `appearance.keepCommandBoxOpen` grants it. |
 | `initiallyOpen` / `onClose` | The open flag is the store's, not the hook's: the mount starts the hook at the store's value and reports every hook close back through `onClose` → `closeNavSearch`. |
 
-The visible half of `exaFallthrough: false` is drawn by the panel, not here: the `sidebar` variant has no "Full page" control and no streamed-answer area.
+The visible half of `exaFallthrough: false` is drawn by the panel, not here: the `sidebar` variant has no "Full page" control and no streamed-answer area. The panel's header carries the **Back / Next** arrows for both mounts — the tab's ordered visit stack ([[atlas/ui/services/navVisitStack|navVisitStack]], filled by [[atlas/ui/components/features/agentInteraction/NavVisitRecorder|NavVisitRecorder]]).
 
 ## The open flag, and why it is not local state
 

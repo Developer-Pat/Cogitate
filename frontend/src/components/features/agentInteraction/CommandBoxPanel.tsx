@@ -38,6 +38,7 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { MarkdownText } from '@/components/ui/MarkdownText';
 import {
   COMMAND_LIST_IDS,
@@ -118,6 +119,9 @@ export function CommandBoxPanel({
   showAllHistory,
   setShowAllHistory,
   clearHistory,
+  visit,
+  visitBack,
+  visitNext,
   question,
   setQuestion,
   ask,
@@ -308,6 +312,39 @@ export function CommandBoxPanel({
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-semibold">{copy.title}</span>
         <div className="flex items-center gap-1">
+          {/* BACK / NEXT — the tab's ordered visit stack, walked like any history control
+              (2026-12-14). Always visible; disabled (gray) when there is nowhere to step, and
+              the tooltip then says why — a disabled button fires no hover, so the tip sits on
+              the wrapper for that state. The keyboard equivalents (Alt+← / Alt+→) are on the
+              input beside the combobox keys. */}
+          <div
+            className="tooltip tooltip-left"
+            data-tip={visit.backTo ? 'Back to ' + (visit.backTo.label ?? visit.backTo.to) : 'No earlier page'}
+          >
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs px-1.5"
+              onClick={visitBack}
+              disabled={!visit.canBack}
+              aria-label={visit.backTo ? 'Back to ' + (visit.backTo.label ?? visit.backTo.to) : 'Back'}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            className="tooltip tooltip-left"
+            data-tip={visit.nextTo ? 'Next to ' + (visit.nextTo.label ?? visit.nextTo.to) : 'No later page'}
+          >
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs px-1.5"
+              onClick={visitNext}
+              disabled={!visit.canNext}
+              aria-label={visit.nextTo ? 'Next to ' + (visit.nextTo.label ?? visit.nextTo.to) : 'Next'}
+            >
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
           {/* FULL PAGE IS THE FLYOUT'S (2026-09-18): it is the coexisting way
               to the Exa page, and it belongs to the mount that is an Exa
               surface. A navigator does not need it — it IS a way around the
@@ -492,6 +529,17 @@ export function CommandBoxPanel({
             clearActive();
           }}
           onKeyDown={(e) => {
+            // THE HISTORY CONTROLS' KEYS (2026-12-14): Alt+← / Alt+→ walk the tab's ordered
+            // visit stack — the keyboard equivalent of the header's Back / Next arrows. They
+            // are the browser's own history chords and are consumed here only while the caret
+            // is in the box, so inside the box they always mean the box's own stack (and never
+            // eject the reader from the app when the stack has no earlier entry).
+            if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+              e.preventDefault();
+              if (e.key === 'ArrowLeft') visitBack();
+              else visitNext();
+              return;
+            }
             // THE COMBOBOX'S KEYS (2026-09-19). DOM focus NEVER leaves this input:
             // the list carries a virtual focus, named for assistive tech by
             // `aria-activedescendant` below, and `preventDefault` is what keeps
