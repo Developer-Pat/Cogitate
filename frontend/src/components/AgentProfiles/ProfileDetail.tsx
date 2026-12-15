@@ -13,6 +13,7 @@ import { modelIdentityValue, parseModelIdentityValue } from '@/utils/modelIdenti
 import { useProviderConfig } from '@/hooks/useProviderConfig'
 import CollectionsTab from './CollectionsTab'
 import AgentToolsTab from './AgentToolsTab'
+import ToolRecordReadout from './ToolRecordReadout'
 import DeleteProfileDialog from './DeleteProfileDialog'
 import CognitiveProfileSelector from '../features/cognitive/CognitiveProfileSelector'
 import PackageTab from './PackageTab'
@@ -1325,6 +1326,10 @@ export default function ProfileDetail({
         {/* Tools Tab (Edit mode only) */}
         {activeTab === 'tools' && profile && (
           <div className="p-6">
+            {/* THE PER-AGENT TOOL RECORD — what this agent did with the tools it was
+                offered, rolled up from its saved turns. Renders nothing when nothing
+                has been recorded (never a zero row). */}
+            <ToolRecordReadout record={profile.tool_record} />
             <AgentToolsTab agentId={profile.id} agentName={profile.name} />
           </div>
         )}

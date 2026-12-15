@@ -171,6 +171,23 @@ export interface Profile {
   // The DERIVED ceiling every declaration is checked against (D3), served with
   // the agent so the form's bound READS it instead of typing a second copy.
   budget_ceiling?: number | null
+  // THE PER-AGENT TOOL RECORD: the per-turn tool numbers rolled up per agent by
+  // the backend (read through chat_sessions.agent_id). Absent when the agent has
+  // no recorded turn — never a zero record; `turns_offers_recorded` counts the
+  // turns that carry the denominator, so a missing `tools_offered` on an old row
+  // is "not recorded", not a zero offer.
+  tool_record?: {
+    turns: number
+    turns_offers_recorded: number
+    turns_offered: number
+    calls: number
+    blocked: number
+    attempts: number
+    failures: number
+    failures_by_type: Record<string, number>
+    failures_unnamed: number
+    last_at?: string | null
+  } | null
 }
 
 export interface ProfileCreate {
@@ -904,6 +921,9 @@ export class ProfileService {
       // them from the profile it already holds.
       output_budget: (agent.output_budget as Profile['output_budget']) ?? null,
       budget_ceiling: (agent.budget_ceiling as number) ?? null,
+      // The per-agent tool record rides through untouched, like the budget read:
+      // the wire names it `tool_record` and the page reads it from the profile.
+      tool_record: (agent.tool_record as Profile['tool_record']) ?? null,
       image_url: imageUrl,
       cognitive_profile_id: (agent.cognitive_profile_id as number) ?? null,
       cognitive_profile_name: (agent.cognitive_profile_name as string | null) ?? null,

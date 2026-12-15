@@ -8,6 +8,7 @@ import { AddToCollectionModal } from '../features/collections/AddToCollectionMod
 import CollectionsBadges from './CollectionsBadges'
 import AgentHealthCell from './AgentHealthCell'
 import AgentServiceBadge from './AgentServiceBadge'
+import ToolRecordReadout from './ToolRecordReadout'
 
 import type { Collection } from '@/types/collections'
 
@@ -329,6 +330,10 @@ export default function ProfileList({
                         )}
                       </p>
                     )}
+                    {/* THE PER-AGENT TOOL RECORD — the compact line, so "Lois had
+                        trouble with tools on this model, Bob did not" is checkable from
+                        the list itself. Renders nothing when nothing is recorded. */}
+                    <ToolRecordReadout record={profile.tool_record} compact />
                     {/* Collection Badges */}
                     <CollectionsBadges profileId={profile.id} />
                   </div>
