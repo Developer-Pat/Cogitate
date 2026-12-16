@@ -6,6 +6,7 @@
  */
 
 import { apiClient } from '../apiClient'
+import { getUploadLimits } from '../uploadLimitsService'
 
 export interface AttachmentMetadata {
   id: number
@@ -82,23 +83,24 @@ export class AttachmentService {
   }
 
   /**
-   * Validate file before upload.
+   * Validate file before upload against the server's served limits.
    */
-  validateFile(file: File): { valid: boolean; error?: string } {
-    const maxSize = 10 * 1024 * 1024 // 10MB
-    const allowedExtensions = [
-      '.md', '.txt', '.py', '.json', '.csv', '.yaml', '.yml',
-      '.pdf', '.docx', '.xlsx',
-      '.png', '.jpg', '.jpeg', '.gif', '.svg'
-    ]
+  async validateFile(file: File): Promise<{ valid: boolean; error?: string }> {
+    const limits = await getUploadLimits()
+    if (!limits) {
+      // No limits fetched: the server still enforces on upload.
+      return { valid: true }
+    }
 
+    const maxSize = limits.max_attachment_size
     if (file.size > maxSize) {
       return {
         valid: false,
-        error: `File too large (${(file.size / 1024 / 1024).toFixed(2)}MB). Max: 10MB`
+        error: `File too large (${(file.size / 1024 / 1024).toFixed(2)}MB). Max: ${(maxSize / 1024 / 1024).toFixed(0)}MB`
       }
     }
 
+    const allowedExtensions = limits.attachment_extensions
     const ext = '.' + file.name.split('.').pop()?.toLowerCase()
     if (!allowedExtensions.includes(ext)) {
       return {

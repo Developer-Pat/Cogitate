@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.dependencies import get_db
 from app.infrastructure.database.models import ChatAttachment
 
@@ -23,8 +24,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/chat/{session_id}/attachments", tags=["chat-attachments"])
 
-# Configuration
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB default
+# Configuration — the size cap is Settings.max_attachment_size
 ALLOWED_MIME_TYPES = {
     # Text files (readable inline)
     "text/markdown",
@@ -123,10 +123,11 @@ async def _save_file(file: UploadFile, session_id: int) -> tuple[str, int, str]:
     content = await file.read()
     
     # Check file size
-    if len(content) > MAX_FILE_SIZE:
+    max_file_size = get_settings().max_attachment_size
+    if len(content) > max_file_size:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"File too large ({len(content)} bytes). Max: {MAX_FILE_SIZE} bytes ({MAX_FILE_SIZE // 1024 // 1024}MB)",
+            detail=f"File too large ({len(content)} bytes). Max: {max_file_size} bytes ({max_file_size // 1024 // 1024}MB)",
         )
     
     # Write to disk

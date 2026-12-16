@@ -25,16 +25,18 @@ never in the main DB.
 - **Databases**: database_url, documents_database_url, db_echo
 - **CORS**: cors_origins (list — quoted JSON in .env), credentials,
   methods, headers
-- **Default LLM**: `default_llm_provider` / `default_llm_model` — both **empty, and read by
-  nothing**. Which service answers a request is a capability's answer (`capabilities.<KEY>`) or the
-  provider row that serves the model; a field here would be a second home for that decision.
+- **Default LLM**: there are none — no `default_llm_*` fields. Which service answers a request is
+  a capability's answer (`capabilities.<KEY>`) or the provider row that serves the model; a field
+  here would be a second home for that decision.
 - **Provider keys**: openai/anthropic/openrouter/deepseek/groq/
-  ollama_cloud_api_key, tavily_api_key
+  ollama_cloud_api_key
 - **Encryption**: cogitate_encryption_key (Fernet — required; the
   service raises rather than silently generating random keys)
 - **Sync/uploads**: default_sync_interval_hours, max_upload_size,
-  allowed_image_types, profile_images_dir
-- **Logging/cache**: log_level, log_file, cache_ttl_seconds
+  max_attachment_size, max_audio_size, max_sound_upload_size,
+  allowed_image_types, allowed_sound_types, profile_images_dir
+- **Logging**: log_level, log_cap_mb, log_backup_count (the log path resolves
+  through `Paths.logs_dir` — no path setting)
 
 There is no address setting (`ollama_base_url` is not one), and no embedding-model setting either. An
 address the app dials is a **decision**, so the row carries it and
@@ -82,7 +84,7 @@ reads it:
 | rule | why |
 |---|---|
 | **the env name is the field name, upper-cased**, with no prefix (`max_upload_size` → `MAX_UPLOAD_SIZE`) | pydantic-settings' default; a prefix would be a second naming convention |
-| **a default derived from the project root is written commented out** (`DATABASE_URL`, `DOCUMENTS_DATABASE_URL`, `PROFILE_IMAGES_DIR`, `LOG_FILE`) | a machine path must never ship, and an empty value would break the URL parse |
+| **a default derived from the project root is written commented out** (`DATABASE_URL`, `DOCUMENTS_DATABASE_URL`, `PROFILE_IMAGES_DIR`) | a machine path must never ship, and an empty value would break the URL parse |
 | **a secret gets an empty assignment** (`*_KEY`, `*_TOKEN`, `*_SECRET`) | `.env` is the only store; a default secret in a shipped file is a leak with a nice name |
 | **every other default is written out** | every field has one, and the app runs with no `.env` at all — the file exists to be tuned, not to be required |
 | **a key read outside `Settings` is listed by hand in `REGISTERED`** | walking the model cannot see `os.getenv`; each entry carries the reader's path so the list stays checkable |

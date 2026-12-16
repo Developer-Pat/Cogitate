@@ -15,7 +15,7 @@ from app.domain.providers.model_browser_service import (
     ModelBrowserResult,
 )
 from app.domain.providers.deepseek_client import create_deepseek_client, DeepseekAPIError
-from app.domain.providers.cache_service import provider_model_cache_service
+from app.domain.providers.cache_service import ProviderModelCacheService, provider_model_cache_service
 
 logger = logging.getLogger(__name__)
 
@@ -203,7 +203,7 @@ class DeepseekModelBrowser(ModelBrowserService):
             if models:
                 # Cache for future use
                 await provider_model_cache_service.cache_models(
-                    db, provider_id, models, ttl_hours=168  # 7 days
+                    db, provider_id, models, ttl_hours=ProviderModelCacheService.DEFAULT_TTL_HOURS
                 )
                 await db.commit()
 

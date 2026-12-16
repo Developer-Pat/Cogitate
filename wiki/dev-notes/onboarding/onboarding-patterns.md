@@ -31,7 +31,7 @@ to look for an example.
 - **Thin routers, fat services.** `api/v1/*` validates and delegates; the rules live in
   `app/domain/<area>/services.py`.
 - **Injection, not singletons** — `Depends(get_db_session)` / `Depends(get_documents_session)` for
-  sessions; `get_app_settings()` for settings; `get_cache_service()` for the cache.
+  sessions; `get_app_settings()` for settings.
 - **Pydantic at the boundary** — request/response models come from the area's `schemas.py`.
 - **Strategy for pluggables** — an ABC interface → a registry → a `create_default_registry()` factory
   (the cognitive pipeline is the canonical example). See

@@ -1276,8 +1276,8 @@ aiming the database at a temp file redirected the database and nothing else. Its
 own docstring promised the opposite.
 
 `from_settings` now re-roots every field declared relative to `BASE_DIR`, derived
-from the dataclass's own declarations so the two cannot drift. `logging_config`
-resolved its path from `settings.log_file` **directly** — a hardcoded path, the
+from the dataclass's own declarations so the two cannot drift. `logging_config` resolved its log path from the
+path setting **directly** — a hardcoded path, the
 very defect `Paths` exists to remove — and now resolves through `Paths`.
 `conftest` aims `DATABASE_URL` at a temp **directory** before importing the app,
 because the engine is built at import time.
@@ -1290,7 +1290,7 @@ isolation. The fix is to make the wrong path impossible — *derive every resolv
 from one root and move the root* — not to clean up afterwards.
 
 **And the corollary, which is the durable part:** a path resolved from settings
-must derive from `Paths`. Reading a raw setting directly (`settings.log_file`) or
+must derive from `Paths`. Reading a raw path setting directly or
 computing `BASE_DIR / ...` by hand silently escapes whatever the resolver is
 doing, and nothing fails when it does. See
 [[dev-notes/testing/test-isolation|Test Isolation]].

@@ -69,11 +69,8 @@ GROUPS: list[tuple[str, tuple[str, ...]]] = [
             "deepseek_api_key",
             "groq_api_key",
             "ollama_cloud_api_key",
-            "tavily_api_key",
-            "litellm_master_key",
         ),
     ),
-    ("Default provider and model", ("default_llm_provider", "default_llm_model")),
     (
         "Tracing",
         (
@@ -91,13 +88,15 @@ GROUPS: list[tuple[str, tuple[str, ...]]] = [
         (
             "default_sync_interval_hours",
             "max_upload_size",
+            "max_attachment_size",
+            "max_audio_size",
             "max_sound_upload_size",
             "allowed_image_types",
             "allowed_sound_types",
             "profile_images_dir",
         ),
     ),
-    ("Logging and cache", ("log_level", "log_file", "cache_ttl_seconds")),
+    ("Logging", ("log_level", "log_cap_mb", "log_backup_count")),
     ("Local models", ("llama_model_path",)),
 ]
 
@@ -236,8 +235,6 @@ def render() -> str:
     settings_cls = _settings()
     fields = settings_cls.model_fields
     notes = {
-        "default_llm_provider": "read by nothing; a capability or a provider row answers instead",
-        "default_llm_model": "read by nothing; the model belongs to the capability or the row",
         "langfuse_environment": "the environment tag traces carry; unset means development",
     }
 

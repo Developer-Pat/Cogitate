@@ -37,14 +37,18 @@ class SyncSchedule:
     def __init__(
         self,
         provider_id: int,
-        sync_interval_hours: int = 168,
+        sync_interval_hours: Optional[int] = None,
         last_sync_at: Optional[datetime] = None,
         next_sync_at: Optional[datetime] = None,
         sync_enabled: bool = True,
         last_sync_status: str = "pending",
     ):
         self.provider_id = provider_id
-        self.sync_interval_hours = sync_interval_hours
+        self.sync_interval_hours = (
+            sync_interval_hours
+            if sync_interval_hours is not None
+            else get_settings().default_sync_interval_hours
+        )
         self.last_sync_at = last_sync_at
         self.next_sync_at = next_sync_at
         self.sync_enabled = sync_enabled

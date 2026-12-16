@@ -1,12 +1,12 @@
-"""The access-evidence middleware (2026-08-20).
+"""The access-evidence middleware.
 
 A lightweight request journal — the VERIFIED source for the
 verify-http-evidence tool. uvicorn's access log goes to the
 process stdout (process-bound, unrotated, lost on restart); this
 middleware appends `method path status timestamp` to a ROTATING
-file (backend/logs/access.log — 10MB x 3), decoupled from the
-process lifecycle. The tool reads THIS file; the industrial fork's
-systemd/Docker deployment gets the same evidence.
+file (backend/logs/access.log — capped by Settings.log_cap_mb),
+decoupled from the process lifecycle. The tool reads THIS file; the
+industrial fork's systemd/Docker deployment gets the same evidence.
 
 Deliberately minimal: no bodies, no headers, no client ids —
 just the evidence that a request happened (the claim-verification
@@ -18,6 +18,8 @@ from pathlib import Path
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
+
+from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -115,10 +117,15 @@ def add_access_evidence_middleware(app, access_file: Path) -> None:
     app.add_middleware(AccessEvidenceMiddleware, access_file=access_file)
 
 
-def rotate_access_file(access_file: Path, max_bytes: int = 10 * 1024 * 1024,
+def rotate_access_file(access_file: Path, max_bytes: int | None = None,
                        backups: int = 3) -> None:
     """Rotate the access file when it exceeds max_bytes (called on
-    startup — the file is append-only otherwise)."""
+    startup — the file is append-only otherwise).
+
+    `max_bytes` defaults to the configured cap (`Settings.log_cap_mb`).
+    """
+    if max_bytes is None:
+        max_bytes = get_settings().log_cap_mb * 1024 * 1024
     p = Path(access_file)
     if not p.exists():
         return

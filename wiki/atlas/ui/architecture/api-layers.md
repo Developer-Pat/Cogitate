@@ -496,9 +496,6 @@ metadata before `create_all` runs.
 There is no separate caching package under `infrastructure/`; caching is
 implemented in the domain layer:
 - `domain/providers/cache_service.py` — provider/model response caching.
-- `core/dependencies.py` — a lightweight `CacheService` (TTL from
-  `settings.cache_ttl_seconds`, 300s default) exposed as a FastAPI dependency
-  (`get_cache_service()`).
 - `ProviderModelCache` table — persisted provider model listings, refreshed
   only by the sync schedules a user enables.
 
@@ -606,7 +603,7 @@ Step by step:
   `async with` session scoping.
 - **Injection, not singletons** — DB sessions via
   `Depends(get_db_session)` / `Depends(get_documents_session)`;
-  settings via `get_app_settings()`; cache via `get_cache_service()`.
+  settings via `get_app_settings()`.
 - **Order matters in the aggregator** — specific prefixes
   (`/providers/config`, `/providers/usage`, `/providers/capabilities`,
   `/providers/sync-schedule`, `/workflows/templates`, `/multi-agent`,

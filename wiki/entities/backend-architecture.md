@@ -106,7 +106,7 @@ TitleService.
   `get_<domain>_service(db=Depends(get_db))` next to its routes;
   a few domains own theirs on the service module
   (`get_title_service`, `get_trash_service`) and cross-cutting ones
-  sit in `core/dependencies.py` (`get_cache_service`).
+  sit in `core/dependencies.py` (`get_app_settings`).
 - **Pattern**: router → `Depends(get_x_service)` → service owns
   business logic + DB access. Tests inject the same factories with
   fakes.

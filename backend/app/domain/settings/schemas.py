@@ -34,3 +34,19 @@ class UserSettingsResponse(BaseModel):
     user_key: str
     settings: Dict[str, Any]
     updated_at: datetime
+
+
+class UploadLimitsResponse(BaseModel):
+    """The server's upload caps and accepted types.
+
+    Read by the client so its pre-upload checks follow the server's
+    configuration instead of carrying copies of the numbers and lists.
+    """
+
+    max_upload_size: int
+    max_attachment_size: int
+    max_audio_size: int
+    max_sound_upload_size: int
+    allowed_image_types: list[str]
+    allowed_sound_types: list[str]
+    attachment_extensions: list[str]

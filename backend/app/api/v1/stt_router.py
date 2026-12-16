@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.domain.providers.capabilities import resolve_named_service
 from app.domain.stt.config import get_stt_config, save_stt_config
 from app.domain.stt.registry import get_stt_provider
@@ -25,9 +26,8 @@ router = APIRouter(prefix="/stt", tags=["stt"])
 #: and the same one the providers page shows.
 STT_CAPABILITY = "stt"
 
-# THE AUDIO CAP (2026-08-30): the round-trip wavs are a few
-# hundred KB; the cap bounds the uploads (the house's 422-guard).
-AUDIO_MAX_BYTES = 25 * 1024 * 1024
+# THE AUDIO CAP: Settings.max_audio_size bounds the uploads (the
+# round-trip wavs are a few hundred KB; the house's 422-guard).
 
 
 async def _resolved_engine(db: AsyncSession) -> str | None:
@@ -94,9 +94,10 @@ async def transcribe(
     data = await file.read()
     if not data:
         raise HTTPException(status_code=400, detail="The audio is empty")
-    if len(data) > AUDIO_MAX_BYTES:
+    max_audio_size = get_settings().max_audio_size
+    if len(data) > max_audio_size:
         raise HTTPException(
-            status_code=422, detail=f"The audio exceeds {AUDIO_MAX_BYTES} bytes"
+            status_code=422, detail=f"The audio exceeds {max_audio_size} bytes"
         )
     cfg = await get_stt_config(db)
     if not cfg.get("enabled", True):
