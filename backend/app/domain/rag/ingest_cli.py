@@ -124,8 +124,11 @@ def _parse(argv: Optional[List[str]]) -> argparse.Namespace:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    from app.core.config import get_settings
+
     logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
+        level=getattr(logging, get_settings().log_level.upper(), logging.INFO),
+        format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
     )
     args = _parse(argv)
     _install_sigterm(args.job_id)

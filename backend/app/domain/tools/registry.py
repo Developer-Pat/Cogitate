@@ -7,7 +7,6 @@ Provides tool registration, discovery, and runtime management.
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 from dataclasses import dataclass, field
@@ -521,7 +520,8 @@ def init_default_registry() -> ToolRegistry:
         reports the process/port reality."""
         import urllib.request
         import json as _json
-        base = os.environ.get("COGITATE_BACKEND_URL", "http://127.0.0.1:8000")
+        from app.core.config import backend_base_url
+        base = backend_base_url()
         try:
             with urllib.request.urlopen(f"{base}/api/v1/health", timeout=5) as resp:
                 body = _json.loads(resp.read().decode("utf-8", "replace"))
@@ -579,20 +579,23 @@ def init_default_registry() -> ToolRegistry:
                 "error_type": "admin_denied",
             }
         import subprocess
-        from app.core.config import Paths
+        from app.core.config import Paths, backend_base_url, backend_port, get_settings
         # the uvicorn restart: the backend is run from backend/ with
         # the venv; restart = kill the current uvicorn + spawn anew.
-        # The actual command honors the project's run shape.
+        # The port and host are the ones the launcher bound — never a literal,
+        # or a backend on COGITATE_BACKEND_PORT=8100 restarts :8000.
         venv_py = Paths.root / ".venv" / "bin" / "python3"
+        port = backend_port()
+        bind_host = get_settings().host or "0.0.0.0"
         proc = None
         try:
-            # find + kill the current uvicorn on :8000 (fuser — targeted)
-            subprocess.run(["fuser", "-k", "8000/tcp"], capture_output=True, timeout=10)
+            # find + kill the current uvicorn on the bound port (fuser — targeted)
+            subprocess.run(["fuser", "-k", f"{port}/tcp"], capture_output=True, timeout=10)
         except Exception:
             pass
         try:
             proc = subprocess.Popen(
-                [str(venv_py), "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"],
+                [str(venv_py), "-m", "uvicorn", "app.main:app", "--host", bind_host, "--port", str(port)],
                 cwd=str(Paths.root / "backend"),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -604,7 +607,7 @@ def init_default_registry() -> ToolRegistry:
         import urllib.request
         import time as _time
         import json as _json
-        base = os.environ.get("COGITATE_BACKEND_URL", "http://127.0.0.1:8000")
+        base = backend_base_url()
         healthy = False
         status = "down"
         for _ in range(30):

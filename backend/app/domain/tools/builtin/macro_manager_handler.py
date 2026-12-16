@@ -7,9 +7,14 @@ import logging
 from typing import Any
 
 import httpx
-from app.core.config import Paths
+from app.core.config import Paths, backend_base_url
 
 logger = logging.getLogger(__name__)
+
+
+def _api_base_url() -> str:
+    """The app's own API root — resolved from config, never a :8000 literal."""
+    return f"{backend_base_url()}/api/v1"
 
 # API endpoints for macro operations
 MACRO_ENDPOINTS = {
@@ -35,7 +40,7 @@ class MacroManagerTool:
             "base_url": {
                 "type": "string",
                 "description": "Backend API base URL",
-                "default": "http://localhost:8000/api/v1",
+                "default": _api_base_url(),
             },
         },
     }
@@ -86,7 +91,7 @@ class MacroManagerTool:
     @classmethod
     async def execute(cls, config: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
         """Execute a macro operation."""
-        base_url = config.get("base_url", "http://localhost:8000/api/v1")
+        base_url = config.get("base_url") or _api_base_url()
         action = kwargs.get("action", "")
         domain = kwargs.get("domain", "")
         entity_id = kwargs.get("id")

@@ -16,6 +16,13 @@ import httpx
 logger = logging.getLogger(__name__)
 
 
+def _api_base_url() -> str:
+    """The app's own API root — resolved from config, never a :8000 literal."""
+    from app.core.config import backend_base_url
+
+    return f"{backend_base_url()}/api/v1"
+
+
 class AgentSelectTool:
     """Select agents from the pool by criteria (the yellow pages)."""
 
@@ -37,7 +44,7 @@ class AgentSelectTool:
             "base_url": {
                 "type": "string",
                 "description": "Backend API base URL",
-                "default": "http://localhost:8000/api/v1",
+                "default": _api_base_url(),
             },
         },
     }
@@ -89,7 +96,7 @@ class AgentSelectTool:
         self, config: Dict[str, Any] | None = None, **kwargs: Any
     ) -> Dict[str, Any]:
         """Call the selection endpoint with the criteria."""
-        base_url = (config or {}).get("base_url", "http://localhost:8000/api/v1")
+        base_url = (config or {}).get("base_url") or _api_base_url()
         criteria = {
             k: v for k, v in kwargs.items()
             if v is not None and k not in ("config",)

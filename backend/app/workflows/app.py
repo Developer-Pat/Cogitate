@@ -75,9 +75,11 @@ app = create_app()
 
 if __name__ == "__main__":
     import uvicorn
+    from app.core.config import backend_port, get_settings
+
     uvicorn.run(
         "app.workflows.app:app",
-        host="0.0.0.0",
-        port=8000,  # Changed to match main app port for standalone testing
+        host=get_settings().host,
+        port=backend_port(),
         reload=True,
     )

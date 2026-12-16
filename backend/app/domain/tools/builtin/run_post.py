@@ -483,9 +483,10 @@ class RunPostTool:
         """
         try:
             import httpx
+            from app.core.config import backend_base_url
 
             async with httpx.AsyncClient(timeout=5.0) as client:
-                response = await client.get("http://localhost:8000/api/v1/health")
+                response = await client.get(f"{backend_base_url()}/api/v1/health")
                 if response.status_code == 200:
                     data = response.json()
                     status = data.get("status", "unknown")
@@ -764,10 +765,11 @@ class RunPostTool:
         """
         try:
             import httpx
+            from app.core.config import backend_base_url
 
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get(
-                    "http://localhost:8000/api/v1/doc-index/status"
+                    f"{backend_base_url()}/api/v1/doc-index/status"
                 )
 
                 if response.status_code == 200:

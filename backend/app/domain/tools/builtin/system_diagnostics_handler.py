@@ -45,11 +45,12 @@ class SystemDiagnosticsTool:
     async def execute(self, operation: str, **kwargs) -> Dict[str, Any]:
         """Execute a diagnostic operation."""
         import httpx
+        from app.core.config import backend_base_url
 
         try:
             if operation == "health":
                 async with httpx.AsyncClient() as c:
-                    resp = await c.get("http://localhost:8000/api/v1/health", timeout=10)
+                    resp = await c.get(f"{backend_base_url()}/api/v1/health", timeout=10)
                     return {"success": True, "data": resp.json()}
 
             elif operation == "logs":
@@ -87,7 +88,7 @@ class SystemDiagnosticsTool:
                 if not pid:
                     return {"success": False, "error": "provider_id required"}
                 async with httpx.AsyncClient() as c:
-                    resp = await c.post(f"http://localhost:8000/api/v1/providers/config/{pid}/test", timeout=30)
+                    resp = await c.post(f"{backend_base_url()}/api/v1/providers/config/{pid}/test", timeout=30)
                     return {"success": resp.status_code == 200, "data": resp.json() if resp.status_code == 200 else resp.text}
 
             return {"success": False, "error": f"Unknown operation: {operation}"}

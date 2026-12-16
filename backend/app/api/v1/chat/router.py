@@ -2659,8 +2659,9 @@ async def generate_stream(
 
         if decision.route == Route.DELEGATE and decision.target_agent_id:
             import httpx
+            from app.core.config import backend_base_url
             yield f"data: {json.dumps({'cognitive_delegate_started': {'agent_id': decision.target_agent_id, 'reason': decision.reason}})}\n\n"
-            delegate_url = "http://localhost:8000/api/v1/chat/delegate"
+            delegate_url = f"{backend_base_url()}/api/v1/chat/delegate"
             session_context = accumulated_content or ""
             if request_kwargs and request_kwargs.get("messages"):
                 # Extract previous messages for context
