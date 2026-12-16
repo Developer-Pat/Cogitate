@@ -33,15 +33,10 @@ REPO = Path(str(Paths.root))
 APP = REPO / "backend" / "app"
 
 #: Settings fields with NO reader outside config.py — the known-inert list.
-#: Each entry is a fact to revisit: wire the field or delete it, do not add to
-#: this table without saying which.
-KNOWN_INERT = {
-    "litellm_master_key": "no reader in the tree (the field shipped unused)",
-    "tavily_api_key": "no reader in the tree (web-search is capability-routed)",
-    "default_llm_provider": "read by nothing — a capability or a provider row answers instead",
-    "default_llm_model": "read by nothing — the model belongs to the capability or the row",
-    "log_file": "a declared value of record; the log path resolves through Paths.logs_dir",
-}
+#: EMPTY on purpose: every dead field was removed (or wired) by the ruling of
+#: the hardcoded-values sweep. A new dead field fails the test below until it
+#: is wired or deleted — do not add to this table without saying which.
+KNOWN_INERT: dict[str, str] = {}
 
 #: A backend self-call hardcoded to the default port. The one resolver is
 #: `backend_base_url()`; no other site composes its own address.
@@ -270,3 +265,31 @@ def test_integrity_ghost_scan_allows_the_configured_docs_db(tmp_path, monkeypatc
     get_settings.cache_clear()
     findings = IntegrityAudit(main_db).ghost_db_files()
     assert all("elsewhere-docs.db" not in f.get("message", "") for f in findings)
+
+
+# ── the per-domain caps and the served limits ────────────────────────────────
+
+
+def test_upload_caps_are_settings_not_module_constants():
+    """Attachments and STT read their cap from Settings, not module literals."""
+    from app.api.v1 import stt_router
+    from app.api.v1.chat import attachments_router
+
+    assert not hasattr(attachments_router, "MAX_FILE_SIZE")
+    assert not hasattr(stt_router, "AUDIO_MAX_BYTES")
+
+
+async def test_upload_limits_endpoint_mirrors_settings():
+    """`GET /settings/limits` serves the caps the frontend checks against."""
+    from app.api.v1.settings.router import get_upload_limits
+    from app.core.config import get_settings
+
+    limits = await get_upload_limits()
+    settings = get_settings()
+    assert limits.max_upload_size == settings.max_upload_size
+    assert limits.max_attachment_size == settings.max_attachment_size
+    assert limits.max_audio_size == settings.max_audio_size
+    assert limits.max_sound_upload_size == settings.max_sound_upload_size
+    assert limits.allowed_image_types == list(settings.allowed_image_types)
+    assert limits.allowed_sound_types == list(settings.allowed_sound_types)
+    assert ".png" in limits.attachment_extensions

@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import BASE_DIR
+from app.core.config import BASE_DIR, get_settings
 from app.core.database import get_db_session
 from pathlib import Path
 
@@ -210,7 +210,7 @@ async def list_log_files() -> dict:
     someone looks, instead of felt as a slow chat.
     """
 
-    cap_bytes = 10 * 1024 * 1024  # matches the launcher's LOG_CAP_MB
+    cap_bytes = get_settings().log_cap_mb * 1024 * 1024
     managed_names = {"frontend.log", "app.log"}
 
     files = []

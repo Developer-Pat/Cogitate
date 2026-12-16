@@ -26,6 +26,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.ext.mutable import MutableDict
 
+from app.core.config import get_settings
 from app.core.database import Base, DocumentsBase
 
 
@@ -920,7 +921,9 @@ class ProviderSyncSchedule(Base):
     )
 
     # Sync schedule configuration
-    sync_interval_hours: Mapped[int] = mapped_column(Integer, default=168, nullable=False)  # 7 days default
+    sync_interval_hours: Mapped[int] = mapped_column(
+        Integer, default=lambda: get_settings().default_sync_interval_hours, nullable=False
+    )
 
     # Sync tracking
     last_sync_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { profileService } from '@/services/domain/ProfileService'
 import type { Profile } from '@/services/domain/ProfileService'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
+import { getUploadLimits, mimeLabel } from '@/services/uploadLimitsService'
 import ProfileImagePicker from './ProfileImagePicker'
 import ProfileHealthWidget from './ProfileHealthWidget'
 import AgentServiceBadge from './AgentServiceBadge'
@@ -36,6 +37,18 @@ export default function ProfileImageUpload({
   const [localFile, setLocalFile] = useState<File | null>(null)
   const [, setHasInteracted] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [imageAccept, setImageAccept] = useState<string>('')
+
+  // The accepted image types come from the server's limits (no client copy).
+  useEffect(() => {
+    let alive = true
+    getUploadLimits().then((limits) => {
+      if (alive && limits) setImageAccept(limits.allowed_image_types.join(','))
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   // Initialize preview with currentImageUrl on mount
   useEffect(() => {
@@ -94,18 +107,19 @@ export default function ProfileImageUpload({
 
     setHasInteracted(true)
 
-    // Validate file type
-    const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp']
-    if (!allowedTypes.includes(file.type)) {
-      setError('Only PNG, JPEG, and WebP files are supported')
-      return
-    }
-
-    // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024
-    if (file.size > maxSize) {
-      setError('File size must be less than 5MB')
-      return
+    // Validate file type and size against the server's served limits
+    const limits = await getUploadLimits()
+    if (limits) {
+      if (!limits.allowed_image_types.includes(file.type)) {
+        const allowed = limits.allowed_image_types.map(mimeLabel).join(', ')
+        setError(`Only ${allowed} files are supported`)
+        return
+      }
+      if (file.size > limits.max_upload_size) {
+        const maxMb = Math.round(limits.max_upload_size / 1024 / 1024)
+        setError(`File size must be less than ${maxMb}MB`)
+        return
+      }
     }
 
     // Show preview
@@ -215,7 +229,7 @@ export default function ProfileImageUpload({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+              accept={imageAccept || undefined}
               onChange={handleFileSelect}
               disabled={uploading || isLoading}
               className="hidden"

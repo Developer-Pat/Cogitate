@@ -14,6 +14,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { PageBanner } from '../components/ui/PageBanner';
 import { imageService, type ImageAsset } from '../services/domains/llm/imageService';
+import { getUploadLimits } from '../services/uploadLimitsService';
 import { useNotificationStore } from '../stores/notificationStore';
 import { HelpButton } from '../components/help';
 
@@ -46,6 +47,16 @@ export default function ImageManagement() {
   const uploadRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const { addSuccess, addError } = useNotificationStore();
+  const [imageAccept, setImageAccept] = useState<string>('');
+
+  // The accepted image types come from the server's limits (no client copy).
+  useEffect(() => {
+    let alive = true;
+    getUploadLimits().then((limits) => {
+      if (alive && limits) setImageAccept(limits.allowed_image_types.join(','));
+    });
+    return () => { alive = false; };
+  }, []);
 
   const PAGE_SIZE = 50;
 
@@ -236,7 +247,7 @@ export default function ImageManagement() {
               <input
                 ref={uploadRef}
                 type="file"
-                accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+                accept={imageAccept || undefined}
                 multiple
                 className="hidden"
                 onChange={(e) => { const fs = e.target.files ? Array.from(e.target.files) : []; if (fs.length) handleUpload(fs); e.target.value = ''; }}

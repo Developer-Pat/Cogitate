@@ -10,8 +10,10 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings as get_app_settings
 from app.core.database import get_db_session
 from app.domain.settings.schemas import (
+    UploadLimitsResponse,
     UserSettingsRequest,
     UserSettingsResponse,
 )
@@ -35,6 +37,27 @@ def _announce(event: str, payload: dict) -> None:
 
 
 router = APIRouter(prefix="/settings", tags=["settings"])
+
+
+@router.get("/limits", response_model=UploadLimitsResponse)
+async def get_upload_limits() -> UploadLimitsResponse:
+    """The server's upload caps and accepted types.
+
+    The client reads these at upload time instead of carrying its own copies;
+    the server remains the enforcer.
+    """
+    from app.api.v1.chat.attachments_router import ALLOWED_EXTENSIONS
+
+    settings = get_app_settings()
+    return UploadLimitsResponse(
+        max_upload_size=settings.max_upload_size,
+        max_attachment_size=settings.max_attachment_size,
+        max_audio_size=settings.max_audio_size,
+        max_sound_upload_size=settings.max_sound_upload_size,
+        allowed_image_types=list(settings.allowed_image_types),
+        allowed_sound_types=list(settings.allowed_sound_types),
+        attachment_extensions=sorted(ALLOWED_EXTENSIONS),
+    )
 
 
 @router.get("", response_model=UserSettingsResponse)

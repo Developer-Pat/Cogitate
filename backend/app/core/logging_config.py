@@ -94,16 +94,11 @@ def setup_logging() -> None:
         - File handler with JSON-like format
         - Root logger with appropriate level
     """
-    # THE LOG FOLLOWS THE ROOT (2026-09-12). The path is resolved through
-    # `Paths`, not from the raw setting: `Paths` derives the installation root
-    # from the shared database, so a test that aims DATABASE_URL at a temporary
-    # directory gets its logs there too. Reading `settings.log_file` directly
-    # made the log the ONE path that escaped that — a hardcoded path, which is
-    # the exact defect `Paths` exists to remove.
-    #
-    # `settings.log_file` remains the declared default and the human-readable
-    # value of record; the resolved path is what is actually opened, and it is
-    # what gets logged.
+    # THE LOG FOLLOWS THE ROOT: the path is resolved through `Paths` (which
+    # derives the installation root from the shared database, so a test that
+    # aims DATABASE_URL at a temporary directory gets its logs there too), not
+    # from a path setting. The rotation cap and backup count come from Settings
+    # (`log_cap_mb`, `log_backup_count`).
     from app.core.config import Paths
 
     log_path = Paths.from_settings(settings).logs_dir / "app.log"
@@ -143,12 +138,13 @@ def setup_logging() -> None:
     console_handler.setFormatter(formatter)
     root_logger.addHandler(console_handler)
 
-    # File handler — rotating (10MB x 5 backups; prevents unbounded
-    # growth — console.log/app.log once reached 66M/30M unbounded)
+    # File handler — rotating at the configured cap (log_cap_mb x
+    # log_backup_count; prevents unbounded growth — console.log/app.log
+    # once reached 66M/30M unbounded)
     file_handler = logging.handlers.RotatingFileHandler(
         str(log_path),
-        maxBytes=10 * 1024 * 1024,
-        backupCount=5,
+        maxBytes=settings.log_cap_mb * 1024 * 1024,
+        backupCount=settings.log_backup_count,
     )
     file_handler.setLevel(handler_level)
     file_handler.setFormatter(formatter)

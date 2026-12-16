@@ -56,8 +56,9 @@ that the end-to-end check can go red — with:
 **A path resolved from settings must go through `Paths`.** Two things silently
 escape it, and neither fails when it does:
 
-- reading a raw setting directly — `settings.log_file` was written to the
-  production log for exactly this reason;
+- reading a raw path setting directly — the log path setting was written to the
+  production log for exactly this reason (and is now resolved only through
+  `Paths`);
 - computing `BASE_DIR / "something"` by hand.
 
 If a new path is needed, add it to `Paths` as a field declared relative to

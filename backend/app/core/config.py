@@ -409,16 +409,9 @@ class Settings(BaseSettings):
     cors_allow_methods: list[str] = ["*"]
     cors_allow_headers: list[str] = ["*"]
 
-    # LiteLLM Configuration
-    litellm_master_key: str = ""
-    # THE RETIRED MODEL LITERALS (the capability arc's phase 4, C2). These two knobs
-    # used to default to `"ollama"` and `"llama3.2"` — a provider AND a model named in
-    # code, pointing at a service that is not running — and were read as the system
-    # manager's model and by the POST checks' evidence. Both are empty now: NO model
-    # name is written in code, and "which service answers this?" is a capability's
-    # answer (`capabilities.<KEY>`), or the row that actually serves the model.
-    default_llm_provider: str = ""
-    default_llm_model: str = ""
+    # No default provider/model field: "which service answers this?" is a
+    # capability's answer (`capabilities.<KEY>`), or the provider row that
+    # actually serves the model.
 
     # Ollama (default provider) — the address is deliberately NOT a setting. It is a provider ROW's
     # `base_url`, resolved by `provider_endpoints.resolve_endpoint` (the service-literals arc: an
@@ -443,9 +436,6 @@ class Settings(BaseSettings):
 
     # Ollama Cloud (hosted OpenAI-compatible API at https://ollama.com/v1)
     ollama_cloud_api_key: str = ""
-
-    # Tavily (optional - web search tool)
-    tavily_api_key: str = ""
 
     # Langfuse observability (optional — where workflow/chat traces are sent)
     # Field names match the .env vars LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY /
@@ -481,7 +471,9 @@ class Settings(BaseSettings):
     # File Upload
     # ============================================================================
     
-    max_upload_size: int = 5 * 1024 * 1024  # 5MB
+    max_upload_size: int = 5 * 1024 * 1024  # 5MB (images, agent images)
+    max_attachment_size: int = 10 * 1024 * 1024  # 10MB (chat attachments)
+    max_audio_size: int = 25 * 1024 * 1024  # 25MB (STT uploads)
     max_sound_upload_size: int = 2 * 1024 * 1024  # 2MB (notification sounds are tiny)
     
     # CRITICAL: Use absolute path based on BASE_DIR
@@ -504,15 +496,15 @@ class Settings(BaseSettings):
     # wrote 144 MB to the console capture alone. DEBUG stays available by setting
     # LOG_LEVEL in the environment when it is actually wanted.
     log_level: str = "INFO"
-    # CRITICAL: Use absolute path based on BASE_DIR
-    log_file: str = str(BASE_DIR / "backend" / "logs" / "app.log")
+    # Rotation limits: the app log handler, the logs page's cap readout and the
+    # access journal's startup rotation all read these (the log path itself
+    # resolves through `Paths.logs_dir` — there is no path setting).
+    log_cap_mb: int = 10
+    log_backup_count: int = 5
     # The local llama.cpp GGUF, if one is served. Empty = the provider's own
     # default. This was a literal absolute path in the provider catalog, which
     # named one developer's home directory and worked nowhere else.
     llama_model_path: str = ""
-
-    # Cache (in-memory for MVP)
-    cache_ttl_seconds: int = 300  # 5 minutes
 
 
 @lru_cache

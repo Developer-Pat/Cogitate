@@ -34,9 +34,9 @@ pattern works; the *construction* is the weak spot.
 
 **Where it stands:** `ProviderConfig.default_model` is a property over the row's own
 `config["default_model"]` — the same key `capabilities._model_from_config` reads off the ORM row, so
-"the model this row serves" has ONE spelling. `Settings.default_llm_provider` /
-`Settings.default_llm_model` are empty and nothing reads them: there is no split between provider
-rows and settings, and `run_post`'s checks read the model off the row they already read rather than
+"the model this row serves" has ONE spelling. There are no default-provider/model settings:
+"which service answers this?" is a capability's answer or the provider row's own, and
+`run_post`'s checks read the model off the row they already read rather than
 off settings.
 
 **Still open, and worth reading before the next surface assumes otherwise:** `run_post`'s two checks

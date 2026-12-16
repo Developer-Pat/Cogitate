@@ -16,6 +16,7 @@
 
 import { apiClient } from '../apiClient'
 import { frontendLoggingService } from '../frontendLoggingService'
+import { getUploadLimits, mimeLabel } from '../uploadLimitsService'
 import {
   declaredSampling,
   type SamplingDeclaration
@@ -739,10 +740,17 @@ export class ProfileService {
    */
   async uploadProfileImage(profileId: string, file: File): Promise<string> {
     try {
-      // Validate file type
-      const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp']
-      if (!allowedTypes.includes(file.type)) {
-        throw new Error('Only PNG, JPEG, and WebP files are supported')
+      // Validate file type and size against the server's served limits
+      const limits = await getUploadLimits()
+      if (limits) {
+        if (!limits.allowed_image_types.includes(file.type)) {
+          const allowed = limits.allowed_image_types.map(mimeLabel).join(', ')
+          throw new Error(`Only ${allowed} files are supported`)
+        }
+        if (file.size > limits.max_upload_size) {
+          const maxMb = Math.round(limits.max_upload_size / 1024 / 1024)
+          throw new Error(`File size must be less than ${maxMb}MB`)
+        }
       }
 
       frontendLoggingService.debug('ProfileService', 'Uploading image for profile', {

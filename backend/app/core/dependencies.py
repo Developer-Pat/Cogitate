@@ -5,8 +5,6 @@ Provides reusable dependencies for FastAPI route handlers.
 """
 
 from collections.abc import AsyncGenerator
-from functools import lru_cache
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,50 +46,3 @@ async def get_documents_db() -> AsyncGenerator[AsyncSession, None]:
     """
     async for session in get_documents_session():
         yield session
-
-
-class CacheService:
-    """
-    Simple in-memory cache service for MVP.
-
-    Will be replaced with Redis in Phase 2.
-    """
-
-    def __init__(self, ttl_seconds: int = 300):
-        self._cache: dict = {}
-        self._ttl = ttl_seconds
-
-    def get(self, key: str) -> Any:  # noqa: ANN401
-        """Get value from cache."""
-        return self._cache.get(key)
-
-    def set(self, key: str, value: Any) -> None:  # noqa: ANN401
-        """Set value in cache."""
-        self._cache[key] = value
-
-    def delete(self, key: str) -> None:
-        """Delete value from cache."""
-        self._cache.pop(key, None)
-
-    def clear(self) -> None:
-        """Clear all cache entries."""
-        self._cache.clear()
-
-
-@lru_cache
-def get_cache_service() -> CacheService:
-    """
-    Dependency to get cache service instance.
-
-    Returns cached singleton instance.
-
-    Returns:
-        CacheService: In-memory cache service
-    """
-    settings = get_settings()
-    return CacheService(ttl_seconds=settings.cache_ttl_seconds)
-
-
-# Type aliases for dependency injection
-SettingsDependency = Settings
-CacheDependency = CacheService

@@ -149,22 +149,22 @@ function ChatInterface({
     }
   }, [isStreaming, disabled])
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files || files.length === 0) return
 
-    // Validate files
+    // Validate files against the server's served limits
     const validFiles: File[] = []
     const errors: string[] = []
 
-    Array.from(files).forEach(file => {
-      const validation = attachmentService.validateFile(file)
+    for (const file of Array.from(files)) {
+      const validation = await attachmentService.validateFile(file)
       if (validation.valid) {
         validFiles.push(file)
       } else {
         errors.push(`${file.name}: ${validation.error}`)
       }
-    })
+    }
 
     if (errors.length > 0) {
       console.error('File validation errors:', errors)

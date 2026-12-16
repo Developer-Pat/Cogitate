@@ -28,13 +28,15 @@ AttachmentPreview component.
 
 - AttachmentService handles upload + preview URLs; AttachmentPreview
   renders images/files inline in the chat thread.
-- Upload size + allowed types come from Settings
-  (max_upload_size, allowed_image_types).
+- Upload size + allowed types come from Settings: images/agents from
+  `max_upload_size` + `allowed_image_types`, attachments from
+  `max_attachment_size`, and the client reads them from
+  `GET /api/v1/settings/limits` (it keeps no copies; the server enforces).
 
 ## Multipart constraints (attachments_router.py)
 
 - `POST /chat/{session_id}/attachments/batch` — multipart upload.
-- **Max size**: 10MB (`MAX_FILE_SIZE = 10 * 1024 * 1024`).
+- **Max size**: `Settings.max_attachment_size` (10 MB default).
 - **MIME filter**: content_type must be in `ALLOWED_MIME_TYPES`;
   `application/octet-stream`/`binary/octet-stream` treated as
   binary — rejected types get a clear 400 ("File type X not
