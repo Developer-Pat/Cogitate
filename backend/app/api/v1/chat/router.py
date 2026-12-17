@@ -40,6 +40,7 @@ from app.core.database import get_db_session
 
 from app.core.dependencies import get_db
 
+from app.domain.chat.reply_substance import has_visible_answer
 from app.domain.chat.services import ChatService
 
 
@@ -550,7 +551,7 @@ def _nothing_to_show_sentence(
     and it survives a reload. None means the cause is unknown, and the
     empty-message guard keeps that case.
     """
-    if (accumulated_content or "").strip():
+    if has_visible_answer(accumulated_content):
         return None
     state = _turn_state_of(context)
     plug = getattr(state, "hard_stop", None) if state is not None else None
@@ -2015,6 +2016,12 @@ async def generate_stream(
         # retries ONCE per request before the visible fallback.
         _empty_retried = False
 
+        # Whether the EMPTY-COMPLETION RETRY must SUPERSEDE what is on screen: a reply that is
+        # only whitespace carries a caption that was already streamed (2026-12-17, B2), so the
+        # retry's first content chunk clears the bubble (`_replace_frame`) instead of appending
+        # the answer after the blanks.
+        _empty_retry_supersedes = False
+
         # WHETHER THE TURN ALREADY SAID ITS STAND-IN SENTENCE IN THE STREAM
         # (2026-09-23): the reason a turn ended with nothing must reach the bubble
         # BEFORE the error frame that ends the stream — the frontend stops reading
@@ -2039,7 +2046,7 @@ async def generate_stream(
                 # ROUND 2 ONWARD SUPERSEDES ROUND 1 (the duplicate-answer fix): every round's result
                 # becomes the turn's answer, so a narration round must not survive beside the answer
                 # the row keeps. Round 1 has nothing on screen to replace.
-                supersedes=iteration > 0,
+                supersedes=iteration > 0 or _empty_retry_supersedes,
 
             ):
 
@@ -2065,6 +2072,7 @@ async def generate_stream(
                 # no silent failure, no empty bubble).
                 if result_holder.get("empty_completion") and not _empty_retried:
                     _empty_retried = True
+                    _empty_retry_supersedes = bool(result_holder.get("empty_streamed_content"))
                     logger.error(
                         "EMPTY COMPLETION RETRY session=%s model=%s provider=%s "
                         "(chunks=%d) — the first pass came back empty; retrying once",
@@ -2075,7 +2083,7 @@ async def generate_stream(
 
                 # Streaming error occurred - check if we have accumulated content from tool iterations
 
-                if accumulated_content:
+                if has_visible_answer(accumulated_content):
 
                     logger.warning(f"⚠️ Stream failed but we have {len(accumulated_content)} chars from previous iterations - using that")
 
@@ -3170,7 +3178,7 @@ async def generate_stream(
         # Anything else stays with the empty-message guard in `finalize_response`,
         # which is the honest place for an empty completion nobody can explain.
         _nothing_said: Optional[str] = None
-        if not (accumulated_content or "").strip():
+        if not has_visible_answer(accumulated_content):
             _rounds = (
                 len(getattr(context.tool_call_tracker, "call_history", []) or [])
                 if context.tool_call_tracker is not None else 0
@@ -4211,12 +4219,16 @@ async def _stream_llm_response(
             # main loop RETRIES once (transparently — nothing
             # user-visible was streamed yet) and only surfaces the
             # no_content error when the retry also comes back empty.
-            if accumulated_content or has_tool_calls:
+            if has_visible_answer(accumulated_content) or has_tool_calls:
                 result_holder["result"] = result
                 result_holder["empty_completion"] = False
             else:
                 result_holder["result"] = None
                 result_holder["empty_completion"] = True
+                # Whether the pass streamed anything to the bubble (so the retry must SUPERSEDE it):
+                # a whitespace-swamped reply has a caption already on screen, a zero-content pass
+                # has nothing.
+                result_holder["empty_streamed_content"] = bool(accumulated_content)
                 result_holder["empty_chunk_count"] = chunk_count
                 result_holder["empty_invalid_chunks"] = invalid_chunks
                 logger.error(

@@ -16,6 +16,7 @@ from sqlalchemy import select
 
 from app.core.database import AsyncSessionLocal
 from app.infrastructure.database.models import ChatMessage, ChatSession
+from app.domain.chat.reply_substance import has_visible_answer
 from app.domain.chat.services import ChatService
 from app.domain.title.services import get_title_service
 
@@ -137,7 +138,7 @@ async def finalize_response(
     # does not fire: there IS a message. The guard still protects the empty
     # completion nobody can explain.
     said_instead = False
-    if nothing_said and not (final_content or "").strip():
+    if nothing_said and not has_visible_answer(final_content):
         final_content = nothing_said
         said_instead = True
         logger.warning(
@@ -217,7 +218,7 @@ async def finalize_response(
     # last line: an empty save would replay as a phantom "Bob said
     # nothing" bubble. Log the refusal loudly (session/model/provider)
     # so the failure is trackable, and skip the DB row.
-    if not (final_content or "").strip():
+    if not has_visible_answer(final_content):
         logger.error(
             "EMPTY-MESSAGE GUARD: refusing to persist an empty assistant "
             "message session=%s model=%s provider=%s elapsed_ms=%.0f — "
