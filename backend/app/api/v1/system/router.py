@@ -5,6 +5,7 @@ Provides system status, metrics, and health information.
 """
 
 import logging
+import os
 import platform
 import time
 from pathlib import Path
@@ -289,6 +290,18 @@ async def request_mode_switch(payload: ModeRequest) -> Dict[str, Any]:
     }
 
 
+def _managed_by() -> str:
+    """Who owns this process: the systemd unit, or the launcher.
+
+    systemd sets INVOCATION_ID for every service process it starts, and nothing
+    else does. The Dashboard's Stop copy names the command that starts the app
+    again from this — `sudo systemctl start cogitate` under the unit,
+    `./cogitate.sh start` otherwise (a container's `serve` carries no marker
+    either, and its next start is the container runtime, not this launcher).
+    """
+    return "systemd" if os.environ.get("INVOCATION_ID") else "launcher"
+
+
 @router.get("/status")
 async def get_system_status():
     """
@@ -301,6 +314,7 @@ async def get_system_status():
             - version: Application version
             - python_version: Python version
             - platform: Operating system platform
+            - managed_by: "systemd" when a systemd unit owns the process, else "launcher"
     """
     settings = get_settings()
     uptime = time.time() - START_TIME
@@ -312,6 +326,7 @@ async def get_system_status():
         "python_version": platform.python_version(),
         "platform": platform.platform(),
         "environment": settings.environment,
+        "managed_by": _managed_by(),
     }
 
 

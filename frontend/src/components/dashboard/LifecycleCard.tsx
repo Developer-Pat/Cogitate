@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Modal from '@/components/ui/Modal'
 import { lifecycleService, type LastShutdown } from '@/services/domains/system/lifecycleService'
+import { healthService } from '@/services/domains/system/healthService'
 import { useNotificationStore } from '@/stores/notificationStore'
 
 /**
@@ -45,6 +46,10 @@ const STATE_COPY: Record<
 
 export default function LifecycleCard() {
   const [last, setLast] = useState<LastShutdown | null>(null)
+  // Who owns this process: `systemd` under cogitate.service, `launcher` under
+  // the dev launcher, null when the read failed. Only `systemd` changes the
+  // copy; anything else keeps the launcher wording the card always had.
+  const [managedBy, setManagedBy] = useState<'systemd' | 'launcher' | null>(null)
   const [busy, setBusy] = useState<false | 'stop' | 'restart'>(false)
   const [confirming, setConfirming] = useState<false | 'stop' | 'restart'>(false)
   const addNotification = useNotificationStore((s) => s.addNotification)
@@ -58,11 +63,21 @@ export default function LifecycleCard() {
       // this whole mechanism exists to prevent. Leave it null and say so.
       setLast(null)
     }
+    try {
+      const status = await healthService.getSystemStatus()
+      const who = status.data?.managed_by
+      setManagedBy(who === 'systemd' || who === 'launcher' ? who : null)
+    } catch {
+      setManagedBy(null)
+    }
   }, [])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  // Under the unit the next start is the service command, not this launcher.
+  const asService = managedBy === 'systemd'
 
   const run = useCallback(
     async (action: 'stop' | 'restart') => {
@@ -75,11 +90,15 @@ export default function LifecycleCard() {
         type: 'info',
         title: action === 'stop' ? 'Stopping Cogitate' : 'Restarting Cogitate',
         message: result.dropped
-          ? 'The launcher is stopping the application. This page will stop responding.'
-          : 'Request accepted — the launcher is handling it.',
+          ? asService
+            ? 'The service is stopping the application. This page will stop responding.'
+            : 'The launcher is stopping the application. This page will stop responding.'
+          : asService
+            ? 'Request accepted — the service is handling it.'
+            : 'Request accepted — the launcher is handling it.',
       })
     },
-    [addNotification],
+    [addNotification, asService],
   )
 
   const copy = last ? STATE_COPY[last.state] : null
@@ -185,7 +204,9 @@ export default function LifecycleCard() {
             </h3>
             <p className="py-3 text-sm">
               {confirming === 'stop'
-                ? 'The backend and the frontend will both stop. You can start them again with ./cogitate.sh start.'
+                ? asService
+                  ? 'The backend and the frontend will both stop. Start them again with: sudo systemctl start cogitate.'
+                  : 'The backend and the frontend will both stop. You can start them again with ./cogitate.sh start.'
                 : 'Both the backend and the frontend will restart. This page will stop responding briefly.'}
             </p>
             <p className="text-xs text-readout">
