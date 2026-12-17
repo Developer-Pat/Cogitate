@@ -16,6 +16,8 @@ import logging
 
 import time
 
+import uuid
+
 from datetime import datetime
 
 from pathlib import Path
@@ -74,6 +76,7 @@ from app.services.cognitive_pipeline.output_budget import (
 from .error_handling import (
     handle_streaming_error, build_empty_completion_event, build_limit_stop_event,
     build_failure_statement, failure_sentence, model_subject, build_refusal_event,
+    build_turn_in_progress_event,
 )
 
 from .tool_call_tracker import ToolCallTracker
@@ -1501,7 +1504,24 @@ async def generate_stream(
 
     cognitive_result: CognitiveResult | None = None
 
+    # THE PER-SESSION TURN LOCK (2026-12-17, B1): one turn at a time in a session. A second send
+    # that arrives while this session's turn still streams is REFUSED here — before any context is
+    # built or any message persisted — over the `event: error` frame every pre-turn refusal
+    # rides (`turn_in_progress`). The slot is released in the `finally` below (completion, error
+    # or the client closing the stream). A turn on a TEMP session (`session_id` 0/None) creates
+    # its own row, so it never shares a session with another turn.
+    from app.domain.chat.turn_lock import release as release_turn
+    from app.domain.chat.turn_lock import try_acquire as acquire_turn
 
+    _turn_token = uuid.uuid4().hex
+    _locked_session_id = request.session_id if request.session_id else None
+    if _locked_session_id and not acquire_turn(_locked_session_id, _turn_token):
+        logger.warning(
+            "🚧 TURN REJECTED session=%s — a turn is already running (one at a time per session)",
+            _locked_session_id,
+        )
+        yield build_turn_in_progress_event(_locked_session_id)
+        return
 
     try:
         _twu_ = False  # Track if any tool calls were made  # UNIQUE_MARKER_1784929264
@@ -3350,6 +3370,9 @@ async def generate_stream(
         # is MIRRORED from the tracker here (it is the tracker's count), and
         # nothing in this block may raise into the stream.
         _report_turn_account(context)
+        # THE TURN LOCK (B1): the session's slot is freed on every way out of the stream.
+        if _locked_session_id:
+            release_turn(_locked_session_id, _turn_token)
 
 
 

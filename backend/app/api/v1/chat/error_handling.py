@@ -617,6 +617,40 @@ def build_refusal_event(context: ChatContext, message: str) -> str:
     return f"event: error\ndata: {json.dumps(error_event)}\n\n"
 
 
+# THE SECOND SEND IN A SESSION (2026-12-17, B1): a turn holds its session's slot for the whole
+# stream (`domain/chat/turn_lock.py`); a send that arrives while one is running is refused BEFORE
+# anything is built or persisted, over the same `event: error` frame a failed turn uses.
+TURN_IN_PROGRESS_NOTICE = (
+    "A reply is already being generated in this session — wait for it to finish, or press Stop, "
+    "then send again."
+)
+
+
+def build_turn_in_progress_event(session_id: int) -> str:
+    """The SSE error frame for a send REFUSED because this session's turn is still running.
+
+    Same convention as the refusal/empty-completion frames (`event: error` + the error object):
+    the frontend already routes that shape to a toast + `onStreamError`. `type` is its own value
+    (`turn_in_progress`) so a consumer can tell a refused second send from a failed turn.
+
+    Args:
+        session_id: The session whose turn is in flight
+
+    Returns:
+        SSE-formatted error frame (str)
+    """
+    error_event = {
+        'error': {
+            'type': 'turn_in_progress',
+            'message': TURN_IN_PROGRESS_NOTICE,
+            'provider': None,
+            'model': None,
+            'session_id': session_id,
+        }
+    }
+    return f"event: error\ndata: {json.dumps(error_event)}\n\n"
+
+
 async def handle_no_content(
     context: ChatContext,
     service: ChatService,
