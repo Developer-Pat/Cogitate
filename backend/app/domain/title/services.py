@@ -147,23 +147,11 @@ Topics:""",
         # Monitoring metrics (Task 3.3.5)
         self.metrics = TitleGenerationMetrics()
 
-        # Configuration TTL: re-read the database after this many seconds so
-        # a provider change takes effect without a server restart.
-        self._CONFIG_TTL_SECONDS = 300
-        # Timestamp of the last successful config load (None = never loaded)
-        self._config_loaded_at: Optional[float] = None
-
         logger.info(
             f"TitleService initialized (capability-over-provider-rows): "
             f"enabled={self.enabled}, max_tokens={self.max_tokens}, "
             f"temperature={self.temperature}"
         )
-
-    def _config_is_fresh(self) -> bool:
-        """Return True if the config was loaded within the TTL window."""
-        if self._config_loaded_at is None:
-            return False
-        return (time.time() - self._config_loaded_at) < self._CONFIG_TTL_SECONDS
 
     async def load_config_from_database(self, db) -> bool:
         """
@@ -317,7 +305,6 @@ Topics:""",
                 f"provider={self.provider}, model={self.model}, "
                 f"base_url={self.base_url}, has_api_key={self.api_key is not None}"
             )
-            self._config_loaded_at = time.time()
             return True
 
         except Exception as e:
@@ -360,7 +347,6 @@ Topics:""",
                 "silent_fallback": False,
             }
         )
-        self._config_loaded_at = time.time()
 
     def _get_model_string(self) -> str:
         """
@@ -494,16 +480,20 @@ Topics:""",
             logger.debug("No messages for title generation")
             return None
         
-        # Load configuration if not loaded or if TTL has expired
-        if not self._config_is_fresh():
-            if db:
-                loaded_from_db = await self.load_config_from_database(db)
-                if not loaded_from_db:
-                    self.apply_fallback_config(reason="no_default_provider")
-            else:
-                # No database session provided — the capability cannot
-                # resolve without the provider row; loud marker.
-                self.apply_fallback_config(reason="database_unavailable")
+        # RESOLVE ON EVERY CALL — no cached snapshot (2026-12-17, A2). A 300 s TTL snapshot held
+        # the resolved provider, MODEL and API KEY across calls, so a rotated key, a Default Model
+        # change or a capability edit stayed ignored until the TTL lapsed (measured on a clean-room
+        # clone: titles kept failing 5 minutes after the key was fixed, then kept dialling the OLD
+        # model after the default moved). The fields below still record the LAST resolution for the
+        # status surface; they are never read back as a cache.
+        if db:
+            loaded_from_db = await self.load_config_from_database(db)
+            if not loaded_from_db:
+                self.apply_fallback_config(reason="no_default_provider")
+        else:
+            # No database session provided — the capability cannot
+            # resolve without the provider row; loud marker.
+            self.apply_fallback_config(reason="database_unavailable")
         
         # Validate configuration before proceeding
         if not self.model:
