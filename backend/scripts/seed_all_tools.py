@@ -491,7 +491,7 @@ WEB_TOOLS = [
         "config_schema": {"type": "object", "properties": {
             "max_results": {"type": "integer", "default": 5, "minimum": 1, "maximum": 15,
                             "description": "Maximum number of search results to return"},
-            "region": {"type": "string", "default": "wt-wt", "description": "Search region"},
+            "region": {"type": "string", "default": "us-en", "description": "Search region"},
             "time": {"type": "string", "enum": ["d", "w", "m", "y", ""], "default": "",
                      "description": "Time filter: day, week, month, year"},
             "safe_search": {"type": "string", "enum": ["on", "moderate", "off"], "default": "moderate",
