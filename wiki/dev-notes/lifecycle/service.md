@@ -3,15 +3,13 @@ title: Running as a Service
 type: atlas-devnote
 category: lifecycle
 order: 3
-confidence: medium
+confidence: high
+verified: 2026-12-17
 updated: 2026-12-17
 tags: [type/dev-notes, domain/lifecycle]
 ---
 
 # Running as a Service — the foreground seam, the unit, and the retry budget
-
-*Status: the rules below are the contract the service arc lands against; this page is rewritten to
-as-built once the seam and the unit exist.*
 
 Cogitate installs to a tree and is launched by `./cogitate.sh`
 ([[dev-notes/lifecycle/starting|Starting the App]]). A host that wants the app to be a **service** —
@@ -25,37 +23,49 @@ Starts both halves in the foreground and stays as their boss.
 
 | | launcher (`start`) | service (`serve`) |
 |---|---|---|
-| process shape | `setsid`, PID files in `.pids/` | this process's group; no PID files |
+| process shape | `setsid`, PID files in `.pids/` | this process's session and group; no PID files |
 | backend | uvicorn `--reload`, redirected to a log file | uvicorn without `--reload`, logs on stdout/stderr |
-| frontend | `vite-supervisor.sh` restart loop | the production server directly, no supervisor |
+| frontend | `vite-supervisor.sh` restart loop | `npx vite preview --host 0.0.0.0 --strictPort`, no supervisor |
 | build | development, or production via `mode` | **production pinned** — the built bundle only |
 | lifetime | survives the terminal; `stop` kills the group | the caller owns it: systemd, or a container |
 
 **The rules.**
 
-- **Logs are the stream.** stdout/stderr only, each line prefixed with its half (`backend` /
-  `frontend`) so a journal line names its source. No redirect captures and no log rotation —
-  systemd's journal (or the container runtime) owns that.
+- **Logs are the stream.** stdout/stderr only, every line prefixed with its half — `backend: ` /
+  `frontend: ` — and the seam's own lines prefixed `serve: ` on stderr, so a journal line names its
+  source. No redirect captures and no log rotation — systemd's journal (or the container runtime)
+  owns that.
 - **Production pinned.** `serve` serves `frontend/dist` and ignores `.pids/frontend.mode`; there is
-  no mode switching under a service. The bundle must exist: `install-service` builds it, and after an
-  update the production rule holds — an edit is invisible until the bundle is rebuilt. A missing
-  `dist` is a refusal that names the command to run.
-- **The only clean exit is the signal path.** On SIGTERM/SIGINT, forward to both children, wait for
-  the backend's own drain (its graceful timeout, 15 s), exit 0.
+  no mode switching under a service (`./cogitate.sh mode` refuses while the unit is active). The
+  bundle must exist: `install-service` builds it, and after an update the production rule holds — an
+  edit is invisible until the bundle is rebuilt. A missing `dist/index.html` is a refusal that names
+  the build command (`cd frontend && npm run build`). The preview server runs with `--strictPort`,
+  so a busy port fails instead of silently moving to another origin.
+- **The only clean exit is the signal path.** On SIGTERM/SIGINT, forward TERM to both children, wait
+  up to 20 s for the backend's own graceful drain (15 s; whatever is left after the wait is KILLed),
+  exit 0.
 - **A commanded restart never leaves the process.** On `SIGUSR1` — how the dashboard's Restart
   reaches `serve` (below) — drain both children, relaunch them in place, wait for both health
   endpoints. The unit never leaves `active` and no start attempt is spent. A relaunch that cannot
   come up is a failure on the same path as a dead child.
 - **A child that dies unasked is a failure.** Any exit not commanded by `serve` — non-zero, or even
-  0 — tears down the sibling, prints which child died with its exit code, and exits non-zero.
-  Half-alive never outlives the boss.
+  0 — tears down the sibling, prints which child died with its exit code (`backend exited
+  unexpectedly (code 137) — tearing down the other half`), and exits with that code (1 when the
+  child exited 0). Half-alive never outlives the boss.
+- **The drain is session-scoped.** A child's tree is walked only down branches that are still in
+  `serve`'s session. The dashboard's request spawns `./cogitate.sh restart` with
+  `start_new_session=True` as a child of the backend; a tree-wide kill took that launcher down
+  mid-restart, its own TERM trap answered with `cmd_stop` → SIGTERM back at `serve`, and the unit
+  deactivated. A descendant that has left the session (`setsid`, `start_new_session`) is not
+  `serve`'s to kill; the vite chain (`npx` → `sh` → `node`) is in the session and dies with it.
 - **Startup window.** `serve` waits for both health endpoints: backend up to 180 s (a cold database
-  builds the schema first), frontend up to 60 s. A child that never becomes healthy in the window is
-  a failure on the same path.
-- **One instance per tree.** `serve` refuses to start while a launcher instance holds the ports or
-  `.pids`; and the launcher does not fight a live unit — `status` reports which one manages the app,
-  and `stop`/`start` under an active unit point at `systemctl` instead of killing children systemd
-  would restart.
+  builds the schema first), frontend up to 60 s. A child that exits during the window fails at once
+  instead of burning the window; a child that never becomes healthy in the window is a failure on
+  the same path.
+- **One instance per tree.** `serve` refuses to start while a launcher instance holds `.pids` or
+  while either port is already listening; and the launcher does not fight a live unit — `status`
+  reports which one manages the app, and `stop`/`start` under an active unit point at `systemctl`
+  instead of killing children systemd would restart.
 - **No crash restarts.** `serve` never revives a child that died unasked — that is a failure, and
   systemd's job. The dev supervisor's clean-exit loop is launcher-only: one crash policy, one
   record (the journal).
@@ -90,19 +100,22 @@ WantedBy=multi-user.target
 
 - **User = the installing user** — not root and not a dedicated account. The tree, `.env`, the
   SQLite databases and the agent workspaces live in that user's home and must stay writable; a
-  dedicated system user would mean chowning the whole tree.
+  dedicated system user would mean chowning the whole tree. `install-service` refuses to run as
+  root for the same reason.
 - **`PATH` is set, never inherited** — the same trap the launcher already pays for: `hermes` and
   `edge-tts` live in `~/.local/bin`, which a non-login start does not carry.
 - **`KillMode=control-group`** so both children die with the unit; **`TimeoutStopSec=30`** sits above
   the backend's 15 s graceful drain.
 - **Config is not the unit's.** `.env` stays application config read by the app; the unit carries
   only launcher environment — `PATH`, `HOME`, and non-default ports
-  (`COGITATE_BACKEND_PORT` / `COGITATE_FRONTEND_PORT`).
+  (`COGITATE_BACKEND_PORT` / `COGITATE_FRONTEND_PORT`, written only when they differ from
+  8000 / 5173).
 - **Install path.** `./cogitate.sh install-service` writes the unit (absolute tree path and
   installing user taken from the running tree), builds the production bundle if absent, reloads
-  systemd and enables it. `./cogitate.sh uninstall-service` disables, removes, reloads and resets
-  the failed state; `uninstall` calls it when a unit exists. sudo is needed for
-  `/etc/systemd/system`.
+  systemd, enables it, and waits for both health endpoints. It refuses while a launcher instance
+  holds the tree. `./cogitate.sh uninstall-service` disables and stops the unit, removes the unit
+  file, reloads and resets the failed state; `uninstall` lists the unit among what it removes and
+  calls it before the PID-file stop. sudo is needed for `/etc/systemd/system`.
 - **Boot.** `enable` targets `multi-user.target`; `After=/Wants=network-online.target` waits for the
   network the provider calls need. The first boot of a cold install builds the schema inside the
   startup window.
@@ -132,11 +145,14 @@ there are no `.pids` to act on, so **`stop` and `restart` are service-aware**: w
   timeout and writes the record with the parked reason, so the next boot reports a clean exit that
   names the human action ([[dev-notes/lifecycle/shutdown|Shutdown]]).
 - **Stop leaves the app down on purpose.** Starting again is an admin act over the unit —
-  `sudo systemctl start cogitate`; `./cogitate.sh start` under an inactive unit says so rather than
-  writing `.pids` beside a unit that would start a second instance at boot.
-- **The UI copy names the launcher.** The confirm dialog and the toast say `./cogitate.sh start` and
-  "the launcher is stopping the application"; under a unit the next start is the service command, so
-  those lines read the service name when the app runs as one.
+  `sudo systemctl start cogitate`; `./cogitate.sh start` refuses beside a unit (active or inactive)
+  and says so rather than writing `.pids` beside a unit that would start a second instance at boot.
+- **The UI copy names who owns the process.** `GET /api/v1/system/status` reports `managed_by`:
+  `"systemd"` when the process was started under systemd (its `INVOCATION_ID` marker is set), else
+  `"launcher"`. `LifecycleCard` reads it: under the unit the Stop confirm reads "Start them again
+  with: sudo systemctl start cogitate." and the toast says the **service** is stopping the
+  application; any other value, or a failed read, keeps the launcher wording
+  (`./cogitate.sh start`, "the launcher"). The endpoint paths are unchanged.
 
 ## When it stops trying — the retry budget
 
@@ -169,15 +185,20 @@ start limit is the stop.
 
 ```bash
 systemctl cat cogitate                                   # the unit as installed
-systemctl show -p Restart,RestartSec,StartLimitBurst,StartLimitIntervalSec cogitate
-journalctl -u cogitate -n 50 --no-pager                  # prefixed backend/frontend lines
+systemctl show -p Restart,RestartUSec,StartLimitBurst,StartLimitIntervalUSec cogitate
+journalctl -u cogitate -n 50 --no-pager                  # prefixed backend:/frontend: lines
 systemctl is-active cogitate && curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:5173/api/v1/health
 ./cogitate.sh status                                     # reports the service, not PID files
+curl -s http://127.0.0.1:8000/api/v1/system/status | grep -o '"managed_by":"[a-z]*"'
 ```
 
+`systemctl show` names the two duration settings `RestartUSec` and `StartLimitIntervalUSec`
+(`5s` / `5min`) — `RestartSec` and `StartLimitIntervalSec` print nothing under those names.
+
 The retry budget, exercised: with the unit active, kill the backend child without stopping the unit
-(`kill <backend-pid>`). `serve` must tear down the frontend and exit non-zero, systemd restarts the
-unit, and after 5 such kills in 5 minutes the unit is `failed` and stays there until
+(`kill <backend-pid>`). `serve` tears down the frontend and exits non-zero, systemd restarts the
+unit (`restart counter is at 1…`), and at the burst limit the journal reads `Start request repeated
+too quickly` / `Failed to start cogitate.service` — the unit is `failed` and stays there until
 `reset-failed`.
 
 The dashboard button, exercised: press **Restart** — the page loses the request (a dropped

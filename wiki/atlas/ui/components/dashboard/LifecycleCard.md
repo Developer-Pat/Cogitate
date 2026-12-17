@@ -3,8 +3,8 @@ title: LifecycleCard
 type: atlas-component
 path: frontend/src/components/dashboard/LifecycleCard.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-17
+verified: 2026-12-17
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -54,11 +54,21 @@ info toast — "Stopping Cogitate" / "Restarting Cogitate" — saying the launch
 page will stop responding. It never raises an error toast, and it deliberately keeps `busy` set so the
 button keeps its spinner while the page goes away.
 
+## The copy names who owns the process
+
+The card also reads `healthService.getSystemStatus()` → `managed_by`. When it is `"systemd"` (the app
+runs as `cogitate.service`) the Stop confirm reads "Start them again with: sudo systemctl start
+cogitate." and the toast says the **service** is stopping the application / handling it; otherwise
+(or when the read fails) the copy keeps the launcher wording — `./cogitate.sh start`, "the launcher".
+Served by [[atlas/api/routers/system|System — API]]; the rule is
+[[dev-notes/lifecycle/service|Running as a Service]].
+
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
 | `lifecycleService` | service (`@/services/domains/system/lifecycleService`) | `getLastShutdown()`, `stop()`, `restart()`; `LastShutdown` type |
+| `healthService` | service (`@/services/domains/system/healthService`) | `getSystemStatus()` → `managed_by` for the service/launcher copy |
 | `useNotificationStore` | store (`@/stores/notificationStore`) | `addNotification` for the in-flight toast |
 | DaisyUI `tooltip` + `data-tip` | CSS | Header tip and both button tips (inline, not `ui/Tooltip`) |
 
@@ -68,5 +78,5 @@ button keeps its spinner while the page goes away.
 
 ## Related
 
-- [[atlas/ui/components/ui/Modal|Modal]] — the shell this card's confirm has not adopted.
+- [[atlas/ui/components/ui/Modal|Modal]] — the shell the confirm renders in.
 - [[atlas/ui/components/dashboard/Dashboard Index|Components — dashboard]] — the area index.
