@@ -25,13 +25,13 @@
 
 ## Install
 
-The release is **v0.1.4** — a tarball, no clone, no key, no GitHub account:
+The release is **v0.1.5** — a tarball, no clone, no key, no GitHub account:
 
 ```bash
-curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.4.tar.gz
-curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.4.tar.gz.sha256
-sha256sum -c cogitate-0.1.4.tar.gz.sha256
-tar xzf cogitate-0.1.4.tar.gz && cd cogitate-0.1.4
+curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.5.tar.gz
+curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.5.tar.gz.sha256
+sha256sum -c cogitate-0.1.5.tar.gz.sha256
+tar xzf cogitate-0.1.5.tar.gz && cd cogitate-0.1.5
 ./cogitate.sh install && ./cogitate.sh start
 ```
 
@@ -120,13 +120,13 @@ travels with the build tool rather than with your package manager.
 ## Quick Start
 
 ```bash
-# 1. Get the code — download cogitate-0.1.4.tar.gz and its .sha256 from
-#    https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.4
+# 1. Get the code — download cogitate-0.1.5.tar.gz and its .sha256 from
+#    https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.5
 #    The artifact needs no git, no key and no GitHub account;
 #    the .sha256 beside it is the check on the download.
-sha256sum -c cogitate-0.1.4.tar.gz.sha256
-tar xzf cogitate-0.1.4.tar.gz
-cd cogitate-0.1.4
+sha256sum -c cogitate-0.1.5.tar.gz.sha256
+tar xzf cogitate-0.1.5.tar.gz
+cd cogitate-0.1.5
 
 # 2. Install the toolchain and the project's dependencies
 ./cogitate.sh install
