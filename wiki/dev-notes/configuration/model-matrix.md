@@ -44,35 +44,40 @@ the turn's summed input/output tokens, so every tool round is counted.
 | `minimax/minimax-m3` | ✓ | ✓ | ✓ | 249 | 56,834 / 3,172 | $0.0209 | full pass; 7 tools |
 | `openai/gpt-6-luna` | ✓ | ✓ | ✓ | 280 | 43,175 / 1,411 | $0.0050 | full pass; 7 tools, 1 turn refused after search failed |
 | `qwen/qwen3.8-flash` | ✓ | ✓ | ✓ | 39 | 77,763 / 2,169 | $0.0127 | full pass; 8 tools |
-| `anthropic/claude-sonnet-5.5` | ✓ | ✓ | ✗ | 350 | 106,678 / 3,798 | $0.2513 | title: reasoning-mandatory; best cross-checking, 12–30× the cost |
-| `z-ai/glm-5.3-flash` | ✓ | — | ✗ | 126 | 3,878 / 162 | $0.0003 | title: reasoning-mandatory |
+| `anthropic/claude-sonnet-5.5` | ✓ | ✓ | ✗* | 350 | 106,678 / 3,798 | $0.2513 | *title ✗ was the app's `reasoning_effort` rule (fixed); best cross-checking, 12–30× the cost |
+| `z-ai/glm-5.3-flash` | ✓ | — | ✗* | 126 | 3,878 / 162 | $0.0003 | *title ✗ was the app's `reasoning_effort` rule (fixed) |
 | `moonshotai/kimi-k3` | ✓ | — | — | 134 | 3,750 / 135 | $0.0029 | one greeting; $15.90/M output — pricey |
 | `deepseek/deepseek-v4-flash` | ✓ | — | ✓ | 123 | 12,732 / 379 | $0.0012 | 5 turns including the key-rotation fixes |
 | `deepseek/deepseek-v4.1-flash` | ✓ | — | ✓ | 557* | 3,985 / 213 | $0.0003 | one greeting only — *single stream, not comparable |
-| `inclusionai/ling-3.0-flash` | ✓ | ✗ | — | — | — | — | negative control — see CHAT RELIABILITY: 5 rounds, newline degeneration |
+| `inclusionai/ling-3.0-flash` | ✓ | ✗ | — | — | — | — | negative control — 5 rounds, newline degeneration (the app now retries a blanks-only reply once and supersedes it) |
 
-The title leg is the weakest: two models answer chat and tools fine and fail only the auto-title.
+The title leg is the weakest, and the two title ✗ marks were the APP, not the models: the title path
+sent `reasoning_effort="none"` to reasoning-mandatory drivers (fixed — see below).
 
-## What the run exposed (all filed in `todo/master.md` → CHAT RELIABILITY)
+## What the run exposed — defects since fixed
 
 Each of these is an application-side defect the matrix hit; the model's own verdict is unaffected.
+All five are fixed, and each is now a rule the code enforces:
 
-- **A leading `~` in an OpenRouter model id cannot be dialed.** `~moonshotai/kimi-latest`,
-  `~z-ai/glm-flash-latest` are literal OpenRouter ids; `litellm_model_string` reads the `~` as
-  litellm's own provider escape and passes it unprefixed → `LLM Provider NOT provided` on chat and
-  title.
-- **The title service caches its resolved model AND key for 300 s.** A key rotation or a Default
-  Model change leaves title-gen on the old snapshot until the TTL lapses (measured twice).
-- **The title's anti-reasoning rule breaks reasoning-mandatory models.** `reasoning_effort="none"` is
-  sent to every non-openai/anthropic row NAME (`openrouter` included), and `z-ai/glm-5.3-flash` and
-  `anthropic/claude-sonnet-5.5` behind OpenRouter reject it: "Reasoning is mandatory for this endpoint
-  and cannot be disabled."
-- **The DuckDuckGo tool's default region `wt-wt` makes its `ddgs` Wikipedia engine dial
-  `wt.wikipedia.org`**, which has no DNS record — an intermittent `Search failed: DNSError` whenever
-  the other engines return nothing.
-- **The Agent Profiles model dropdown lists only the first 50 of OpenRouter's 440 models** when the
-  curated set is empty (`browseModels(pid, { page_size: 50 })`, no search) — the matrix was switched
-  via `PUT /api/v1/providers/default` + `PUT /api/v1/agents/{id}` for that reason.
+- **A provider's "latest" alias id keeps its tilde.** `~moonshotai/kimi-latest` and
+  `~z-ai/glm-flash-latest` are literal OpenRouter ids. `litellm_route.litellm_model_string` reads a
+  leading `~` as litellm's provider escape ONLY when the head names the handler the row itself
+  dials (`~deepseek/…` on a deepseek row); on an `openrouter` row the tilde is part of the model id
+  (`openrouter/~moonshotai/kimi-latest`). The model pickers do not offer alias ids.
+- **The title service resolves on every call.** There is no TTL snapshot: a rotated API key, a
+  Default Model change or a capability edit reaches the very next title.
+- **The title's reasoning knob is driver-aware.** The thinking signal is read through
+  `model_window.resolve_model_thinking` (the provider's claim, else the curated row's `thinking`);
+  a MANDATORY driver gets no `reasoning_effort` knob (the chat chain's settings) and the reasoning
+  output-budget floor (`REASONING_MAX_TOKENS_FLOOR`) so the thought does not eat the title.
+- **The DuckDuckGo tool's region default is `us-en`** (ddgs's own), `wt-wt` and malformed regions
+  are translated; and a failed search retries once with the two head engines (`wikipedia`,
+  `grokipedia`) excluded — the engines whose `{lang}.wikipedia.org` host made `wt-wt` an
+  intermittent `DNSError` when the other engines returned nothing.
+- **The model pickers offer the whole catalog.** The Agent Profiles picker searches the live catalog
+  server-side (`browseModels(pid, { page_size: 50, search })`), keeps the stored model as a
+  `(current)` option when it is off the page, and its option value is the model `id`. The Setup
+  default-model chooser filters the full list in place.
 
 ## Limits of the evidence
 
