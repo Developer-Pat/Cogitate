@@ -56,12 +56,35 @@ class TestTheHandlerTheProviderSpeaks:
         assert litellm_model_string("groq", "llama-3.3-70b", "groq") == "groq/llama-3.3-70b"
         assert litellm_model_string("mistral", "mistral-large", "mistral") == "mistral/mistral-large"
 
-    def test_a_tilde_model_is_already_complete_and_is_not_prefixed_again(self):
-        """`~deepseek/…` is litellm's own explicit-provider form. Measured while offering the
-        install's chat model to Exa: prefixing it produced
+    def test_a_tilde_model_on_its_own_row_is_already_complete(self):
+        """`~deepseek/…` on a deepseek row is litellm's own explicit-provider form. Measured while
+        offering the install's chat model to Exa: prefixing it produced
         `deepseek/~deepseek/deepseek-v4-flash-latest`, which no handler can dial."""
         assert litellm_model_string("deepseek", "~deepseek/deepseek-v4-flash-latest", "deepseek") == (
             "~deepseek/deepseek-v4-flash-latest"
+        )
+        assert litellm_model_string("anthropic", "~anthropic/claude-sonnet-5.5", "anthropic") == (
+            "~anthropic/claude-sonnet-5.5"
+        )
+
+    def test_a_tilde_openrouter_id_is_a_model_name_and_is_prefixed(self):
+        """OpenRouter's "latest" aliases start with a literal tilde — measured on a clean-room
+        clone: unprefixed, litellm read `moonshotai` as a provider it lacked (`LLM Provider NOT
+        provided`), on chat AND title. The ROW decides: on an openrouter row the tilde is part of
+        the model id, even when the vendor segment also names a provider litellm knows
+        (`deepseek`)."""
+        assert litellm_model_string("openrouter", "~moonshotai/kimi-latest", "openrouter") == (
+            "openrouter/~moonshotai/kimi-latest"
+        )
+        assert litellm_model_string("openrouter", "~deepseek/deepseek-flash-latest", "openrouter") == (
+            "openrouter/~deepseek/deepseek-flash-latest"
+        )
+        assert litellm_model_string("openrouter", "~z-ai/glm-flash-latest", "openrouter") == (
+            "openrouter/~z-ai/glm-flash-latest"
+        )
+        # a row named differently still rides its TYPE's handler
+        assert litellm_model_string("my-or", "~moonshotai/kimi-pro-latest", "openrouter") == (
+            "openrouter/~moonshotai/kimi-pro-latest"
         )
 
     def test_the_name_is_the_fallback_when_no_type_is_handed(self):
