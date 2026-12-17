@@ -471,15 +471,32 @@ service_main_pid() {
     systemctl show -p MainPID --value "$SERVICE_NAME" 2>/dev/null | tr -d '[:space:]'
 }
 
-# Signal a process AND every descendant — vite is a chain (npx -> sh -> node) and
-# killing only the top leaves the child holding the port.
+# Signal a process AND every descendant in the SAME SESSION — vite is a chain
+# (npx -> sh -> node) and killing only the top leaves the child holding the port.
+# A descendant that has LEFT the session (setsid / start_new_session) is not
+# ours to kill: the dashboard's request spawns `cogitate.sh restart` detached as
+# a child of the backend, and killing it mid-restart ran the launcher's own TERM
+# trap -> cmd_stop -> SIGTERM back at serve (observed: the unit deactivated on a
+# dashboard Restart). Session-scoped, not tree-scoped.
 kill_tree() {
     local pid=$1
     local sig=${2:-TERM}
-    local child
     [ -n "$pid" ] || return 0
+    local sid
+    sid=$(ps -o sid= -p "$pid" 2>/dev/null | tr -d ' ')
+    kill_tree_in_session "$pid" "$sig" "$sid"
+}
+
+kill_tree_in_session() {
+    local pid=$1
+    local sig=$2
+    local sid=$3
+    local child
+    local child_sid
     for child in $(ps -o pid= --ppid "$pid" 2>/dev/null); do
-        kill_tree "$child" "$sig"
+        child_sid=$(ps -o sid= -p "$child" 2>/dev/null | tr -d ' ')
+        [ "$child_sid" = "$sid" ] || continue
+        kill_tree_in_session "$child" "$sig" "$sid"
     done
     kill -"$sig" "$pid" 2>/dev/null || true
 }
