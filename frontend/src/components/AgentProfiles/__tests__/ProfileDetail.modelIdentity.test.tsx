@@ -167,3 +167,87 @@ describe('ProfileDetail — the model option value carries the pair (provider, m
     expect(onSave).not.toHaveBeenCalled()
   })
 })
+
+/**
+ * THE PICKER OVER THE WHOLE CATALOG (2026-12-17, C1). A clean install has no curated rows, so
+ * Tier 2 IS the picker: it used to fetch `page_size: 50` of OpenRouter's 440 models with no
+ * search, so a model off page 1 (GLM) could not be picked and the form quietly kept the old one.
+ */
+describe('ProfileDetail — the live catalog picker searches the whole catalog', () => {
+  const CATALOG_PAGE = {
+    models: [
+      {
+        id: 'anthropic/claude-sonnet-5.5', name: 'Anthropic: Claude Sonnet 5.5',
+        display_name: 'Anthropic: Claude Sonnet 5.5', context_length: 200000,
+      },
+      {
+        id: '~z-ai/glm-flash-latest', name: 'Z-AI: GLM Flash Latest',
+        display_name: 'Z-AI: GLM Flash Latest', context_length: 128000,
+      },
+    ],
+    total: 440, page: 1, page_size: 50, total_pages: 9, has_more: true,
+    filters_applied: {}, from_cache: true, provider_name: 'openrouter',
+  }
+  const GLM_SEARCH_PAGE = {
+    ...CATALOG_PAGE,
+    models: [
+      {
+        id: 'z-ai/glm-5.3', name: 'Z-AI: GLM 5.3',
+        display_name: 'Z-AI: GLM 5.3', context_length: 128000,
+      },
+    ],
+    total: 1, total_pages: 1, has_more: false,
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getProviders.mockResolvedValue(PROVIDERS)
+    getTemplates.mockResolvedValue([])
+    getFormState.mockReturnValue({ profileId: null, formData: null, hasUnsavedChanges: false })
+    fetchCurated.mockResolvedValue([]) // a clean install: no curated rows
+    browseModels.mockImplementation(async (_pid: number, filters?: { search?: string }) => ({
+      data: filters?.search ? GLM_SEARCH_PAGE : CATALOG_PAGE,
+    }))
+  })
+
+  it('omits tilde alias ids, keeps the stored model offered, and searches the server', async () => {
+    render(
+      <ProfileDetail
+        profile={{ ...PROFILE, model: 'z-ai/glm-5.3' } as never}
+        action="edit"
+        onSave={vi.fn() as never}
+        onCancel={vi.fn()}
+        isSaving={false}
+      />,
+    )
+    const { modelSelect } = await openProviderTab()
+
+    await waitFor(() => {
+      expect(browseModels).toHaveBeenCalledWith(1, { page_size: 50 })
+    })
+
+    // the alias is not OFFERED; the page-1 real model is
+    await waitFor(() => {
+      const options = within(modelSelect).getAllByRole('option')
+      expect(options.map((o) => o.getAttribute('value'))).toEqual([
+        '',
+        'openrouter|z-ai/glm-5.3',          // the stored model, off this page — kept as (current)
+        'openrouter|anthropic/claude-sonnet-5.5',
+      ])
+    })
+    expect(within(modelSelect).queryByRole('option', { name: /GLM Flash Latest/ })).toBeNull()
+    expect(modelSelect.selectedOptions[0].textContent).toBe('z-ai/glm-5.3 (current)')
+
+    // the search box asks the SERVER over the whole catalog (not a client filter over 50 rows)
+    expect(screen.getByText('First 1 of 440 — search to find more')).toBeTruthy()
+    const searchBox = screen.getByRole('searchbox', { name: 'Search models' })
+    fireEvent.change(searchBox, { target: { value: 'glm' } })
+
+    await waitFor(
+      () => expect(browseModels).toHaveBeenCalledWith(1, { page_size: 50, search: 'glm' }),
+      { timeout: 2000 },
+    )
+    await screen.findByRole('option', { name: 'Z-AI: GLM 5.3' })
+    expect(modelSelect.value).toBe('openrouter|z-ai/glm-5.3')
+  })
+})

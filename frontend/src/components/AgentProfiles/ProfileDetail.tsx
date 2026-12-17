@@ -9,7 +9,8 @@ import { getCuratedModelsForProvider, type CuratedModel } from '@/config/curated
 import { fetchCuratedModels } from '@/services/domains/providers/curatedModelsService'
 import { modelBrowserService } from '@/services/domains/providers/modelBrowserService'
 import type { ModelInfo } from '@/services/domains/providers/modelBrowserService'
-import { modelIdentityValue, parseModelIdentityValue } from '@/utils/modelIdentity'
+import { modelIdentityValue, parseModelIdentityValue, isAliasModelId, displayModelId } from '@/utils/modelIdentity'
+import { useDebounce } from '@/hooks/useDebounce'
 import { useProviderConfig } from '@/hooks/useProviderConfig'
 import CollectionsTab from './CollectionsTab'
 import AgentToolsTab from './AgentToolsTab'
@@ -47,6 +48,33 @@ interface ProfileDetailProps {
   onSaveAsTemplate?: () => void
   onUpdated?: () => void
   isSaving?: boolean
+}
+
+type PickerModel = OllamaModel | ModelInfo | CuratedModel
+
+/**
+ * One picker option: its IDENTITY value (the (provider, model id) pair — see utils/modelIdentity),
+ * and the label a reader sees. The alias tilde is routing, not identity, so it is not shown.
+ */
+function pickerOption(model: PickerModel, fallbackProvider: string): { value: string; label: string } {
+  // `id` when the shape carries one (curated rows and live ModelInfo both do), else `name`
+  // (OllamaModel). The old in-line order asked `'name' in model` BEFORE `ModelInfo.id`, so a
+  // live-catalog option carried the DISPLAY name as its model id.
+  const modelId =
+    'id' in model && typeof (model as { id?: unknown }).id === 'string'
+      ? (model as { id: string }).id
+      : (model as OllamaModel).name
+  const modelProvider =
+    'provider' in model && (model as CuratedModel).provider
+      ? (model as CuratedModel).provider
+      : fallbackProvider
+  const rawLabel =
+    'display_name' in model && (model as ModelInfo).display_name
+      ? (model as ModelInfo).display_name
+      : 'name' in model
+        ? (model as OllamaModel | CuratedModel).name
+        : (model as ModelInfo).id
+  return { value: modelIdentityValue(modelProvider, modelId), label: displayModelId(rawLabel) }
 }
 
 export default function ProfileDetail({
@@ -115,8 +143,16 @@ export default function ProfileDetail({
       : 'Set a value below, or click a preset.'
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [availableModels, setAvailableModels] = useState<(OllamaModel | ModelInfo | CuratedModel)[]>([])
-  const [loadingModels, setLoadingModels] = useState(false)
+  // starts true: the providers list is loading, and the picker must not flash the manual text box
+  const [loadingModels, setLoadingModels] = useState(true)
   const [modelError, setModelError] = useState<string | null>(null)
+  // THE PICKER'S SOURCE AND ITS SEARCH (2026-12-17, C1). A clean install has no curated rows, so
+  // Tier 2 is what a user sees: the FIRST 50 of OpenRouter's 440 models, with no search — GLM was
+  // simply not pickable. The search box below asks the SERVER over the whole catalog.
+  const [modelSource, setModelSource] = useState<'curated' | 'catalog' | 'seed' | null>(null)
+  const [catalogTotal, setCatalogTotal] = useState<number | null>(null)
+  const [modelSearch, setModelSearch] = useState('')
+  const debouncedModelSearch = useDebounce(modelSearch, 300)
   const [templates, setTemplates] = useState<Template[]>([])
   const [loadingTemplates, setLoadingTemplates] = useState(false)
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('')
@@ -178,26 +214,47 @@ export default function ProfileDetail({
   //   Tier 2 — the model browser (the FULL live catalog) when curated is
   //            empty — local Ollama's installed models, and cloud
   //            providers without an active curated set, are live
-  //            discovery by nature (pre-July intent).
+  //            discovery by nature (pre-July intent). THE SEARCH IS
+  //            SERVER-SIDE OVER THE WHOLE CATALOG (C1, 2026-12-17):
+  //            `page_size: 50` alone cut a clean install's OpenRouter
+  //            list to the first 50 of 440, so GLM could not be picked
+  //            at all. Tilde "latest" aliases are not offered.
   //   Tier 3 — the static config seed, ONLY when both live sources fail
   //            (DB/API unreachable — its documented purpose).
   //   Tier 4 — manual text input when nothing resolves.
   useEffect(() => {
+    // WAIT FOR THE PROVIDER MAP: the live browse needs the provider's id from the DB list. Running
+    // once with the map empty and again when it arrives fetched the list twice and flashed the
+    // spinner over a picker that was already populated (and raced a test's captured <select>).
+    if (providersLoading) return
     const pid = providerNameToId[formData.provider]
+    const search = debouncedModelSearch.trim()
+    let cancelled = false
 
     const fetchModels = async () => {
       setLoadingModels(true)
       setModelError(null)
 
-      // Tier 1: Curated models — API first (the DB is the source of truth)
+      // Tier 1: Curated models — API first (the DB is the source of truth).
+      // Curated lists are short, so the search is a client-side filter here.
       try {
         const curated = await fetchCuratedModels(formData.provider)
+        if (cancelled) return
         if (curated.length > 0) {
-          setAvailableModels(curated)
+          const q = search.toLowerCase()
+          const offered = q
+            ? curated.filter(
+                (m) => (m.id || '').toLowerCase().includes(q) || (m.name || '').toLowerCase().includes(q),
+              )
+            : curated
+          setAvailableModels(offered)
+          setModelSource('curated')
+          setCatalogTotal(null)
           setLoadingModels(false)
           return
         }
       } catch (err) {
+        if (cancelled) return
         frontendLoggingService.warning('ProfileDetail',
           `Curated models API failed for ${formData.provider}, trying live browse`, { error: err })
       }
@@ -207,21 +264,42 @@ export default function ProfileDetail({
       // installed models; cloud providers without curated rows browse live)
       if (pid) {
         try {
-          const response = await modelBrowserService.browseModels(pid, { page_size: 50 })
-          if (response.data?.models && response.data.models.length > 0) {
-            setAvailableModels(response.data.models)
-            setLoadingModels(false)
-            return
+          const response = await modelBrowserService.browseModels(pid, {
+            page_size: 50,
+            ...(search ? { search } : {}),
+          })
+          if (cancelled) return
+          const data = response.data
+          if (data) {
+            // Alias ids are not OFFERED — a "latest" alias is a moving target. A row already
+            // bound to one still shows it as the "(current)" option (see the render below).
+            const offered = (data.models || []).filter((m) => !isAliasModelId(m.id))
+            // A SEARCH that matches nothing is an ANSWER ("no model matches"), not a cue to
+            // fall back to a static seed list — so the picker stays on the catalog.
+            if (offered.length > 0 || search) {
+              setAvailableModels(offered)
+              setModelSource('catalog')
+              setCatalogTotal(data.total)
+              if (offered.length === 0) {
+                setModelError(`No models match “${search}”.`)
+              }
+              setLoadingModels(false)
+              return
+            }
           }
         } catch (err) {
+          if (cancelled) return
           frontendLoggingService.warning('ProfileDetail',
             `Model browser failed for ${formData.provider}, falling back to config seed`, { error: err })
         }
       }
 
+      if (cancelled) return
       // Tier 3: static config seed (DB not reachable / no entries / no live browse)
       const curatedConfig = getCuratedModelsForProvider(formData.provider)
       setAvailableModels(curatedConfig.length > 0 ? curatedConfig : [])
+      setModelSource(curatedConfig.length > 0 ? 'seed' : null)
+      setCatalogTotal(null)
 
       // Tier 4: If no models at all, show manual input (handled by render logic)
       if (curatedConfig.length === 0) {
@@ -232,7 +310,8 @@ export default function ProfileDetail({
     }
 
     fetchModels()
-  }, [formData.provider, providerNameToId])
+    return () => { cancelled = true }
+  }, [formData.provider, providerNameToId, debouncedModelSearch, providersLoading])
 
   // Handle model selection from browser
   useEffect(() => {
@@ -361,6 +440,7 @@ export default function ProfileDetail({
     if (provider === formData.provider) return
     const updatedData = { ...formData, provider, model: '' }
     setFormData(updatedData)
+    setModelSearch('')
 
     const profileId = action === 'edit' && profile ? profile.id : null
     profileService.saveFormState(profileId, updatedData)
@@ -538,6 +618,16 @@ export default function ProfileDetail({
   }
 
   frontendLoggingService.debug('ProfileDetail:render', 'ProfileDetail rendering', { profile: profile?.id, action, activeTab, name: formData.name, image_url: formData.image_url })
+
+  // THE PICKER'S STATE (C1): the stored model's pair value, whether the offered list holds it, and
+  // whether a list is on screen at all (a catalog search with no match keeps the picker).
+  const currentModelValue = formData.model ? modelIdentityValue(formData.provider, formData.model) : ''
+  const currentModelOffered = availableModels.some(
+    (m) => pickerOption(m, formData.provider).value === currentModelValue,
+  )
+  const pickerIsList =
+    availableModels.length > 0 || modelSource === 'curated' || modelSource === 'catalog'
+  const catalogSearch = modelSearch.trim()
 
   return (
     <div className="flex-1 bg-base-50 overflow-y-auto">
@@ -757,59 +847,63 @@ export default function ProfileDetail({
                 <label className="label">
                   <span className="label-text font-semibold">Model *</span>
                 </label>
-                <div className="flex gap-2">
+                <div className="space-y-2">
+                  {/* THE SEARCH OVER THE WHOLE CATALOG (C1): the SERVER filters, because the list
+                      below is one page (50) of the catalog — not the catalog. */}
+                  {modelSource === 'catalog' && !loadingModels && (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="search"
+                        aria-label="Search models"
+                        value={modelSearch}
+                        onChange={(e) => setModelSearch(e.target.value)}
+                        placeholder={catalogTotal ? `Search all ${catalogTotal} models…` : 'Search models…'}
+                        className="input input-bordered input-sm flex-1 rounded-[var(--form-input-radius)] px-[var(--form-input-padding)] bg-[var(--form-input-bg)] border-[var(--form-input-border)] text-[var(--form-input-text)]"
+                      />
+                      <span className="text-xs text-readout whitespace-nowrap" aria-live="polite">
+                        {catalogSearch
+                          ? `${availableModels.length} match${availableModels.length === 1 ? '' : 'es'}`
+                          : catalogTotal != null && availableModels.length < catalogTotal
+                            ? `First ${availableModels.length} of ${catalogTotal} — search to find more`
+                            : `${availableModels.length} models`}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex gap-2">
                   {/* Unified model dropdown — handles all providers via three-tier resolution */}
-                  {availableModels.length > 0 && !loadingModels ? (
+                  {pickerIsList && !loadingModels ? (
                     <div className="tooltip tooltip-top" data-tip="Select a model">
                       <select
                         aria-label="Model"
-                        value={formData.model ? modelIdentityValue(formData.provider, formData.model) : ''}
+                        value={currentModelValue}
                         onChange={(e) => handleModelSelectChange(e.target.value)}
                         disabled={isSaving || loadingModels}
                         className="select select-bordered flex-1 rounded-[var(--form-input-radius)] px-[var(--form-input-padding)] bg-[var(--form-select-bg)] border-[var(--form-select-border)] text-[var(--form-select-text)] focus:border-[var(--form-input-focus-border)] transition-all duration-[var(--button-transition)]"
                       >
-                        {loadingModels ? (
-                          <option>Loading models...</option>
-                        ) : (
-                          <>
-                            <option value="">Select a model...</option>
-                            {availableModels.map((model) => {
-                              // Handle different model types (OllamaModel, ModelInfo, CuratedModel)
-                              // VALUE = the IDENTITY of the model: the PAIR (provider, model id),
-                              // never the display name (saving the display name breaks the runtime
-                              // — 2026-09-08 live: Bob got saved as 'Qwen: Qwen3.8 Flash', the
-                              // runtime built 'openrouter/Qwen: Qwen3.8 Flash', and the agent
-                              // failed). Curated rows carry the API model id in `id`
-                              // ('qwen/qwen3.8-flash') and the display name in `name`
-                              // ('Qwen: Qwen3.8 Flash'); the provider comes from the row itself
-                              // when it names one (a curated row always does), else the form's
-                              // current provider. Two curated rows for one model under two
-                              // providers are two distinct values, not one.
-                              const modelId = 'category' in model
-                                ? (model as CuratedModel).id
-                                : 'name' in model
-                                  ? (model as OllamaModel).name
-                                  : (model as ModelInfo).id
-                              const modelProvider = 'provider' in model && (model as CuratedModel).provider
-                                ? (model as CuratedModel).provider
-                                : formData.provider
-                              const value = modelIdentityValue(modelProvider, modelId)
-                              const label = 'display_name' in model && (model as ModelInfo).display_name
-                                ? (model as ModelInfo).display_name
-                                : 'name' in model
-                                  ? (model as OllamaModel | CuratedModel).name
-                                  : (model as ModelInfo).id
-                              const sizeInfo = 'size_formatted' in model ? ` (${(model as OllamaModel).size_formatted})` : ''
-                              const isFree = 'isFree' in model ? (model as CuratedModel).isFree : false
-                              const verified = 'verified' in model ? (model as CuratedModel).verified : false
-                              return (
-                                <option key={value} value={value}>
-                                  {label}{sizeInfo}{isFree ? ' (Free)' : ''}{verified ? ' ✓' : ''}
-                                </option>
-                              )
-                            })}
-                          </>
+                        <option value="">Select a model...</option>
+                        {/* THE STORED MODEL MUST BE AN OPTION (C1): a model off this page, or a
+                            hidden tilde alias, would otherwise render the select BLANK and the
+                            first Save would silently replace a working model. */}
+                        {formData.model && !currentModelOffered && (
+                          <option value={currentModelValue}>
+                            {displayModelId(formData.model)} (current)
+                          </option>
                         )}
+                        {availableModels.map((model) => {
+                          // VALUE = the IDENTITY of the model: the PAIR (provider, model id), never
+                          // the display name (saving the display name broke the runtime live:
+                          // Bob got saved as 'Qwen: Qwen3.8 Flash'). Two curated rows for one model
+                          // under two providers are two distinct values, not one.
+                          const { value, label } = pickerOption(model, formData.provider)
+                          const sizeInfo = 'size_formatted' in model ? ` (${(model as OllamaModel).size_formatted})` : ''
+                          const isFree = 'isFree' in model ? (model as CuratedModel).isFree : false
+                          const verified = 'verified' in model ? (model as CuratedModel).verified : false
+                          return (
+                            <option key={value} value={value}>
+                              {label}{sizeInfo}{isFree ? ' (Free)' : ''}{verified ? ' ✓' : ''}
+                            </option>
+                          )
+                        })}
                       </select>
                     </div>
                   ) : loadingModels ? (
@@ -895,6 +989,7 @@ export default function ProfileDetail({
                       </button>
                     </div>
                   )}
+                </div>
                 </div>
                 {modelError && (
                   <label className="label">

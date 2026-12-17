@@ -15,6 +15,21 @@
  * `/`, `:`, `|`, `~` included.
  */
 
+/**
+ * A provider's "latest" ALIAS id starts with a tilde (`~moonshotai/kimi-latest` — OpenRouter's
+ * spelling). An alias is a moving target: the vendor moves it under an agent that pinned it, so
+ * the model pickers do not OFFER aliases as a choice. A row already bound to one keeps it (the
+ * pickers show it as the "current" option), and no picker ever rewrites the stored id.
+ */
+export function isAliasModelId(modelId: string | null | undefined): boolean {
+  return (modelId || '').trim().startsWith('~')
+}
+
+/** A model id as a reader should see it — the alias tilde is routing, not identity. */
+export function displayModelId(modelId: string | null | undefined): string {
+  return (modelId || '').trim().replace(/^~/, '')
+}
+
 const SEPARATOR = '|'
 
 /** The option value for a (provider, model id) pair. */

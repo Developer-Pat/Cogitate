@@ -17,6 +17,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiClient } from '@/services/apiClient';
+import { displayModelId, isAliasModelId } from '@/utils/modelIdentity';
 
 interface DefaultProviderConfigProps {
   currentProviderId?: number;
@@ -87,7 +88,7 @@ function modelVendor(model: ModelInfo): string {
 }
 
 function modelLabel(model: ModelInfo): string {
-  const base = model.display_name || model.name || model.id;
+  const base = displayModelId(model.display_name || model.name || model.id);
   const markers: string[] = [];
   if (modelIsFree(model)) markers.push('free');
   if (modelSupportsTools(model) === false) markers.push('no tools');
@@ -180,7 +181,10 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
       const response = await apiClient.get<unknown>(`/api/v1/providers/managed/${providerId}/models`);
       const data = response.data as { models?: ModelInfo[] } | undefined;
       if (data && data.models) {
-        setModels(data.models);
+        // TILDE ALIASES ARE NOT OFFERED (2026-12-17, C1): `~z-ai/glm-flash-latest` is OpenRouter's
+        // "latest" alias — a moving target the vendor can re-point under a running agent. A row
+        // already carrying one still shows it as the "(current)" option below.
+        setModels(data.models.filter((m) => !isAliasModelId(m.id)));
       } else {
         setModels([]);
       }
@@ -368,7 +372,7 @@ export const DefaultProviderConfig: React.FC<DefaultProviderConfigProps> = ({
                   the first Save would silently replace a working model string with whatever the
                   reader then picked. A filtered-out selection is the same hazard: keep it offered. */}
               {selectedHidden && (
-                <option value={selectedModel}>{`${selectedModel} (${currentModel === selectedModel ? 'current' : 'selected'})`}</option>
+                <option value={selectedModel}>{`${displayModelId(selectedModel)} (${currentModel === selectedModel ? 'current' : 'selected'})`}</option>
               )}
               {visibleModels.map((model) => (
                 <option key={model.id} value={model.id}>

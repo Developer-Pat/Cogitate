@@ -1,6 +1,28 @@
 import { describe, expect, it } from 'vitest'
 
-import { modelIdentityValue, parseModelIdentityValue } from '../modelIdentity'
+import {
+  displayModelId,
+  isAliasModelId,
+  modelIdentityValue,
+  parseModelIdentityValue,
+} from '../modelIdentity'
+
+describe('the tilde "latest" alias id — routing, not identity (C1)', () => {
+  it('recognizes an alias id and leaves every real id alone', () => {
+    expect(isAliasModelId('~z-ai/glm-flash-latest')).toBe(true)
+    expect(isAliasModelId('  ~moonshotai/kimi-latest ')).toBe(true)
+    expect(isAliasModelId('z-ai/glm-5.3')).toBe(false)
+    expect(isAliasModelId('deepseek-flash')).toBe(false)
+    expect(isAliasModelId('')).toBe(false)
+    expect(isAliasModelId(null)).toBe(false)
+  })
+
+  it('shows an id without the routing tilde', () => {
+    expect(displayModelId('~moonshotai/kimi-latest')).toBe('moonshotai/kimi-latest')
+    expect(displayModelId('z-ai/glm-5.3')).toBe('z-ai/glm-5.3')
+    expect(displayModelId(null)).toBe('')
+  })
+})
 
 describe('the model identity pair — the option value carries (provider, model id)', () => {
   it('round-trips a plain pair', () => {
