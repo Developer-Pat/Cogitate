@@ -38,7 +38,14 @@ from app.domain.messaging import services as messaging_services
 from app.domain.providers.config_service import DefaultProviderService
 from app.domain.title import services as title_services
 from app.domain.title.services import TitleService
-from app.infrastructure.database.models import Capability, CapabilityService, Provider
+from app.infrastructure.database.models import (
+    Capability,
+    CapabilityService,
+    CuratedModel,
+    Provider,
+    ProviderModelCache,
+)
+from app.services.cognitive_pipeline.reasoning_support import REASONING_MAX_TOKENS_FLOOR
 
 
 async def _provider_row(
@@ -162,6 +169,82 @@ async def test_a_config_change_reaches_the_very_next_call(
 
     await ts.generate_title(messages=messages, db=test_session)
     assert sent[-1] == "groq/zz-title-model-moved"
+
+
+@pytest.mark.anyio
+async def test_a_mandatory_thinking_driver_gets_no_reasoning_effort_knob(
+    test_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A REASONING-MANDATORY driver refuses `reasoning_effort="none"` — the knob is OMITTED.
+
+    Measured on a clean-room clone (2026-12-17): `z-ai/glm-5.3-flash` and
+    `anthropic/claude-sonnet-5.5` behind OpenRouter answered chat fine and failed the title with
+    "Reasoning is mandatory for this endpoint and cannot be disabled". The driver's thinking signal
+    (the curated row's `thinking` field here) says mandatory, so the title sends no knob — the
+    chat chain's settings — and raises the ceiling to the reasoning output-budget floor.
+    """
+    sent: dict[str, Any] = {}
+
+    async def _fake_acompletion(**kwargs: Any) -> Any:
+        sent.update(kwargs)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="a title"))])
+
+    monkeypatch.setattr(title_services, "acompletion", _fake_acompletion)
+
+    provider = await _provider_row(test_session, f"zz-title-mand-{uuid.uuid4().hex[:6]}")
+    test_session.add(
+        CuratedModel(
+            provider_id=provider.id,
+            model_id="zz-title-model",
+            model_name="ZZ Title Model",
+            thinking="mandatory",
+            is_active=True,
+        )
+    )
+    await test_session.flush()
+    key = await _title_capability(test_session, provider_id=provider.id)
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
+    ts = TitleService()
+    await ts.generate_title(messages=[{"role": "user", "content": "hello"}], db=test_session)
+
+    assert ts.reasoning_mandatory is True
+    assert ts.reasoning_effort is None
+    assert sent["reasoning_effort"] is None
+    assert sent["max_tokens"] == REASONING_MAX_TOKENS_FLOOR
+
+
+@pytest.mark.anyio
+async def test_a_provider_claim_of_mandatory_reasoning_outranks_the_curated_label(
+    test_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The provider's own claim is the floor: a catalogued `thinking: none` cannot hide it."""
+    sent: dict[str, Any] = {}
+
+    async def _fake_acompletion(**kwargs: Any) -> Any:
+        sent.update(kwargs)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="a title"))])
+
+    monkeypatch.setattr(title_services, "acompletion", _fake_acompletion)
+
+    provider = await _provider_row(test_session, f"zz-title-claim-{uuid.uuid4().hex[:6]}")
+    test_session.add(
+        ProviderModelCache(
+            provider_id=provider.id,
+            model_id="zz-title-model",
+            name="ZZ Title Model",
+            raw_data={"reasoning": {"mandatory": True, "default_enabled": True}},
+        )
+    )
+    await test_session.flush()
+    key = await _title_capability(test_session, provider_id=provider.id)
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
+    ts = TitleService()
+    await ts.generate_title(messages=[{"role": "user", "content": "hello"}], db=test_session)
+
+    assert ts.reasoning_effort is None
+    assert sent["reasoning_effort"] is None
 
 
 @pytest.mark.anyio
