@@ -23,7 +23,7 @@ What it owns:
 - **The mermaid pass** — after streaming stops and on message change, `mermaid.run()` over any unrendered `.mermaid` blocks, 100 ms after paint.
 - **The fold-hover expand** — delegated at the container: hovering a collapsed `.report-fold`'s summary for 1500 ms opens it; the timer is cleared on leave, on unmount, and re-armed only for a different fold.
 - **The cognitiveState hand-off** — passed to the **last** bubble only, so every other bubble's props stay referentially stable while a stream repaints the state.
-- **The empty state** — 💬 "No messages yet. Start a conversation!".
+- **The empty state** — "No active session. Press the New button (upper right) or select a session from the session panel to get started."
 
 Streaming markdown is rendered block-wise inside `MessageBubble` (`streamingMarkdown.ts` splits; each finished block is memoized). The splitter is conservative — loose lists, nested lists and any document carrying a reference definition are left whole — and only the streaming branch splits, so final output is unchanged. Design: [[dev-notes/frontend/streaming-render|Streaming Render]].
 

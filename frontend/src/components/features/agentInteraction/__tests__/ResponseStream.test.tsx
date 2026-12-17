@@ -352,3 +352,23 @@ describe('the per-update markdown parse count (the streaming arc, Phase A)', () 
     expect(screen.getByText(/First answer/)).toBeTruthy()
   })
 })
+
+// ── THE EMPTY STATE ─────────────────────────────────────────────────────────
+describe('the empty state — no session open', () => {
+  beforeEach(() => {
+    vi.mocked(useSettingsStore).mockImplementation((s) =>
+      s({ settings: { general: { showPipelineIndicators: false } } } as never),
+    )
+  })
+
+  it('names the way in — the New button or the session panel — with no emoji', () => {
+    render(<ResponseStream messages={[]} isStreaming={false} />)
+
+    expect(document.body.textContent).not.toContain('💬')
+    expect(
+      screen.getByText(
+        'No active session. Press the New button (upper right) or select a session from the session panel to get started.',
+      ),
+    ).toBeTruthy()
+  })
+})
