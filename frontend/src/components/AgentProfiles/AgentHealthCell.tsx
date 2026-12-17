@@ -1,6 +1,8 @@
 import { useState } from 'react'
 
 import { cleanErrorMessage } from '@/utils/cleanErrorMessage'
+import { copyText } from '@/utils/clipboard'
+import { useNotificationStore } from '@/stores/notificationStore'
 
 /**
  * The provider-health cell — the surface the chat badge never had a home for.
@@ -64,13 +66,14 @@ export default function AgentHealthCell({ health, agentName, compact = false }: 
     : `${failures_7d} failure${failures_7d === 1 ? '' : 's'} in the last 7 days`
 
   const copy = async () => {
-    try {
-      // The RAW string: the cleaned form is for reading, this is the evidence.
-      await navigator.clipboard.writeText(last_error || '')
+    // ONE CLIPBOARD HELPER (C2): works on a plain-HTTP LAN origin; a failure is said.
+    // The RAW string: the cleaned form is for reading, this is the evidence.
+    if (await copyText(last_error || '')) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
-    } catch {
+    } else {
       setCopied(false)
+      useNotificationStore.getState().addError('Copy failed', 'The clipboard could not be written.')
     }
   }
 

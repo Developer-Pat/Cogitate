@@ -1,5 +1,8 @@
+import { useEffect, useRef, useState } from 'react'
 import type { LogEntry } from '@/types'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
+import { useNotificationStore } from '@/stores/notificationStore'
+import { copyText } from '@/utils/clipboard'
 import Modal from '@/components/ui/Modal'
 import { getLevelBadge } from './levelBadge'
 
@@ -12,14 +15,27 @@ export default function LogDetailsModal({
   selectedLog,
   onClose
 }: LogDetailsModalProps) {
+  const [copiedLabel, setCopiedLabel] = useState<string | null>(null)
+  const copyTimer = useRef<number | null>(null)
+  useEffect(() => () => {
+    if (copyTimer.current) window.clearTimeout(copyTimer.current)
+  }, [])
+
   if (!selectedLog) return null
 
+  // ONE CLIPBOARD HELPER (2026-12-17, C2): `navigator.clipboard` is undefined on a plain-HTTP LAN
+  // origin; `copyText` falls back to a hidden textarea, and the button says ✓ Copied (a toast on
+  // failure).
   const copyToClipboard = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
+    const ok = await copyText(text)
+    if (ok) {
       frontendLoggingService.info('LogDetailsModal', `${label} copied`)
-    } catch (err) {
-      frontendLoggingService.error('LogDetailsModal', 'Failed to copy', err as Error)
+      setCopiedLabel(label)
+      if (copyTimer.current) window.clearTimeout(copyTimer.current)
+      copyTimer.current = window.setTimeout(() => setCopiedLabel(null), 1500)
+    } else {
+      frontendLoggingService.error('LogDetailsModal', `Failed to copy ${label}`)
+      useNotificationStore.getState().addError('Copy failed', `The clipboard could not be written (${label}).`)
     }
   }
 
@@ -60,7 +76,7 @@ export default function LogDetailsModal({
                   className="btn btn-outline btn-xs rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
                   onClick={() => copyToClipboard(selectedLog.timestamp, 'Timestamp')}
                 >
-                  📋 Copy
+                  {copiedLabel === 'Timestamp' ? '✓ Copied' : '📋 Copy'}
                 </button>
               </div>
             </div>
@@ -78,7 +94,7 @@ export default function LogDetailsModal({
                   className="btn btn-outline btn-sm shrink-0 rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
                   onClick={() => copyToClipboard(selectedLog.message, 'Message')}
                 >
-                  📋 Copy
+                  {copiedLabel === 'Message' ? '✓ Copied' : '📋 Copy'}
                 </button>
               </div>
             </div>
@@ -97,7 +113,7 @@ export default function LogDetailsModal({
                     className="btn btn-outline btn-xs rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
                     onClick={() => copyToClipboard(selectedLog.trace_id || '', 'Trace ID')}
                   >
-                    📋 Copy
+                    {copiedLabel === 'Trace ID' ? '✓ Copied' : '📋 Copy'}
                   </button>
                 </div>
               </div>
@@ -116,7 +132,7 @@ export default function LogDetailsModal({
                     className="btn btn-outline btn-xs rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
                     onClick={() => copyToClipboard(selectedLog.sessionId || '', 'Session ID')}
                   >
-                    📋 Copy
+                    {copiedLabel === 'Session ID' ? '✓ Copied' : '📋 Copy'}
                   </button>
                 </div>
               </div>
@@ -135,7 +151,7 @@ export default function LogDetailsModal({
                     className="btn btn-outline btn-xs shrink-0 rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
                     onClick={() => copyToClipboard(selectedLog.url || '', 'URL')}
                   >
-                    📋 Copy
+                    {copiedLabel === 'URL' ? '✓ Copied' : '📋 Copy'}
                   </button>
                 </div>
               </div>
@@ -162,7 +178,7 @@ export default function LogDetailsModal({
                     className="btn btn-outline btn-sm self-start rounded-[var(--button-radius)] px-[var(--button-padding)] transition-all duration-[var(--button-transition)]"
                     onClick={() => copyToClipboard(JSON.stringify(selectedLog.context, null, 2), 'Context')}
                   >
-                    📋 Copy
+                    {copiedLabel === 'Context' ? '✓ Copied' : '📋 Copy'}
                   </button>
                 </div>
               </div>

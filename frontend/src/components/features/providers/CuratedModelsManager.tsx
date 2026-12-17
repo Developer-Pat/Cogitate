@@ -37,6 +37,7 @@ import {
   type ModelLocation,
 } from '@/config/curatedModels'
 import { useNotificationStore } from '@/stores/notificationStore'
+import { copyText } from '@/utils/clipboard'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
 
 const CATEGORIES = ['chat', 'code', 'reasoning', 'vision'] as const
@@ -303,11 +304,11 @@ export default function CuratedModelsManager({ providers }: CuratedModelsManager
    * fixed width, and this is how you get the exact spelling an agent needs.
    */
   const copyModelId = async (row: CuratedModel) => {
-    try {
-      await navigator.clipboard.writeText(row.id)
+    // ONE CLIPBOARD HELPER (C2): works on a plain-HTTP LAN origin.
+    if (await copyText(row.id)) {
       useNotificationStore.getState().addSuccess('Copied', `Model id copied: ${row.id}`)
-    } catch (err) {
-      frontendLoggingService.error('CuratedModelsManager', 'Copy failed', err)
+    } else {
+      frontendLoggingService.error('CuratedModelsManager', 'Copy failed')
       useNotificationStore.getState().addError('Copy Failed', 'The clipboard could not be written')
     }
   }

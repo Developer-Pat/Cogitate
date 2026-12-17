@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { usePromptHistoryStore, MAX_DISPLAYED } from '@/stores/promptHistoryStore'
+import { copyText } from '@/utils/clipboard'
 import PortalTooltip from '@/components/ui/PortalTooltip'
 import Modal from '@/components/ui/Modal'
 
@@ -62,28 +63,9 @@ export default function PromptHistoryList({ onUsePrompt }: PromptHistoryListProp
   const shown = allPrompts.slice(0, MAX_DISPLAYED)
 
   const copy = async (text: string, id: string) => {
-    // The fallback is the same one the session row-menu uses: the clipboard API needs
-    // a secure context and a user gesture, and we are not always given both.
-    const fallbackCopy = () => {
-      const ta = document.createElement('textarea')
-      ta.value = text
-      ta.style.position = 'fixed'
-      ta.style.opacity = '0'
-      document.body.appendChild(ta)
-      ta.select()
-      let ok = false
-      try { ok = document.execCommand('copy') } catch { ok = false }
-      document.body.removeChild(ta)
-      return ok
-    }
-    let copied = false
-    try {
-      await navigator.clipboard.writeText(text)
-      copied = true
-    } catch {
-      copied = fallbackCopy()
-    }
-    if (copied) {
+    // ONE CLIPBOARD HELPER (C2): the shared helper owns the secure-context check and the
+    // textarea fallback.
+    if (await copyText(text)) {
       setCopiedId(id)
       window.setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1200)
       addNotification({ type: 'success', title: 'Prompt copied', message: `${text.length} characters on the clipboard`, duration: 1800 })

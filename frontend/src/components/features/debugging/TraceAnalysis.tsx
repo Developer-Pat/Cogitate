@@ -2,6 +2,8 @@ import { API_BASE_URL } from '@/services/apiClient';
 import { useState, useEffect, useRef } from 'react'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
+import { useNotificationStore } from '@/stores/notificationStore'
+import { copyText } from '@/utils/clipboard'
 import { type TraceTag } from '@/services/domain/TraceService';
 
 interface TraceAnalysisProps {
@@ -307,14 +309,23 @@ export const TraceAnalysis: React.FC<TraceAnalysisProps> = ({
     }
   }
 
-  const handleCopyContext = (context: Record<string, unknown>) => {
-    navigator.clipboard.writeText(JSON.stringify(context, null, 2))
-    frontendLoggingService.info('TraceAnalysis', 'Context copied to clipboard')
+  // ONE CLIPBOARD HELPER (C2): works on a plain-HTTP LAN origin; a failure is said.
+  const handleCopyContext = async (context: Record<string, unknown>) => {
+    if (await copyText(JSON.stringify(context, null, 2))) {
+      frontendLoggingService.info('TraceAnalysis', 'Context copied to clipboard')
+    } else {
+      frontendLoggingService.error('TraceAnalysis', 'Failed to copy context')
+      useNotificationStore.getState().addError('Copy failed', 'The clipboard could not be written.')
+    }
   }
 
-  const handleCopyTrace = (trace: TraceEntry) => {
-    navigator.clipboard.writeText(JSON.stringify(trace, null, 2))
-    frontendLoggingService.info('TraceAnalysis', 'Trace copied to clipboard')
+  const handleCopyTrace = async (trace: TraceEntry) => {
+    if (await copyText(JSON.stringify(trace, null, 2))) {
+      frontendLoggingService.info('TraceAnalysis', 'Trace copied to clipboard')
+    } else {
+      frontendLoggingService.error('TraceAnalysis', 'Failed to copy trace')
+      useNotificationStore.getState().addError('Copy failed', 'The clipboard could not be written.')
+    }
   }
 
   const toggleExpand = (sequence: number) => {

@@ -3,6 +3,7 @@ import { ttsService } from '../services/ttsService';
 import { ttsConfigService } from '../services/domain/ttsConfigService';
 import { soundFileUrl } from '../services/domain/soundsService'
 import { useNotificationStore } from '../stores/notificationStore'
+import { copyText } from '../utils/clipboard'
 import { useMessageStore } from '../stores/messageStore'
 import { useNotificationConfigStore } from '../stores/notificationConfigStore'
 
@@ -200,16 +201,16 @@ export function NotificationContainer() {
   ])
 
   const handleCopy = async (id: string, title: string, message: string, eventId?: string) => {
-    try {
-      // THE EVENT ID (2026-08-29, the user's ask): the toast copy
-      // carries the bus event id — the same reference the center
-      // records (the toast's random instance id is noise).
-      const idLine = eventId ? `[event: ${eventId}] ` : ''
-      await navigator.clipboard.writeText(`${idLine}${title}\n${message}`)
+    // ONE CLIPBOARD HELPER (C2): works on a plain-HTTP LAN origin; a failure is said, not swallowed.
+    // THE EVENT ID (2026-08-29, the user's ask): the toast copy carries the bus event id — the
+    // same reference the center records (the toast's random instance id is noise).
+    const idLine = eventId ? `[event: ${eventId}] ` : ''
+    const ok = await copyText(`${idLine}${title}\n${message}`)
+    if (ok) {
       setCopiedId(id)
       window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1200)
-    } catch {
-      // the clipboard can be denied — the toast stays, no fuss
+    } else {
+      useNotificationStore.getState().addError('Copy failed', 'The clipboard could not be written.')
     }
   }
 
