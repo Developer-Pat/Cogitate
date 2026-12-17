@@ -774,6 +774,139 @@ service_restart_via_systemd() {
     log_success "${SERVICE_NAME}.service is restarting in place (stays active)."
 }
 
+# ── INSTALL / UNINSTALL THE UNIT ─────────────────────────────────────────────
+
+cmd_install_service() {
+    echo ""
+    echo "╔══════════════════════════════════════════════════════════╗"
+    echo "║           🔧 Installing cogitate.service                 ║"
+    echo "╚══════════════════════════════════════════════════════════╝"
+    echo ""
+
+    if ! service_available; then
+        log_error "systemd is not running on this host — a service unit cannot be installed."
+        return 1
+    fi
+
+    # The unit runs as the INSTALLING USER (not root, not a service account): the
+    # tree, .env, the SQLite databases and the agent workspaces live in that
+    # user's home and must stay writable.
+    local user_name="${SUDO_USER:-$(id -un)}"
+    if [ "$user_name" = "root" ]; then
+        log_error "Run this as the user who owns the tree, not as root. sudo is asked for only to write the unit file."
+        return 1
+    fi
+    local user_home
+    user_home=$(getent passwd "$user_name" | cut -d: -f6)
+    if [ -z "$user_home" ]; then
+        log_error "Could not resolve the home directory of '$user_name'."
+        return 1
+    fi
+
+    # A dev launcher holds this tree → the unit would fight it for the ports.
+    if is_process_running "$(get_pid "$BACKEND_PID_FILE")" || is_process_running "$(get_pid "$FRONTEND_PID_FILE")"; then
+        log_error "A launcher instance is running — stop it first: ./cogitate.sh stop"
+        return 1
+    fi
+
+    # serve is production-pinned: the bundle must exist.
+    if [ ! -f "$FRONTEND_DIR/dist/index.html" ]; then
+        log_info "Building the production bundle (~70s)..."
+        mkdir -p "$LOG_DIR"
+        if ( cd "$FRONTEND_DIR" && npm run build ) > "$LOG_DIR/service-build.log" 2>&1; then
+            log_success "Build complete"
+        else
+            log_error "Build FAILED — no unit was written."
+            tail -5 "$LOG_DIR/service-build.log" | sed 's/^/    /'
+            return 1
+        fi
+    fi
+
+    # The unit carries launcher environment only — HOME, PATH (never inherited:
+    # hermes/edge-tts live in ~/.local/bin), and non-default ports. Application
+    # config stays in .env.
+    local tmp_unit
+    tmp_unit=$(mktemp)
+    {
+        echo "[Unit]"
+        echo "Description=Cogitate"
+        echo "After=network-online.target"
+        echo "Wants=network-online.target"
+        echo "StartLimitIntervalSec=300"
+        echo "StartLimitBurst=5"
+        echo ""
+        echo "[Service]"
+        echo "Type=simple"
+        echo "User=$user_name"
+        echo "WorkingDirectory=$SCRIPT_DIR"
+        echo "ExecStart=$SCRIPT_DIR/cogitate.sh serve"
+        echo "Environment=HOME=$user_home"
+        echo "Environment=PATH=$user_home/.local/bin:/usr/local/bin:/usr/bin:/bin"
+        if [ "$BACKEND_PORT" != "8000" ]; then
+            echo "Environment=COGITATE_BACKEND_PORT=$BACKEND_PORT"
+        fi
+        if [ "$FRONTEND_PORT" != "5173" ]; then
+            echo "Environment=COGITATE_FRONTEND_PORT=$FRONTEND_PORT"
+        fi
+        echo "Restart=on-failure"
+        echo "RestartSec=5"
+        echo "TimeoutStopSec=30"
+        echo "KillMode=control-group"
+        echo ""
+        echo "[Install]"
+        echo "WantedBy=multi-user.target"
+    } > "$tmp_unit"
+
+    log_info "Writing $SERVICE_UNIT_FILE (sudo asks for your password)..."
+    if ! sudo tee "$SERVICE_UNIT_FILE" > /dev/null < "$tmp_unit"; then
+        rm -f "$tmp_unit"
+        log_error "Could not write $SERVICE_UNIT_FILE."
+        return 1
+    fi
+    rm -f "$tmp_unit"
+
+    sudo systemctl daemon-reload || { log_error "systemctl daemon-reload failed."; return 1; }
+    if ! sudo systemctl enable --now "${SERVICE_NAME}.service"; then
+        log_error "systemctl enable --now ${SERVICE_NAME}.service failed — see: journalctl -u ${SERVICE_NAME} -n 50"
+        return 1
+    fi
+
+    log_info "Waiting for the service to answer (backend up to 180 s, frontend up to 60 s)..."
+    if wait_for_service "$BACKEND_URL/api/v1/health" "Backend" 180 && wait_for_service "$FRONTEND_URL" "Frontend" 60; then
+        echo ""
+        log_success "${SERVICE_NAME}.service is running at $FRONTEND_URL (production)"
+        echo "  Logs:    journalctl -u ${SERVICE_NAME} -f"
+        echo "  Status:  ./cogitate.sh status"
+        echo "  Remove:  ./cogitate.sh uninstall-service"
+        echo ""
+        return 0
+    fi
+    log_error "The unit was enabled but did not answer — see: journalctl -u ${SERVICE_NAME} -n 50 --no-pager"
+    return 1
+}
+
+cmd_uninstall_service() {
+    if ! service_available; then
+        log_error "systemd is not running on this host — nothing to uninstall."
+        return 1
+    fi
+    if [ ! -f "$SERVICE_UNIT_FILE" ]; then
+        log_info "No ${SERVICE_NAME}.service is installed — nothing to remove."
+        return 0
+    fi
+    log_info "Disabling and stopping ${SERVICE_NAME}.service..."
+    if ! sudo systemctl disable --now "${SERVICE_NAME}.service"; then
+        log_warning "systemctl disable --now reported a problem (continuing)."
+    fi
+    if ! sudo rm -f "$SERVICE_UNIT_FILE"; then
+        log_error "Could not remove $SERVICE_UNIT_FILE."
+        return 1
+    fi
+    sudo systemctl daemon-reload || log_warning "systemctl daemon-reload reported a problem."
+    sudo systemctl reset-failed "${SERVICE_NAME}.service" 2>/dev/null || true
+    log_success "${SERVICE_NAME}.service removed."
+}
+
 # =============================================================================
 # Command Implementations
 # =============================================================================
@@ -1583,6 +1716,14 @@ cmd_uninstall() {
         fi
     done
 
+    local unit_present=0
+    if service_available && [ -f "$SERVICE_UNIT_FILE" ]; then
+        unit_present=1
+        echo ""
+        echo "  Systemd unit (disabled and removed with the rest):"
+        echo "    ${SERVICE_NAME}.service"
+    fi
+
     if [ "$purge" = 1 ]; then
         echo ""
         echo "  The installation's own data — INCLUDED, no undo:"
@@ -1613,7 +1754,7 @@ cmd_uninstall() {
     echo "  Untouched: git, Node.js, uv and Python (shared toolchain), and the source tree."
     echo ""
 
-    if [ "${#candidates[@]}" -eq 0 ]; then
+    if [ "${#candidates[@]}" -eq 0 ] && [ "$unit_present" = 0 ]; then
         log_info "nothing to remove — this looks already uninstalled."
         return 0
     fi
@@ -1650,10 +1791,20 @@ cmd_uninstall() {
     # Stop first: a running backend holds cogitate.db open (WAL), and vite holds node_modules.
     # Guarded for the same reason as cmd_stop — a held-port return 1 must not abort a
     # removal the user already confirmed, before a single path is touched.
+    # A systemd unit is part of what install created: disable and remove it (which also
+    # stops the service serve owns — the PID-file stop below has nothing to kill then).
+    local unit_removed=0
+    if [ "$unit_present" = 1 ]; then
+        if cmd_uninstall_service; then
+            unit_removed=1
+        else
+            log_warning "the service unit reported a problem (continuing)"
+        fi
+    fi
     stop_frontend || log_warning "frontend stop reported a problem (continuing)"
     stop_backend  || log_warning "backend stop reported a problem (continuing)"
 
-    local failed=0 removed=0
+    local failed=0 removed=$unit_removed
     for path in "${candidates[@]}"; do
         rm -rf -- "$SCRIPT_DIR/$path"
         if [ -e "$SCRIPT_DIR/$path" ]; then
@@ -1693,6 +1844,8 @@ cmd_help() {
     echo "  serve     - Run both halves in the foreground (systemd / container entrypoint)"
     echo "  stop      - Stop all services gracefully"
     echo "  restart   - Stop then start all services (in place under a unit)"
+    echo "  install-service   - Install cogitate.service and enable it at boot (asks for sudo)"
+    echo "  uninstall-service - Disable and remove cogitate.service"
     echo "  mode      - Switch the frontend: development | production"
     echo "  status    - Show service status and health"
     echo "  verify    - Check the install can actually answer (one readiness verdict)"
@@ -1708,6 +1861,7 @@ cmd_help() {
     echo "  ./cogitate.sh restart        # Restart after code changes"
     echo "  ./cogitate.sh mode prod      # Serve the built bundle (faster UI)"
     echo "  ./cogitate.sh mode dev       # Back to the dev server"
+    echo "  ./cogitate.sh install-service  # Run at boot as cogitate.service"
     echo ""
     echo "URLs:"
     echo "  Frontend: $FRONTEND_URL"
@@ -1743,6 +1897,12 @@ main() {
             ;;
         serve)
             cmd_serve
+            ;;
+        install-service)
+            cmd_install_service
+            ;;
+        uninstall-service)
+            cmd_uninstall_service
             ;;
         stop)
             cmd_stop
