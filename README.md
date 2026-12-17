@@ -136,6 +136,7 @@ cd cogitate-0.1.5
 
 # 4. Open it
 #    Frontend:    http://localhost:5173
+#    Setup:       http://localhost:5173/setup?tab=express  (one model, one key)
 #    Backend API: http://localhost:8000/api/v1
 #    API Docs:    http://localhost:8000/docs
 ```
