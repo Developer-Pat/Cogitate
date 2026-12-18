@@ -37,6 +37,41 @@ class TestThePlaceholderIsOnlyForLoopback:
         assert placeholder_key_for("") is None
 
 
+class TestALocalClassRowIsKeylessWhereverItIsAddressed:
+    """The container's host model is host.docker.internal, not loopback.
+
+    Measured in the container image: chat to a `llama` row at
+    http://host.docker.internal:8080/v1 failed with litellm's "Missing credentials" — the
+    placeholder tested the literal loopback hosts, so the keyless local server got no key.
+    Given the row's provider_type the class decides; a cloud-typed row off the loopback
+    still owes its key.
+    """
+
+    def test_a_local_class_row_off_the_loopback_gets_one(self):
+        assert (
+            placeholder_key_for("http://host.docker.internal:8080/v1", "openai//m", "llama")
+            == LOCAL_KEY_PLACEHOLDER
+        )
+        assert (
+            placeholder_key_for("http://192.168.0.10:8080/v1", "openai//m", "llama")
+            == LOCAL_KEY_PLACEHOLDER
+        )
+        assert (
+            placeholder_key_for("http://192.168.0.10:11434", "ollama/qwen", "ollama")
+            == LOCAL_KEY_PLACEHOLDER
+        )
+
+    def test_a_cloud_class_row_off_the_loopback_still_gets_none(self):
+        assert placeholder_key_for("https://api.deepseek.com", "deepseek/x", "deepseek") is None
+        assert placeholder_key_for("https://openrouter.ai/api/v1", "openrouter/x", "openrouter") is None
+
+    def test_a_cloud_typed_row_on_the_loopback_is_still_local(self):
+        assert (
+            placeholder_key_for("http://127.0.0.1:8080/v1", "openai//m", "openai")
+            == LOCAL_KEY_PLACEHOLDER
+        )
+
+
 class TestARowNameFindsItsProvidersKey:
     def test_the_type_and_a_lowercased_name_agree(self, tmp_path):
         env = tmp_path / ".env"

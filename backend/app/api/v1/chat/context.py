@@ -100,6 +100,7 @@ class ChatContext:
     parameters: Dict[str, Any]
     api_base: Optional[str] = None   # Provider base URL (e.g. Ollama host)
     api_key: Optional[str] = None    # Decrypted provider API key
+    provider_type: Optional[str] = None  # The provider row's dialect (None when no row was found)
     # THE RESOLVER'S CHAIN FOR THIS TURN (R3) — the ordered candidates, resolved in
     # the router where the session is (the `output_budget` seam). The stream's open
     # walks it, so the chat path can fail over too; empty = the request is the single
@@ -520,6 +521,7 @@ async def prepare_chat_context(
         parameters=request_params,
         api_base=api_base,
         api_key=api_key,
+        provider_type=provider_row.provider_type if provider_row else None,
         model_window=model_window,
         model_thinking=model_thinking,
         input_budget=input_budget,
@@ -573,7 +575,9 @@ def build_llm_request(
         # in the router's chat_delegate — the WRONG function; the
         # stream's kwargs come from THIS build_llm_request.)
         from app.domain.providers.llm_factory import placeholder_key_for
-        _placeholder = placeholder_key_for(context.api_base, getattr(context, "model", None))
+        _placeholder = placeholder_key_for(
+            context.api_base, getattr(context, "model", None), getattr(context, "provider_type", None)
+        )
         if _placeholder:
             request_kwargs["api_key"] = _placeholder
         logger.info("BUILD-DEBUG elif fired (api_base=%s)", bool(context.api_base))

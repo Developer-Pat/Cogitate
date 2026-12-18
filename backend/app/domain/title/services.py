@@ -451,7 +451,7 @@ Topics:""",
             else:
                 from app.domain.providers.llm_factory import placeholder_key_for
 
-                _placeholder = placeholder_key_for(api_base, model_name)
+                _placeholder = placeholder_key_for(api_base, model_name, self.provider_type)
                 if _placeholder:
                     config["api_key"] = _placeholder
         elif self.api_key:

@@ -1119,6 +1119,8 @@ async def chat_delegate(
 
     api_key = None
 
+    provider_row = None
+
     try:
 
         provider_query = select(Provider).where(
@@ -1218,7 +1220,9 @@ async def chat_delegate(
         # need a NON-EMPTY key for the litellm's openai-adapter —
         # the 'Missing credentials' error otherwise.
         from app.domain.providers.llm_factory import placeholder_key_for
-        _placeholder = placeholder_key_for(api_base)
+        _placeholder = placeholder_key_for(
+            api_base, None, provider_row.provider_type if provider_row else None
+        )
         if _placeholder:
             request_kwargs["api_key"] = _placeholder
         logger.info("BUILD-DEBUG elif fired (api_base=%s api_key=%r)", bool(api_base), api_key)
@@ -3612,7 +3616,7 @@ def _backup_request(request_kwargs: Dict[str, Any], candidate: Any) -> Dict[str,
         # alias stays the source of the endpoint; the root is derived from it.
         kwargs["api_base"] = api_base_for(kwargs["model"], alias_base)
         from app.domain.providers.llm_factory import placeholder_key_for
-        _placeholder = placeholder_key_for(kwargs["api_base"], kwargs.get("model"))
+        _placeholder = placeholder_key_for(kwargs["api_base"], kwargs.get("model"), candidate.provider_type)
         if _placeholder:
             kwargs["api_key"] = _placeholder
 
