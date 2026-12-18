@@ -1,5 +1,5 @@
 ---
-title: A container image for a stranger to try — the map of the pieces, and the boundary it draws
+title: A container image for a new user to try — the map of the pieces, and the boundary it draws
 type: issue
 category: issues
 order: 6
@@ -9,7 +9,7 @@ updated: 2026-12-18
 tags: [type/issue, domain/packaging, domain/lifecycle]
 ---
 
-# A container image for a stranger to try — the map of the pieces, and the boundary it draws
+# A container image for a new user to try — the map of the pieces, and the boundary it draws
 
 **Status**: **OPEN — needs a ruling.** The family's front door and its boundary decision: the image
 carries the app and points at the runtimes the app already reaches through seams. One item is
@@ -68,7 +68,7 @@ tarball and joins the release page beside it.
 | 12 | `backend/Dockerfile:1-24` (**source**, **measured**) | `python:3.12-slim`, `pip install .`, `EXPOSE 5555` (flower), `CMD ["python","main.py"]`; `main.py:1-2` prints "Hello from cogitate!" | **nothing** — no tracked file references it |
 | 13 | `git ls-files` (**measured**) | **2462** tracked files; **1** Dockerfile (row 12); no compose, no `.dockerignore` | — |
 | 14 | `cogitate.sh:1232-1293` (**source**) | `release`: version from `pyproject.toml:1253`, `git archive HEAD` → `dist/cogitate-<version>.tar.gz` (`:1273`) + `.sha256` (`:1277`); refuses a dirty tree (`:1244-1250`) and a README naming another file (`:1264-1267`) | the maintainer; no tracked upload script exists |
-| 15 | `README.md:26-41`, `120-142` (**source**) | the stranger's door today: tarball → `./cogitate.sh install && ./cogitate.sh start` → `http://localhost:5173` | a new user |
+| 15 | `README.md:26-41`, `120-142` (**source**) | the new user's door today: tarball → `./cogitate.sh install && ./cogitate.sh start` → `http://localhost:5173` | a new user |
 | 16 | GitHub API (**measured**) | repo **PUBLIC**; `main` = `b3f6c81` (tag `v0.1.5`), `dev` = `4b9a07a`; tags `v0.1.1..v0.1.5`; workflow files: `ci.yml` only | — |
 | 17 | `backend/app/skills/loader.py:139` (**source**) | `meta.get("cogitate") or meta.get("hermes")` — the one other place the word appears; a metadata alias, not a runtime call | the skill loader |
 
@@ -93,7 +93,7 @@ flowchart TB
   TAG --> TAR["tarball + sha256<br/>GitHub Releases"]
   TAG --> BUILD["image build — proposed<br/>node 22 + uv Python 3.14<br/>npm ci · uv sync --frozen"]
   BUILD --> IMG["ghcr.io/developer-pat/cogitate:0.1.x<br/>proposed"]
-  TAR --> DOORS["a stranger's two doors"]
+  TAR --> DOORS["a new user's two doors"]
   IMG --> DOORS
   BUILD --> SERVE["ENTRYPOINT ./cogitate.sh serve<br/>uvicorn :8000 · vite preview :5173<br/>one published port 5173"]
   SERVE --> STATE[("named volume /state<br/>cogitate.db · checkpoints.db<br/>data/ · agents/ · logs · .env")]

@@ -97,7 +97,7 @@ flowchart TB
   A ~~~ B
   subgraph B["OPTION B — local build only"]
     direction LR
-    B1["docker build ."] --> B2["no registry door<br/>a stranger needs the repo"]
+    B1["docker build ."] --> B2["no registry door<br/>a new user needs the repo"]
   end
   A ~~~ C
   subgraph C["OPTION C — publish :edge on every push to main"]
@@ -113,7 +113,7 @@ flowchart TB
 | | A — pinned build + GHCR on tag | B — local build only | C — `:edge` on every push |
 |---|---|---|---|
 | what it removes | the manual build; one command for a user (`docker run … ghcr.io/…`) | nothing to maintain in CI | the wait for a tag |
-| where it breaks down | a Docker build on a runner (minutes) and a second artifact to keep in step with the tag | a stranger needs the repo **and** Docker, and must know the build | `:edge` is never a release; every push becomes pullable with no label |
+| where it breaks down | a Docker build on a runner (minutes) and a second artifact to keep in step with the tag | a new user needs the repo **and** Docker, and must know the build | `:edge` is never a release; every push becomes pullable with no label |
 | agrees with earlier rulings | yes — in-repo, tag-driven release (`./cogitate.sh release` names the version from `pyproject.toml`); GHCR is the GitHub surface the repo already lives on | partly | no — the repo's release story is tags |
 | cost | one workflow + one Dockerfile to maintain | nothing failing from the **tarball's** release path today | a second tag to explain |
 
@@ -133,7 +133,7 @@ flowchart TB
 - **d. One copy of the answer.** No second version literal: the tag, the tarball, the image tag and
   the UI's version all derive from `pyproject.toml` (rows 7–9).
 
-**2. Local build only** — the Dockerfile and README, no registry: nothing in CI. Costs a stranger
+**2. Local build only** — the Dockerfile and README, no registry: nothing in CI. Costs a new user
 the repo and the build; no ghcr.io door.
 
 **3. Publish `:edge` on every push to `main`** — always fresh, never a release; a second tag policy

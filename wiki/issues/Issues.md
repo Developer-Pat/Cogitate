@@ -42,7 +42,7 @@ the Site Index links this section, never its pages.
 
 ## In flight
 
-- [[issues/container-image-the-map|A container image for a stranger to try — the map of the pieces, and the boundary it draws]] —
+- [[issues/container-image-the-map|A container image for a new user to try — the map of the pieces, and the boundary it draws]] —
   **OPEN — needs a ruling.** The family's front door: this map plus four decision pages. The app is two processes over
   SQLite files in its own tree; three reaches are not code — Hermes (Exa's `hermes acp`), the `edge-tts` CLI (keyless
   TTS, off by default), the whisper bridge (system `python3`) — and GitHub serves CI, tags `v0.1.1..v0.1.5` and a

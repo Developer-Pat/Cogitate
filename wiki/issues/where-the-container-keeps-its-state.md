@@ -122,7 +122,7 @@ flowchart TB
 | mounts in the run line | `-v cogitate:/state` | 5+ (dirs and files) | `-e DATABASE_URL=…` and a tree to hold the shipped dirs |
 | where it breaks down | the entrypoint's wire list must be kept beside the `Paths` declarations (a new state path has to be added to the list) | a named volume covers a **directory**; the two root DBs would be bind mounts from a host directory whose files must pre-exist with the right owner; `-wal`/`-shm` then live beside the bound files | the app would look for `wiki/`, `backend/alembic/`, `backend/templates/agents/` inside `/state` — a fresh volume answers with missing migrations, no seed agents, no wiki |
 | agrees with earlier rulings | yes — "one volume" (the explore); `WORKFLOW_CHECKPOINT_DB` stays a plain env knob | partly | no — `DATABASE_URL` exists for tests and the industrial fork (Postgres), not as a state-relocation switch |
-| cost | one entrypoint script, one `VOLUME /state` | a long run line a stranger can get wrong | a broken install that looks like a broken image |
+| cost | one entrypoint script, one `VOLUME /state` | a long run line a new user can get wrong | a broken install that looks like a broken image |
 
 **Recommendation: A — one named volume at `/state`, seeded and wired by the entrypoint.** The app
 already resolves configuration by path (`.env`) and SQLite already follows a symlinked database
