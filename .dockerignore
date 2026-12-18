@@ -1,0 +1,69 @@
+# .dockerignore — the image's build context is the tracked tree (~30 MB).
+#
+# Patterns are anchored to the context root (as in Docker: `*.db` matches only
+# a root-level file); nested paths carry their own `**/` declarations.
+#
+# Everything a host install leaves in its own tree is excluded: the state that
+# lives in the /state volume (databases, data/, agents/, logs, trash), the
+# toolchains the image builds for itself (.venv, node_modules, dist), and the
+# untracked local notes. `.env.example` stays — the entrypoint seeds /state/.env
+# from it.
+
+# VCS and editor/config noise
+.git
+.gitignore
+.gitattributes
+.github
+.pre-commit-config.yaml
+.vscode
+**/.obsidian
+
+# Host toolchains and local build output
+.venv
+node_modules
+**/node_modules
+frontend/dist
+dist
+**/storybook-static
+
+# Host state — lives in the /state volume, never in the image
+.env
+**/.env
+.env.bak
+*.db
+*.db-*
+*.db.*
+**/*.db
+**/*.db-*
+**/*.db.*
+data
+agents
+backend/logs
+backend/data
+logs
+trash
+.hermes
+.exa-workspace
+
+# Untracked local tree
+local
+todo
+_archive
+_backups
+backups
+_trash
+db
+exports
+tmp
+_research
+
+# Runtime caches and build leftovers
+**/__pycache__
+**/*.pyc
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+**/*.egg-info
+**/nohup.out
+.pids
+.app_pids
