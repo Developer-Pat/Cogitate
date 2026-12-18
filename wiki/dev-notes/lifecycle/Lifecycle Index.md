@@ -19,6 +19,7 @@ By **when it happens**, not by topic — so a new fact has an obvious home:
 |---|---|---|
 | **Launching** | [[dev-notes/lifecycle/starting|Starting]] | the launcher, the ports it binds, and the two frontend builds |
 | **As a service** | [[dev-notes/lifecycle/service|Service]] | the foreground seam, the systemd unit, and the retry budget |
+| **In a container** | [[dev-notes/lifecycle/container|Container]] | the image, the one port, and the /state volume |
 | **Boot** | [[dev-notes/lifecycle/startup|Startup]] | what runs, in what order, before the app serves |
 | **Running** | [[dev-notes/lifecycle/background-work|Background Work]] | what runs without anyone asking, and how to turn it off |
 | **Stopping** | [[dev-notes/lifecycle/shutdown|Shutdown]] | the drain, the bound, and the record of how it ended |
@@ -28,6 +29,7 @@ By **when it happens**, not by topic — so a new fact has an obvious home:
 
 - [[dev-notes/lifecycle/starting|Starting — the launcher, the ports, and the two builds]]
 - [[dev-notes/lifecycle/service|Running as a Service — the foreground seam, the unit, and the retry budget]]
+- [[dev-notes/lifecycle/container|Running in a Container — the image, the one port, and the /state volume]]
 - [[dev-notes/lifecycle/startup|Startup — the boot sequence]]
 - [[dev-notes/lifecycle/background-work|Background Work — what runs unasked]]
 - [[dev-notes/lifecycle/shutdown|Shutdown — the contract]]
