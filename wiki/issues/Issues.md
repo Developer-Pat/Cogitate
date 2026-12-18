@@ -5,7 +5,7 @@ category: issues
 order: 1
 confidence: high
 created: 2026-10-10
-updated: 2026-12-07
+updated: 2026-12-18
 tags: [type/index, domain/issues]
 ---
 
@@ -41,6 +41,38 @@ once is a sign the previous arc was cut one step early.
 the Site Index links this section, never its pages.
 
 ## In flight
+
+- [[issues/container-image-the-map|A container image for a stranger to try — the map of the pieces, and the boundary it draws]] —
+  **OPEN — needs a ruling.** The family's front door: this map plus four decision pages. The app is two processes over
+  SQLite files in its own tree; three reaches are not code — Hermes (Exa's `hermes acp`), the `edge-tts` CLI (keyless
+  TTS, off by default), the whisper bridge (system `python3`) — and GitHub serves CI, tags `v0.1.1..v0.1.5` and a
+  release tarball + `.sha256` from `./cogitate.sh release`, with **no image build**; the tree's only Dockerfile is
+  stale (`backend/Dockerfile`: python:3.12, `EXPOSE 5555`, `CMD python main.py` — prints hello). Recommendation:
+  **A** — core image; the runtimes stay outside through their existing seams (the one open item: whether `edge-tts` is baked).
+
+- [[issues/one-port-what-serves-the-bundle|One port — the bundle is served by vite preview through serve, or by nginx in front]] —
+  **OPEN — needs a ruling.** `./cogitate.sh serve` runs uvicorn `:8000` + `npx vite preview --strictPort` on `:5173`
+  (proxying `/api` with ws + `/static`) — the seam the systemd unit already runs — carrying Node 22 and **740 M** of
+  `node_modules` (vite and both config plugins are devDependencies imported at config load) against **40 M** of `dist`.
+  Recommendation: **A** — `serve` as ENTRYPOINT; nginx wins only if image size becomes the constraint.
+
+- [[issues/where-the-container-keeps-its-state|Where the container keeps its state — one volume, a symlink farm, and the re-rooting trap in DATABASE_URL]] —
+  **OPEN — needs a ruling.** State is two root DBs (`cogitate.db`, `checkpoints.db`, each with `-wal`/`-shm`), six
+  state directories and `.env`. SQLite follows a symlinked database and writes `-wal`/`-shm` beside the target
+  (**measured**); `DATABASE_URL` is **not** a state seam — `Paths.from_settings` re-roots **29** fields including **10**
+  tracked trees (**measured**). Recommendation: **A** — one `/state` volume seeded and wired by the entrypoint.
+
+- [[issues/what-the-image-pins-and-how-it-publishes|What the image pins, and how a tag becomes an image — the GitHub interface, round two]] —
+  **OPEN — needs a ruling.** The pins already in the tree: Python 3.14 via `.python-version` and uv, `uv.lock` frozen,
+  Node 22 and `package-lock.json` (`npm ci`); missing: a base-image digest and a tag-equals-version check. Recommendation:
+  **A** — `node:22-slim` by digest with uv's Python; multi-stage build; a tag-push workflow pushing
+  `ghcr.io/developer-pat/cogitate:<version>` + `:latest`; the stale `backend/Dockerfile` removed.
+
+- [[issues/exa-without-hermes-inside|Exa without Hermes inside the image — a stdio bridge, and the two things that do not follow it]] —
+  **OPEN — needs a ruling.** Exa spawns `hermes acp` over stdio from the `command` field; a relay (`ssh …`,
+  `docker exec -i …`) reaches a Hermes elsewhere (official image `nousresearch/hermes-agent`, state at `/opt/data`), but
+  `HERMES_HOME` isolation fires only on a `hermes` basename and the probe checks only the first token. Recommendation:
+  **A** — docs now; probe honesty as its own item if a bridge is adopted.
 
 - [[issues/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
   **RULED — A, staged; differ + generator LANDED, completeness in B4** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
