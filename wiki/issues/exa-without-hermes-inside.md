@@ -11,9 +11,12 @@ tags: [type/issue, domain/external-agent, domain/packaging]
 
 # Exa without Hermes inside the image — a stdio bridge, and the two things that do not follow it
 
-**Status**: **OPEN — needs a ruling.** How a core image (no Hermes) reaches a Hermes install
-elsewhere — through the Exa command field as a stdio bridge — and what a bridge does not carry with
-it.
+**Status**: **RULED — A, staged** *(2026-12-18: "we are going to leave hermes outside for now … first
+we need to get it set up then wire it together … simplify the wiring and document it properly so a
+user with Hermes installed can figure it out")*. Hermes stays out of the image; the image carries
+none of it, and the wiring is **documentation** for a user who brings an ACP runtime. Stage 2 (the
+probe's honesty) is deferred until a relay is actually adopted. The rejected provisioning shapes are
+recorded below.
 **Found**: 2026-12-18, reading the Exa ACP client, its activation probe and the home provisioning;
 and reading the upstream Hermes Docker surface (`nousresearch/hermes-agent`) for what a Hermes
 container looks like. Line numbers below are re-measured this session.
@@ -141,6 +144,39 @@ runtime and names the relay commands and the home caveat; nothing in the image c
 if a bridge is adopted, is the **probe honesty** item: `probe_runnable` and `_check_runtime` should
 not report a relay's first token (`docker`, `ssh`) as *the runtime* — or should say *what* they
 checked (a relay command answers a different question than a local binary).
+
+**RULED — A, staged (2026-12-18).** The user's words: *"we are going to leave hermes outside for
+now. as you say, ACP gives us a pluggable architecture. People with hermes already installed have
+options for installing Cogitate, tarball or git cloning. first we need to get it set up then wire it
+together. Maybe we can simplify the wiring and document it properly so a user with Hermes installed
+can figure it out."* And on the longer view: *"if the user has hermes (or their agent) available,
+then hermes can handle the wiring jenga. If the user does not want Hermes et. al. there is little to
+hook up."* **B is deferred** (the canonical two-container shape, not now); **C stays declined**.
+
+**The dependency is on ACP, not on Hermes.** The client is a generic ACP JSON-RPC client —
+`initialize → session/new → session/prompt → session/close` (`services.py:5-19`: *"the thin-ACP-client
+pattern: we do NOT reimplement an agent; we drive an external one"*) — and ACP is an open protocol
+(Zed's Agent Client Protocol) whose registry lists many agents (Gemini CLI, Claude Agent, Codex,
+goose …). Hermes is the **reference adapter**; the Hermes-specific parts are the default command, the
+`HERMES_HOME` isolation gate (`services.py:565-568`), the install hint (`activation.py:36`) and
+`activate_exa.py`'s provisioning of the Hermes home layout. Everything else is the protocol.
+
+**One topology nuance for the docs.** A **host install** (tarball or clone) beside a host Hermes is
+zero wiring today: the default command is `hermes acp` and `serve` puts `~/.local/bin` on `PATH`
+(`cogitate.sh:521-522`). A **container** is the one place a host Hermes does not just answer — the
+container cannot see the host's `~/.local/bin/hermes` — so the container's paragraph says *Exa is
+inactive; bring a runtime through the command field (a relay)* and does not promise the same
+zero-wiring.
+
+**Provisioning shapes considered and rejected** (so the next reader does not re-open them):
+
+| shape | why it lost |
+|---|---|
+| `docker exec` install into the running container | lands in `~/.local/bin` + `~/.hermes` on the container's writable layer — **lost on `docker rm` / image upgrade**, so the "not on PATH" door silently returns; also needs `git` in the image (the installer clones; `curl` is already there for `serve`'s health wait) |
+| install into the state volume (`HERMES_HOME=/state/…`, persistent `HOME`) | survives upgrades but binds the runtime to the image's glibc and to PATH/HOME wiring across the volume — a fragile recipe to document |
+| a baked flavour (`WITH_HERMES=1`, or a `:<version>-exa` tag) | ships two products on one version number; a Hermes update needs a new Cogitate image |
+| a sibling Hermes container + compose | canonical later (B), not now: a second container, a relay, and the probe fix |
+| Cogitate's own Hermes-like harness for Exa | a full agent runtime — harder than it looks; the ACP port keeps the door open |
 
 ## What is already settled (do not re-litigate)
 

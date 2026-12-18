@@ -69,10 +69,14 @@ the Site Index links this section, never its pages.
   `ghcr.io/developer-pat/cogitate:<version>` + `:latest`; the stale `backend/Dockerfile` removed.
 
 - [[issues/exa-without-hermes-inside|Exa without Hermes inside the image — a stdio bridge, and the two things that do not follow it]] —
-  **OPEN — needs a ruling.** Exa spawns `hermes acp` over stdio from the `command` field; a relay (`ssh …`,
-  `docker exec -i …`) reaches a Hermes elsewhere (official image `nousresearch/hermes-agent`, state at `/opt/data`), but
-  `HERMES_HOME` isolation fires only on a `hermes` basename and the probe checks only the first token. Recommendation:
-  **A** — docs now; probe honesty as its own item if a bridge is adopted.
+  **RULED — A, staged** *(2026-12-18: "we are going to leave hermes outside for now … simplify the wiring and document it
+  properly so a user with Hermes installed can figure it out")*. Exa spawns an ACP agent over stdio from the `command` field
+  (the protocol is Zed's ACP — Hermes is the reference adapter); a host install beside a host Hermes is zero wiring, a
+  container's Exa stays inactive until a runtime is supplied through the command field. **Deferred:** the sibling Hermes
+  container + compose. **Rejected:** `docker exec` install (lost on container replace), volume install (fragile across
+  upgrades), baked flavour (two products, one version), an own agent harness (a full runtime; ACP keeps the door open).
+  Stage 1 is the documentation; the probe honesty fix (`probe_runnable` checks only the first token) waits until a relay is
+  adopted.
 
 - [[issues/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
   **RULED — A, staged; differ + generator LANDED, completeness in B4** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:

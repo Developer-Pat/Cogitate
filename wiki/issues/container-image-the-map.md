@@ -12,9 +12,9 @@ tags: [type/issue, domain/packaging, domain/lifecycle]
 # A container image for a new user to try — the map of the pieces, and the boundary it draws
 
 **Status**: **OPEN — needs a ruling.** The family's front door and its boundary decision: the image
-carries the app and points at the runtimes the app already reaches through seams. One item is
-genuinely open — whether the `edge-tts` CLI is carried — and the rest is settled (Hermes out,
-`serve` as ENTRYPOINT, state on a volume, in the repository).
+carries the app and points at the runtimes the app already reaches through seams. **Ruled so far:**
+in the repository; Hermes stays outside the image ([[issues/exa-without-hermes-inside|page 5]]).
+**Still open on this page:** whether the `edge-tts` CLI is carried.
 **Found**: 2026-12-18, measuring the tree, the `serve` seam, the state-path locator, and the three
 external runtime seams. Every line number below was re-measured this session.
 **Where**: `cogitate.sh` (serve, release), `backend/app/core/config.py`,
@@ -191,8 +191,9 @@ instead of baking three runtimes into a "try it" image. Option 2 stays on the ta
 
 ## What is already settled (do not re-litigate)
 
-- **Core yes, Exa no** — the user's pick after the service arc (2026-12-17), the ruling this family
-  was opened on.
+- **Core yes, Exa no — and Hermes stays outside the image** (the pick of 2026-12-17; restated
+  2026-12-18: "we are going to leave hermes outside for now"). Exa needs an ACP runtime the user
+  brings; the wiring is documentation, not image content — [[issues/exa-without-hermes-inside|page 5]].
 - **In this repository** — the user's ruling (2026-12-18): Dockerfile, `.dockerignore`, the
   entrypoint and the publish workflow live in Cogitate; not a fork, not a separate packaging repo.
 - **Local models never bake in** — point providers at the host; GPU documented, not required.
