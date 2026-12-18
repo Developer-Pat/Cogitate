@@ -43,12 +43,14 @@ the Site Index links this section, never its pages.
 ## In flight
 
 - [[issues/container-image-the-map|A container image for a new user to try — the map of the pieces, and the boundary it draws]] —
-  **OPEN — needs a ruling.** The family's front door: this map plus four decision pages. The app is two processes over
-  SQLite files in its own tree; three reaches are not code — Hermes (Exa's `hermes acp`), the `edge-tts` CLI (keyless
-  TTS, off by default), the whisper bridge (system `python3`) — and GitHub serves CI, tags `v0.1.1..v0.1.5` and a
-  release tarball + `.sha256` from `./cogitate.sh release`, with **no image build**; the tree's only Dockerfile is
-  stale (`backend/Dockerfile`: python:3.12, `EXPOSE 5555`, `CMD python main.py` — prints hello). Recommendation:
-  **A** — core image; the runtimes stay outside through their existing seams (the one open item: whether `edge-tts` is baked).
+  **RULED — A** *(2026-12-18: "same as the tarball does for now we can leave that for a post-install configuration")*.
+  The family's front door: this map plus four decision pages. The app is two processes over SQLite files in its own
+  tree; three reaches are not code — Hermes (Exa's `hermes acp`), the `edge-tts` CLI (keyless TTS, off by default), the
+  whisper bridge (system `python3`) — and GitHub serves CI, tags `v0.1.1..v0.1.5` and a release tarball + `.sha256` from
+  `./cogitate.sh release`, with **no image build**; the tree's only Dockerfile is stale (`backend/Dockerfile`:
+  python:3.12, `EXPOSE 5555`, `CMD python main.py` — prints hello). **The image is core-only** — the three runtimes
+  stay outside through their seams; `edge-tts` left out (post-install configuration), Hermes out, LLM endpoints on the
+  host.
 
 - [[issues/one-port-what-serves-the-bundle|One port — the bundle is served by vite preview through serve, or by nginx in front]] —
   **OPEN — needs a ruling.** `./cogitate.sh serve` runs uvicorn `:8000` + `npx vite preview --strictPort` on `:5173`

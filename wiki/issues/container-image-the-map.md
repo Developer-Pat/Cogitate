@@ -11,10 +11,10 @@ tags: [type/issue, domain/packaging, domain/lifecycle]
 
 # A container image for a new user to try — the map of the pieces, and the boundary it draws
 
-**Status**: **OPEN — needs a ruling.** The family's front door and its boundary decision: the image
-carries the app and points at the runtimes the app already reaches through seams. **Ruled so far:**
-in the repository; Hermes stays outside the image ([[issues/exa-without-hermes-inside|page 5]]).
-**Still open on this page:** whether the `edge-tts` CLI is carried.
+**Status**: **RULED — A (2026-12-18).** The image is core-only: Hermes, the `edge-tts` CLI and the
+whisper bridge all stay **outside**, reached through the seams the app already has; the tarball
+install is the reference. In the repository; Hermes outside ([[issues/exa-without-hermes-inside|page 5]]);
+**`edge-tts` left out** — "same as the tarball does for now … a post-install configuration".
 **Found**: 2026-12-18, measuring the tree, the `serve` seam, the state-path locator, and the three
 external runtime seams. Every line number below was re-measured this session.
 **Where**: `cogitate.sh` (serve, release), `backend/app/core/config.py`,
@@ -188,6 +188,12 @@ inside a container.
 missing until a person provisions them — and it keeps every runtime on the seam it already has
 instead of baking three runtimes into a "try it" image. Option 2 stays on the table for a later
 "batteries" image if a keyless-voice image is ever asked for; it is not asked for now.
+
+**RULED — A (a–d), 2026-12-18.** In the user's words: *"same as the tarball does for now we can leave
+that for a post-install configuration."* The image carries the app only; `edge-tts` is left out (the
+TTS capability reports the missing voice exactly as a tarball install without the CLI does), Hermes
+stays out (page 5), whisper stays out, and LLM endpoints point at the host. **B** (the CLI baked) lost
+to parity with the tarball install and to the lockfile; **C** stays declined.
 
 ## What is already settled (do not re-litigate)
 
