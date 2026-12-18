@@ -64,7 +64,9 @@ the Site Index links this section, never its pages.
 
 - [[issues/what-the-image-pins-and-how-it-publishes|What the image pins, and how a tag becomes an image — the GitHub interface, round two]] —
   **OPEN — needs a ruling.** The pins already in the tree: Python 3.14 via `.python-version` and uv, `uv.lock` frozen,
-  Node 22 and `package-lock.json` (`npm ci`); missing: a base-image digest and a tag-equals-version check. Recommendation:
+  Node 22 and `package-lock.json` (`npm ci`); missing: a base-image digest and a tag-equals-version check. **Sequencing
+  ruled (2026-12-18):** the first image ships on the next normal release tag; the gate is local exercise → a
+  Docker-only clean-room run → tag-triggered CI build + smoke + anonymous pull-back before `:latest`. Recommendation:
   **A** — `node:22-slim` by digest with uv's Python; multi-stage build; a tag-push workflow pushing
   `ghcr.io/developer-pat/cogitate:<version>` + `:latest`; the stale `backend/Dockerfile` removed.
 

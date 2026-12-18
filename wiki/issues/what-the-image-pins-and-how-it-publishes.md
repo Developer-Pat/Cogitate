@@ -143,6 +143,23 @@ to explain. Not recommended.
 digest. `:latest` moves only on a tag. **The stale `backend/Dockerfile` goes in the same change** —
 a Dockerfile that builds a python-3.12 app on port 5555 is worse than none.
 
+## The gate before a public image
+
+**Sequencing ruled (2026-12-18): the first image ships on the next normal release tag** — the same
+version as the tarball, no container-only preview tag. The gate before `:latest` moves:
+
+1. **Build and exercise locally** — no publishing: keyless first boot reads `NOT READY — 3 of 3`
+   with its doors; the Setup walk ends at `READY`; a setting written survives a container replace;
+   stop/restart behave; logs carry the `serve:` / `backend:` / `frontend:` prefixes.
+2. **Clean-room container run** — a box with **Docker and nothing else** (no Node, no Python, no
+   uv): the image loaded from `docker save` or a local registry, pulling nothing from the host.
+3. **CI on the tag** — the tag-triggered workflow builds the image and smoke-checks it
+   (`:5173` answers `/api/v1/health`); the published `:<version>` is then pulled back
+   **anonymously** and run before `:latest` follows — the same read-back the tarball release does.
+
+What the image's release notes carry: the README's "Run it in a container" block, the "try it, not
+a replacement" framing, and the limits (Exa/TTS/STT absent; models on the host).
+
 ## What is already settled (do not re-litigate)
 
 - **In this repository** — the user's ruling (2026-12-18): the Dockerfile and the publish workflow
