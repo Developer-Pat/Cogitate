@@ -11,9 +11,9 @@ tags: [type/issue, domain/packaging, domain/sqlite]
 
 # Where the container keeps its state — one volume, a symlink farm, and the re-rooting trap in DATABASE_URL
 
-**Status**: **OPEN — needs a ruling.** Whether the container's state is one named volume at `/state`
-wired by the entrypoint (recommended), or a set of per-path mounts from the run line — and why the
-app's own `DATABASE_URL` override is **not** a state seam.
+**Status**: **RULED — A (2026-12-18).** One named volume at `/state`, seeded and wired by the
+entrypoint: directory symlinks, file symlinks for the two root databases, `.env` created once from
+`.env.example`. `DATABASE_URL` is not a state seam (`Paths.from_settings` re-roots 29 fields).
 **Found**: 2026-12-18, reading `Paths` in `backend/app/core/config.py`, running `Paths.from_settings`
 with a relocated database URL, and a scratch SQLite test of a symlinked database file. Every line
 number and measurement below is from this session.
@@ -129,6 +129,10 @@ already resolves configuration by path (`.env`) and SQLite already follows a sym
 into the volume, so the entrypoint owns the whole wiring and the run line stays
 `-v cogitate:/state`. **B wins only if** the user's `data/` and the database must live on different
 devices; nobody is asking for that in a "try it" image.
+
+**RULED — A (2026-12-18).** The user's words: the recommended options "all look good". One
+`/state` volume, entrypoint-seeded; **B** (per-path mounts) and **C** (`DATABASE_URL` re-rooting)
+are not built — C stays recorded as the trap it is (29 fields, 10 tracked trees).
 
 **Where the entrypoint's wire list lives:** it mirrors the `Paths` declarations (`config.py:81-158`).
 The ten tracked trees (`wiki/`, `backend/alembic/`, `backend/templates/`, `backend/tests/`,

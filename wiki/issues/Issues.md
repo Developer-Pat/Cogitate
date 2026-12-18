@@ -53,24 +53,24 @@ the Site Index links this section, never its pages.
   host.
 
 - [[issues/one-port-what-serves-the-bundle|One port — the bundle is served by vite preview through serve, or by nginx in front]] —
-  **OPEN — needs a ruling.** `./cogitate.sh serve` runs uvicorn `:8000` + `npx vite preview --strictPort` on `:5173`
-  (proxying `/api` with ws + `/static`) — the seam the systemd unit already runs — carrying Node 22 and **740 M** of
-  `node_modules` (vite and both config plugins are devDependencies imported at config load) against **40 M** of `dist`.
-  Recommendation: **A** — `serve` as ENTRYPOINT; nginx wins only if image size becomes the constraint.
+  **RULED — A** *(2026-12-18)*. `./cogitate.sh serve` runs uvicorn `:8000` + `npx vite preview --strictPort` on
+  `:5173` (proxying `/api` with ws + `/static`) — the seam the systemd unit already runs — carrying Node 22 and
+  **740 M** of `node_modules` (vite and both config plugins are devDependencies imported at config load) against
+  **40 M** of `dist`. `serve` is the ENTRYPOINT; nginx (B) and uvicorn-serves-dist (C) are not built.
 
 - [[issues/where-the-container-keeps-its-state|Where the container keeps its state — one volume, a symlink farm, and the re-rooting trap in DATABASE_URL]] —
-  **OPEN — needs a ruling.** State is two root DBs (`cogitate.db`, `checkpoints.db`, each with `-wal`/`-shm`), six
-  state directories and `.env`. SQLite follows a symlinked database and writes `-wal`/`-shm` beside the target
-  (**measured**); `DATABASE_URL` is **not** a state seam — `Paths.from_settings` re-roots **29** fields including **10**
-  tracked trees (**measured**). Recommendation: **A** — one `/state` volume seeded and wired by the entrypoint.
+  **RULED — A** *(2026-12-18)*. State is two root DBs (`cogitate.db`, `checkpoints.db`, each with `-wal`/`-shm`),
+  six state directories and `.env`. SQLite follows a symlinked database and writes `-wal`/`-shm` beside the target
+  (**measured**); `DATABASE_URL` is **not** a state seam — `Paths.from_settings` re-roots **29** fields including
+  **10** tracked trees (**measured**). One `/state` volume, seeded and wired by the entrypoint.
 
 - [[issues/what-the-image-pins-and-how-it-publishes|What the image pins, and how a tag becomes an image — the GitHub interface, round two]] —
-  **OPEN — needs a ruling.** The pins already in the tree: Python 3.14 via `.python-version` and uv, `uv.lock` frozen,
-  Node 22 and `package-lock.json` (`npm ci`); missing: a base-image digest and a tag-equals-version check. **Sequencing
-  ruled (2026-12-18):** the first image ships on the next normal release tag; the gate is local exercise → a
-  Docker-only clean-room run → tag-triggered CI build + smoke + anonymous pull-back before `:latest`. Recommendation:
-  **A** — `node:22-slim` by digest with uv's Python; multi-stage build; a tag-push workflow pushing
-  `ghcr.io/developer-pat/cogitate:<version>` + `:latest`; the stale `backend/Dockerfile` removed.
+  **RULED — A (a–d)** *(2026-12-18; sequencing: first image on the next normal release tag)*. The pins already in
+  the tree: Python 3.14 via `.python-version` and uv, `uv.lock` frozen, Node 22 and `package-lock.json` (`npm ci`);
+  added: a base-image digest and a tag-equals-version check. `node:22-slim` by digest with uv's Python; multi-stage
+  build; a tag-push workflow pushing `ghcr.io/developer-pat/cogitate:<version>` + `:latest`; the stale
+  `backend/Dockerfile` removed. The gate before `:latest` moves: local exercise → Docker-only clean-room run →
+  tag-triggered CI build + smoke + anonymous pull-back.
 
 - [[issues/exa-without-hermes-inside|Exa without Hermes inside the image — a stdio bridge, and the two things that do not follow it]] —
   **RULED — A, staged** *(2026-12-18: "we are going to leave hermes outside for now … simplify the wiring and document it

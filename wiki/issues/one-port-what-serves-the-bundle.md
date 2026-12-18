@@ -11,9 +11,9 @@ tags: [type/issue, domain/packaging, domain/frontend]
 
 # One port — the bundle is served by vite preview through serve, or by nginx in front
 
-**Status**: **OPEN — needs a ruling.** Whether the image's front door is the `serve` seam it already
-has (`serve` → `npx vite preview --strictPort` on one port, proxying `/api` and `/static`), or nginx
-serving `dist` in front of uvicorn.
+**Status**: **RULED — A (2026-12-18).** `./cogitate.sh serve` is the ENTRYPOINT: `vite preview`
+serves the bundle on the one port, proxying `/api` and `/static` to uvicorn. nginx stays a
+fallback only if image size becomes the binding constraint.
 **Found**: 2026-12-18, measuring the serving seam (`cogitate.sh serve`), the Vite proxy config, the
 frontend dependency tree and the disk sizes. Every line number below was re-measured this session.
 **Where**: `cogitate.sh` (serve), `frontend/vite.config.ts`, `frontend/package.json`,
@@ -118,6 +118,11 @@ correctness: the seam is already exercised (it is what the service arc's G5 run 
 serve, SIGUSR1, SIGTERM drain, child-death teardown), and it is the same thing the systemd unit
 runs, so a container and a host installation have one serving story. **B wins only if image size
 becomes the deciding constraint** — and even then it needs the supervisor `serve` gives for free.
+
+**RULED — A (2026-12-18).** The user's words: the recommended options "all look good". `serve` is
+the ENTRYPOINT; **B** (nginx) is not built — image size is not the deciding constraint and nginx
+would need its own boss; **C** (uvicorn serving `dist`) stays declined — it moves packaging work
+into the app's routes.
 
 ## What is already settled (do not re-litigate)
 

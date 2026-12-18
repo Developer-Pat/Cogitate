@@ -11,9 +11,11 @@ tags: [type/issue, domain/packaging, domain/repository]
 
 # What the image pins, and how a tag becomes an image — the GitHub interface, round two
 
-**Status**: **OPEN — needs a ruling.** The base image and every pin the image carries, and the
-pipeline that turns a release tag into a published image on GHCR — beside the tarball GitHub
-Releases already serves from the same tag.
+**Status**: **RULED — A (a–d) (2026-12-18).** `node:22-slim` pinned by digest with uv installing
+Python 3.14; a two-stage build (`npm ci` + `npm run build` → `uv sync --frozen`); the tag-triggered
+workflow builds, smoke-checks `/api/v1/health`, then pushes `ghcr.io/developer-pat/cogitate:<version>`
++ `:latest` with `GITHUB_TOKEN`; the tag must equal the `pyproject.toml` version. Sequencing:
+the first image ships on the next normal release tag.
 **Found**: 2026-12-18, measuring the version/pin sources in the tree, the release command, the CI
 workflow and the repository's present surface. Every line number below is from this session.
 **Where**: `pyproject.toml`, `.python-version`, `uv.lock`, `frontend/package-lock.json`,
@@ -142,6 +144,12 @@ to explain. Not recommended.
 **Recommendation: 1 (a–d).** The pins are already in the tree; the only new pin is the base image
 digest. `:latest` moves only on a tag. **The stale `backend/Dockerfile` goes in the same change** —
 a Dockerfile that builds a python-3.12 app on port 5555 is worse than none.
+
+**RULED — A (a–d) (2026-12-18).** The user's words: the recommended options "all look good". The
+pins are the tree's own — `.python-version`/uv, `uv.lock`, `frontend/package-lock.json`, Node 22 —
+plus the base image digest; the tag-triggered workflow publishes to GHCR and checks the tag against
+`pyproject.toml`. **B** (local build only) lost because the registry door is the point; **C**
+(`:edge` on every push) lost because a release is a tag.
 
 ## The gate before a public image
 
