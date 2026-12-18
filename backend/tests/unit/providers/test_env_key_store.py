@@ -78,6 +78,23 @@ class TestEnvKeyStore:
         assert s.set_key("groq", "groq-2") is True
         assert s.get_key("groq") == "groq-2"
 
+    def test_write_through_a_symlinked_env(self, tmp_path) -> None:
+        """The container wires /app/.env -> /state/.env; the write must land in the target."""
+        state = tmp_path / "state"
+        state.mkdir()
+        real = state / ".env"
+        real.write_text("OPENROUTER_API_KEY=old-router\n")
+        link = tmp_path / "app.env"
+        link.symlink_to(real)
+
+        s = EnvKeyStore(env_path=link)
+        assert s.set_key("deepseek", "deep-9") is True
+
+        assert link.is_symlink(), "the .env symlink was replaced by a regular file"
+        assert "DEEPSEEK_API_KEY=deep-9" in real.read_text()
+        assert s.get_key("deepseek") == "deep-9"
+        assert stat.S_IMODE(os.stat(real).st_mode) == 0o600
+
 
 class TestEnvKeyStoreSettingsSync:
     """set/clear must update the lru_cached settings instance."""
