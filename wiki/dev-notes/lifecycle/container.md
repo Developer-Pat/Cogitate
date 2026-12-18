@@ -51,7 +51,10 @@ needs `-e COGITATE_ALLOWED_HOSTS=<name>`.
 - **directory symlinks** — `data`, `agents`, `backend/logs`, `backend/data`, `logs`, `trash`;
 - **file symlinks** — `cogitate.db`, `checkpoints.db` and their `-wal`/`-shm` (SQLite follows a
   symlinked database and writes its sidecars beside the target);
-- **`.env`** — created once in `/state` from `/app/.env.example`, then symlinked.
+- **`.env`** — created once in `/state` from `/app/.env.example`, then symlinked. The
+  provider key store writes through the link to its target, so a key entered on the Setup page lands
+  in the volume and survives a container replace (an atomic rename onto `/app/.env` would replace
+  the symlink itself and lose the key).
 
 **`DATABASE_URL` is not a state seam.** `Paths.from_settings` makes the database's parent the
 installation root and re-roots 29 fields, ten of them tracked read-only trees (`wiki/`,
