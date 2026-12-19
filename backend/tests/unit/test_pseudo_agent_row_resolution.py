@@ -17,6 +17,7 @@ from typing import Any
 
 from app.domain.pseudo_agents import spec as spec_mod
 from app.domain.pseudo_agents.spec import (
+    LOCAL_PLACEHOLDER_KEY,
     ChainStep,
     PseudoAgentSpec,
     _step_service,
@@ -77,6 +78,66 @@ def test_a_row_name_that_matches_nothing_does_not_invent_a_service():
     assert provider_type == "groq"
     assert base_url is None
     assert model == ""
+
+
+def test_an_empty_llama_model_path_is_answered_by_the_local_server(monkeypatch):
+    """The documented default for an empty `llama_model_path`: ask the local server what it has.
+
+    A rowless local step resolves its model to "" (the setting is empty on a default
+    install); the client factory then takes the ONE model a loopback llama.cpp reports on
+    `/v1/models` rather than sending the empty id or the provider's name.
+    """
+    from app.domain.providers.config_service import ProviderConfig
+    from app.domain.providers.llm_factory import get_llm_from_config
+
+    served = "/models/Bonsai-27B-Q1_0.gguf"
+    asked: list[str] = []
+
+    class _ModelsResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict[str, Any]:
+            return {"data": [{"id": served}]}
+
+    def fake_get(url: str, timeout: float | None = None) -> _ModelsResponse:
+        asked.append(url)
+        return _ModelsResponse()
+
+    monkeypatch.setattr("httpx.get", fake_get)
+    step = ChainStep(
+        provider="openai",
+        base_url="http://127.0.0.1:8080/v1",
+        has_api_key=False,
+        literal_api_key=LOCAL_PLACEHOLDER_KEY,
+    )
+    provider_type, base_url, model = _step_service(step, {})
+    assert model == "", "nothing configured — the factory is where the default resolves"
+
+    seen: dict[str, Any] = {}
+
+    class _FakeClient:
+        def invoke(self, prompt: str) -> _FakeResponse:
+            return _FakeResponse("an answer")
+
+    def fake_create(model: str, **kwargs: Any) -> _FakeClient:
+        seen["model"] = model
+        return _FakeClient()
+
+    monkeypatch.setattr(
+        "app.domain.providers.llm_factory._create_openai_client", fake_create
+    )
+    get_llm_from_config(
+        ProviderConfig(
+            provider_type=provider_type or "",
+            base_url=base_url,
+            name="openai",
+            config={"default_model": model},
+        )
+    )
+
+    assert asked == ["http://127.0.0.1:8080/v1/models"]
+    assert seen["model"] == served, "the served model is what goes out, not '' or the row name"
 
 
 class _StubLLM:
