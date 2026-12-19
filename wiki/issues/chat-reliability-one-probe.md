@@ -11,9 +11,11 @@ tags: [type/issue, domain/chat]
 
 # Chat reliability — the failures are the models, and only a failed turn says which model works
 
-**Status**: **OPEN — needs a ruling.** Open: the shape of the chat harness — a live pytest suite
-selected from the user-testing page (recommended, staged), against a backend probe endpoint with a
-page panel — and which model pairs it spends calls on each run.
+**Status**: **OPEN — needs a ruling.** Open: the shape of the **model check** — a probe that sends one
+canned prompt to each agent/model and reports whether it answered; a live pytest suite selected from
+the user-testing page (recommended, staged), against a backend probe endpoint with a page panel — and
+which model pairs it spends calls on each run. (The work item calls it a *chat harness*; the page
+says **model check** so the name does not collide with the chat loop.)
 **Found**: 2026-12-18, from the run of failed live turns (session 253's Ling turn and the `:free`
 refusals before it). Every line number, count and capability row below was re-measured today.
 **Where**: `backend/app/api/v1/chat/` (the turn, its guards, the title job),
@@ -33,11 +35,14 @@ model id resolves to what the local server serves. **The failure is the model.**
 are `:free`; the free tier refused (`thinkingmachines/inkling:free` — 403 "only available on agentic
 harnesses", recorded), reported exhausted upstream (`provider_unavailable`), and degenerated
 (`inclusionai/ling-3.0-flash` — a preamble plus 4,656 newlines saved as the answer, recorded).
-**The app has no way to ask which model answers.** Readiness is presence-only (`readiness.py:179` —
-no call is made), the provider `/complete` endpoint needs a caller that already names the model, and
-the user-testing page can only run pytest files (`api/v1/testing/router.py:70`). Every answer so far
-cost a failed user turn and a manual model switch. The decision this page asks for is the harness
-that answers "which models actually work" in ONE run.
+**The app has no way to ask which model answers.** The Setup page's readiness checklist is
+presence-only (`readiness.py:179` `_chat_item`): it marks **Chat model** OK when the chat capability
+resolves to a provider row with a model configured — it never calls the model, so "ready" means
+"configured", not "answering" (and it is not state carried between turns). The provider `/complete`
+endpoint needs a caller that already names the model, and the user-testing page can only run pytest
+files (`api/v1/testing/router.py:70`). Every answer so far cost a failed user turn and a manual
+model switch. The decision this page asks for is the model check that answers "which models actually
+work" in ONE run.
 
 ## What the failures were (and where each stands)
 
@@ -101,9 +106,9 @@ flowchart TB
   class Q choice
 ```
 
-**Fig. 1 — the question, and the only path that answers it today.** Amber: the question the harness
-exists to answer · red: the missing probe (readiness answers presence, not availability) · green:
-the guards that already catch and name a failure.
+**Fig. 1 — the question, and the only path that answers it today.** Amber: the question the model
+check exists to answer · red: the missing probe (readiness answers presence, not availability) ·
+green: the guards that already catch and name a failure.
 
 Every green box is built and was re-measured this session; the red one is the hole. A failing model
 is named only AFTER it has failed a user's turn.
@@ -122,7 +127,7 @@ flowchart TB
   A ~~~ B
   subgraph B["OPTION B — a backend probe endpoint and a page panel"]
     direction LR
-    B1["POST /api/v1/testing/chat-harness"] --> B2["the backend loops the pairs<br/>live DB · live keys"] --> B3["the page renders the table"]
+    B1["POST /api/v1/testing/model-check"] --> B2["the backend loops the pairs<br/>live DB · live keys"] --> B3["the page renders the table"]
   end
   A ~~~ C
   subgraph C["OPTION C — the page calls the existing /providers/complete"]
@@ -139,24 +144,24 @@ already drives · blue: a new endpoint and panel · grey: the page looping an ex
 
 | | A — live pytest suite | B — endpoint + panel | C — page calls `/complete` |
 |---|---|---|---|
-| what it adds | a harness file + an opt-in seam + (stage 2) the named profile | one endpoint, one domain module, one page panel | one page panel |
+| what it adds | a probe file + an opt-in seam + (stage 2) the named profile | one endpoint, one domain module, one page panel | one page panel |
 | rides the run lock, cancel, history | **yes** — the runner's own (`runner.py:72`) | no — needs its own in-flight guard | no |
 | per-row fields | model + seconds + outcome; the failure message carries `content_length` and `error_class`; a PASS carries no message (a recorded property read in `reports.py` would close that) | the exact `{model, latency, content_length, empty, error_class}` for every pair | content + latency per call; error mapping is the page's |
-| where it breaks down | the external gate is availability-based (`conftest.py:1344`), so a naive `external("openrouter")` mark runs the file in every group that selects it — it needs an opt-in probe set only when the harness is named | a second paid-call surface outside the lock; a page block the page's design does not have | no record, no lock, no history; a click is a paid call with nothing written down |
+| where it breaks down | the external gate is availability-based (`conftest.py:1344`), so a naive `external("openrouter")` mark runs the file in every group that selects it — it needs an opt-in probe set only when the probe file is named | a second paid-call surface outside the lock; a page block the page's design does not have | no record, no lock, no history; a click is a paid call with nothing written down |
 | agrees with the page's design | yes — a profile is a named selection, not a new runner | no — the page is a workbench over the runner | no |
 | cost | the file + the seam; stage 2 the curated-profile mechanism the page deferred | endpoint + UI | UI only, plus the gaps above |
 
 **Recommendation: A, staged.**
 
-- **Stage 1 — the harness file and its opt-in lane.** `backend/tests/integration/chat/test_chat_harness.py`,
+- **Stage 1 — the probe file and its opt-in lane.** `backend/tests/integration/chat/test_model_check.py`,
   one test per distinct (provider, model) pair: a canned prompt, one plain completion through the
   app's own route (no tools, no fallback), passing when `has_visible_answer` holds; the failure message
   carries `content_length` and the `error_class`. It joins `EXTERNAL_PROBES`
   (`backend/tests/conftest.py:1327`) under its own key, and the runner sets that key only for a
   selection that names the file — so no group and no bare `pytest` spends a call. It appears on the
   page's Conditional tab at once and runs by ticking it.
-- **Stage 2 — the named profile.** "Chat harness" becomes the page's first curated profile
-  (`TestingDashboard.tsx:113` — the deferred piece), and the report reader surfaces the harness's
+- **Stage 2 — the named profile.** "Model check" becomes the page's first curated profile
+  (`TestingDashboard.tsx:113` — the deferred piece), and the report reader surfaces the probe's
   recorded property on a passing row.
 
 The tempting minimum is B: one endpoint answers the field list most literally. It loses on the page's
@@ -203,24 +208,24 @@ ones (`qwen/qwen3.7-flash`, `~deepseek/deepseek-v4-flash-latest`, `openai/gpt-os
 - **The `llama_model_path` default is the local server's own `/v1/models` answer**
   (`llm_factory.py:77`) — measured settled on 2026-12-18; do not "fix" the empty id again.
 - **Exa is the analysis, not the running** — it is state-isolated and cannot reach this app's
-  database or keys. The harness runs in this app; Exa reads the report.
+  database or keys. The check runs in this app; Exa reads the report.
 - **The user-testing page is a workbench over the runner** — pick, run, look, save or send; a profile
   is a named selection, not a new runner; there are no retention rules.
 
 ## Where the work would live if this is taken up
 
-- `backend/tests/integration/chat/test_chat_harness.py` — new: one test per distinct (provider,
+- `backend/tests/integration/chat/test_model_check.py` — new: one test per distinct (provider,
   model) pair, the canned prompt, a plain completion through the app's route
   (`providers/litellm_route.py::litellm_model_string`, fallback off), asserting `has_visible_answer`.
 - `backend/tests/conftest.py` — one `EXTERNAL_PROBES` entry (the opt-in chat-models probe).
 - `scripts/testing/run_tests.py` — the opt-in lane: the flag is set only when the selection names the
-  harness file, so `--group all` and a bare `pytest` skip it.
+  probe file, so `--group all` and a bare `pytest` skip it.
 - `backend/app/domain/testing/catalog.py` — a `DEPENDENCY_LABELS` entry so the row reads a sentence
   rather than `needs chat-models`.
-- `frontend/src/pages/TestingDashboard.tsx` — stage 2: the named "Chat harness" profile beside the
+- `frontend/src/pages/TestingDashboard.tsx` — stage 2: the named "Model check" profile beside the
   three derived views.
 - `backend/app/domain/testing/reports.py` — stage 2: `_read_junit` surfaces the recorded
   `content_length` on a passing row.
 
-Tests in `backend/tests/unit/test_chat_harness.py`; the check is
-`python3 scripts/testing/run_tests.py --file backend/tests/unit/test_chat_harness.py`.
+Tests in `backend/tests/unit/test_model_check.py`; the check is
+`python3 scripts/testing/run_tests.py --file backend/tests/unit/test_model_check.py`.

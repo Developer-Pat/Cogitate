@@ -48,7 +48,7 @@ the Site Index links this section, never its pages.
   cannot ask which one answers: readiness is presence-only (`readiness.py:179`), the page runs pytest files only (`testing/router.py:70`).
   Failures found along the way — the `:free` refusals, the Ling degeneration to 4,656 newlines (caught now), two turns in one session, the empty
   local model id (settled); Bonsai `-np 1` contention is UNPROVEN (the server runs `-np 1`, the title job shares the chain).
-  Recommendation: **A, staged** — a live pytest suite selected from the page, then the named profile; **one decision** — the probe set: the 3
+  Recommendation: **A, staged** — a model check as a live pytest suite selected from the page, then the named profile; **one decision** — the probe set: the 3
   agent models or the 20 distinct pairs (5 paid rows).
 
 - [[issues/container-image-the-map|A container image for a new user to try — the map of the pieces, and the boundary it draws]] —
