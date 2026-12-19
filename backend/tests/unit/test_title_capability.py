@@ -25,7 +25,6 @@ provider list. Discriminators: each test must go red when its behaviour is rever
 from __future__ import annotations
 
 import logging
-import time
 import uuid
 from types import SimpleNamespace
 from typing import Any, Optional
@@ -39,7 +38,14 @@ from app.domain.messaging import services as messaging_services
 from app.domain.providers.config_service import DefaultProviderService
 from app.domain.title import services as title_services
 from app.domain.title.services import TitleService
-from app.infrastructure.database.models import Capability, CapabilityService, Provider
+from app.infrastructure.database.models import (
+    Capability,
+    CapabilityService,
+    CuratedModel,
+    Provider,
+    ProviderModelCache,
+)
+from app.services.cognitive_pipeline.reasoning_support import REASONING_MAX_TOKENS_FLOOR
 
 
 async def _provider_row(
@@ -127,6 +133,118 @@ async def test_a_per_capability_model_beats_the_rows_default(
 
     assert ok is True
     assert ts.model == "zz-pinned-model"
+
+
+@pytest.mark.anyio
+async def test_a_config_change_reaches_the_very_next_call(
+    test_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """NO CACHED SNAPSHOT (2026-12-17, A2): a Default Model change is honoured on the next call.
+
+    Measured on a clean-room clone: the TTL snapshot (`_CONFIG_TTL_SECONDS = 300`) kept the OLD
+    model — and the OLD key — for up to 5 minutes after the Default Model moved (the title job kept
+    dialling `~moonshotai/kimi-latest` after chat had switched to `moonshotai/kimi-k3`). The two
+    calls below go red the moment a resolved snapshot is cached again.
+    """
+    sent: list[str] = []
+
+    async def _fake_acompletion(**kwargs: Any) -> Any:
+        sent.append(kwargs["model"])
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="a title"))])
+
+    monkeypatch.setattr(title_services, "acompletion", _fake_acompletion)
+
+    provider = await _provider_row(test_session, f"zz-title-resolve-{uuid.uuid4().hex[:6]}")
+    # No model pinned on the candidate: the ROW's default_model answers.
+    key = await _title_capability(test_session, provider_id=provider.id)
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
+    ts = TitleService()
+    messages = [{"role": "user", "content": "hello"}]
+    await ts.generate_title(messages=messages, db=test_session)
+    assert sent[-1] == "groq/zz-title-model"
+
+    provider.config = {"default_model": "zz-title-model-moved"}
+    await test_session.flush()
+
+    await ts.generate_title(messages=messages, db=test_session)
+    assert sent[-1] == "groq/zz-title-model-moved"
+
+
+@pytest.mark.anyio
+async def test_a_mandatory_thinking_driver_gets_no_reasoning_effort_knob(
+    test_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A REASONING-MANDATORY driver refuses `reasoning_effort="none"` — the knob is OMITTED.
+
+    Measured on a clean-room clone (2026-12-17): `z-ai/glm-5.3-flash` and
+    `anthropic/claude-sonnet-5.5` behind OpenRouter answered chat fine and failed the title with
+    "Reasoning is mandatory for this endpoint and cannot be disabled". The driver's thinking signal
+    (the curated row's `thinking` field here) says mandatory, so the title sends no knob — the
+    chat chain's settings — and raises the ceiling to the reasoning output-budget floor.
+    """
+    sent: dict[str, Any] = {}
+
+    async def _fake_acompletion(**kwargs: Any) -> Any:
+        sent.update(kwargs)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="a title"))])
+
+    monkeypatch.setattr(title_services, "acompletion", _fake_acompletion)
+
+    provider = await _provider_row(test_session, f"zz-title-mand-{uuid.uuid4().hex[:6]}")
+    test_session.add(
+        CuratedModel(
+            provider_id=provider.id,
+            model_id="zz-title-model",
+            model_name="ZZ Title Model",
+            thinking="mandatory",
+            is_active=True,
+        )
+    )
+    await test_session.flush()
+    key = await _title_capability(test_session, provider_id=provider.id)
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
+    ts = TitleService()
+    await ts.generate_title(messages=[{"role": "user", "content": "hello"}], db=test_session)
+
+    assert ts.reasoning_mandatory is True
+    assert ts.reasoning_effort is None
+    assert sent["reasoning_effort"] is None
+    assert sent["max_tokens"] == REASONING_MAX_TOKENS_FLOOR
+
+
+@pytest.mark.anyio
+async def test_a_provider_claim_of_mandatory_reasoning_outranks_the_curated_label(
+    test_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The provider's own claim is the floor: a catalogued `thinking: none` cannot hide it."""
+    sent: dict[str, Any] = {}
+
+    async def _fake_acompletion(**kwargs: Any) -> Any:
+        sent.update(kwargs)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="a title"))])
+
+    monkeypatch.setattr(title_services, "acompletion", _fake_acompletion)
+
+    provider = await _provider_row(test_session, f"zz-title-claim-{uuid.uuid4().hex[:6]}")
+    test_session.add(
+        ProviderModelCache(
+            provider_id=provider.id,
+            model_id="zz-title-model",
+            name="ZZ Title Model",
+            raw_data={"reasoning": {"mandatory": True, "default_enabled": True}},
+        )
+    )
+    await test_session.flush()
+    key = await _title_capability(test_session, provider_id=provider.id)
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
+    ts = TitleService()
+    await ts.generate_title(messages=[{"role": "user", "content": "hello"}], db=test_session)
+
+    assert ts.reasoning_effort is None
+    assert sent["reasoning_effort"] is None
 
 
 @pytest.mark.anyio
@@ -253,10 +371,11 @@ async def test_an_explicit_override_rides_the_resolvers_override_rung(
 
     monkeypatch.setattr(title_services, "acompletion", _fake_acompletion)
 
+    provider = await _provider_row(test_session, f"zz-title-ovr-{uuid.uuid4().hex[:6]}")
+    key = await _title_capability(test_session, provider_id=provider.id, model="zz-capability-model")
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
     ts = TitleService()
-    ts.provider = "deepseek"
-    ts.model = "deepseek-v4-flash"
-    ts._config_loaded_at = time.time()  # fresh: the DB resolution is skipped, the override is not
 
     title = await ts.generate_title(
         messages=[{"role": "user", "content": "hello"}],
@@ -284,10 +403,11 @@ async def test_a_slashless_override_is_ignored(
 
     monkeypatch.setattr(title_services, "acompletion", _fake_acompletion)
 
+    provider = await _provider_row(test_session, f"zz-title-sl-{uuid.uuid4().hex[:6]}")
+    key = await _title_capability(test_session, provider_id=provider.id, model="zz-capability-model")
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
     ts = TitleService()
-    ts.provider = "deepseek"
-    ts.model = "deepseek-v4-flash"
-    ts._config_loaded_at = time.time()
 
     await ts.generate_title(
         messages=[{"role": "user", "content": "hello"}],
@@ -295,9 +415,9 @@ async def test_a_slashless_override_is_ignored(
         model_override="zz-slashless-model",
     )
 
-    assert ts.provider == "deepseek"
-    assert ts.model == "deepseek-v4-flash"
-    assert sent["model"] == "deepseek/deepseek-v4-flash"
+    assert ts.provider == provider.name
+    assert ts.model == "zz-capability-model"
+    assert sent["model"] == "groq/zz-capability-model"
 
 
 def test_the_choke_point_marker_is_loud() -> None:
@@ -327,14 +447,11 @@ async def test_generate_title_failure_logs_structured_marker(
     test_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Generation failure carries the structured TITLE-GEN FAILED marker."""
+    provider = await _provider_row(test_session, f"zz-title-fail-{uuid.uuid4().hex[:6]}")
+    key = await _title_capability(test_session, provider_id=provider.id, model="zz-capability-model")
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
     ts = TitleService()
-    ts.provider = "deepseek"
-    ts.model = "deepseek-v4-flash"
-    ts.base_url = None
-    ts.api_key = None
-    ts.reasoning_effort = "none"
-    # Config is "fresh" — skip re-resolution so the call reaches acompletion
-    ts._config_loaded_at = time.time()
 
     async def _boom(**kwargs: Any) -> Any:
         raise RuntimeError("boom")
@@ -364,16 +481,20 @@ async def test_generate_title_failure_logs_structured_marker(
 # cannot name the offender nor even tell a failure from a benign refusal. These tests pin the report
 # where the failure is known, and pin the two ways it must stay quiet.
 
-def _resolved_service() -> TitleService:
-    """A service pointed at a provider, with a FRESH config so the call reaches `acompletion`."""
-    ts = TitleService()
-    ts.provider = "deepseek"
-    ts.model = "deepseek-v4-flash"
-    ts.base_url = None
-    ts.api_key = None
-    ts.reasoning_effort = "none"
-    ts._config_loaded_at = time.time()  # fresh — the DB re-resolution is skipped
-    return ts
+async def _resolved_service(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> TitleService:
+    """A service whose capability RESOLVES FROM THE TEST DATABASE — every call re-resolves now.
+
+    The row is named `deepseek` (`groq` type, keyless — this file is about the failure surface,
+    not key validation) carrying `deepseek-v4-flash`, so the statements assert the same words.
+    """
+    provider = await _provider_row(
+        session, "deepseek", provider_type="groq", default_model="deepseek-v4-flash"
+    )
+    key = await _title_capability(session, provider_id=provider.id)
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+    return TitleService()
 
 
 def _capture_toasts(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
@@ -404,7 +525,7 @@ async def test_a_real_generation_failure_reaches_the_user(
     resolved provider + model, with the same line in the app log."*
     """
     calls = _capture_toasts(monkeypatch)
-    ts = _resolved_service()
+    ts = await _resolved_service(test_session, monkeypatch)
 
     async def _boom(**kwargs: Any) -> Any:
         raise RuntimeError("boom")
@@ -445,7 +566,7 @@ async def test_the_manual_path_publishes_nothing(
     a toast on top would report one failure twice.
     """
     calls = _capture_toasts(monkeypatch)
-    ts = _resolved_service()
+    ts = await _resolved_service(test_session, monkeypatch)
 
     async def _boom(**kwargs: Any) -> Any:
         raise RuntimeError("boom")
@@ -472,7 +593,7 @@ async def test_a_benign_refusal_publishes_nothing(
     A toast here would be the false positive that teaches the reader to ignore the channel.
     """
     calls = _capture_toasts(monkeypatch)
-    ts = _resolved_service()
+    ts = await _resolved_service(test_session, monkeypatch)
 
     async def _should_not_run(**kwargs: Any) -> Any:
         raise AssertionError("the LLM must not be called when auto-title is off")

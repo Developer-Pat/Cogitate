@@ -65,6 +65,23 @@ def handler_for(provider_type: Optional[str], provider: str = "") -> str:
     return HANDLER_BY_TYPE.get(key, key)
 
 
+def _tilde_is_litellm_escape(name: str, provider: str, provider_type: Optional[str]) -> bool:
+    """Whether a leading-tilde model string is litellm's own "dial this provider" form.
+
+    A ``~`` is NOT always litellm's escape: OpenRouter carries "latest" alias ids that literally
+    start with one (``~moonshotai/kimi-latest``, ``~deepseek/deepseek-flash-latest``). The ROW
+    decides — the tilde is litellm's form only when the segment after it names the provider the row
+    would dial through anyway (its handler, settled by the row's TYPE). On an openrouter row no
+    vendor segment qualifies, so the id is a NAME to prefix; on a deepseek/anthropic row the same
+    shape is the escape (``~deepseek/…``), and prefixing it again produced
+    ``deepseek/~deepseek/deepseek-v4-flash-latest`` — measured while offering a chat model to Exa.
+    """
+    head, sep, _ = name[1:].partition("/")
+    if not sep or not head:
+        return False
+    return head == handler_for(provider_type, provider)
+
+
 def litellm_model_string(provider: str, model: str, provider_type: Optional[str] = None) -> str:
     """The litellm model string for a provider row: ``<handler>/<model>``.
 
@@ -76,11 +93,7 @@ def litellm_model_string(provider: str, model: str, provider_type: Optional[str]
     and ``library/llama3`` are real model ids, so they are prefixed like any other.
     """
     name = (model or "").strip()
-    # A LEADING TILDE is litellm's own "use exactly this provider" form (~deepseek/…,
-    # ~anthropic/…). It is already a complete model string, so prefixing it again produced
-    # `deepseek/~deepseek/deepseek-v4-flash-latest` — measured while offering a chat model to
-    # Exa, and a string no handler can dial.
-    if name.startswith("~"):
+    if name.startswith("~") and _tilde_is_litellm_escape(name, provider, provider_type):
         return name
     if "/" in name:
         head, _, rest = name.partition("/")

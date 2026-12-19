@@ -96,10 +96,20 @@ async def test_generate_stream_surfaces_the_empty_guard(test_session, monkeypatc
     assert err_idx < done_idx
 
     # The guard is UNCHANGED — no empty assistant row was persisted.
+    # Scoped to this test's own session: the sandbox starts as a copy of the LIVE database, so an
+    # unfiltered count sees the operator's conversations.
     from sqlalchemy import select
-    from app.infrastructure.database.models import ChatMessage
+    from app.infrastructure.database.models import ChatMessage, ChatSession
 
+    session_id = (await test_session.execute(
+        select(ChatSession.id)
+        .where(ChatSession.agent_id == agent.id)
+        .order_by(ChatSession.id.desc())
+    )).scalars().first()
     rows = (await test_session.execute(
-        select(ChatMessage).where(ChatMessage.role == "assistant")
+        select(ChatMessage).where(
+            ChatMessage.role == "assistant",
+            ChatMessage.session_id == session_id,
+        )
     )).scalars().all()
     assert rows == []

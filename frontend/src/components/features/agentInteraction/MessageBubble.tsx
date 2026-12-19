@@ -26,6 +26,7 @@ import { memo } from 'react'
 import type { ReactNode } from 'react'
 import type { ConversationMessage, ResponseStreamProps } from '@/types/agentInteraction'
 import type { CognitiveState } from '@/services/domain/StreamingService'
+import { copyText } from '@/utils/clipboard'
 import { ttsService } from '@/services/ttsService'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
@@ -311,37 +312,24 @@ function MessageBubble({
   }
 
   const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text)
-
-      // Show success notification
+    // ONE CLIPBOARD HELPER (C2): works on a plain-HTTP LAN origin, and a real failure says so
+    // (the old fallback announced "Copied!" whether or not execCommand had worked).
+    if (await copyText(text)) {
       addNotification({
         type: 'success',
         title: 'Copied!',
         message: 'Message copied to clipboard',
         duration: 2000
       })
-
       frontendLoggingService.info('ResponseStream:clipboard', 'Copied to clipboard', { textLength: text.length })
-    } catch (err) {
-      frontendLoggingService.error('ResponseStream:clipboard', 'Failed to copy to clipboard', err)
-      // Fallback for older browsers
-      const textArea = document.createElement('textarea')
-      textArea.value = text
-      document.body.appendChild(textArea)
-      textArea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textArea)
-
-      // Show success notification for fallback too
+    } else {
+      frontendLoggingService.error('ResponseStream:clipboard', 'Failed to copy to clipboard')
       addNotification({
-        type: 'success',
-        title: 'Copied!',
-        message: 'Message copied to clipboard',
-        duration: 2000
+        type: 'error',
+        title: 'Copy failed',
+        message: 'Could not access the clipboard.',
+        duration: 3000
       })
-
-      frontendLoggingService.info('ResponseStream:clipboard', 'Copied to clipboard (fallback)')
     }
   }
 

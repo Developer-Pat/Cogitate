@@ -127,6 +127,45 @@ describe('StreamingService', () => {
   })
 
   describe('startStream', () => {
+    it('ignores a second start while a stream is running (one turn at a time)', async () => {
+      // B1 (2026-12-17): the flag and onStreamStart are set BEFORE any await, and a second
+      // startStream while one is running is ignored — it used to slip through the await on
+      // validateAgentModel and run two streams at once in one session.
+      let closeStream: (() => void) | undefined
+      const mockResponse = {
+        body: new ReadableStream({
+          start(controller) {
+            closeStream = () => controller.close()
+          }
+        })
+      }
+
+      vi.mocked(chatService.createStreamingChatCompletion).mockResolvedValue(mockResponse as unknown as Response)
+
+      const first = service.startStream('Hello', {
+        agent: mockAgent,
+        sessionId: mockSession.id,
+        callbacks: mockCallbacks
+      })
+
+      // Synchronous: the flag is set and the callback fired before the await.
+      expect(mockCallbacks.onStreamStart).toHaveBeenCalledTimes(1)
+
+      await service.startStream('Hello again', {
+        agent: mockAgent,
+        sessionId: mockSession.id,
+        callbacks: mockCallbacks
+      })
+
+      // The second send was ignored: one request, one pair of messages, one start callback.
+      expect(chatService.createStreamingChatCompletion).toHaveBeenCalledTimes(1)
+      expect(mockCallbacks.onAddMessage).toHaveBeenCalledTimes(2)
+      expect(mockCallbacks.onStreamStart).toHaveBeenCalledTimes(1)
+
+      closeStream?.()
+      await first
+    })
+
     it('should call onStreamStart callback', async () => {
       const mockResponse = {
         body: new ReadableStream({

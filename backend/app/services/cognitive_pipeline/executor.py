@@ -298,7 +298,7 @@ class LiteLLMExecutor(AgentExecutor):
                 kwargs["api_base"] = api_base_for(model_name, api_base)
                 # Keyless LOCAL servers only — a cloud endpoint with no key must fail as missing.
                 from app.domain.providers.llm_factory import placeholder_key_for
-                _placeholder = placeholder_key_for(kwargs["api_base"], model_name)
+                _placeholder = placeholder_key_for(kwargs["api_base"], model_name, candidate.provider_type)
                 if _placeholder:
                     kwargs["api_key"] = _placeholder
 

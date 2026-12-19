@@ -113,6 +113,56 @@ async def test_a_dialable_provider_and_a_chat_model_turn_both_items_ok(test_sess
     assert report.remaining == 1
 
 
+async def test_a_local_class_row_is_dialable_off_loopback_too(test_session, monkeypatch):
+    """The container's host model is addressed as host.docker.internal (or a LAN name).
+
+    Measured on the container image: the Setup walk's local-LLM door wrote a `llama` row at
+    http://host.docker.internal:8080/v1, the chat item went ok and the provider item stayed
+    unmet — "none with a key" — because `_is_dialable` tested the literal loopback instead of
+    the provider class. A local-class row is keyless wherever it is addressed; a cloud-typed
+    row off the loopback still owes its key.
+    """
+    monkeypatch.setattr(readiness.env_key_store, "get_key", lambda _type: None)
+    monkeypatch.setattr(readiness, "_settings_key", lambda _type: "")
+
+    await _bare(test_session)
+    test_session.add(
+        Provider(
+            name="llama-host-docker-internal",
+            display_name="llama-host-docker-internal",
+            provider_type="llama",
+            base_url="http://host.docker.internal:8080/v1",
+            is_active=True,
+            is_default=True,
+            config={"default_model": "Bonsai-27B-Q1_0.gguf"},
+        )
+    )
+    await test_session.commit()
+
+    report = await readiness.measure(test_session)
+    assert _item(report, "provider").state == readiness.OK
+    assert _item(report, "chat").state == readiness.OK
+
+    # A keyless cloud-typed row is still unmet.
+    await _bare(test_session)
+    test_session.add(
+        Provider(
+            name="Deepseek",
+            display_name="Deepseek",
+            provider_type="deepseek",
+            base_url="https://api.deepseek.com",
+            is_active=True,
+            is_default=True,
+            config={"default_model": "deepseek-flash"},
+        )
+    )
+    await test_session.commit()
+
+    report = await readiness.measure(test_session)
+    assert _item(report, "provider").state == readiness.UNMET
+    assert "none with a key" in _item(report, "provider").detail
+
+
 async def test_a_doors_copy_names_the_surface_its_href_opens(test_session):
     """The sentence must name the page the button opens, not a page it used to be.
 

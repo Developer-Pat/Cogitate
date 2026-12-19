@@ -234,3 +234,59 @@ describe('DefaultProviderConfig — the slug, and the facets', () => {
     expect(screen.getByRole('option', { name: /meta\/muse-ember-1\.1:free \(selected\)/ })).toBeInTheDocument()
   })
 })
+
+// TILDE ALIASES ARE NOT OFFERED (2026-12-17, C1). OpenRouter lists "latest" alias ids that start
+// with a tilde (`~z-ai/glm-flash-latest`) — a moving target the vendor re-points under whoever
+// pinned it. The list does not offer them; a stored one survives as the "(current)" option, and
+// its label drops the routing tilde.
+describe('DefaultProviderConfig — tilde alias ids', () => {
+  const onProviderChange = vi.fn()
+  const onModelChange = vi.fn()
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(apiClient.get).mockImplementation(async (url: string) => {
+      if (url === '/api/v1/providers/managed') {
+        return {
+          data: {
+            providers: [
+              { id: 1, name: 'openrouter', provider_type: 'openrouter', is_active: true, is_default: true },
+            ],
+          },
+        } as never
+      }
+      if (url === '/api/v1/providers/managed/1/models') {
+        return {
+          data: {
+            models: [
+              { id: '~z-ai/glm-flash-latest', name: 'Z-AI: GLM Flash Latest', function_calling: true },
+              { id: 'z-ai/glm-5.3', name: 'Z-AI: GLM 5.3', function_calling: true },
+            ],
+          },
+        } as never
+      }
+      return { data: { models: [] } } as never
+    })
+  })
+
+  it('hides the aliases and keeps a stored one as the current option, tilde dropped from the label', async () => {
+    render(
+      <DefaultProviderConfig
+        currentProviderId={1}
+        currentProviderName="openrouter"
+        currentModel="~z-ai/glm-flash-latest"
+        onProviderChange={onProviderChange}
+        onModelChange={onModelChange}
+      />
+    )
+
+    await screen.findByRole('option', { name: /Z-AI: GLM 5\.3/ })
+    // the alias is NOT in the offered list...
+    expect(screen.queryByRole('option', { name: /GLM Flash Latest/ })).toBeNull()
+    // ...but the stored alias survives, labelled without the tilde, with its EXACT value
+    const current = screen.getByRole('option', { name: /z-ai\/glm-flash-latest \(current\)/ })
+    expect(current.getAttribute('value')).toBe('~z-ai/glm-flash-latest')
+    // and the count says what is offered (1 of the 2 rows)
+    expect(screen.getByText('1 models')).toBeInTheDocument()
+  })
+})

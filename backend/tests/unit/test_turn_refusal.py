@@ -139,8 +139,25 @@ async def test_a_down_primary_with_no_fallback_is_refused_before_the_pipeline(te
     assert any("is unavailable" in c for c in content), content
 
     # …and it is on the transcript, so a reload still shows it.
+    # SCOPED TO THIS TEST'S OWN SESSION: the sandbox is copied from the LIVE database, so the
+    # first test in a worker sees whatever conversations the operator's install carries — an
+    # unfiltered count over `chat_messages` measures those rows instead of this refusal.
+    from app.infrastructure.database.models import ChatSession
+
+    session_id = (
+        await test_session.execute(
+            select(ChatSession.id)
+            .where(ChatSession.agent_id == agent.id)
+            .order_by(ChatSession.id.desc())
+        )
+    ).scalars().first()
     rows = (
-        await test_session.execute(select(ChatMessage).where(ChatMessage.role == "assistant"))
+        await test_session.execute(
+            select(ChatMessage).where(
+                ChatMessage.role == "assistant",
+                ChatMessage.session_id == session_id,
+            )
+        )
     ).scalars().all()
     assert len(rows) == 1
     assert "Bonsai 27b Q1 0.gguf (llama) is unavailable" in rows[0].content

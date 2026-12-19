@@ -2,9 +2,11 @@
  * FirstRunRedirect — Option A auto-redirect (decision 2026-08-04).
  *
  * If no provider has a working key AND no chat history exists, the app
- * lands on /setup instead of /. Checked once per browser (localStorage
- * flag) so it doesn't re-fire on every navigation. Once any key works
- * or any chat exists, the redirect never fires again.
+ * lands on the Setup page's EXPRESS tab instead of the Dashboard. The
+ * tab is named in the redirect so a stranger does not have to find it
+ * among the tabs. Checked once per browser (localStorage flag) so it
+ * doesn't re-fire on every navigation. Once any key works or any chat
+ * exists, the redirect never fires again.
  */
 
 import { useEffect, useRef } from 'react'
@@ -54,7 +56,7 @@ export default function FirstRunRedirect() {
         }
 
         if (!cancelled && !hasKey && !hasSessions) {
-          navigate('/setup', { replace: true })
+          navigate('/setup?tab=express', { replace: true })
         }
       } catch (err) {
         frontendLoggingService.warn('FirstRunRedirect', 'Setup check failed', { error: err instanceof Error ? err.message : String(err) })

@@ -14,7 +14,7 @@ tags: [domain/help]
 
 The Express tab is the shortest path from a fresh install to something that answers: **one model, one
 key, one press.** It is the first tab on the Setup page, and the door the install's closing message
-points at.
+points at — a keyless install's first visit opens it directly at `/setup?tab=express`.
 
 It exists because every other way in assumes rows a fresh install does not have. The API Keys tab
 lists keys *on* provider rows; the Default Model tab sets a model *on* a provider. With no provider at

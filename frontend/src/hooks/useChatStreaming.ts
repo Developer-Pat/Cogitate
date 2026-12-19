@@ -7,6 +7,7 @@
 
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { StreamingService, type StreamingCallbacks, type CognitiveEvent, type CognitiveState } from '../services/domain/StreamingService'
+import { useNotificationStore } from '../stores/notificationStore'
 
 import type { Agent, ConversationSession, ConversationMessage } from '../types/agentInteraction'
 
@@ -193,6 +194,18 @@ export function useChatStreaming({
   ): Promise<void> => {
     if (!agent || !session) {
       setError('Please select an agent and session first')
+      return
+    }
+
+    // ONE TURN AT A TIME (2026-12-17, B1): a send while this tab's turn is streaming is refused
+    // with a toast — the service would ignore it silently (and the backend refuses it too,
+    // `turn_in_progress`, when it comes from another tab or an external caller).
+    if (streamingServiceRef.current?.getState().isStreaming) {
+      useNotificationStore.getState().addWarning(
+        'Turn already running',
+        'A reply is already being generated in this session — wait for it to finish, or press Stop, then send again.',
+        6000
+      )
       return
     }
 

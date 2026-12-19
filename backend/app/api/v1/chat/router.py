@@ -16,6 +16,8 @@ import logging
 
 import time
 
+import uuid
+
 from datetime import datetime
 
 from pathlib import Path
@@ -38,6 +40,7 @@ from app.core.database import get_db_session
 
 from app.core.dependencies import get_db
 
+from app.domain.chat.reply_substance import has_visible_answer
 from app.domain.chat.services import ChatService
 
 
@@ -74,6 +77,7 @@ from app.services.cognitive_pipeline.output_budget import (
 from .error_handling import (
     handle_streaming_error, build_empty_completion_event, build_limit_stop_event,
     build_failure_statement, failure_sentence, model_subject, build_refusal_event,
+    build_turn_in_progress_event,
 )
 
 from .tool_call_tracker import ToolCallTracker
@@ -547,7 +551,7 @@ def _nothing_to_show_sentence(
     and it survives a reload. None means the cause is unknown, and the
     empty-message guard keeps that case.
     """
-    if (accumulated_content or "").strip():
+    if has_visible_answer(accumulated_content):
         return None
     state = _turn_state_of(context)
     plug = getattr(state, "hard_stop", None) if state is not None else None
@@ -1115,6 +1119,8 @@ async def chat_delegate(
 
     api_key = None
 
+    provider_row = None
+
     try:
 
         provider_query = select(Provider).where(
@@ -1214,7 +1220,9 @@ async def chat_delegate(
         # need a NON-EMPTY key for the litellm's openai-adapter —
         # the 'Missing credentials' error otherwise.
         from app.domain.providers.llm_factory import placeholder_key_for
-        _placeholder = placeholder_key_for(api_base)
+        _placeholder = placeholder_key_for(
+            api_base, None, provider_row.provider_type if provider_row else None
+        )
         if _placeholder:
             request_kwargs["api_key"] = _placeholder
         logger.info("BUILD-DEBUG elif fired (api_base=%s api_key=%r)", bool(api_base), api_key)
@@ -1501,7 +1509,24 @@ async def generate_stream(
 
     cognitive_result: CognitiveResult | None = None
 
+    # THE PER-SESSION TURN LOCK (2026-12-17, B1): one turn at a time in a session. A second send
+    # that arrives while this session's turn still streams is REFUSED here — before any context is
+    # built or any message persisted — over the `event: error` frame every pre-turn refusal
+    # rides (`turn_in_progress`). The slot is released in the `finally` below (completion, error
+    # or the client closing the stream). A turn on a TEMP session (`session_id` 0/None) creates
+    # its own row, so it never shares a session with another turn.
+    from app.domain.chat.turn_lock import release as release_turn
+    from app.domain.chat.turn_lock import try_acquire as acquire_turn
 
+    _turn_token = uuid.uuid4().hex
+    _locked_session_id = request.session_id if request.session_id else None
+    if _locked_session_id and not acquire_turn(_locked_session_id, _turn_token):
+        logger.warning(
+            "🚧 TURN REJECTED session=%s — a turn is already running (one at a time per session)",
+            _locked_session_id,
+        )
+        yield build_turn_in_progress_event(_locked_session_id)
+        return
 
     try:
         _twu_ = False  # Track if any tool calls were made  # UNIQUE_MARKER_1784929264
@@ -1995,6 +2020,12 @@ async def generate_stream(
         # retries ONCE per request before the visible fallback.
         _empty_retried = False
 
+        # Whether the EMPTY-COMPLETION RETRY must SUPERSEDE what is on screen: a reply that is
+        # only whitespace carries a caption that was already streamed (2026-12-17, B2), so the
+        # retry's first content chunk clears the bubble (`_replace_frame`) instead of appending
+        # the answer after the blanks.
+        _empty_retry_supersedes = False
+
         # WHETHER THE TURN ALREADY SAID ITS STAND-IN SENTENCE IN THE STREAM
         # (2026-09-23): the reason a turn ended with nothing must reach the bubble
         # BEFORE the error frame that ends the stream — the frontend stops reading
@@ -2019,7 +2050,7 @@ async def generate_stream(
                 # ROUND 2 ONWARD SUPERSEDES ROUND 1 (the duplicate-answer fix): every round's result
                 # becomes the turn's answer, so a narration round must not survive beside the answer
                 # the row keeps. Round 1 has nothing on screen to replace.
-                supersedes=iteration > 0,
+                supersedes=iteration > 0 or _empty_retry_supersedes,
 
             ):
 
@@ -2045,6 +2076,7 @@ async def generate_stream(
                 # no silent failure, no empty bubble).
                 if result_holder.get("empty_completion") and not _empty_retried:
                     _empty_retried = True
+                    _empty_retry_supersedes = bool(result_holder.get("empty_streamed_content"))
                     logger.error(
                         "EMPTY COMPLETION RETRY session=%s model=%s provider=%s "
                         "(chunks=%d) — the first pass came back empty; retrying once",
@@ -2055,7 +2087,7 @@ async def generate_stream(
 
                 # Streaming error occurred - check if we have accumulated content from tool iterations
 
-                if accumulated_content:
+                if has_visible_answer(accumulated_content):
 
                     logger.warning(f"⚠️ Stream failed but we have {len(accumulated_content)} chars from previous iterations - using that")
 
@@ -3150,7 +3182,7 @@ async def generate_stream(
         # Anything else stays with the empty-message guard in `finalize_response`,
         # which is the honest place for an empty completion nobody can explain.
         _nothing_said: Optional[str] = None
-        if not (accumulated_content or "").strip():
+        if not has_visible_answer(accumulated_content):
             _rounds = (
                 len(getattr(context.tool_call_tracker, "call_history", []) or [])
                 if context.tool_call_tracker is not None else 0
@@ -3350,6 +3382,9 @@ async def generate_stream(
         # is MIRRORED from the tracker here (it is the tracker's count), and
         # nothing in this block may raise into the stream.
         _report_turn_account(context)
+        # THE TURN LOCK (B1): the session's slot is freed on every way out of the stream.
+        if _locked_session_id:
+            release_turn(_locked_session_id, _turn_token)
 
 
 
@@ -3581,7 +3616,7 @@ def _backup_request(request_kwargs: Dict[str, Any], candidate: Any) -> Dict[str,
         # alias stays the source of the endpoint; the root is derived from it.
         kwargs["api_base"] = api_base_for(kwargs["model"], alias_base)
         from app.domain.providers.llm_factory import placeholder_key_for
-        _placeholder = placeholder_key_for(kwargs["api_base"], kwargs.get("model"))
+        _placeholder = placeholder_key_for(kwargs["api_base"], kwargs.get("model"), candidate.provider_type)
         if _placeholder:
             kwargs["api_key"] = _placeholder
 
@@ -4188,12 +4223,16 @@ async def _stream_llm_response(
             # main loop RETRIES once (transparently — nothing
             # user-visible was streamed yet) and only surfaces the
             # no_content error when the retry also comes back empty.
-            if accumulated_content or has_tool_calls:
+            if has_visible_answer(accumulated_content) or has_tool_calls:
                 result_holder["result"] = result
                 result_holder["empty_completion"] = False
             else:
                 result_holder["result"] = None
                 result_holder["empty_completion"] = True
+                # Whether the pass streamed anything to the bubble (so the retry must SUPERSEDE it):
+                # a whitespace-swamped reply has a caption already on screen, a zero-content pass
+                # has nothing.
+                result_holder["empty_streamed_content"] = bool(accumulated_content)
                 result_holder["empty_chunk_count"] = chunk_count
                 result_holder["empty_invalid_chunks"] = invalid_chunks
                 logger.error(

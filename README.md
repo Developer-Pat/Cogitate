@@ -25,13 +25,13 @@
 
 ## Install
 
-The release is **v0.1.5** — a tarball, no clone, no key, no GitHub account:
+The release is **v0.1.6** — a tarball, no clone, no key, no GitHub account:
 
 ```bash
-curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.5.tar.gz
-curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.5.tar.gz.sha256
-sha256sum -c cogitate-0.1.5.tar.gz.sha256
-tar xzf cogitate-0.1.5.tar.gz && cd cogitate-0.1.5
+curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.6.tar.gz
+curl -LO https://github.com/Developer-Pat/Cogitate/releases/latest/download/cogitate-0.1.6.tar.gz.sha256
+sha256sum -c cogitate-0.1.6.tar.gz.sha256
+tar xzf cogitate-0.1.6.tar.gz && cd cogitate-0.1.6
 ./cogitate.sh install && ./cogitate.sh start
 ```
 
@@ -39,6 +39,36 @@ Then open <http://localhost:5173>. Nothing answers until `start`; both steps pri
 
 **If a step fails**, the log is `backend/logs/console.log` in that directory — `./cogitate.sh logs` prints
 its tail, and the bug template asks for exactly what that shows.
+
+### Run it in a container
+
+The same app as one Linux image — no Python, no Node, no `uv` on the machine, just Docker:
+
+```bash
+docker run -d --name cogitate -p 5173:5173 -v cogitate:/state \
+  --add-host=host.docker.internal:host-gateway \
+  ghcr.io/developer-pat/cogitate:latest
+```
+
+Then open <http://localhost:5173>. Release tags publish `ghcr.io/developer-pat/cogitate:<version>` and
+`:latest`. One port serves the built bundle and proxies `/api` and `/static` to the backend
+(`./cogitate.sh serve`, the same seam the systemd unit runs). State — the databases, `data/`, each
+agent's workspace, `.env` — lives in the named volume `cogitate:/state`; a backup is a copy of it.
+
+- **Model.** Setup takes a cloud key, or a model server running on your host: inside the container it
+  is `http://host.docker.internal:8080/v1` (llama.cpp) or `http://host.docker.internal:11434` (Ollama).
+  The host's firewall must let the Docker bridge reach that port.
+- **Hostname.** A name outside localhost / IP / `.local` needs `-e COGITATE_ALLOWED_HOSTS=<name>`.
+- **DNS.** If the container cannot resolve names, add `--dns 1.1.1.1`.
+- **Not in the image:** Hermes (Exa's ACP runtime), the `edge-tts` CLI and the whisper bridge — the
+  tarball install carries none of them either. Exa ships inactive and its page names the missing
+  runtime; a Hermes elsewhere is wired through Exa's command field as a stdio relay
+  (`ssh user@host hermes acp`, or `docker exec -i <hermes-container> hermes acp`) and the remote home
+  owns its state. The core image itself carries neither an ssh client nor a docker CLI.
+- **Try it, not a replacement** for the desktop install. On Windows and macOS that is Docker Desktop
+  (Linux containers); the image is `linux/amd64`.
+
+Details and verification commands: [`wiki/dev-notes/lifecycle/container.md`](wiki/dev-notes/lifecycle/container.md).
 
 ---
 
@@ -120,13 +150,13 @@ travels with the build tool rather than with your package manager.
 ## Quick Start
 
 ```bash
-# 1. Get the code — download cogitate-0.1.5.tar.gz and its .sha256 from
-#    https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.5
+# 1. Get the code — download cogitate-0.1.6.tar.gz and its .sha256 from
+#    https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.6
 #    The artifact needs no git, no key and no GitHub account;
 #    the .sha256 beside it is the check on the download.
-sha256sum -c cogitate-0.1.5.tar.gz.sha256
-tar xzf cogitate-0.1.5.tar.gz
-cd cogitate-0.1.5
+sha256sum -c cogitate-0.1.6.tar.gz.sha256
+tar xzf cogitate-0.1.6.tar.gz
+cd cogitate-0.1.6
 
 # 2. Install the toolchain and the project's dependencies
 ./cogitate.sh install
@@ -136,6 +166,7 @@ cd cogitate-0.1.5
 
 # 4. Open it
 #    Frontend:    http://localhost:5173
+#    Setup:       http://localhost:5173/setup?tab=express  (one model, one key)
 #    Backend API: http://localhost:8000/api/v1
 #    API Docs:    http://localhost:8000/docs
 ```

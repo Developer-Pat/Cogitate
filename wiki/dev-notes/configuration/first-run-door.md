@@ -92,8 +92,8 @@ His contract, and why he is built the way he is:
   (GRAS) surface; an agent owning an **empty** kit resolves to zero tools. Chester's package names the
   empty `Shallow Agent Kit`, so his prompt carries **0 tool schemas** — measured on an install: Bob
   `Sending LLM request with 12 tools`, a 3,985-token prompt; Chester `0 tools: []`, 795.
-- **One permitted reply per turn, not a menu.** Every answer is the same sentence — connectivity is
-  good, and anything else belongs to Exa. A charter can enumerate replies, but a weak model cannot be
+- **One permitted reply per turn, not a menu.** Every answer is the same fixed reply — connectivity is
+  good, and where to go for anything else. A charter can enumerate replies, but a weak model cannot be
   relied on to CHOOSE among them: with three permitted replies and a 1B, the same probe routed to a
   different line on different runs (the greeting slipped to the refusal on one path while the
   architecture probe was exact, and the reverse on another), and a refusal-first order made it refuse
@@ -102,7 +102,7 @@ His contract, and why he is built the way he is:
 - **The frame carries the disclaimer.** `description` says "a deliberately trivial agent … no tools, no
   world knowledge" — that is what the agent card and list show, and it is readable before the first
   turn. The readiness item names him with the other two rather than counting agents.
-- **He ships with `skills: []` and `llm_spec.max_output: 400`.** One sentence is the whole vocabulary;
+- **He ships with `skills: []` and `llm_spec.max_output: 400`.** One fixed reply is the whole vocabulary;
   nothing to grow, nothing to hallucinate.
 
 ### What the charter does and does not buy

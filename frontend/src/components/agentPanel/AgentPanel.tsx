@@ -14,6 +14,7 @@ import { useMessageStore } from '@/stores/messageStore';
 import { MoreVertical } from 'lucide-react';
 import { MarkdownText } from '@/components/ui/MarkdownText';
 import { useNotificationStore } from '@/stores/notificationStore';
+import { copyText } from '@/utils/clipboard';
 import { useCognitiveHubStore } from '@/stores/cognitiveHubStore';
 import { SessionService } from '@/services/domain/SessionService';
 import { addTopics, removeTopics } from '@/services/messagingFeed';
@@ -713,24 +714,9 @@ export function AgentPanel() {
     }
     if (lines.length === 0) return;
     const text = lines.join('\n');
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      // clipboard blocked (permissions) — fall back to a textarea
-      // select-and-copy so the user still gets the output
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        setCopied(true);
-      } catch {
-        /* give up silently */
-      }
-      document.body.removeChild(ta);
-    }
+    // ONE CLIPBOARD HELPER (C2): the shared helper owns the secure-context check and the
+    // textarea fallback.
+    setCopied(await copyText(text));
   }, [messages]);
 
   // THE CONFIRMATION REVERTS ON A TIMER AN EFFECT OWNS. A bare `setTimeout` in the handler

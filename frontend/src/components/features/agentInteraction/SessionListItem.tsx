@@ -2,6 +2,7 @@ import { useRef, useEffect, useState } from 'react'
 import { useNotificationStore } from '@/stores/notificationStore'
 import type { ConversationSession } from '@/types/agentInteraction'
 import { getTruncatedSessionTitle } from '@/utils/agentNameUtils'
+import { copyText } from '@/utils/clipboard'
 import PortalTooltip from '@/components/ui/PortalTooltip'
 import Modal from '@/components/ui/Modal'
 
@@ -270,27 +271,10 @@ export default function SessionListItem({
                     <a onClick={() => {
                       setShowRowMenu(false)
                       const text = session.title || ''
-                      const fallbackCopy = () => {
-                        const ta = document.createElement('textarea')
-                        ta.value = text
-                        ta.style.position = 'fixed'
-                        ta.style.opacity = '0'
-                        document.body.appendChild(ta)
-                        ta.select()
-                        let ok = false
-                        try { ok = document.execCommand('copy') } catch { ok = false }
-                        document.body.removeChild(ta)
-                        return ok
-                      }
+                      // ONE CLIPBOARD HELPER (C2): the shared helper owns the secure-context
+                      // check and the textarea fallback.
                       ;(async () => {
-                        let copied = false
-                        try {
-                          await navigator.clipboard.writeText(text)
-                          copied = true
-                        } catch {
-                          copied = fallbackCopy()
-                        }
-                        if (copied) {
+                        if (await copyText(text)) {
                           addNotification({ type: 'success', title: 'Session name copied', message: text })
                         } else {
                           addNotification({ type: 'error', title: 'Copy failed', message: 'Could not access the clipboard.' })

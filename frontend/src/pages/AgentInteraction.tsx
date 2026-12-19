@@ -12,6 +12,7 @@ import AgentListSelector from '../components/features/agentInteraction/AgentList
 import ResponseStream from '../components/features/agentInteraction/ResponseStream'
 import ChatInterface from '../components/features/agentInteraction/ChatInterface'
 import { ExaPromptFlyout } from '../components/features/agentInteraction/ExaPromptFlyout'
+import { HelpButton } from '../components/help'
 import SessionManager from '../components/features/agentInteraction/SessionManager'
 import CognitiveTraceDebugOverlay from '../components/features/agentInteraction/CognitiveTraceDebugOverlay'
 import useAgentInteraction from '../hooks/useAgentInteraction'
@@ -268,6 +269,19 @@ export default function Chat() {
                   {sidebarOpen ? '✕' : '☰'}
                 </button>
               </div>
+              {/* THE PAGE'S HELP DOOR (2026-12-17): the Exa page has carried a Help
+                  pill at the end of its row since the help system landed; this page
+                  had none, though its atlas and Chester's first reply both point at
+                  one (context=chat → wiki/help/chat.md). */}
+              <HelpButton
+                context="chat"
+                size="sm"
+                showIcon={false}
+                showLabel
+                label="Help"
+                tooltipPosition="bottom"
+                className="pill-button pill-button--normal"
+              />
               {/* THE ASK-EXA WIDGET — LAST IN THE ROW (2026-09-15, the
                   user's ask: "I'd like the exa button on the right so the
                   flyout stays on the page"). The panel is right-aligned to

@@ -162,8 +162,10 @@ const ResponseStream = ({
       >
           {messages.length === 0 ? (
             <div className="text-center text-readout py-8">
-              <div className="text-4xl mb-2">💬</div>
-              <p>No messages yet. Start a conversation!</p>
+              <p>
+                No active session. Press the New button (upper right) or select a session from the
+                session panel to get started.
+              </p>
             </div>
           ) : (
             messages.map((message, index) => {

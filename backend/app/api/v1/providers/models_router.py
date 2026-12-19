@@ -21,6 +21,7 @@ from app.domain.providers.model_browser_service import (
 )
 from app.domain.providers.discovery_service import provider_discovery_service
 from app.domain.providers.provider_endpoints import resolve_endpoint
+from app.domain.providers.provider_classes import provider_location
 from app.domain.providers.openrouter_browser import openrouter_model_browser
 from app.domain.providers.ollama_browser import ollama_model_browser
 from app.domain.providers.ollama_cloud_browser import ollama_cloud_model_browser
@@ -111,25 +112,16 @@ async def browse_models(
             detail=f"Provider {provider_id} not found",
         )
     
-    # Get API key (Ollama is local-only and doesn't need one)
+    # A KEY IS A CLOUD-CLASS REQUIREMENT — the one rule (`provider_location`). A local-class
+    # row needs no key wherever it is addressed: ollama, an 'openai'-typed server on the
+    # loopback, and the llama.cpp row the Setup tab's Local LLM adopt creates
+    # (`provider_type="llama"`, named after its address). (Was an allow-list of
+    # ollama/ollama_cloud plus a literal `name == "llama"`, so every other local-class row was
+    # refused with "API key not configured" — measured 2026-12-18 in the clean-room container:
+    # the adopted `llama-192-168-0-3` row could not be browsed.)
     api_key = await _get_provider_api_key(db, provider_id, provider.provider_type)
-    
-    if not api_key and provider.provider_type not in ("ollama", "ollama_cloud") and provider.name != "llama":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"{provider.name} API key not configured",
-        )
-    if provider.provider_type == "ollama_cloud" and not api_key:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"{provider.name} (Ollama Cloud) API key not configured",
-        )
-    # Keyed providers (openrouter/deepseek/openai/anthropic) have a key here;
-    # local Ollama is keyless by design (browse via base_url) — the checks
-    # above already raised clean 400s for every keyless non-ollama case.
-    # (Was: assert api_key is not None — blew up on local Ollama: 10 hits,
-    # AssertionError → 500 → "commit failed, rolling back" in get_db_session.)
-    if api_key is None and provider.provider_type not in ("ollama", "ollama_cloud"):
+
+    if not api_key and provider_location(provider.provider_type, provider.base_url) == "cloud":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"{provider.name} API key not configured",
@@ -192,11 +184,13 @@ async def browse_models(
                 api_key=api_key,
                 filters=filters,
             )
-        elif provider.provider_type == "openai" and provider.name == "llama":
-            # THE KEYLESS LOCAL ROW (2026-09-09): llama.cpp's /v1/models
-            # lists the loaded GGUF. A local server holds a handful of
-            # models — honor the search, then paginate into the browse
-            # shape (the discovery caches with the short TTL).
+        elif provider.provider_type == "llama" or (
+            provider.provider_type == "openai" and provider.name == "llama"
+        ):
+            # THE KEYLESS LOCAL ROWS (2026-09-09; the `llama` type the Setup tab adopts added
+            # 2026-12-18): llama.cpp's /v1/models lists the loaded GGUF. A local server holds a
+            # handful of models — honor the search, then paginate into the browse shape (the
+            # discovery caches with the short TTL).
             endpoint = resolve_endpoint(provider.provider_type, provider.base_url, provider.name)
             if endpoint is None:
                 raise HTTPException(
@@ -322,20 +316,14 @@ async def get_available_capabilities(
             detail=f"Provider {provider_id} not found",
         )
     
-    # Get API key (Ollama is local-only and doesn't need one)
+    # A key is a CLOUD-CLASS requirement (`provider_location`) — local-class rows are keyless.
     api_key = await _get_provider_api_key(db, provider_id, provider.provider_type)
-    
-    if not api_key and provider.provider_type not in ("ollama", "ollama_cloud") and provider.name != "llama":
+
+    if not api_key and provider_location(provider.provider_type, provider.base_url) == "cloud":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"{provider.name} API key not configured",
         )
-    if provider.provider_type == "ollama_cloud" and not api_key:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"{provider.name} (Ollama Cloud) API key not configured",
-        )
-    assert api_key is not None
 
     # Get capabilities based on provider type
     try:
@@ -343,7 +331,7 @@ async def get_available_capabilities(
             capabilities = await openrouter_model_browser.get_available_capabilities(
                 db=db,
                 provider_id=provider_id,
-                api_key=api_key,
+                api_key=api_key or "",
             )
         elif provider.provider_type == "ollama":
             capabilities = await ollama_model_browser.get_available_capabilities(
@@ -356,7 +344,7 @@ async def get_available_capabilities(
             capabilities = await deepseek_model_browser.get_available_capabilities(
                 db=db,
                 provider_id=provider_id,
-                api_key=api_key,
+                api_key=api_key or "",
             )
         else:
             raise HTTPException(
@@ -415,20 +403,14 @@ async def get_model_details(
             detail=f"Provider {provider_id} not found",
         )
     
-    # Get API key (Ollama is local-only and doesn't need one)
+    # A key is a CLOUD-CLASS requirement (`provider_location`) — local-class rows are keyless.
     api_key = await _get_provider_api_key(db, provider_id, provider.provider_type)
-    
-    if not api_key and provider.provider_type not in ("ollama", "ollama_cloud") and provider.name != "llama":
+
+    if not api_key and provider_location(provider.provider_type, provider.base_url) == "cloud":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"{provider.name} API key not configured",
         )
-    if provider.provider_type == "ollama_cloud" and not api_key:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"{provider.name} (Ollama Cloud) API key not configured",
-        )
-    assert api_key is not None
 
     # Get model details based on provider type
     try:
@@ -436,7 +418,7 @@ async def get_model_details(
             model_details = await openrouter_model_browser.get_model_details(
                 db=db,
                 provider_id=provider_id,
-                api_key=api_key,
+                api_key=api_key or "",
                 model_id=model_id,
             )
         elif provider.provider_type == "ollama":
@@ -451,7 +433,7 @@ async def get_model_details(
             model_details = await deepseek_model_browser.get_model_details(
                 db=db,
                 provider_id=provider_id,
-                api_key=api_key,
+                api_key=api_key or "",
                 model_id=model_id,
             )
         else:

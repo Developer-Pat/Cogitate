@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.domain.providers.capabilities import resolve
 from app.domain.providers.env_key_store import env_key_store
+from app.domain.providers.provider_classes import provider_location
 from app.infrastructure.database.models import Agent, Provider
 
 OK = "ok"
@@ -114,14 +115,16 @@ def _settings_key(provider_type: str) -> str:
 
 
 def _is_dialable(row: Provider) -> bool:
-    """A key for a keyed provider, or a loopback address for a local one.
+    """A key for a keyed provider, or a LOCAL-CLASS row (keyless by construction).
 
     A local server needs no key: refusing it would report a working install as unconfigured.
+    The class is `provider_location`'s call, not this module's — a llama.cpp row addressed as
+    `host.docker.internal` inside a container, or by a LAN name, is as local as one on the
+    loopback; only a cloud-typed row off the loopback still owes a key.
     """
     if env_key_store.get_key(row.provider_type) or _settings_key(row.provider_type):
         return True
-    base = (row.base_url or "").lower()
-    return "localhost" in base or "127.0.0.1" in base or "::1" in base
+    return provider_location(row.provider_type or "", row.base_url) == "local"
 
 
 async def _provider_item(db: AsyncSession) -> ReadinessItem:

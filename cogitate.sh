@@ -435,10 +435,517 @@ stop_frontend() {
 }
 
 # =============================================================================
+# Running as a service — the foreground seam and the systemd unit
+# =============================================================================
+# Contract: wiki/dev-notes/lifecycle/service.md. `serve` is the ONE process a
+# service manager owns (systemd, or a container's ENTRYPOINT): it forks nothing,
+# keeps no PID files and runs no supervisor. It starts both halves in its own
+# process group, prefixes their output (`backend: ` / `frontend: `), waits for
+# both health endpoints and stays as their boss. A child that dies UNASKED is a
+# failure; SIGTERM/SIGINT is the clean stop; SIGUSR1 is a commanded restart in
+# place.
+#
+# The launcher stays the dev instrument. When a unit manages the app, `status`
+# reports the unit and `stop`/`restart` SIGNAL `serve` — the PID systemd reports
+# as MainPID — so the dashboard button works with no sudo, no sudoers rule and
+# no polkit grant.
+
+SERVICE_NAME="cogitate"
+SERVICE_UNIT_FILE="/etc/systemd/system/${SERVICE_NAME}.service"
+
+service_available() {
+    command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]
+}
+
+service_unit_installed() {
+    [ -f "$SERVICE_UNIT_FILE" ]
+}
+
+service_is_active() {
+    service_available || return 1
+    systemctl is-active --quiet "$SERVICE_NAME" 2>/dev/null
+}
+
+service_main_pid() {
+    service_available || return 1
+    systemctl show -p MainPID --value "$SERVICE_NAME" 2>/dev/null | tr -d '[:space:]'
+}
+
+# Signal a process AND every descendant in the SAME SESSION — vite is a chain
+# (npx -> sh -> node) and killing only the top leaves the child holding the port.
+# A descendant that has LEFT the session (setsid / start_new_session) is not
+# ours to kill: the dashboard's request spawns `cogitate.sh restart` detached as
+# a child of the backend, and killing it mid-restart ran the launcher's own TERM
+# trap -> cmd_stop -> SIGTERM back at serve (observed: the unit deactivated on a
+# dashboard Restart). Session-scoped, not tree-scoped.
+kill_tree() {
+    local pid=$1
+    local sig=${2:-TERM}
+    [ -n "$pid" ] || return 0
+    local sid
+    sid=$(ps -o sid= -p "$pid" 2>/dev/null | tr -d ' ')
+    kill_tree_in_session "$pid" "$sig" "$sid"
+}
+
+kill_tree_in_session() {
+    local pid=$1
+    local sig=$2
+    local sid=$3
+    local child
+    local child_sid
+    for child in $(ps -o pid= --ppid "$pid" 2>/dev/null); do
+        child_sid=$(ps -o sid= -p "$child" 2>/dev/null | tr -d ' ')
+        [ "$child_sid" = "$sid" ] || continue
+        kill_tree_in_session "$child" "$sig" "$sid"
+    done
+    kill -"$sig" "$pid" 2>/dev/null || true
+}
+
+# ── SERVE ────────────────────────────────────────────────────────────────────
+
+SERVE_BACKEND_PID=""
+SERVE_FRONTEND_PID=""
+SERVE_SHUTDOWN_REQUESTED=0
+SERVE_RESTART_REQUESTED=0
+SERVE_DEAD_CHILD=""
+SERVE_DEAD_CODE=0
+
+serve_note() {
+    echo "serve: $*" >&2
+}
+
+serve_start_backend() {
+    # No --reload, no setsid, no log redirect: the stream IS the log (systemd's
+    # journal, or the container runtime), each line prefixed with its half.
+    # PATH is SET, never inherited — hermes and edge-tts live in ~/.local/bin.
+    ( cd "$BACKEND_DIR" && exec env -u CORS_ORIGINS \
+        PATH="$HOME/.local/bin:$PATH" \
+        INBOX_PROCESSOR_INTERVAL_SECONDS=20 SYSTEM_SWEEP_DELAY_SECONDS=15 \
+        ../.venv/bin/python3 -m uvicorn app.main:app \
+        --host 0.0.0.0 \
+        --port "$BACKEND_PORT" \
+        --log-level info \
+        --timeout-graceful-shutdown 15 ) \
+        > >(sed -u 's/^/backend: /') 2>&1 &
+    SERVE_BACKEND_PID=$!
+}
+
+serve_start_frontend() {
+    # Production pinned: the built bundle, served directly. No supervisor, no
+    # mode read — .pids/frontend.mode belongs to the dev launcher.
+    # --strictPort: a hidden fallback to another port would answer on an origin
+    # the app's state does not live on (and the health check would pass while the
+    # configured port is dead).
+    ( cd "$FRONTEND_DIR" && exec npx vite preview --host 0.0.0.0 --strictPort ) \
+        > >(sed -u 's/^/frontend: /') 2>&1 &
+    SERVE_FRONTEND_PID=$!
+}
+
+# Wait for BOTH health endpoints — backend 180 s (a cold database builds the
+# schema first), frontend 60 s — and fail AT ONCE when a child has exited: the
+# generous window is never paid for a crash. Returns 0 healthy, 1 failed (a serve
+# line already said why), 3 when SIGTERM arrived while waiting.
+serve_wait_healthy() {
+    local backend_window=$1
+    local frontend_window=$2
+    local backend_deadline=$((SECONDS + backend_window))
+    local frontend_deadline=$((SECONDS + frontend_window))
+    local backend_up=0
+    local frontend_up=0
+
+    while true; do
+        if [ "$SERVE_SHUTDOWN_REQUESTED" = 1 ]; then
+            return 3
+        fi
+        if [ "$backend_up" = 0 ] && curl -sf -m 2 "$BACKEND_URL/api/v1/health" >/dev/null 2>&1; then
+            backend_up=1
+            serve_note "backend is healthy on $BACKEND_URL"
+        fi
+        if [ "$frontend_up" = 0 ] && curl -sf -m 2 "$FRONTEND_URL" >/dev/null 2>&1; then
+            frontend_up=1
+            serve_note "frontend is healthy on $FRONTEND_URL"
+        fi
+        if [ "$backend_up" = 1 ] && [ "$frontend_up" = 1 ]; then
+            return 0
+        fi
+        if [ "$backend_up" = 0 ] && ! is_process_running "$SERVE_BACKEND_PID"; then
+            serve_note "backend exited before it answered"
+            return 1
+        fi
+        if [ "$frontend_up" = 0 ] && ! is_process_running "$SERVE_FRONTEND_PID"; then
+            serve_note "frontend exited before it answered"
+            return 1
+        fi
+        if [ "$backend_up" = 0 ] && [ "$SECONDS" -ge "$backend_deadline" ]; then
+            serve_note "backend did not answer within ${backend_window}s"
+            return 1
+        fi
+        if [ "$frontend_up" = 0 ] && [ "$SECONDS" -ge "$frontend_deadline" ]; then
+            serve_note "frontend did not answer within ${frontend_window}s"
+            return 1
+        fi
+        sleep 1
+    done
+}
+
+serve_start_children() {
+    serve_start_backend
+    serve_start_frontend
+    serve_wait_healthy 180 60
+}
+
+# Drain both children: TERM each tree, wait up to the given seconds for the
+# backend's own graceful drain (uvicorn --timeout-graceful-shutdown 15), then KILL
+# what is left. Used on the signal paths and to tear down a sibling.
+serve_drain_children() {
+    local timeout=${1:-20}
+    local pid
+    local waited=0
+
+    kill_tree "$SERVE_FRONTEND_PID" TERM
+    kill_tree "$SERVE_BACKEND_PID" TERM
+
+    while [ "$waited" -lt "$timeout" ]; do
+        if ! is_process_running "$SERVE_BACKEND_PID" && ! is_process_running "$SERVE_FRONTEND_PID"; then
+            break
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+
+    for pid in "$SERVE_BACKEND_PID" "$SERVE_FRONTEND_PID"; do
+        [ -n "$pid" ] || continue
+        if is_process_running "$pid"; then
+            serve_note "child $pid did not exit within ${timeout}s — killing it"
+            kill_tree "$pid" KILL
+        fi
+        # Reap, so a code from an earlier leave is not misread later.
+        wait "$pid" 2>/dev/null || true
+    done
+
+    SERVE_BACKEND_PID=""
+    SERVE_FRONTEND_PID=""
+}
+
+# Are both children alive? When one has exited, reap it and record its code.
+# Sets SERVE_DEAD_CHILD / SERVE_DEAD_CODE and returns 1.
+serve_check_children() {
+    local code=0
+    if ! is_process_running "$SERVE_BACKEND_PID"; then
+        wait "$SERVE_BACKEND_PID" 2>/dev/null || code=$?
+        SERVE_DEAD_CHILD="backend"
+        SERVE_DEAD_CODE=$code
+        return 1
+    fi
+    if ! is_process_running "$SERVE_FRONTEND_PID"; then
+        wait "$SERVE_FRONTEND_PID" 2>/dev/null || code=$?
+        SERVE_DEAD_CHILD="frontend"
+        SERVE_DEAD_CODE=$code
+        return 1
+    fi
+    return 0
+}
+
+cmd_serve() {
+    # ── Refusals first: nothing starts while one of these holds ───────────────
+    if [ ! -f "$FRONTEND_DIR/dist/index.html" ]; then
+        log_error "The production bundle is missing (frontend/dist/index.html)."
+        echo "  Build it:  (cd frontend && npm run build)"
+        echo "  Or:        ./cogitate.sh install-service   (builds it, then installs the unit)"
+        return 1
+    fi
+
+    local bp fp
+    bp=$(get_pid "$BACKEND_PID_FILE")
+    fp=$(get_pid "$FRONTEND_PID_FILE")
+    if is_process_running "$bp" || is_process_running "$fp"; then
+        log_error "A launcher instance holds this tree (.pids) — stop it first: ./cogitate.sh stop"
+        return 1
+    fi
+
+    local port
+    for port in "$BACKEND_PORT" "$FRONTEND_PORT"; do
+        if command -v ss >/dev/null 2>&1 && ss -lptn "sport = :$port" 2>/dev/null | grep -q LISTEN; then
+            log_error "Port $port is already held — serve will not start a second instance."
+            return 1
+        fi
+    done
+
+    # Production pinned: no mode read, no mode switch under a service.
+    export COGITATE_FRONTEND_MODE="production"
+
+    SERVE_SHUTDOWN_REQUESTED=0
+    SERVE_RESTART_REQUESTED=0
+    trap 'SERVE_SHUTDOWN_REQUESTED=1' TERM INT
+    trap 'SERVE_RESTART_REQUESTED=1' USR1
+
+    serve_note "starting — production pinned, backend :$BACKEND_PORT, frontend :$FRONTEND_PORT"
+
+    local rc=0
+    serve_start_children || rc=$?
+    if [ "$rc" = 3 ]; then
+        serve_drain_children 5
+        serve_note "stopped (SIGTERM) before startup finished"
+        return 0
+    fi
+    if [ "$rc" != 0 ]; then
+        serve_drain_children 5
+        serve_note "startup failed — exiting non-zero so the service manager restarts it"
+        return 1
+    fi
+    serve_note "up — $FRONTEND_URL"
+
+    # ── The boss loop ────────────────────────────────────────────────────────
+    while true; do
+        if [ "$SERVE_SHUTDOWN_REQUESTED" = 1 ]; then
+            serve_note "stopping (SIGTERM) — draining both children"
+            serve_drain_children
+            serve_note "stopped"
+            return 0
+        fi
+
+        if [ "$SERVE_RESTART_REQUESTED" = 1 ]; then
+            SERVE_RESTART_REQUESTED=0
+            serve_note "commanded restart (SIGUSR1) — draining both children, relaunching in place"
+            serve_drain_children
+            if [ "$SERVE_SHUTDOWN_REQUESTED" = 1 ]; then
+                serve_note "stopped (SIGTERM) during a commanded restart"
+                return 0
+            fi
+            rc=0
+            serve_start_children || rc=$?
+            if [ "$rc" = 3 ]; then
+                serve_drain_children 5
+                serve_note "stopped (SIGTERM) during a commanded restart"
+                return 0
+            fi
+            if [ "$rc" != 0 ]; then
+                serve_drain_children 5
+                serve_note "the commanded restart did not come up — exiting non-zero"
+                return 1
+            fi
+            serve_note "restarted in place"
+            continue
+        fi
+
+        if ! serve_check_children; then
+            serve_note "$SERVE_DEAD_CHILD exited unexpectedly (code $SERVE_DEAD_CODE) — tearing down the other half"
+            local dead_code=$SERVE_DEAD_CODE
+            serve_drain_children 10
+            if [ "$dead_code" -ne 0 ]; then
+                return "$dead_code"
+            fi
+            return 1
+        fi
+
+        sleep 1
+    done
+}
+
+# ── THE LAUNCHER, SERVICE-AWARE ──────────────────────────────────────────────
+
+service_stop_via_systemd() {
+    local pid
+    pid=$(service_main_pid)
+    if [ -z "$pid" ] || [ "$pid" = "0" ] || ! is_process_running "$pid"; then
+        log_error "${SERVICE_NAME}.service is active but systemd reports no MainPID (got '${pid:-}')."
+        log_info "Stop it over the unit instead: sudo systemctl stop ${SERVICE_NAME}"
+        return 1
+    fi
+    log_info "Stopping ${SERVICE_NAME}.service — SIGTERM to serve (PID $pid); the backend drains, then the unit goes inactive..."
+    if ! kill -TERM "$pid" 2>/dev/null; then
+        log_error "Could not signal PID $pid."
+        return 1
+    fi
+    local waited=0
+    while service_is_active && [ "$waited" -lt 30 ]; do
+        sleep 1
+        waited=$((waited + 1))
+    done
+    if service_is_active; then
+        log_error "${SERVICE_NAME}.service is still active after ${waited}s."
+        return 1
+    fi
+    log_success "${SERVICE_NAME}.service stopped (inactive)."
+    echo "  Start again:  sudo systemctl start ${SERVICE_NAME}"
+}
+
+service_restart_via_systemd() {
+    local pid
+    pid=$(service_main_pid)
+    if [ -z "$pid" ] || [ "$pid" = "0" ] || ! is_process_running "$pid"; then
+        log_error "${SERVICE_NAME}.service is active but systemd reports no MainPID (got '${pid:-}')."
+        log_info "Restart it over the unit instead: sudo systemctl restart ${SERVICE_NAME}"
+        return 1
+    fi
+    log_info "Restarting ${SERVICE_NAME}.service in place — SIGUSR1 to serve (PID $pid); the unit never leaves active..."
+    if ! kill -USR1 "$pid" 2>/dev/null; then
+        log_error "Could not signal PID $pid."
+        return 1
+    fi
+    sleep 1
+    if ! service_is_active; then
+        log_error "${SERVICE_NAME}.service left active after SIGUSR1 — see: journalctl -u ${SERVICE_NAME} -n 50"
+        return 1
+    fi
+    log_success "${SERVICE_NAME}.service is restarting in place (stays active)."
+}
+
+# ── INSTALL / UNINSTALL THE UNIT ─────────────────────────────────────────────
+
+cmd_install_service() {
+    echo ""
+    echo "╔══════════════════════════════════════════════════════════╗"
+    echo "║           🔧 Installing cogitate.service                 ║"
+    echo "╚══════════════════════════════════════════════════════════╝"
+    echo ""
+
+    if ! service_available; then
+        log_error "systemd is not running on this host — a service unit cannot be installed."
+        return 1
+    fi
+
+    # The unit runs as the INSTALLING USER (not root, not a service account): the
+    # tree, .env, the SQLite databases and the agent workspaces live in that
+    # user's home and must stay writable.
+    local user_name="${SUDO_USER:-$(id -un)}"
+    if [ "$user_name" = "root" ]; then
+        log_error "Run this as the user who owns the tree, not as root. sudo is asked for only to write the unit file."
+        return 1
+    fi
+    local user_home
+    user_home=$(getent passwd "$user_name" | cut -d: -f6)
+    if [ -z "$user_home" ]; then
+        log_error "Could not resolve the home directory of '$user_name'."
+        return 1
+    fi
+
+    # A dev launcher holds this tree → the unit would fight it for the ports.
+    if is_process_running "$(get_pid "$BACKEND_PID_FILE")" || is_process_running "$(get_pid "$FRONTEND_PID_FILE")"; then
+        log_error "A launcher instance is running — stop it first: ./cogitate.sh stop"
+        return 1
+    fi
+
+    # serve is production-pinned: the bundle must exist.
+    if [ ! -f "$FRONTEND_DIR/dist/index.html" ]; then
+        log_info "Building the production bundle (~70s)..."
+        mkdir -p "$LOG_DIR"
+        if ( cd "$FRONTEND_DIR" && npm run build ) > "$LOG_DIR/service-build.log" 2>&1; then
+            log_success "Build complete"
+        else
+            log_error "Build FAILED — no unit was written."
+            tail -5 "$LOG_DIR/service-build.log" | sed 's/^/    /'
+            return 1
+        fi
+    fi
+
+    # The unit carries launcher environment only — HOME, PATH (never inherited:
+    # hermes/edge-tts live in ~/.local/bin), and non-default ports. Application
+    # config stays in .env.
+    local tmp_unit
+    tmp_unit=$(mktemp)
+    {
+        echo "[Unit]"
+        echo "Description=Cogitate"
+        echo "After=network-online.target"
+        echo "Wants=network-online.target"
+        echo "StartLimitIntervalSec=300"
+        echo "StartLimitBurst=5"
+        echo ""
+        echo "[Service]"
+        echo "Type=simple"
+        echo "User=$user_name"
+        echo "WorkingDirectory=$SCRIPT_DIR"
+        echo "ExecStart=$SCRIPT_DIR/cogitate.sh serve"
+        echo "Environment=HOME=$user_home"
+        echo "Environment=PATH=$user_home/.local/bin:/usr/local/bin:/usr/bin:/bin"
+        if [ "$BACKEND_PORT" != "8000" ]; then
+            echo "Environment=COGITATE_BACKEND_PORT=$BACKEND_PORT"
+        fi
+        if [ "$FRONTEND_PORT" != "5173" ]; then
+            echo "Environment=COGITATE_FRONTEND_PORT=$FRONTEND_PORT"
+        fi
+        echo "Restart=on-failure"
+        echo "RestartSec=5"
+        echo "TimeoutStopSec=30"
+        echo "KillMode=control-group"
+        echo ""
+        echo "[Install]"
+        echo "WantedBy=multi-user.target"
+    } > "$tmp_unit"
+
+    log_info "Writing $SERVICE_UNIT_FILE (sudo asks for your password)..."
+    if ! sudo tee "$SERVICE_UNIT_FILE" > /dev/null < "$tmp_unit"; then
+        rm -f "$tmp_unit"
+        log_error "Could not write $SERVICE_UNIT_FILE."
+        return 1
+    fi
+    rm -f "$tmp_unit"
+
+    sudo systemctl daemon-reload || { log_error "systemctl daemon-reload failed."; return 1; }
+    if ! sudo systemctl enable --now "${SERVICE_NAME}.service"; then
+        log_error "systemctl enable --now ${SERVICE_NAME}.service failed — see: journalctl -u ${SERVICE_NAME} -n 50"
+        return 1
+    fi
+
+    log_info "Waiting for the service to answer (backend up to 180 s, frontend up to 60 s)..."
+    if wait_for_service "$BACKEND_URL/api/v1/health" "Backend" 180 && wait_for_service "$FRONTEND_URL" "Frontend" 60; then
+        echo ""
+        log_success "${SERVICE_NAME}.service is running at $FRONTEND_URL (production)"
+        echo "  Logs:    journalctl -u ${SERVICE_NAME} -f"
+        echo "  Status:  ./cogitate.sh status"
+        echo "  Remove:  ./cogitate.sh uninstall-service"
+        echo ""
+        return 0
+    fi
+    log_error "The unit was enabled but did not answer — see: journalctl -u ${SERVICE_NAME} -n 50 --no-pager"
+    return 1
+}
+
+cmd_uninstall_service() {
+    if ! service_available; then
+        log_error "systemd is not running on this host — nothing to uninstall."
+        return 1
+    fi
+    if [ ! -f "$SERVICE_UNIT_FILE" ]; then
+        log_info "No ${SERVICE_NAME}.service is installed — nothing to remove."
+        return 0
+    fi
+    log_info "Disabling and stopping ${SERVICE_NAME}.service..."
+    if ! sudo systemctl disable --now "${SERVICE_NAME}.service"; then
+        log_warning "systemctl disable --now reported a problem (continuing)."
+    fi
+    if ! sudo rm -f "$SERVICE_UNIT_FILE"; then
+        log_error "Could not remove $SERVICE_UNIT_FILE."
+        return 1
+    fi
+    sudo systemctl daemon-reload || log_warning "systemctl daemon-reload reported a problem."
+    sudo systemctl reset-failed "${SERVICE_NAME}.service" 2>/dev/null || true
+    log_success "${SERVICE_NAME}.service removed."
+}
+
+# =============================================================================
 # Command Implementations
 # =============================================================================
 
 cmd_start() {
+    # Under a unit the launcher is not the manager: it never writes .pids beside
+    # a unit that would start a second instance at boot.
+    if service_is_active; then
+        log_error "Cogitate is running as ${SERVICE_NAME}.service — the launcher will not start a second instance."
+        echo "  Restart it:  sudo systemctl restart ${SERVICE_NAME}"
+        echo "  Stop it:     sudo systemctl stop ${SERVICE_NAME}   (or the dashboard button)"
+        return 1
+    fi
+    if service_unit_installed \
+        && ! is_process_running "$(get_pid "$BACKEND_PID_FILE")" \
+        && ! is_process_running "$(get_pid "$FRONTEND_PID_FILE")"; then
+        log_error "${SERVICE_NAME}.service is installed but inactive — start it as a service:"
+        echo "  sudo systemctl start ${SERVICE_NAME}"
+        echo "  (A dev launcher beside the unit would put a second copy on the same ports.)"
+        return 1
+    fi
+
     echo ""
     echo "╔══════════════════════════════════════════════════════════╗"
     echo "║     🚀 Starting Cogitate Development Environment        ║"
@@ -498,6 +1005,18 @@ cmd_start() {
 }
 
 cmd_stop() {
+    # Service-aware: under an active unit there are no .pids to act on — signal
+    # serve (systemd's MainPID) and let the backend drain. No sudo.
+    if service_is_active; then
+        echo ""
+        echo "╔══════════════════════════════════════════════════════════╗"
+        echo "║     🛑 Stopping Cogitate (cogitate.service)             ║"
+        echo "╚══════════════════════════════════════════════════════════╝"
+        echo ""
+        service_stop_via_systemd
+        return $?
+    fi
+
     echo ""
     echo "╔══════════════════════════════════════════════════════════╗"
     echo "║     🛑 Stopping Cogitate Development Environment         ║"
@@ -517,6 +1036,17 @@ cmd_stop() {
 }
 
 cmd_restart() {
+    # Service-aware: SIGUSR1 to serve — it drains and relaunches both halves in
+    # place, so the unit never leaves active and no start attempt is spent.
+    if service_is_active; then
+        echo ""
+        echo "╔══════════════════════════════════════════════════════════╗"
+        echo "║     🔄 Restarting Cogitate (cogitate.service)           ║"
+        echo "╚══════════════════════════════════════════════════════════╝"
+        echo ""
+        service_restart_via_systemd
+        return $?
+    fi
     cmd_stop
     sleep 2
     cmd_start
@@ -551,8 +1081,12 @@ cmd_mode() {
         dev|development)   target="development" ;;
         prod|production)   target="production" ;;
         ""|status)
-            log_info "Frontend mode: $FRONTEND_MODE"
-            echo "  usage: ./cogitate.sh mode development|production"
+            if service_is_active; then
+                log_info "Frontend mode: production (pinned by ${SERVICE_NAME}.service — no mode switch)"
+            else
+                log_info "Frontend mode: $FRONTEND_MODE"
+                echo "  usage: ./cogitate.sh mode development|production"
+            fi
             return 0
             ;;
         *)
@@ -561,6 +1095,15 @@ cmd_mode() {
             return 1
             ;;
     esac
+
+    # Under a unit the frontend is pinned to the built bundle: there is no mode
+    # switch under a service (and no supervisor whose restart loop the switch
+    # would have to defeat).
+    if service_is_active; then
+        log_error "Cogitate is running as ${SERVICE_NAME}.service — the frontend is pinned to production."
+        echo "  Rebuild the bundle with 'npm run build' in frontend/, then: sudo systemctl restart ${SERVICE_NAME}"
+        return 1
+    fi
 
     echo ""
     echo "╔══════════════════════════════════════════════════════════╗"
@@ -620,6 +1163,27 @@ cmd_status() {
     echo "╚══════════════════════════════════════════════════════════╝"
     echo ""
     
+    # The unit, when it manages the app: there are no .pids to read, and status
+    # says WHICH manager owns the app rather than guessing from PID files.
+    if service_is_active; then
+        local serve_pid
+        serve_pid=$(service_main_pid)
+        log_success "Service:  ${SERVICE_NAME}.service active (systemd, MainPID: ${serve_pid:-?}, production)"
+        curl -s "$BACKEND_URL/api/v1/health" 2>/dev/null && echo "" || log_warning "Backend health check failed"
+        curl -sf -m 2 "$FRONTEND_URL" >/dev/null 2>&1 \
+            && log_success "Frontend: Responding on $FRONTEND_URL" \
+            || log_warning "Frontend: Not responding on $FRONTEND_URL"
+        echo ""
+        echo "Related processes:"
+        ps aux | grep -E "uvicorn|vite|npm.*dev" | grep -v grep | awk '{printf "  PID %s: %s\n", $2, $11}'
+        echo ""
+        return 0
+    fi
+    if service_unit_installed; then
+        log_info "Service:  ${SERVICE_NAME}.service is installed but inactive (start: sudo systemctl start ${SERVICE_NAME})"
+        echo ""
+    fi
+
     # Backend status
     local backend_pid=$(get_pid "$BACKEND_PID_FILE")
     if is_process_running "$backend_pid"; then
@@ -1169,6 +1733,14 @@ cmd_uninstall() {
         fi
     done
 
+    local unit_present=0
+    if service_available && [ -f "$SERVICE_UNIT_FILE" ]; then
+        unit_present=1
+        echo ""
+        echo "  Systemd unit (disabled and removed with the rest):"
+        echo "    ${SERVICE_NAME}.service"
+    fi
+
     if [ "$purge" = 1 ]; then
         echo ""
         echo "  The installation's own data — INCLUDED, no undo:"
@@ -1199,7 +1771,7 @@ cmd_uninstall() {
     echo "  Untouched: git, Node.js, uv and Python (shared toolchain), and the source tree."
     echo ""
 
-    if [ "${#candidates[@]}" -eq 0 ]; then
+    if [ "${#candidates[@]}" -eq 0 ] && [ "$unit_present" = 0 ]; then
         log_info "nothing to remove — this looks already uninstalled."
         return 0
     fi
@@ -1236,10 +1808,20 @@ cmd_uninstall() {
     # Stop first: a running backend holds cogitate.db open (WAL), and vite holds node_modules.
     # Guarded for the same reason as cmd_stop — a held-port return 1 must not abort a
     # removal the user already confirmed, before a single path is touched.
+    # A systemd unit is part of what install created: disable and remove it (which also
+    # stops the service serve owns — the PID-file stop below has nothing to kill then).
+    local unit_removed=0
+    if [ "$unit_present" = 1 ]; then
+        if cmd_uninstall_service; then
+            unit_removed=1
+        else
+            log_warning "the service unit reported a problem (continuing)"
+        fi
+    fi
     stop_frontend || log_warning "frontend stop reported a problem (continuing)"
     stop_backend  || log_warning "backend stop reported a problem (continuing)"
 
-    local failed=0 removed=0
+    local failed=0 removed=$unit_removed
     for path in "${candidates[@]}"; do
         rm -rf -- "$SCRIPT_DIR/$path"
         if [ -e "$SCRIPT_DIR/$path" ]; then
@@ -1276,8 +1858,11 @@ cmd_help() {
     echo "Commands:"
     echo "  install   - Install the toolchain and dependencies (run this first)"
     echo "  start     - Start all services (backend + frontend)"
+    echo "  serve     - Run both halves in the foreground (systemd / container entrypoint)"
     echo "  stop      - Stop all services gracefully"
-    echo "  restart   - Stop then start all services"
+    echo "  restart   - Stop then start all services (in place under a unit)"
+    echo "  install-service   - Install cogitate.service and enable it at boot (asks for sudo)"
+    echo "  uninstall-service - Disable and remove cogitate.service"
     echo "  mode      - Switch the frontend: development | production"
     echo "  status    - Show service status and health"
     echo "  verify    - Check the install can actually answer (one readiness verdict)"
@@ -1293,6 +1878,7 @@ cmd_help() {
     echo "  ./cogitate.sh restart        # Restart after code changes"
     echo "  ./cogitate.sh mode prod      # Serve the built bundle (faster UI)"
     echo "  ./cogitate.sh mode dev       # Back to the dev server"
+    echo "  ./cogitate.sh install-service  # Run at boot as cogitate.service"
     echo ""
     echo "URLs:"
     echo "  Frontend: $FRONTEND_URL"
@@ -1325,6 +1911,15 @@ main() {
             ;;
         start)
             cmd_start
+            ;;
+        serve)
+            cmd_serve
+            ;;
+        install-service)
+            cmd_install_service
+            ;;
+        uninstall-service)
+            cmd_uninstall_service
             ;;
         stop)
             cmd_stop

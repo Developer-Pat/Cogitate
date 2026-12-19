@@ -143,27 +143,17 @@ Topics:""",
         self.provider_type: Optional[str] = None
         self.base_url: Optional[str] = None
         self.api_key: Optional[str] = None
+        # Whether the resolved driver's thinking is MANDATORY (the provider refuses "none").
+        self.reasoning_mandatory: bool = False
 
         # Monitoring metrics (Task 3.3.5)
         self.metrics = TitleGenerationMetrics()
-
-        # Configuration TTL: re-read the database after this many seconds so
-        # a provider change takes effect without a server restart.
-        self._CONFIG_TTL_SECONDS = 300
-        # Timestamp of the last successful config load (None = never loaded)
-        self._config_loaded_at: Optional[float] = None
 
         logger.info(
             f"TitleService initialized (capability-over-provider-rows): "
             f"enabled={self.enabled}, max_tokens={self.max_tokens}, "
             f"temperature={self.temperature}"
         )
-
-    def _config_is_fresh(self) -> bool:
-        """Return True if the config was loaded within the TTL window."""
-        if self._config_loaded_at is None:
-            return False
-        return (time.time() - self._config_loaded_at) < self._CONFIG_TTL_SECONDS
 
     async def load_config_from_database(self, db) -> bool:
         """
@@ -183,9 +173,11 @@ Topics:""",
         provider_type 'openai' + base_url 127.0.0.1:8080 — routing through the
         shared alias keeps the model string correct). Sets
         self.reasoning_effort when the resolved provider is a
-        reasoning-capable cloud family (deepseek accepts
-        reasoning_effort="none"; the local llama-server REJECTS it — the knob
-        is provider-aware, never universal).
+        reasoning-capable cloud family AND its driver can be told not to
+        think (deepseek accepts reasoning_effort="none"; the local
+        llama-server REJECTS it, and a reasoning-MANDATORY model refuses
+        "none" — `_apply_reasoning_rule`, the knob is provider- AND
+        driver-aware, never universal).
 
         Returns:
             True if a service resolved AND validated, False if not
@@ -295,29 +287,16 @@ Topics:""",
                         extra={"provider": config.name, "error_type": type(key_err).__name__}
                     )
 
-            # REASONING-EFFORT: provider-aware, never universal. The local
-            # llama-server (openai adapter) REJECTS the kwarg (proven
-            # 2026-09-02 — UnsupportedParamsError); deepseek accepts
-            # "none" and NEEDS it for the simple title task (the empty-
-            # title bug — reasoning ate the budget). Non-alias cloud rows
-            # are the reasoning-capable families.
-            self.reasoning_effort = None
-            if not is_local_alias and provider_key not in ("openai", "anthropic"):
-                # deepseek / openrouter / groq-style cloud rows: the
-                # reasoning models live here — turn thinking OFF for the
-                # simple title task.
-                self.reasoning_effort = "none"
-                logger.info(
-                    f"Title capability: {provider_key} resolved — "
-                    f"reasoning_effort='none' (the simple-task anti-reasoning rule)"
-                )
+            # REASONING-EFFORT: provider-aware AND driver-aware (`_apply_reasoning_rule`).
+            await self._apply_reasoning_rule(
+                db, is_local_alias=is_local_alias, provider_key=provider_key
+            )
 
             logger.info(
                 f"Title capability resolved (resolver — {resolved.reason}): "
                 f"provider={self.provider}, model={self.model}, "
                 f"base_url={self.base_url}, has_api_key={self.api_key is not None}"
             )
-            self._config_loaded_at = time.time()
             return True
 
         except Exception as e:
@@ -327,6 +306,56 @@ Topics:""",
                 extra={"error_type": type(e).__name__}
             )
             return False
+
+    async def _apply_reasoning_rule(
+        self, db: Optional[Any], *, is_local_alias: bool, provider_key: str
+    ) -> None:
+        """Set the title call's reasoning knob (`self.reasoning_effort`) for the resolved driver.
+
+        THE SIMPLE-TASK ANTI-REASONING RULE — provider-aware AND driver-aware. Local-server alias
+        rows never get the kwarg (their openai adapter REJECTS it — proven 2026-09-02,
+        UnsupportedParamsError); cloud rows get `reasoning_effort="none"` because a reasoning model
+        on a 3-5-word title spends the whole budget thinking and returns empty (the Aug-22
+        mystery). But "none" is only a legal REQUEST when the driver can be told not to think: a
+        model whose reasoning is MANDATORY refuses it with *"Reasoning is mandatory for this
+        endpoint and cannot be disabled"* (measured 2026-12-17 via OpenRouter on
+        `z-ai/glm-5.3-flash` and `anthropic/claude-sonnet-5.5` — chat answered, the title job
+        failed). The thinking fact is read through the ONE resolver
+        (`model_window.resolve_model_thinking` — the provider's own claim first, then the curated
+        row's `thinking` field), and for a mandatory driver the knob is OMITTED (the chat chain's
+        settings) with the reasoning output-budget floor applied in `_get_llm_config` so the
+        thinking does not eat the title.
+        """
+        self.reasoning_effort = None
+        self.reasoning_mandatory = False
+        if is_local_alias or provider_key in ("openai", "anthropic"):
+            return
+        if db and self.provider and self.model:
+            try:
+                from app.domain.providers.model_window import resolve_model_thinking
+
+                signal = await resolve_model_thinking(db, self.provider, self.model)
+            except Exception as thinking_err:  # a thinking read must not fail the title call
+                logger.warning(
+                    f"Title capability: could not read the thinking signal for "
+                    f"{self.provider}/{self.model}: {thinking_err}",
+                    extra={"error_type": type(thinking_err).__name__},
+                )
+                signal = None
+            if signal is not None and signal.mandatory:
+                self.reasoning_mandatory = True
+                logger.info(
+                    f"Title capability: {provider_key} resolved — reasoning is MANDATORY for "
+                    f"{self.provider}/{self.model} (source={signal.source}); reasoning_effort "
+                    f"OMITTED and the reasoning budget floor applied"
+                )
+                return
+        self.reasoning_effort = "none"
+        logger.info(
+            f"Title capability: {provider_key} resolved — "
+            f"reasoning_effort='none' (the simple-task anti-reasoning rule)"
+        )
+
     def apply_fallback_config(self, reason: str = "database_unavailable") -> None:
         """
         NO-SILENT-FALLBACK (2026-09-03, the choke-point semantics the
@@ -360,7 +389,6 @@ Topics:""",
                 "silent_fallback": False,
             }
         )
-        self._config_loaded_at = time.time()
 
     def _get_model_string(self) -> str:
         """
@@ -394,9 +422,21 @@ Topics:""",
             ),
         )
 
+        max_tokens = self.max_tokens
+        if getattr(self, "reasoning_mandatory", False):
+            # A MANDATORY-THINKING driver spends its output budget thinking FIRST — 128 tokens are
+            # gone before a title exists (the ox-alpha class; the floor is
+            # `reasoning_support.REASONING_MAX_TOKENS_FLOOR`). The ceiling lets the thought finish
+            # and the title follow; the provider bills what it generates, not the cap.
+            from app.services.cognitive_pipeline.reasoning_support import (
+                REASONING_MAX_TOKENS_FLOOR,
+            )
+
+            max_tokens = max(max_tokens, REASONING_MAX_TOKENS_FLOOR)
+
         config: Dict[str, Any] = {
             "model": model_name,
-            "max_tokens": self.max_tokens,
+            "max_tokens": max_tokens,
             "temperature": self.temperature,
         }
 
@@ -411,7 +451,7 @@ Topics:""",
             else:
                 from app.domain.providers.llm_factory import placeholder_key_for
 
-                _placeholder = placeholder_key_for(api_base, model_name)
+                _placeholder = placeholder_key_for(api_base, model_name, self.provider_type)
                 if _placeholder:
                     config["api_key"] = _placeholder
         elif self.api_key:
@@ -494,16 +534,20 @@ Topics:""",
             logger.debug("No messages for title generation")
             return None
         
-        # Load configuration if not loaded or if TTL has expired
-        if not self._config_is_fresh():
-            if db:
-                loaded_from_db = await self.load_config_from_database(db)
-                if not loaded_from_db:
-                    self.apply_fallback_config(reason="no_default_provider")
-            else:
-                # No database session provided — the capability cannot
-                # resolve without the provider row; loud marker.
-                self.apply_fallback_config(reason="database_unavailable")
+        # RESOLVE ON EVERY CALL — no cached snapshot (2026-12-17, A2). A 300 s TTL snapshot held
+        # the resolved provider, MODEL and API KEY across calls, so a rotated key, a Default Model
+        # change or a capability edit stayed ignored until the TTL lapsed (measured on a clean-room
+        # clone: titles kept failing 5 minutes after the key was fixed, then kept dialling the OLD
+        # model after the default moved). The fields below still record the LAST resolution for the
+        # status surface; they are never read back as a cache.
+        if db:
+            loaded_from_db = await self.load_config_from_database(db)
+            if not loaded_from_db:
+                self.apply_fallback_config(reason="no_default_provider")
+        else:
+            # No database session provided — the capability cannot
+            # resolve without the provider row; loud marker.
+            self.apply_fallback_config(reason="database_unavailable")
         
         # Validate configuration before proceeding
         if not self.model:
@@ -579,19 +623,17 @@ Topics:""",
                                 f"Could not load API key for override provider '{override_provider}': {key_err}",
                                 extra={"provider": override_provider, "error_type": type(key_err).__name__}
                             )
-                    # THE SIMPLE-TASK ANTI-REASONING RULE: cloud overrides
-                    # (deepseek etc.) get reasoning_effort="none" — a
-                    # reasoning model on a 3-5-word title burns the budget
-                    # thinking and returns empty (the Aug-22 mystery).
-                    self.reasoning_effort = "none"
+                # THE SIMPLE-TASK ANTI-REASONING RULE — driver-aware, the same one helper the
+                # resolved path uses: "none" for cloud families, OMITTED for a mandatory-thinking
+                # driver (it refuses "none"), never sent to a local alias (its adapter rejects it).
+                await self._apply_reasoning_rule(
+                    db, is_local_alias=is_alias, provider_key=override_provider
+                )
+                if self.reasoning_effort == "none":
                     logger.info(
                         f"Title override {override_provider}: reasoning_effort='none' "
                         f"(the simple-task anti-reasoning rule)"
                     )
-                else:
-                    # Alias override (llama/...): local server — never send
-                    # reasoning_effort (the openai adapter rejects it).
-                    self.reasoning_effort = None
 
                 logger.info(
                     f"Using model override: {model_override} (resolver — override)",

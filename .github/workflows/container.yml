@@ -1,0 +1,133 @@
+# The container image — built on a release tag, smoke-checked, published to GHCR.
+#
+# One tag, two doors: `./cogitate.sh release` makes the tarball (run by hand), and this workflow
+# makes the image beside it with the same version. The tag MUST equal the pyproject.toml version
+# (the one pin nothing else checks). The gate before `:latest` moves: build → smoke-check
+# /api/v1/health through the one published port → push `:<version>` → pull it back ANONYMOUSLY
+# and run it → only then push `:latest`.
+#
+# GHCR creates the package private on the first push. Flip `cogitate` to PUBLIC once
+# (Packages → cogitate → Package settings → Change visibility); the anonymous pull-back below
+# fails with that instruction until it is done.
+name: Container image
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: container-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/developer-pat/cogitate
+
+jobs:
+  publish:
+    name: build · smoke · publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tag must equal the pyproject.toml version
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' pyproject.toml | head -1)"
+          if [ -z "$version" ]; then
+            echo "::error::could not read the version from pyproject.toml"
+            exit 1
+          fi
+          if [ "$tag" != "$version" ]; then
+            echo "::error::tag v${tag} does not match pyproject.toml version ${version}"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: cogitate:${{ steps.version.outputs.version }}
+
+      - name: Smoke check — /api/v1/health through the one published port
+        run: |
+          image="cogitate:${{ steps.version.outputs.version }}"
+          docker run -d --name smoke -p 5173:5173 -v smoke-state:/state \
+            --add-host=host.docker.internal:host-gateway "$image"
+          ok=0
+          for _ in $(seq 1 90); do
+            if curl -sf -m 2 http://localhost:5173/api/v1/health >/dev/null 2>&1; then
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::smoke check failed — /api/v1/health did not answer through :5173 within 180s"
+            docker logs smoke 2>&1 | tail -80 || true
+            exit 1
+          fi
+          echo "smoke ok: /api/v1/health answered through :5173"
+          docker rm -f smoke >/dev/null
+          docker volume rm smoke-state >/dev/null
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the version tag
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          docker tag "cogitate:${version}" "${IMAGE}:${version}"
+          docker push "${IMAGE}:${version}"
+
+      - name: Pull it back anonymously and run it
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          docker logout ghcr.io
+          if ! docker pull "${IMAGE}:${version}"; then
+            echo "::error::anonymous pull failed — the GHCR package 'cogitate' must be PUBLIC. Flip it once (Packages → cogitate → Package settings → Change visibility), then re-run this job."
+            exit 1
+          fi
+          docker run -d --name pulled -p 5174:5173 -v pulled-state:/state "${IMAGE}:${version}"
+          ok=0
+          for _ in $(seq 1 90); do
+            if curl -sf -m 2 http://localhost:5174/api/v1/health >/dev/null 2>&1; then
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::the anonymously pulled image did not answer on :5174 within 180s"
+            docker logs pulled 2>&1 | tail -80 || true
+            exit 1
+          fi
+          echo "anonymous read-back ok: ${IMAGE}:${version} pulled and answered"
+          docker rm -f pulled >/dev/null
+          docker volume rm pulled-state >/dev/null
+
+      - name: Log in again for the :latest push
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Move :latest
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          docker tag "${IMAGE}:${version}" "${IMAGE}:latest"
+          docker push "${IMAGE}:latest"

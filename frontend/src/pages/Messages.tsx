@@ -15,6 +15,8 @@ import {
   type SystemMessage,
 } from '../stores/messageStore'
 import { Trash2 } from 'lucide-react'
+import { useNotificationStore } from '../stores/notificationStore'
+import { copyText } from '../utils/clipboard'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { notificationConfigService } from '../services/domain/notificationConfigService'
 import { claimDeclaredPrimaryInput } from '../services/focusContract'
@@ -86,19 +88,22 @@ export default function Messages() {
   // THE MODAL COPY (2026-08-25, the user's ask): copy the message
   // info to the clipboard — the title, the meta, the full text.
   const [copied, setCopied] = useState(false)
+  // ONE CLIPBOARD HELPER (2026-12-17, C2): `navigator.clipboard` is undefined on a plain-HTTP LAN
+  // origin, and this handler awaited it inside an empty catch — the View modal's Copy button did
+  // nothing. `copyText` falls back to a hidden textarea and answers false so the failure is said.
   const handleCopyMessage = async (m: SystemMessage) => {
-    try {
-      // THE IDS (2026-08-29, the user's ask): the copied text opens
-      // with the message id + the bus event id — unambiguous which
-      // message is being referenced.
-      const ids = [m.id, m.eventId ? `event: ${m.eventId}` : null].filter(Boolean).join(' · ')
-      await navigator.clipboard.writeText(
-        `${ids}\n${m.title}\n${m.type} | source: ${m.source} | ${fmtTime(m.timestamp)}\n\n${m.message}`,
-      )
+    // THE IDS (2026-08-29, the user's ask): the copied text opens
+    // with the message id + the bus event id — unambiguous which
+    // message is being referenced.
+    const ids = [m.id, m.eventId ? `event: ${m.eventId}` : null].filter(Boolean).join(' · ')
+    const ok = await copyText(
+      `${ids}\n${m.title}\n${m.type} | source: ${m.source} | ${fmtTime(m.timestamp)}\n\n${m.message}`,
+    )
+    if (ok) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1200)
-    } catch {
-      // the clipboard can be denied — no fuss
+    } else {
+      useNotificationStore.getState().addError('Copy failed', 'The clipboard could not be written.')
     }
   }
   const sources = useMemo(

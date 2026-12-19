@@ -4,7 +4,7 @@ type: atlas-devnote
 category: lifecycle
 order: 2
 confidence: high
-updated: 2026-12-15
+updated: 2026-12-17
 tags: [type/dev-notes, domain/lifecycle]
 ---
 
@@ -13,6 +13,8 @@ tags: [type/dev-notes, domain/lifecycle]
 **`./cogitate.sh start`** starts both halves. `stop`, `restart`, `status`, `logs` and
 `mode` alongside it. This page covers **what it binds, which build it serves, and how to
 change both**; the boot sequence itself is [[dev-notes/lifecycle/startup|Startup]].
+Running unattended as a host service (`./cogitate.sh serve`, `cogitate.service`) is its own
+page: [[dev-notes/lifecycle/service|Running as a Service]].
 
 ## The default ports
 

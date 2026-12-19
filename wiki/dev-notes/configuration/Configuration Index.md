@@ -2,7 +2,7 @@
 title: Dev Notes — Configuration
 type: atlas-index
 confidence: high
-updated: 2026-08-09
+updated: 2026-12-17
 verified: 2026-11-30
 tags: [type/index, domain/configuration]
 ---
@@ -21,3 +21,5 @@ The configuration dev notes — database topology, the configuration surface, an
 - [[dev-notes/configuration/first-run-door|The First-Run Door]] — the two setup doors, the
   discovery read, the one adopt path, and the third shipped agent
 - [[dev-notes/configuration/alembic-migrations|Alembic Migrations]]
+- [[dev-notes/configuration/model-matrix|The OpenRouter Model Matrix]] — what the agents were driven
+  with on a clean-room install: ranked, with speed, tokens and cost

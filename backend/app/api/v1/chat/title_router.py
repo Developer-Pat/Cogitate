@@ -173,7 +173,7 @@ async def get_title_service_status(db: AsyncSession = Depends(get_db_session)):
             "resolved_model": title_service.model,
             "resolved_base_url": title_service.base_url,
             "reasoning_effort": getattr(title_service, "reasoning_effort", None),
-            "config_loaded": title_service._config_is_fresh(),
+            "config_loaded": title_service.model is not None,
             # NO fallback_config — the capability resolves ONLY via the
             # provider row or an explicit override (2026-09-03); a failed
             # resolution is a loud TITLE-GEN CONFIG FAILED log, never a

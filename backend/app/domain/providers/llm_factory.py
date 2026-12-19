@@ -34,11 +34,16 @@ logger = logging.getLogger(__name__)
 # those other homes are banked in the todo's literal sweep rather than churned here.
 LOCAL_KEY_PLACEHOLDER = "local-llama"
 
-# The hosts whose key NOTHING authenticates: a loopback server, and only a loopback server.
+# The hosts whose key NOTHING authenticates: a loopback server, and only a loopback server
+# (the caller that knows the row's provider_type lets `provider_location` decide instead).
 _LOOPBACK_MARKERS = ("localhost", "127.0.0.1", "0.0.0.0", "::1")
 
 
-def placeholder_key_for(endpoint: str | None, model: str | None = None) -> str | None:
+def placeholder_key_for(
+    endpoint: str | None,
+    model: str | None = None,
+    provider_type: str | None = None,
+) -> str | None:
     """The dummy key for a KEYLESS call — None for anything that authenticates.
 
     THE GUARD (measured 2026-11-20): the placeholder was applied whenever a row had *any*
@@ -49,11 +54,21 @@ def placeholder_key_for(endpoint: str | None, model: str | None = None) -> str |
     KEYLESS is a property of the HANDLER and the HOST, not of having an address:
     - `ollama_chat/…` attaches no auth at all (its `ollama_cloud` root is `https://ollama.com`,
       a cloud host, and the key is added by its own separate branch) — so the handler decides;
-    - an openai-compatible adapter pointed at a loopback server needs a non-empty key it will
-      never check — so the host decides.
+    - an openai-compatible adapter pointed at a keyless server needs a non-empty key it will
+      never check. When the caller knows the row's `provider_type`, the CLASS decides
+      (`provider_location`): a local-class row is keyless wherever it is addressed — loopback
+      on a bare install, `host.docker.internal` inside a container, a LAN name for a server on
+      another machine — while a cloud-typed row off the loopback still owes its key. Callers
+      that do not know the type fall back to the loopback hosts.
     """
     if model and model.startswith("ollama_chat/"):
         return LOCAL_KEY_PLACEHOLDER
+    if provider_type:
+        return (
+            LOCAL_KEY_PLACEHOLDER
+            if provider_location(provider_type, endpoint) == "local"
+            else None
+        )
     if not endpoint:
         return None
     return LOCAL_KEY_PLACEHOLDER if any(m in endpoint for m in _LOOPBACK_MARKERS) else None

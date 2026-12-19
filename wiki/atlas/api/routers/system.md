@@ -6,7 +6,7 @@ category: api-atlas
 order: 10
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-17
 tags: [type/api, domain/system, status/active]
 ---
 
@@ -41,6 +41,14 @@ and its orphan scrub; and the log sweep.
 | `POST` | `/api/v1/system/sweep/log` | The log sweep |
 | `GET` | `/api/v1/system/status` | Get System Status |
 
+
+### Who owns the process — `managed_by`
+
+`GET /system/status` reports `managed_by`: `"systemd"` when a systemd unit owns the process
+(systemd sets `INVOCATION_ID` for every service it starts), otherwise `"launcher"`. The
+Dashboard's **LifecycleCard** reads it to name the command that starts the app again —
+`sudo systemctl start cogitate` under `cogitate.service`, `./cogitate.sh start` under the dev
+launcher ([[dev-notes/lifecycle/service|Running as a Service]]).
 
 ### The frontend mode
 

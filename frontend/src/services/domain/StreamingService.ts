@@ -253,21 +253,28 @@ export class StreamingService {
       throw new Error('No session available')
     }
 
-    // [VALIDATION] Check agent model consistency with backend
-    // This detects stale localStorage data before streaming
-    await this.validateAgentModel(agent)
+    // ONE TURN AT A TIME (2026-12-17, B1): the streaming flag and the start callback are set
+    // BEFORE any await. They used to sit after `validateAgentModel`, whose await left the
+    // composer enabled — a second send in that window started a second stream beside the first
+    // (measured: two turns interleaved in one session). The backend refuses a second send too
+    // (`turn_in_progress`), which covers a second tab or an external caller. A start while a
+    // stream is already running is ignored here.
+    if (this.isStreaming) {
+      frontendLoggingService.info('StreamingService', 'startStream ignored - a turn is already streaming')
+      return
+    }
+    this.isStreaming = true
+    this.error = null
+    this.backendMetadata = null
+    this.resetCognitiveState()
+    this.currentEventType = null
 
-    // Use session from store (it's always fresh after commit)
-    // The options sessionId may be stale from React closure
+    callbacks.onStreamStart?.()
 
     try {
-      this.isStreaming = true
-      this.error = null
-      this.backendMetadata = null
-      this.resetCognitiveState()
-      this.currentEventType = null
-
-      callbacks.onStreamStart?.()
+      // [VALIDATION] Check agent model consistency with backend
+      // This detects stale localStorage data before streaming
+      await this.validateAgentModel(agent)
 
       // Create abort controller
       this.streamController = new AbortController()

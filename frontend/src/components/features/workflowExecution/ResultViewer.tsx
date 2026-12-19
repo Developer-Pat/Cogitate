@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { frontendLoggingService } from '@/services/frontendLoggingService';
+import { useNotificationStore } from '@/stores/notificationStore';
+import { copyText } from '@/utils/clipboard';
 import type { WorkflowExecution } from '@/types/workflows';
 
 interface ResultViewerProps {
@@ -92,11 +94,15 @@ export default function ResultViewer({
     URL.revokeObjectURL(url);
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text).then(() => {
-      // Could show a toast notification here
+  const copyToClipboard = async (text: string) => {
+    // ONE CLIPBOARD HELPER (C2): works on a plain-HTTP LAN origin; the outcome is a toast.
+    if (await copyText(text)) {
       frontendLoggingService.info('ResultViewer', 'Copied to clipboard');
-    });
+      useNotificationStore.getState().addSuccess('Copied', 'Output copied to clipboard');
+    } else {
+      frontendLoggingService.error('ResultViewer', 'Failed to copy to clipboard');
+      useNotificationStore.getState().addError('Copy failed', 'The clipboard could not be written.');
+    }
   };
 
   return (

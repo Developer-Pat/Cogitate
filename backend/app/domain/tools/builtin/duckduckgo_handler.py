@@ -9,9 +9,45 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
+
+# THE REGION DEFAULT AND ITS GUARD (2026-12-17, the clean-room matrix finding).
+# ddgs parses a region as `<country>-<lang>`: its engines split it and build hosts and locales
+# from it (`wikipedia` dials `{lang}.wikipedia.org`; bing/google/brave take the country).
+# `wt-wt` was the OLD library's spelling of "no region"; ddgs's own default is `us-en`, and
+# `wt-wt` made the Wikipedia engine dial `wt.wikipedia.org` — no DNS record — so a query the
+# other engines could not answer failed with `DNSError` (measured 2026-12-17 on a clean-room
+# clone and the host). A stored "wt-wt" in an existing install's config is translated here.
+DEFAULT_REGION = "us-en"
+_REGION_SHAPE = re.compile(r"^[a-z]{2}-[a-z]{2}$")
+
+# The two engines ddgs's `auto` backend queries FIRST (`ddgs.DDGS._get_engines`) and the ones
+# whose failure the retry below removes.
+HEAD_ENGINES = ("wikipedia", "grokipedia")
+
+
+def normalize_region(region: Any) -> str:
+    """A region ddgs can parse — ``xx-yy`` — else the library default ``us-en``.
+
+    The retired ``wt-wt`` (and anything malformed, which would crash an engine's
+    ``split('-')``) becomes ``us-en`` rather than reaching the engines verbatim.
+    """
+    text = str(region or "").strip().lower()
+    if text != "wt-wt" and _REGION_SHAPE.match(text):
+        return text
+    return DEFAULT_REGION
+
+
+def _text_backend_excluding(excluded: tuple[str, ...]) -> str:
+    """The comma-separated text-engine list ddgs takes as ``backend=``, minus ``excluded``."""
+    try:
+        from ddgs.engines import ENGINES
+    except Exception:  # a ddgs layout change must not turn a retry into a crash
+        return ""
+    return ",".join(sorted(name for name in ENGINES.get("text", {}) if name not in excluded))
 
 
 class DuckDuckGoTool:
@@ -68,8 +104,8 @@ class DuckDuckGoTool:
             },
             "region": {
                 "type": "string",
-                "default": "wt-wt",
-                "description": "Search region: 'wt-wt' (all), 'us-en', 'uk-en', 'de-de', 'fr-fr', etc.",
+                "default": DEFAULT_REGION,
+                "description": "Search region: 'us-en' (US/English), 'uk-en', 'de-de', 'fr-fr', etc.",
             },
             "time": {
                 "type": "string",
@@ -101,8 +137,8 @@ class DuckDuckGoTool:
             },
             "region": {
                 "type": "string",
-                "default": "wt-wt",
-                "description": "Search region (e.g., 'wt-wt', 'us-en', 'uk-en')",
+                "default": DEFAULT_REGION,
+                "description": "Search region (e.g., 'us-en', 'uk-en')",
             },
             "time": {
                 "type": "string",
@@ -143,7 +179,7 @@ class DuckDuckGoTool:
 
         # Get parameters (kwargs override config)
         max_results = kwargs.get("max_results", config.get("max_results", self.MAX_RESULTS_DEFAULT))
-        region = kwargs.get("region", config.get("region", "wt-wt"))
+        region = kwargs.get("region", config.get("region", DEFAULT_REGION))
         time_filter = kwargs.get("time", config.get("time", ""))
         safe_search = kwargs.get("safe_search", config.get("safe_search", "moderate"))
 
@@ -246,14 +282,25 @@ class DuckDuckGoTool:
 
         # Map safe_search string to boolean
         safe = safe_search != "off"
+        options = dict(
+            region=normalize_region(region),
+            safesearch="moderate" if safe else "off",
+            timelimit=time_filter if time_filter else None,
+            max_results=max_results,
+        )
 
+        # ONE ENGINE'S DNS MISS MUST NOT FAIL THE WHOLE SEARCH: with `backend="auto"` ddgs runs
+        # the head engines first and, when NO engine answered, re-raises the last engine's error —
+        # so one unreachable host read as the search's failure. One retry, without those engines;
+        # the first error stands if the retry also fails.
         with DDGS() as ddgs:
-            results = list(ddgs.text(
-                query,
-                region=region,
-                safesearch="moderate" if safe else "off",
-                timelimit=time_filter if time_filter else None,
-                max_results=max_results,
-            ))
-
-        return results
+            try:
+                return list(ddgs.text(query, **options))
+            except Exception as first_error:
+                fallback_backend = _text_backend_excluding(HEAD_ENGINES)
+                if fallback_backend:
+                    try:
+                        return list(ddgs.text(query, backend=fallback_backend, **options))
+                    except Exception:
+                        logger.info("DuckDuckGo retry without %s failed too", HEAD_ENGINES)
+                raise first_error

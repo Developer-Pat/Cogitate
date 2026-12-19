@@ -148,19 +148,28 @@ class EnvKeyStore:
         self._atomic_write(NL.join(out) + NL)
 
     def _atomic_write(self, content: str) -> None:
-        """Write via temp file + rename; ensure 0600 perms."""
-        self.env_path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=str(self.env_path.parent), prefix=".env.tmp")
+        """Write via temp file + rename; ensure 0600 perms.
+
+        THE LINK STAYS A LINK (measured 2026-12-18 in the container image): `/app/.env`
+        may be a symlink into the state volume (`/state/.env`, wired by
+        `docker/entrypoint.sh`). `os.replace(tmp, env_path)` replaces the SYMLINK itself
+        with a regular file — the key then lives in the container layer, `/state/.env`
+        keeps its old contents, and the next container replace loses every provider key.
+        Resolve to the target and write there.
+        """
+        target = self.env_path.resolve() if self.env_path.is_symlink() else self.env_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=str(target.parent), prefix=".env.tmp")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
                 f.write(content)
             os.chmod(tmp, 0o600)
-            os.replace(tmp, str(self.env_path))
+            os.replace(tmp, str(target))
         except Exception:
             if os.path.exists(tmp):
                 os.unlink(tmp)
             raise
-        os.chmod(self.env_path, 0o600)
+        os.chmod(target, 0o600)
 
 
 env_key_store = EnvKeyStore()

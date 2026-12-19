@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { Profile } from '@/services/domain/ProfileService'
 import { cleanErrorMessage } from '@/utils/cleanErrorMessage'
+import { copyText } from '@/utils/clipboard'
+import { useNotificationStore } from '@/stores/notificationStore'
 
 /**
  * The provider-health widget for the Basic Info tab.
@@ -42,12 +44,13 @@ export default function ProfileHealthWidget({ health }: ProfileHealthWidgetProps
     : 'Healthy'
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(last_error || '')
+    // ONE CLIPBOARD HELPER (C2): works on a plain-HTTP LAN origin; a failure is said.
+    if (await copyText(last_error || '')) {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
-    } catch {
+    } else {
       setCopied(false)
+      useNotificationStore.getState().addError('Copy failed', 'The clipboard could not be written.')
     }
   }
 

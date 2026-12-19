@@ -31,10 +31,10 @@ route.
 
 ```bash
 # A release copy: no git, no key, no account. Get the tarball and its .sha256
-# from https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.5, check the
+# from https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.6, check the
 # download, then unpack it.
-sha256sum -c cogitate-0.1.5.tar.gz.sha256
-tar xzf cogitate-0.1.5.tar.gz && cd cogitate-0.1.5
+sha256sum -c cogitate-0.1.6.tar.gz.sha256
+tar xzf cogitate-0.1.6.tar.gz && cd cogitate-0.1.6
 
 ./cogitate.sh install
 ```
@@ -100,8 +100,9 @@ model server) is what makes `verify` say ready, because it is what makes an agen
 
 ### A model — the Setup page's Express tab, or `scripts/core/setup_models.py`
 
-The shortest path is in the app: **Setup → Express**, one model from a shortlist, one key, one press
-([Setup — Express](/wiki/help/setup-express)). From a terminal, the same choice is a script:
+The shortest path is in the app: **Setup → Express** (`/setup?tab=express`), one model from a shortlist,
+one key, one press ([Setup — Express](/wiki/help/setup-express)). From a terminal, the same choice is a
+script:
 
 Structure ships with the install (the capability rows, the provider shells, the tables); a **value** — which
 model answers — is offered rather than decided. The step reports every capability, proposes only what this

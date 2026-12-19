@@ -15,7 +15,7 @@ export interface IHealthService {
   getSystemHealth(): Promise<ApiResponse<SystemHealth>>;
   checkHealth(): Promise<ApiResponse<{ status: string; service: string }>>;
   getHealthMetrics(): Promise<ApiResponse<SystemMetrics>>;
-  getSystemStatus(): Promise<ApiResponse<{ status: string; uptime: number; version: string; python_version: string; platform: string; environment: string }>>;
+  getSystemStatus(): Promise<ApiResponse<{ status: string; uptime: number; version: string; python_version: string; platform: string; environment: string; managed_by?: 'systemd' | 'launcher' }>>;
   getSystemInfo(): Promise<ApiResponse<Record<string, unknown>>>;
   getHealthServices(): Promise<ApiResponse<ServiceStatus[]>>;
   getServiceStatus(): Promise<ApiResponse<ServiceStatus[]>>;
@@ -158,8 +158,8 @@ class HealthService implements IHealthService {
    * Get system status (uptime, version, platform)
    * Uses real backend endpoint /system/status
    */
-  async getSystemStatus(): Promise<ApiResponse<{ status: string; uptime: number; version: string; python_version: string; platform: string; environment: string }>> {
-    return await apiClient.get<{ status: string; uptime: number; version: string; python_version: string; platform: string; environment: string }>(`${this.systemPath}/status`);
+  async getSystemStatus(): Promise<ApiResponse<{ status: string; uptime: number; version: string; python_version: string; platform: string; environment: string; managed_by?: 'systemd' | 'launcher' }>> {
+    return await apiClient.get<{ status: string; uptime: number; version: string; python_version: string; platform: string; environment: string; managed_by?: 'systemd' | 'launcher' }>(`${this.systemPath}/status`);
   }
 
   /**
