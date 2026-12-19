@@ -335,6 +335,23 @@ describe('SessionsService', () => {
       expect(sessions[0].id).toBe('backend-1')
     })
 
+    it('carries the row source through the mapping so an Exa row lands TAGGED (the leak path)', async () => {
+      // THE EXA LEAK (session 88): this mapping LISTS its fields and used to omit
+      // `source`. An Exa row therefore landed in the agent hub store untagged, and
+      // the SessionManager guard — which hides only a row that SAYS 'exa' — let
+      // it show in the Agent Chat panel. The tag must survive the mapping.
+      const mockBackendSessions = [
+        { id: 'agent-1', title: 'Agent Chat', agent_id: '19', source: 'agent', messages: [], created: 1, updated: 1 },
+        { id: 'exa-1', title: 'Exa Chat', agent_id: null, source: 'exa', messages: [], created: 1, updated: 1 },
+      ]
+      vi.mocked(sessionSyncService.getSessions).mockResolvedValue(mockBackendSessions as unknown as SessionSyncResponse[])
+
+      await service.loadFromBackend()
+      const stored = service.getSessions()
+      expect(stored.find(s => s.id === 'exa-1')?.source).toBe('exa')
+      expect(stored.find(s => s.id === 'agent-1')?.source).toBe('agent')
+    })
+
     it('should notify subscribers after loading', async () => {
       const callback = vi.fn()
       service.subscribe(callback)

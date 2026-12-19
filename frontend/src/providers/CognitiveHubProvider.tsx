@@ -196,6 +196,7 @@ export function CognitiveHubProvider({ children }: CognitiveHubProviderProps) {
               id: IdService.toFrontend(sessionData.id as string),
               title: sessionTitle,
               agentId: IdService.toFrontend(sessionData.agent_id as string),
+              source: sessionData.source as string | undefined,
               messages: ((sessionData.messages as unknown as Record<string, unknown>[]) || []).map((msg: Record<string, unknown>) => {
                 const m = msg as Record<string, unknown>
                 return {

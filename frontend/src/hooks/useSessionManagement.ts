@@ -183,6 +183,7 @@ export function useSessionManagement(): UseSessionManagementReturn {
         id: IdService.toFrontend(backendSession.id),
         title: backendSession.title,
         agentId: IdService.toFrontend(backendSession.agent_id),
+        source: backendSession.source,
         messages: [],
         createdAt: new Date(backendSession.created ?? Date.now()),
         updatedAt: new Date(backendSession.updated ?? Date.now()),
