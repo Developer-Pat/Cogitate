@@ -1371,6 +1371,7 @@ async def get_workflow_toasts(since: str = ""):
     shows each newer entry as an in-app toast.
     """
     from app.core.config import Paths, get_settings
+    from app.workflows.distribution.distributors import toast_is_fresh
 
     queue = Paths.from_settings(get_settings()).monitor_dir / "toasts.json"
     if not queue.exists():
@@ -1381,6 +1382,9 @@ async def get_workflow_toasts(since: str = ""):
             entries = []
     except (json.JSONDecodeError, OSError):
         entries = []
+    # THE EXPIRY (2026-12-19, ruled A): an entry older than the TTL is not returned — the queue
+    # announces recent products, never a months-old backlog.
+    entries = [e for e in entries if isinstance(e, dict) and toast_is_fresh(e)]
     if since:
         entries = [e for e in entries if e.get("created_at", "") > since]
     return {"toasts": entries, "total": len(entries)}

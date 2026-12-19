@@ -17,12 +17,36 @@ from __future__ import annotations
 import json
 import logging
 from abc import ABC, abstractmethod
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
 from .models import DeliveryResult, WorkflowProduct
 
 logger = logging.getLogger(__name__)
+
+
+# THE TOAST TTL (2026-12-19, ruled A): the toast queue is a SHORT-LIVED announcement channel, not
+# the record. An entry older than TOAST_TTL_DAYS is dropped on write and on read — a months-old
+# product must not announce itself as new news. The durable record is the product file, the
+# products index and the workflow execution history. An entry with no parseable created_at is
+# kept: its age is unknown, not old.
+TOAST_TTL_DAYS = 7
+
+
+def toast_is_fresh(entry: dict[str, Any], now: Optional[datetime] = None) -> bool:
+    """Whether a queued toast entry is recent enough to still announce itself."""
+    raw = entry.get("created_at")
+    if not isinstance(raw, str) or not raw:
+        return True
+    try:
+        stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    current = now or datetime.now(timezone.utc)
+    return current - stamp <= timedelta(days=TOAST_TTL_DAYS)
 
 
 def _now() -> str:
@@ -181,6 +205,9 @@ class ToastDistributor(WorkflowDistributor):
                 "created_at": product.created_at,
                 "path": product.path,
             }
+            # THE EXPIRY (2026-12-19, ruled A): an old entry is dropped on write too, so the queue
+            # file cannot grow back into a stale backlog between reads.
+            entries = [e for e in entries if isinstance(e, dict) and toast_is_fresh(e)]
             entries.insert(0, entry)
             entries = entries[: self.MAX_ENTRIES]
             queue_path.write_text(

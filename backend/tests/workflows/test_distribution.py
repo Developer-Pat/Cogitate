@@ -194,20 +194,38 @@ class TestToastDistributor:
         assert queue[0]["title"].startswith("RSS Digest")
 
     def test_newest_first_and_capped(self, product, tmp_path):
+        from datetime import datetime, timedelta, timezone
+
         dist = ToastDistributor(base_dir=tmp_path)
         dist.MAX_ENTRIES = 3
+        base = datetime.now(timezone.utc)
         for i in range(5):
             p = WorkflowProduct(
                 product_type="x",
                 title=f"P{i}",
                 body="b",
                 source_template="t",
-                created_at=f"2026-08-10T{i:02d}:00:00Z",
+                created_at=(base - timedelta(hours=5 - i)).isoformat().replace("+00:00", "Z"),
             )
             dist.deliver(p)
         queue = json.loads((tmp_path / "toasts.json").read_text(encoding="utf-8"))
         assert len(queue) == 3
         assert queue[0]["title"] == "P4"  # newest first
+
+    def test_expired_entries_are_dropped_on_write(self, product, tmp_path):
+        """The TTL (2026-12-19, ruled A): an entry older than the window is pruned when a new
+        product is queued — a months-old backlog cannot survive a delivery."""
+        from datetime import datetime, timedelta, timezone
+
+        old = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat().replace("+00:00", "Z")
+        (tmp_path / "toasts.json").write_text(
+            json.dumps([{"created_at": old, "title": "old product"}]), encoding="utf-8"
+        )
+        dist = ToastDistributor(base_dir=tmp_path)
+        result = dist.deliver(product)
+        assert result.success is True
+        queue = json.loads((tmp_path / "toasts.json").read_text(encoding="utf-8"))
+        assert [e["title"] for e in queue] == [product.title]
 
     def test_registered_in_factory(self):
         dists = create_default_distributors()
