@@ -6,9 +6,10 @@
 # /api/v1/health through the one published port → push `:<version>` → pull it back ANONYMOUSLY
 # and run it → only then push `:latest`.
 #
-# GHCR creates the package private on the first push. Flip `cogitate` to PUBLIC once
-# (Packages → cogitate → Package settings → Change visibility); the anonymous pull-back below
-# fails with that instruction until it is done.
+# The package is served anonymously: the pull-back below passed on the first tagged run without
+# a visibility change. Should a fresh package still read as private (anonymous pull fails with
+# 404), flip `cogitate` to PUBLIC (Packages → cogitate → Package settings → Change visibility)
+# and re-run — the error line below says the same.
 name: Container image
 
 on:
