@@ -11,9 +11,10 @@ tags: [type/issue, domain/chat]
 
 # Chat reliability — the failures are the models, and only a failed turn says which model works
 
-**Status**: **RULED — C: not built, wording only** *(2026-12-18)*. The agent check (**Roll Call**) is
-not built; the only change is the Setup page's readiness copy, which says what it actually checks —
-*configured*, not *verified*. The Roll Call design stays below as the note if the need recurs.
+**Status**: **LANDED — `e9f3a25`** *(ruled 2026-12-18, C)*. The Setup page's readiness copy now says
+what it checks — *configured*, not *verified*, no call is made. The agent check (**Roll Call**) was
+ruled not built (its shape stays below as the note if the need recurs), and the Bonsai `-np 1`
+contention was measured: it blocks and does not fail fast.
 **Found**: 2026-12-18, from the run of failed live turns (session 253's Ling turn and the `:free`
 refusals before it). Every line number, count and capability row below was re-measured today.
 **Where**: `backend/app/api/v1/chat/` (the turn, its guards, the title job),
@@ -50,7 +51,7 @@ agent's own row.
 | Ling 3.0 Flash degenerating to newlines | the final call answered a preamble + 4,656 newlines (4,779 chars, 123 non-whitespace, `finish_reason=stop`) and it was saved as the answer | **caught** — `reply_substance.py:38`; the measured shape is `DEGENERATE` in `test_reply_substance.py:28`; the stream wrapper flags it (`router.py:4226`), retries once, and then the turn says why (`router.py:541-565`) |
 | two turns in one session | the composer flag cleared before the turn; the backend had no lock | **fixed** — `turn_lock.py:29` taken at `router.py:1518-1519` |
 | an empty `llama_model_path` | the documented "provider's own default" looked unimplemented | **measured settled** — a single-model local server names itself on `/v1/models` (`llm_factory.py:77`, called `:178`) before the empty id or the provider name can be sent; pinned by `test_an_empty_llama_model_path_is_answered_by_the_local_server` (`test_pseudo_agent_row_resolution.py:83`) |
-| Bonsai "choked" in ~2 s | hypothesis: llama.cpp runs `-np 1` (one slot) and the title job lands on the same provider | **UNPROVEN** — measured today: llama-server runs `-np 1`; both the chat and title capability chains put deepseek first and the same `llama` row second, so one deepseek failure puts the title job and a chat turn on the single llama slot at once; the exception formatter now records the cause, so the repro is possible |
+| Bonsai "choked" — the single-slot contention | hypothesis: llama.cpp runs `-np 1` (one slot) and the title job lands on the same provider | **MEASURED: contention blocks, it does not fail fast.** With `-np 1` llama-server defers a second request (`server-context.cpp:3038`, "no slot is available, defer task") and answers it only when the slot frees: a 2-token "Reply with OK" request sent 1 s into a 458-token / 26.9 s generation came back 27.3 s later, 200 OK, after the first finished. `/slots`, `/v1/models`, `/health` and `/props` answer in 0.01 s while the slot is busy (`single_served_model`'s 1.5 s probe is not tripped). Both chains still put deepseek first and the same `llama` row second. The ~2 s failure the box recorded matches no measured mechanism (its exception went unrecorded; the formatter fix is in since) and no app defect is shown — what a queued caller hits is its own timeout: chat stream 300 s (`turn_config.py:64`), direct answer 30 s (`:67`), and the title call sets none of its own (`title/services.py:649`) |
 
 Also found and fixed in the same run, off the chat path: a `~`-prefixed OpenRouter model id was
 dialled as a litellm escape (`litellm_route.py:68`); the title service cached the key and the model
@@ -205,9 +206,11 @@ Setup page's readiness item reads like "verified" and is only presence.
 
 ## Where the work would live if this is taken up
 
-**Now (the ruling's only work):** `backend/app/domain/providers/readiness.py` — `_chat_item`
-(`:179`) says *"{model} answers chat; title, summary, workflow and memory inherit it"*, which reads
-as verified; the copy says **configured**, not verified (and that no call is made). No other change.
+**Landed (the ruling's only work):** `backend/app/domain/providers/readiness.py` — `_chat_item`
+(`:179`) now reads *"{model} is the configured chat model; title, summary, workflow and memory
+inherit it. Configured, not verified — no call is made."* (`e9f3a25`, pinned by
+`tests/unit/test_readiness.py::test_a_model_that_carries_its_own_prefix_is_not_prefixed_twice`).
+The Roll Call below is **not built** — its shape is kept for reference only.
 
 **Option A's shape, if the check is ever taken up:**
 
