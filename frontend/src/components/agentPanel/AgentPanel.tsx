@@ -512,6 +512,16 @@ export function AgentPanel() {
               addError('Exa', String(msg.message || 'Exa is not active — activate it on the Exa page.'));
             }
             clearBusy();
+          } else if (msg.type === 'status' && msg.status === 'unrunnable') {
+            // THE RUNTIME GATE (2026-12-19): Exa is active, but this box cannot run its
+            // runtime — the probe's own sentence, said ONCE; latch the socket like
+            // `inactive` so the reconnect cannot retry a spawn the probe says is impossible.
+            inactiveRef.current = true;
+            if (!inactiveNotifiedRef.current) {
+              inactiveNotifiedRef.current = true;
+              addError('Exa', String(msg.message || 'Exa cannot run here — its runtime is missing.'));
+            }
+            clearBusy();
           } else if (msg.type === 'status' && msg.status === 'error') {
             addError('Agent Panel', String(msg.message || 'connection error'));
             clearBusy();

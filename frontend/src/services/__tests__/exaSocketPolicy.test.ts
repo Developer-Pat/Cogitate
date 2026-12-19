@@ -20,6 +20,10 @@ describe('shouldReconnectOnClose', () => {
     expect(shouldReconnectOnClose({ disposed: true, inactive: false })).toBe(false)
     expect(shouldReconnectOnClose({ disposed: true, inactive: true })).toBe(false)
   })
+
+  it('does NOT reconnect after an unrunnable answer — the probe will refuse again', () => {
+    expect(shouldReconnectOnClose({ disposed: false, inactive: false, unrunnable: true })).toBe(false)
+  })
 })
 
 describe('backoffDelay', () => {
