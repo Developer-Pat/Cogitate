@@ -83,7 +83,7 @@ is decided over time.
   toolkit + skillset + the LLM capability contract, advisory metadata a
   provisioner reads
 - [[dev-notes/exa-commands|Exa Commands]] — quick reference for the Exa page:
-  Exa, Hermes, and the commands it takes
+  Exa, the ACP agent, and the commands it takes
 - [[dev-notes/scripts-core-sweep|The Scripts-Core Sweep]] — the code-quality
   sweep beside the runtime sweep: what it scans and how it runs
 

@@ -144,7 +144,7 @@ def address_for_client(
 def client_can_dial(provider: str) -> bool:
     """Whether a litellm client can dial this provider with NO address from us.
 
-    Exa's Hermes process builds its requests through litellm, which carries its own per-provider
+    Exa's runtime process builds its requests through litellm, which carries its own per-provider
     defaults (measured 2026-10-12: ``deepseek`` → ``https://api.deepseek.com/beta``; ``groq`` and
     ``mistral`` → their own roots; ``openai``/``anthropic``/``openrouter`` resolved internally). A name
     litellm does not know raises, which is the answer: nothing can dial it, so an address written for

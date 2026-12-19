@@ -1364,7 +1364,7 @@ cmd_logs() {
 #
 # WHAT IT DELIBERATELY DOES NOT DO: start anything (that is `start`), and
 # provision Exa — Exa ships present-but-inactive, activation is the user's
-# decision, and the Hermes runtime arrives with that decision, not before it.
+# decision, and the ACP runtime arrives with that decision, not before it.
 #
 # Every step is idempotent (re-running reports "present" and moves on) and every
 # step VERIFIES its own result instead of trusting an exit code.

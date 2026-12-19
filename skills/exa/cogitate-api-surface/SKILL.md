@@ -167,7 +167,7 @@ not to your narration of it.
 
 `open-page` exists in the registry and is correct there, but you **cannot call
 it**. The ACP client spawns you with `mcpServers: []`, and its contract is that
-the runtime, tools, memory and streaming are all Hermes' — a `tool_call` frame
+the runtime, tools, memory and streaming are all the ACP agent's — a `tool_call` frame
 carries your OWN tools, never the host's registry. Same wall the knowledge
 layer hit: `search-knowledge` and `graph-query` are HTTP surfaces for you, not
 tools you invoke.

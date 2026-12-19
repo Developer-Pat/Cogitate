@@ -1,6 +1,6 @@
 """The runtime gate on the Exa socket: a missing runtime is a STATE, not a spawn retry.
 
-Measured on `express-3` (minimal clean-room clone, no Hermes), 2026-12-17: after Activate Exa
+Measured on `express-3` (minimal clean-room clone, no ACP runtime), 2026-12-17: after Activate Exa
 returned `runnable: false` with the honest reason ("'hermes' is not on PATH…"), the page's
 socket spawned against a binary that does not exist — `External agent spawn: HERMES_HOME=…`
 every few seconds for ~80 s — because the router tried `client.start()` and the page

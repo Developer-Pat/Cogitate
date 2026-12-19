@@ -188,8 +188,9 @@ exits non-zero when something is unmet, so a scripted install can gate on it.
 [`wiki/help/setup-install.md`](wiki/help/setup-install.md) is the same path with the two decisions the install leaves to
 you — which model, and whether to activate Exa — plus the storage note and the honest limits.
 
-No API keys are needed to start. **Exa ships inactive** — it is part of the system, but it runs on the
-Hermes runtime with a model of its own, so turning it on is your decision, taken on the Exa page. Until
+No API keys are needed to start. **Exa ships inactive** — it is part of the system, but it runs on an
+ACP agent runtime (Hermes by default) with a model of its own, so turning it on is your decision,
+taken on the Exa page. Until
 then, anything that reaches for Exa answers that it is not active rather than failing. To see what it
 would need on this machine: `uv run python scripts/core/activate_exa.py` (report only; `--apply`
 provisions its home and takes the decision).

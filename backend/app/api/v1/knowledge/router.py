@@ -1,7 +1,7 @@
 """Knowledge Graph API Router.
 
 THE EXPERTISE WIRING (2026-08-22): the graph-query handler was a closure
-inside the tool registry (unreachable by Exa's Hermes session). This
+inside the tool registry (unreachable by Exa's session). This
 exposes the same capability over HTTP: query the system topology graph
 (the derived FK walk + the wiki link graph) for an entity's neighbors.
 

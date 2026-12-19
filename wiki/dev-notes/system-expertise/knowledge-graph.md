@@ -68,7 +68,7 @@ frontmatter `category` groups them but which no index lists.
 | surface | what it serves |
 |---|---|
 | **`graph-query`** (the tool registry) | the neighbours/edges of an entity, plus an honest `not_found` |
-| **`GET /api/v1/knowledge/graph?entity=…`** | the same capability over HTTP, for Exa (a registry tool is unreachable from its Hermes session) |
+| **`GET /api/v1/knowledge/graph?entity=…`** | the same capability over HTTP, for Exa (a registry tool is unreachable from its session) |
 
 **ONE capability, TWO consumers** — Exa and the app's own agents — which is the same shape as every
 other leg of this topic. The HTTP route has **no atlas page yet**; the tool is assigned to the app's

@@ -1,5 +1,5 @@
 """
-External agent (Hermes/OpenClaw) — API for the agent side panel.
+External ACP agent — API for the agent side panel.
 
 A thin bridge: the panel's WebSocket connects here; the router
 drives the ACP subprocess via the AcpClient service and streams
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/external-agent", tags=["external-agent"])
 
 # Two-stage halt grace (2026-08-13): after session/cancel, how long to
 # wait for the agent's NATURAL stream end before escalating to the kill.
-# Real ACP agents (Hermes) honor session/cancel within ~1s (the turn
+# Real ACP agents honor session/cancel within ~1s (the turn
 # completes with an interrupted stop); a runaway that ignores it needs
 # the escalation after this window.
 FRESH_TURN_GRACE_SECONDS = 15
@@ -1197,7 +1197,7 @@ async def external_agent_ws(websocket: WebSocket) -> None:
         finally:
             recv_task.cancel()
             # DISCONNECT HALT (2026-08-13 incident): the WS going away
-            # mid-turn used to only DETACH the stream — the Hermes
+            # mid-turn used to only DETACH the stream — the agent
             # subprocess kept running the prompt to completion (with no
             # user attached to stop it, a runaway was the result).
             # With no receiver on the socket, halt the agent: gentle

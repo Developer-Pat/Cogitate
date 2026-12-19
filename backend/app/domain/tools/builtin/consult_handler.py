@@ -1,4 +1,4 @@
-"""Consult tool — ask the external agent (Hermes/OpenClaw) for a
+"""Consult tool — ask the external agent (ACP) for a
 second opinion.
 
 The Consulting Agent capability: a Cogitate agent passes its

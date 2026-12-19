@@ -179,7 +179,7 @@ the registry declines by design, marked as display defaults.
 
 The user's read, and it is the right one: *a type with no canonical endpoint and no row on this install is
 not a case to invent a value for.* And **whether anything can dial it is answerable at the write**, because
-the client that dials Exa — Hermes, over litellm — carries its own per-provider defaults. Measured today
+the client that dials Exa — the ACP agent, over litellm — carries its own per-provider defaults. Measured today
 with `litellm.get_llm_provider`:
 
 | provider | litellm's own `api_base` |
@@ -230,7 +230,7 @@ that route it. Red is absent on purpose: this figure is the treatment, not the d
   writing one anyway is how a stale address survives, which is the defect this page exists to remove.
 
 **Why refuse rather than clear-and-warn in that last case:** clearing still leaves Exa naming a provider
-nothing can dial, and the Hermes process fails at spawn — far from the save that caused it. The house shape
+nothing can dial, and the agent process fails at spawn — far from the save that caused it. The house shape
 for this is the name ban: an exact-name duplicate agent is rejected *before* the row is built, with the
 reason and what would work instead.
 
@@ -247,7 +247,7 @@ own process.
   rewritten**: *"report, then offer."* Its docstring in `provider_endpoints.py` is the statement of the rule.
 - **`litellm_api_base` (2026-10-11, `5669dee6`).** Which root a litellm handler needs is derived from the
   HANDLER, not decided twice: the ollama family gets the native root, everything else the endpoint as it
-  stands. Exa's Hermes process is a litellm client, so this is the app's own answer to the question the
+  stands. Exa's runtime process is a litellm client, so this is the app's own answer to the question the
   literal map answers badly.
 - **The sanctioned pair.** A row's own `base_url` WINS and the registry answers only for a row that declares
   none — the same row-wins/registry-fallback shape the arc closed as *measured, not a defect* for

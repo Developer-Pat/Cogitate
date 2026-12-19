@@ -12,9 +12,9 @@ tags: [domain/help]
 
 # Exa Commands
 
-Exa is a **Hermes agent** running over the ACP protocol. The **⚡ ACP**
+Exa is an **ACP agent** running over the ACP protocol. The **⚡ ACP**
 button (above the input) sends the agent a slash command — the same
-commands the Hermes CLI understands. The dropdown is a curated
+commands the agent runtime understands. The dropdown is a curated
 subset; type `/help` in the chat for the agent's full list.
 
 ## The Exa page
@@ -62,7 +62,7 @@ own session panel:
 - **The conversation** (the ACP session) — what was just said; cleared
   by the **Reset** button (header, two-click) or `/new`.
 - **The persistent memory** — `.hermes/memories/MEMORY.md` + `USER.md`
-  in Exa's private Hermes home; the durable facts injected into every
+  in Exa's private home; the durable facts injected into every
   turn; survives the New chat. The `/memory` command manages the
   writes; the files themselves can be trimmed directly.
 

@@ -57,8 +57,8 @@ page while it works.
 
 Cogitate's tool registry is **not reachable by Exa.** The ACP client spawns
 `hermes acp` with `mcpServers: []`, and the client's own contract is explicit:
-*"the agent runtime, tools, memory, and streaming are all Hermes' — this service
-only manages the subprocess."* A `tool_call` frame carries **Hermes' own**
+*"the agent runtime, tools, memory, and streaming are all the agent's — this service
+only manages the subprocess."* A `tool_call` frame carries **the agent's own**
 tools. A registry entry — however correct — cannot be called by the agent.
 
 This is the wall the knowledge layer already hit (`search-knowledge`,

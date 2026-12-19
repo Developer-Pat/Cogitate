@@ -1,11 +1,11 @@
 """
-External agent (Hermes/OpenClaw) ACP client — the agent side panel's
+External ACP agent client — the agent side panel's
 backend.
 
 Thin ACP client: spawns `hermes acp` as a local subprocess and
 speaks JSON-RPC 2.0 over stdio (initialize -> session/new ->
 session/prompt -> session/close). The agent runtime, tools, memory,
-and streaming are all Hermes' — this service only manages the
+and streaming are all the agent's — this service only manages the
 subprocess and relays messages. This is the thin-ACP-client pattern:
 we do NOT reimplement an agent; we drive an external one.
 
@@ -578,7 +578,7 @@ class AcpClient:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             # THE STREAM LIMIT (2026-09-08, the live false alarm): the
-            # asyncio default is 64KB — the hermes's larger payloads
+            # asyncio default is 64KB — the agent's larger payloads
             # (LSP diagnostics, big tool results) can exceed it, and
             # the readline then raises instead of returning. Raised to
             # 4MB; the loops also guard the ValueError either way.

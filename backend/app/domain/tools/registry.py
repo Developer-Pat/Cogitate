@@ -1567,7 +1567,7 @@ def init_default_registry() -> ToolRegistry:
         name="Consult",
         slug="consult",
         capability="system-diag",
-        description="Ask the external agent (Hermes/OpenClaw) for a second opinion "
+        description="Ask the external agent (ACP) for a second opinion "
         "on what you observe. Pass your state as context + a question.",
         handler=consult_handler,
         config_schema={"type": "object", "properties": {}},

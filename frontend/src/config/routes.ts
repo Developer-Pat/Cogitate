@@ -268,7 +268,7 @@ export const routes: RouteConfig[] = [
     path: '/agent-integration',
     component: AgentIntegration,
     title: 'Exa Config',
-    description: 'Configure Exa — the external consulting agent (Hermes/OpenClaw) connection',
+    description: 'Configure Exa — the external consulting agent (ACP) connection',
     requiresAuth: true,
     icon: 'cpu-chip',
     breadcrumb: 'Exa Agent'

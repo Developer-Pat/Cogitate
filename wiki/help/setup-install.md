@@ -189,8 +189,8 @@ index that needs a dialect-specific form declares its Postgres shape, which SQLi
 
 ## Honest limits
 
-- **Exa needs the Hermes runtime.** It is not installed by `./cogitate.sh install`, and nothing pretends
-  otherwise.
+- **Exa needs an ACP agent runtime** (Hermes by default). It is not installed by `./cogitate.sh install`,
+  and nothing pretends otherwise.
 - **Image generation needs ComfyUI**, installed and running separately — the app does not bundle a diffusion
   stack.
 - **This is a local application**, not a hosted service: one backend and one Vite server, no TLS, no reverse

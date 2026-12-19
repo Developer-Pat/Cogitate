@@ -2569,7 +2569,7 @@
     "color": "#0EA5E9",
     "config_schema": "{\"type\": \"object\", \"properties\": {}}",
     "created_at": "2026-08-16 00:31:39",
-    "description": "Ask the external agent (Hermes/OpenClaw) for a second opinion on what you observe. Pass your state as context + a question.",
+    "description": "Ask the external agent (ACP) for a second opinion on what you observe. Pass your state as context + a question.",
     "endpoint": null,
     "icon": "message-circle-question",
     "id": "f52feac09ceb4d72851d9801fa12097c",

@@ -86,7 +86,7 @@ everything Exa-specific from that id, and keeps its own F-topic / A-source selec
 - **The macro keyboard row** — F1-F5 / M1-M5 / the F selector / A1-A5 (the action-key bank) / the A
   selector.
 - **The ACP trio after the A selector** — the commands-doc button (opens the
-  `/wiki/dev-notes/exa-commands` reference in a new tab), **⚡ ACP** (the Hermes slash-commands —
+  `/wiki/dev-notes/exa-commands` reference in a new tab), **⚡ ACP** (the agent's slash-commands —
   `/help`, `/skills`, `/config`, `/status`, `/memory`, `/sessions` — sent over the ws), and
   **History** (the session's past prompts; a click re-sends). They ride the A-unit, never orphaned onto
   their own line.

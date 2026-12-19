@@ -285,7 +285,7 @@ function ChatInterface({
                               {[
                                 // THE CURATED SET (2026-08-30, the
                                 // user's 6-commands question): the
-                                // hermes registry has dozens — this
+                                // agent's registry has dozens — this
                                 // is the useful window; the /new
                                 // (the session reset) + the /memory
                                 // subcommands are now here too.

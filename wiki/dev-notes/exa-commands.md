@@ -11,14 +11,14 @@ tags: [type/dev-notes, domain/dev-notes]
 
 # Exa Commands (quick reference)
 
-## Exa vs Hermes
+## Exa vs the ACP agent
 
 - **Exa** is the Cogitate agent (the characters — the system agent
   with a face + a name) that you talk to on the Exa page.
-- **Hermes** is the runtime Exa runs on — the ACP subprocess with
-  its own private home (`.hermes/`), its own skills, sessions, and
-  memory files.
-- The **⚡ ACP** button sends Hermes slash commands. The dropdown
+- **The ACP agent** is the runtime Exa runs on — an ACP subprocess
+  (Hermes by default) with its own private home (`.hermes/`), its own
+  skills, sessions, and memory files.
+- The **⚡ ACP** button sends the agent's slash commands. The dropdown
   is a curated subset; `/help` shows the agent's full list.
 - A command typed in the chat input behaves the same as the
   dropdown's — both go through the same ws prompt path (and both
@@ -44,7 +44,7 @@ tags: [type/dev-notes, domain/dev-notes]
 | Action | The visible chat | The agent's context | The persistent memory |
 |---|---|---|---|
 | **Reset** (the header button) | Cleared (the bubbles + the storage) | Fresh (next ask creates a new session) | Untouched |
-| `/new` (the command) | Stays | Fresh (Hermes starts a new session) | Untouched |
+| `/new` (the command) | Stays | Fresh (the agent starts a new session) | Untouched |
 | `/memory` (the gate) | — | — | The WRITES are reviewed (the approve/reject) |
 
 ## The memory layers

@@ -12,7 +12,7 @@ tags: [type/note, domain/agents, status/active, feature/external-agent]
 **Naming convention:**
 - **Consulting Agent** = the *feature/capability* — asking the external
   agent for a second opinion on agent/workflow/log questions. This note.
-- **External Agent** = the *technology* — the Hermes/OpenClaw ACP
+- **External Agent** = the *technology* — the ACP
   subprocess layer (`app/domain/external_agent/`,
   `dev-notes/agents/external-agent-domain.md`).
 - **`consult`** = the tool slug / registry name (code-level, short).
@@ -22,7 +22,7 @@ tags: [type/note, domain/agents, status/active, feature/external-agent]
 The original "talk to the system agent" debugging capability, reborn
 with the external agent. **KEYBOARD-TAKEOVER model:**
 
-The consultant is a HERMES-LEVEL agent and manages its OWN diagnostics
+The consultant is a RUNTIME-LEVEL agent and manages its OWN diagnostics
 the same way the assistant works on this codebase — "like letting a
 coworker use your keyboard for a few minutes to fix something." The
 Cogitate agent may not need to know what's happening.
@@ -37,7 +37,7 @@ Cogitate agent may not need to know what's happening.
   Integration page persists `permission_tier`
   (`chat | fix | yolo`); `fix_mode` is a DEPRECATED compat view
   (`permission_tier == "fix"`), not the stored field. Enforcement is
-  TOOL-LEVEL — Hermes' edit-approval policy (`workspace_session` vs
+  TOOL-LEVEL — the ACP agent's edit-approval policy (`workspace_session` vs
   `ask`) + strictTools + a server-side prompt directive. First real
   GRAS/Restricted application. See [[dev-notes/agents/hermes|Hermes vendor note]]
   for the gate matrix and [[dev-notes/agents/chat-authorization|Chat Authorization]]
@@ -151,23 +151,23 @@ Three layers:
 The clean integration, respecting the boundary: the **consult tool's
 context builder** uses Cogitate's existing RAG index (wiki/entities +
 wiki/dev-notes via sqlite-vec) to retrieve the top-k relevant
-snippets, and passes them **as context** in the prompt to Hermes.
+snippets, and passes them **as context** in the prompt to the agent.
 
 - Cogitate does the retrieval (it owns the index); we curate what the
-  consultant sees; Hermes reasons over the snippets.
-- No new Hermes tooling; our RAG index is never exposed to the
+  consultant sees; the agent reasons over the snippets.
+- No new agent-side tooling; our RAG index is never exposed to the
   external process.
 - Value: semantic questions ("which dev note covers the modal bug?")
   and knowledge-base growth past the context window.
 
 ## Skill delivery — consult-tool-injected (decision)
 
-How skills reach Hermes:
-- **(a) Project-loaded** — point Hermes at `skills/cogitate/`; its own
-  loader surfaces them. Requires Hermes-side config.
+How skills reach the agent:
+- **(a) Project-loaded** — point the agent at `skills/cogitate/`; its own
+  loader surfaces them. Requires runtime-side config.
 - **(b) Consult-tool-injected** — the consult tool reads the relevant
   SKILL.md (task type from the agent's request) and includes it in
-  the prompt. Zero Hermes config; works for any ACP agent.
+  the prompt. Zero runtime config; works for any ACP agent.
 - **DECISION: (b)** — keeps Cogitate in control of what
   the consultant sees; same injection point RAG will use.
 
