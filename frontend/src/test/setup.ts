@@ -6,7 +6,9 @@
  * - Mock for localStorage
  */
 
-import '@testing-library/jest-dom'
+// jest-dom 8: the vitest entry — the root import no longer augments vitest's Assertion
+// (its types target jest), and this app runs vitest 5.
+import '@testing-library/jest-dom/vitest'
 import { afterEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
