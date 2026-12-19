@@ -27,6 +27,7 @@ from ..observability import LangfuseManager  # noqa: E402
 from ..error_handling import RetryConfig, execute_with_retry, RollbackManager, RecoveryWorkflow, RecoveryStrategy  # noqa: E402
 from ..execution_history import record_execution_start, record_execution_complete, delete_execution, list_executions  # noqa: E402
 from ..utils.run_failure import run_failure_statement  # noqa: E402
+from ..distribution.distributors import toast_is_fresh  # noqa: E402
 
 
 # ── Graph resolution (Phase D: the if-chain is now DATA) ──────────────
@@ -1381,6 +1382,9 @@ async def get_workflow_toasts(since: str = ""):
             entries = []
     except (json.JSONDecodeError, OSError):
         entries = []
+    # THE EXPIRY (2026-12-19, ruled A): an entry older than the TTL is not returned — the queue
+    # announces recent products, never a months-old backlog.
+    entries = [e for e in entries if isinstance(e, dict) and toast_is_fresh(e)]
     if since:
         entries = [e for e in entries if e.get("created_at", "") > since]
     return {"toasts": entries, "total": len(entries)}

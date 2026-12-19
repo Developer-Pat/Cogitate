@@ -501,9 +501,12 @@ class Settings(BaseSettings):
     # resolves through `Paths.logs_dir` — there is no path setting).
     log_cap_mb: int = 10
     log_backup_count: int = 5
-    # The local llama.cpp GGUF, if one is served. Empty = the provider's own
-    # default. This was a literal absolute path in the provider catalog, which
-    # named one developer's home directory and worked nowhere else.
+    # The local llama.cpp GGUF, if one is served, for a chain step that names no
+    # provider row. Empty = the provider's own default: the row's configured
+    # model, or — when none is named — the ONE model a local server reports on
+    # `/v1/models` (the client factory asks it: `llm_factory.single_served_model`).
+    # This was a literal absolute path in the provider catalog, which named one
+    # developer's home directory and worked nowhere else.
     llama_model_path: str = ""
 
 

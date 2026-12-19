@@ -61,7 +61,7 @@ const TYPE_BADGE: Record<string, string> = {
 }
 
 export default function Messages() {
-  usePageTitle('Messages', 'The system message queue — view, filter, and manage the notifications')
+  usePageTitle('Messages', "This browser's notification queue — view, filter, and manage the notifications")
   const messages = useMessageStore((s) => s.messages)
   const unreadCount = useMessageStore(selectUnreadCount)
   const markAllRead = useMessageStore((s) => s.markAllRead)
@@ -85,6 +85,11 @@ export default function Messages() {
   // rows can't show the full message — the row click opens the
   // modal (the sessions-modal pattern).
   const [viewing, setViewing] = useState<SystemMessage | null>(null)
+  // THE CONFIRM (2026-12-19, ruled A): Clear all and the bulk delete used to wipe rows from this
+  // browser's queue on one press, with no confirmation. Both now open the house confirm modal —
+  // one confirming press, never a typed name; the durable record is the Logs page.
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   // THE MODAL COPY (2026-08-25, the user's ask): copy the message
   // info to the clipboard — the title, the meta, the full text.
   const [copied, setCopied] = useState(false)
@@ -427,7 +432,7 @@ export default function Messages() {
             (absolute right-0, 440px), so it would run under the nav panel. */}
         <PageBanner
           title="Message Center"
-          tooltip="The system message queue — the notifications from the bus and the local errors"
+          tooltip="This browser's notification queue — the notifications from the bus and the local errors. The durable record is in Logs."
           hideCommand
         />
         <div className="flex items-center gap-2">
@@ -653,9 +658,9 @@ export default function Messages() {
         >
           Mark all read
         </button></PortalTooltip>
-        <PortalTooltip content="Clear all messages from the center" side="bottom"><button
+        <PortalTooltip content="Clear all messages from this browser's center" side="bottom"><button
           className={CLEAR_ALL_STYLE}
-          onClick={clearAll}
+          onClick={() => setConfirmClear(true)}
           disabled={messages.length === 0}
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -664,7 +669,7 @@ export default function Messages() {
         {selected.size > 0 && (
           <div className="tooltip tooltip-bottom" data-tip="Delete the selected messages"><button
             className="btn btn-error btn-sm rounded-full"
-            onClick={handleBulkDelete}
+            onClick={() => setConfirmDelete(true)}
           >
             Delete {selected.size} selected
           </button></div>
@@ -677,7 +682,7 @@ export default function Messages() {
           {filtered.length === 0 ? (
             <div className="text-center py-8 text-readout text-sm">
               {messages.length === 0
-                ? 'No messages yet — the system notifications land here.'
+                ? 'No messages yet — system notifications land here in this browser.'
                 : 'No messages match the filters.'}
             </div>
           ) : (
@@ -795,6 +800,64 @@ export default function Messages() {
                 <button className="btn btn-ghost btn-sm" onClick={() => setViewing(null)}>Close</button>
               </PortalTooltip>
             </div>
+        </Modal>
+      )}
+      {/* THE CONFIRM MODALS (2026-12-19, ruled A) — the house shell (Escape, focus, top layer).
+          Clear all and the bulk delete empty this browser's queue; both ask first. */}
+      {confirmClear && (
+        <Modal
+          onClose={() => setConfirmClear(false)}
+          label="Clear all messages"
+          width="var(--dialog-width-sm)"
+        >
+          <h3 className="text-lg font-semibold mb-2">Clear all messages?</h3>
+          <p className="text-sm opacity-80">
+            This removes all {messages.length} {messages.length === 1 ? 'message' : 'messages'} from
+            this browser&apos;s Message Center. The Logs page keeps the durable record. This cannot
+            be undone.
+          </p>
+          <div className="modal-action">
+            <button className="btn btn-ghost btn-sm" onClick={() => setConfirmClear(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn-caution btn-sm"
+              onClick={() => {
+                clearAll()
+                setSelected(new Set())
+                setConfirmClear(false)
+              }}
+            >
+              Clear all
+            </button>
+          </div>
+        </Modal>
+      )}
+      {confirmDelete && (
+        <Modal
+          onClose={() => setConfirmDelete(false)}
+          label="Delete selected messages"
+          width="var(--dialog-width-sm)"
+        >
+          <h3 className="text-lg font-semibold mb-2">Delete {selected.size} {selected.size === 1 ? 'message' : 'messages'}?</h3>
+          <p className="text-sm opacity-80">
+            This removes the selected messages from this browser&apos;s Message Center. The Logs
+            page keeps the durable record. This cannot be undone.
+          </p>
+          <div className="modal-action">
+            <button className="btn btn-ghost btn-sm" onClick={() => setConfirmDelete(false)}>
+              Cancel
+            </button>
+            <button
+              className="btn btn-error btn-sm"
+              onClick={() => {
+                handleBulkDelete()
+                setConfirmDelete(false)
+              }}
+            >
+              Delete {selected.size}
+            </button>
+          </div>
         </Modal>
       )}
     </PageContainer>

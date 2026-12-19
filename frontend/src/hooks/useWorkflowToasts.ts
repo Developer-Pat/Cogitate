@@ -27,20 +27,31 @@ export function useWorkflowToasts(enabled = true, intervalMs = POLL_MS) {
   const addInfo = useNotificationStore((s) => s.addInfo);
   const toastsEnabled = useWorkflowToastPreference((s) => s.toastsEnabled);
   const seenRef = useRef<string>(localStorage.getItem(CURSOR_KEY) ?? '');
+  // THE ONE-POLL GUARD (2026-12-19, ruled A): React StrictMode (dev) mounts the
+  // effect twice, so two polls answered the SAME backlog — the first emitted the
+  // summary and moved the cursor, the second (seenRef now advanced) computed
+  // isBacklog=false and emitted every item: 8 entries -> 9 messages. One poll in
+  // flight at a time, and a response whose cursor moved in the meantime is dropped.
+  const inFlightRef = useRef(false);
 
   const poll = useCallback(async () => {
-    if (!enabled) return;
+    if (!enabled || inFlightRef.current) return;
+    inFlightRef.current = true;
+    const cursor = seenRef.current;
     try {
-      const resp = await workflowService.getWorkflowToasts(seenRef.current);
+      const resp = await workflowService.getWorkflowToasts(cursor);
       const toasts = ((resp.data as { toasts?: ToastEntry[] })?.toasts ?? []) as ToastEntry[];
       if (toasts.length === 0) return;
+      // the cursor moved while this request was in flight — another poll already
+      // handled these entries (the StrictMode double mount)
+      if (seenRef.current !== cursor) return;
       // newest-first from the queue; show them in order, update cursor to the newest
       const newest = toasts[0].created_at;
       // THE BACKLOG BATCH (2026-08-22, the vision report): the FIRST poll
       // (no cursor yet) returns the ENTIRE unread history (~15 items) ->
       // one toast per item = a solid blue wall. Batch it: one summary
       // toast; single new arrivals keep their per-item toast.
-      const isBacklog = !seenRef.current && toasts.length > 3;
+      const isBacklog = !cursor && toasts.length > 3;
       if (isBacklog) {
         if (toastsEnabled) {
           addInfo(
@@ -79,6 +90,8 @@ export function useWorkflowToasts(enabled = true, intervalMs = POLL_MS) {
     } catch (err) {
       // silent — polling must never spam errors
       console.warn('useWorkflowToasts poll failed:', err);
+    } finally {
+      inFlightRef.current = false;
     }
   }, [enabled, addInfo, toastsEnabled]);
 

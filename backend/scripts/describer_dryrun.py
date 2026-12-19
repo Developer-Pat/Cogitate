@@ -375,9 +375,9 @@ def environment_report() -> None:
     `settings` resolves its `env_file` (".env") against the CURRENT WORKING DIRECTORY. Run
     this from `backend/` and no keys load, so the chain's cloud steps fail instantly and every
     call is served by the local Bonsai — a real result, but not the one being asked for. The
-    local step also fires with an EMPTY model id (the documented `llama_model_path` defect)
-    and llama.cpp answers anyway because it ignores the name. Both facts are printed here so
-    a run can never again be mistaken for the chain's normal path.
+    local step's model resolves to whatever the local server reports on `/v1/models` when
+    `llama_model_path` is unset, so llama.cpp answers regardless. Both facts are printed here
+    so a run can never again be mistaken for the chain's normal path.
     """
     from app.core.config import get_settings
 

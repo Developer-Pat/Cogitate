@@ -193,7 +193,9 @@ def _step_service(
 
     A step that names NO row keeps an empty model meaning "the local server's own knob"
     (`llama_model_path`) — the rowless form, which is what a step states when the row's
-    configured model is not the one the server actually serves.
+    configured model is not the one the server actually serves. An empty model still
+    resolves at the client factory: a single-model local server names itself on `/v1/models`
+    (`llm_factory.single_served_model`).
     """
     row = (rows.get(step.provider_row) if step.provider_row else None) or {}
     model = step.model or row.get("default_model", "")

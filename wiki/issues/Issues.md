@@ -5,7 +5,7 @@ category: issues
 order: 1
 confidence: high
 created: 2026-10-10
-updated: 2026-12-18
+updated: 2026-12-19
 tags: [type/index, domain/issues]
 ---
 
@@ -119,6 +119,22 @@ the Site Index links this section, never its pages.
   one announced run of four jobs.
 
 ## Resolved
+
+- [[issues/resolved/message-center/message-center-browser-local|The Message Center is one browser's queue, not the record — a months-old toast queue re-announces, and Clear all is one unconfirmed press]] —
+  **LANDED — `688956e`, `6264938`** *(ruled 2026-12-19, A: browser-local, no backend messages table — the logs
+  keep durability)*. The center is `messageStore` in `localStorage['cogitate-messages']`, cap 500 — there is
+  no messages table; the durable record is `logs`, `workflow_execution_history`, the products. The copy now
+  says "this browser", Clear all and Delete selected confirm, the "record" wording is gone, a toast-queue
+  entry older than 7 days is dropped on write and on read, and the StrictMode double poll emits once.
+
+- [[issues/resolved/chat-reliability/chat-reliability-one-probe|Chat reliability — the failures are the models, and only a failed turn says which model works]] —
+  **LANDED — `e9f3a25`** *(ruled 2026-12-18, C: no check is built, the wording only)*. The readiness copy
+  now says *configured, not verified — no call is made* (`readiness.py:179`); the proposed **Roll Call**
+  was ruled a convenience, not a new fact — chatting with the agent already exercises the path. The
+  turn's guards hold (turn lock, error classification, the blank-reply test, the local served-model
+  default); failures found along the way — the `:free` refusals, the Ling degeneration (caught now),
+  two turns in one session, the empty local model id (settled), and the Bonsai `-np 1` contention
+  (measured: a queued call blocks and does not fail fast).
 
 - [[issues/resolved/atlas-detour/team-toolbox-flow-cannot-assign|The team toolbox flow cannot assign anything — a toolkit id goes to the tool route, and the schema refuses the source]] —
   **LANDED — `d3eb420`** *(ruled 2026-12-07: "Both look like option B — the recommended.")*. "Add toolboxes"

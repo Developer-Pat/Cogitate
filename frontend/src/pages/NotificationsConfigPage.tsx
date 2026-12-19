@@ -120,7 +120,7 @@ export default function NotificationsConfigPage() {
   const handleMute = async () => {
     const secs = muteDuration === '30s' ? 30 : muteDuration === '1h' ? 3600 : null;
     const label = muteDuration === '30s' ? '30 seconds' : muteDuration === '1h' ? '1 hour' : 'indefinitely';
-    addSuccess('Notifications', `Muted ${label} — the message center keeps recording`);
+    addSuccess('Notifications', `Muted ${label} — this browser's message center keeps recording`);
     setMuting(true);
     try {
       await updateConfig({ suppressed: true, mute_until: secs ? Date.now() / 1000 + secs : null });
@@ -203,7 +203,7 @@ export default function NotificationsConfigPage() {
               <h2 className="card-title text-sm">The notification sound</h2>
               {!muted ? (
                 <div className="flex items-center gap-2">
-                  <div className="tooltip tooltip-top" data-tip="Temporary Mute — the toasts hidden, the center keeps recording">
+                  <div className="tooltip tooltip-top" data-tip="Temporary Mute — the toasts hidden, this browser's center keeps recording">
                   <button
                     type="button"
                     className="pill-button pill-button--warning"

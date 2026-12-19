@@ -62,6 +62,9 @@ async def test_a_model_that_carries_its_own_prefix_is_not_prefixed_twice(test_se
 
     Measured on a live install: `deepseek/~deepseek/deepseek-v4-flash-latest answers chat`. The
     row's model already carried its handler, and the detail glued the provider on again.
+
+    The copy says configured, not verified (ruled 2026-12-18, C): no call is made, and the item
+    must not read as if the model answered.
     """
     await _bare(test_session)
     test_session.add(
@@ -81,7 +84,10 @@ async def test_a_model_that_carries_its_own_prefix_is_not_prefixed_twice(test_se
     chat = _item(report, "chat")
     assert chat.state == readiness.OK
 
-    assert chat.detail.startswith("~deepseek/deepseek-v4-flash-latest answers chat"), chat.detail
+    assert chat.detail.startswith("~deepseek/deepseek-v4-flash-latest is the configured chat model"), (
+        chat.detail
+    )
+    assert "no call is made" in chat.detail, "the item must say what it checked — configured, not verified"
     assert "deepseek/~deepseek/" not in chat.detail
 
 

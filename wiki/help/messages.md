@@ -5,17 +5,20 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-08-25
-updated: 2026-11-28
-verified: 2026-11-28
+updated: 2026-12-19
+verified: 2026-12-19
 tags: [domain/help]
 ---
 
 # Message Center
 
-The **Message Center** is where the system's messages land — the
-notifications from the sweeps, the Exa queue clearing, and the
-other system events. The toasts are the instant nudge; this page
-is the record you can return to.
+The **Message Center** is **this browser's** notification queue —
+the notifications from the sweeps, the Exa queue clearing, the
+local errors, and the other system events. The toasts are the
+instant nudge; this page is their list, kept in this browser only.
+Another browser, another machine, or cleared site data shows its
+own list. The durable record is the **Logs** page, the workflow
+execution history, and the workflow products.
 
 ## What you'll see
 
@@ -48,9 +51,12 @@ is the record you can return to.
 ## Managing the messages
 
 - Tick the checkboxes to select rows (or the top checkbox to
-  select all the filtered rows), then **Delete N selected**.
-- The messages persist across page reloads (stored in your
-  browser).
+  select all the filtered rows), then **Delete N selected** — it
+  asks to confirm.
+- **Clear all** asks to confirm, then empties this browser's list
+  (the Logs page keeps the durable record).
+- The messages persist across page reloads in this browser's local
+  storage only — they are not synced to the server.
 
 ## Testing the message center
 

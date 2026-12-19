@@ -93,7 +93,8 @@ The image is the same posture as the tarball install, which carries none of them
 `pyproject.toml` version, builds the image, smoke-checks `/api/v1/health` through `:5173`, pushes
 `ghcr.io/developer-pat/cogitate:<version>` with `GITHUB_TOKEN`, pulls it back **anonymously** and
 runs it, and only then moves `:latest`. The tarball comes from `./cogitate.sh release` on the same
-tag. GHCR creates the package private on the first push — set the `cogitate` package to public once
+tag. The package is anonymously readable — the pull-back passed on the first tagged run with no
+visibility change. If a fresh package ever answers 404 anonymously, set it public once
 (Packages → cogitate → Package settings → Change visibility); the anonymous read-back names that
 until it is done.
 
