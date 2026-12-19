@@ -812,8 +812,9 @@ export default function Messages() {
         >
           <h3 className="text-lg font-semibold mb-2">Clear all messages?</h3>
           <p className="text-sm opacity-80">
-            This removes all {messages.length} messages from this browser&apos;s Message Center.
-            The Logs page keeps the durable record. This cannot be undone.
+            This removes all {messages.length} {messages.length === 1 ? 'message' : 'messages'} from
+            this browser&apos;s Message Center. The Logs page keeps the durable record. This cannot
+            be undone.
           </p>
           <div className="modal-action">
             <button className="btn btn-ghost btn-sm" onClick={() => setConfirmClear(false)}>
@@ -838,7 +839,7 @@ export default function Messages() {
           label="Delete selected messages"
           width="var(--dialog-width-sm)"
         >
-          <h3 className="text-lg font-semibold mb-2">Delete {selected.size} messages?</h3>
+          <h3 className="text-lg font-semibold mb-2">Delete {selected.size} {selected.size === 1 ? 'message' : 'messages'}?</h3>
           <p className="text-sm opacity-80">
             This removes the selected messages from this browser&apos;s Message Center. The Logs
             page keeps the durable record. This cannot be undone.

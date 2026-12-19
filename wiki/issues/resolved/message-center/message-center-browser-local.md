@@ -56,8 +56,8 @@ stamped with receive time.
 | 2 | `messageStore.ts:128` | `timestamp: Date.now()` — RECEIVE time, never the product's `created_at` | product toasts via `useWorkflowToasts` |
 | 3 | `messageStore.ts:201` | `storage` listener → `persist.rehydrate()` — cross-tab sync of one browser only | other tabs of this browser |
 | 4 | `messageStore.ts:2` · `:82-90` | the header and the dedupe comment call it this browser's notification queue — NOT the system's record (the old "RECORD — every firing lands" wording is gone) | — |
-| 5 | `frontend/src/pages/Messages.tsx:661-667` | **Clear all** — `onClick={() => setConfirmClear(true)}` opens the confirm modal (`:807-833`); it used to call `clearAll` on one press | the page's controls row |
-| 6 | `messageStore.ts:169` | `clearAll` → `messages: []` + 60-min content tombstones (a replayed bus event does not re-add); it now runs only on the modal's confirm (`Messages.tsx:822-828`) | the confirm modal's Clear all button |
+| 5 | `frontend/src/pages/Messages.tsx:661-667` | **Clear all** — `onClick={() => setConfirmClear(true)}` opens the confirm modal (`:807-834`); it used to call `clearAll` on one press | the page's controls row |
+| 6 | `messageStore.ts:169` | `clearAll` → `messages: []` + 60-min content tombstones (a replayed bus event does not re-add); it now runs only on the modal's confirm (`Messages.tsx:826`) | the confirm modal's Clear all button |
 | 7 | `Messages.tsx:64` · `:435` · `frontend/src/config/routes.ts:181` | copy: "This browser's notification queue — the notifications from the bus and the local errors" | the page title, the banner tooltip, the route description |
 | 8 | `wiki/help/messages.md:15-21` · `:58-59` | "The Message Center is this browser's notification queue … the durable record is the Logs page, the workflow execution history, and the workflow products"; "persist across page reloads in this browser's local storage only — they are not synced to the server" | the in-app Help (context `messages`) |
 | 9 | `frontend/src/pages/NotificationsConfigPage.tsx:123` · `:206` | "Muted … — this browser's message center keeps recording" | the mutes' success toast and tooltip |
@@ -160,8 +160,8 @@ message table since we already have logging for durability."*
 - **`688956e` — the promise fixed in place.** `frontend/src/stores/messageStore.ts` — the header
   and the dedupe comment say this browser's notification queue, the durable record is the logs;
   `frontend/src/pages/Messages.tsx` — "this browser" copy (page title `:64`, banner tooltip `:435`,
-  empty state `:685`) and a confirm modal on **Clear all** (`:807-833`) and on **Delete N
-  selected** (`:835-860`), the house shell; `frontend/src/config/routes.ts:181`; the notifications
+  empty state `:685`) and a confirm modal on **Clear all** (`:807-834`) and on **Delete N
+  selected** (`:836-861`), the house shell; `frontend/src/config/routes.ts:181`; the notifications
   mute copy (`NotificationsConfigPage.tsx:123`, `:206`); `wiki/help/messages.md` — this browser's
   queue, the record is Logs, both destructive actions confirm.
   Test: `frontend/src/pages/__tests__/Messages.test.tsx` — one press opens the confirm, nothing is
@@ -179,5 +179,10 @@ message table since we already have logging for durability."*
   hook).
 - **Still receive-time stamped** (`messageStore.ts:128`): a product's message carries the time the
   browser heard it, not the product's `created_at` — bounded by the seven-day TTL, not changed here.
+- **Two catches by the gate, fixed on the spot:** `backend/app/domain/tools/page_map.json`
+  regenerated (`python3 scripts/core/gen_page_map.py`) after the route-description change, and
+  `toast_is_fresh` is imported at `workflow_router`'s module top — a function-local import made
+  `test_a_failing_json_import_is_not_masked` trip a fresh `json` import in a parallel worker;
+  the confirm copy says "1 message", not "1 messages".
 
 Checks: `tsc -b` clean; `eslint .` 0 errors; the backend groups and the ui group green.
