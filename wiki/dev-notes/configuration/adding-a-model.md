@@ -71,10 +71,10 @@ truth. An edit (`PUT`) sets what it is sent and stays until the row is verified 
 
 ## The smoke probe
 
-Probe a new driver through `POST /api/v1/providers/complete` with `fallback_enabled: false` and
-`top_p: 1.0`, at three output budgets — **24**, **2048** and **16000** tokens (the last is
-`REASONING_MAX_TOKENS_FLOOR`). Record per call: `success`, `usage`, `response_time_ms`, and the
-content itself.
+Probe a new driver through `POST /api/v1/providers/complete` with `fallback_enabled: false`
+(no `top_p` — omitted unless the caller states one; `1.0` is also accepted), at three output
+budgets — **24**, **2048** and **16000** tokens (the last is `REASONING_MAX_TOKENS_FLOOR`).
+Record per call: `success`, `usage`, `response_time_ms`, and the content itself.
 
 What the answers mean:
 
@@ -90,9 +90,10 @@ What the answers mean:
 
 - **`top_p` is refused by mandatory-reasoning drivers.** OpenRouter answers HTTP 400, provider
   code 3051: *"top_p is controlled by reasoning_effort for this model; omit it or use 1.0."*
-  `POST /api/v1/providers/complete` defaults `top_p` to `0.9`, so a call relying on the endpoint's
-  defaults fails; send `1.0`. The agent and chat paths merge sampling from the agent's
-  `parameters` and the runtime config and send nothing when neither declares a value.
+  `POST /api/v1/providers/complete` sends no `top_p` unless the caller states one. The agent and
+  chat paths send the sampling declared on the agent's `parameters` or the runtime config — an
+  agent carrying a stored `top_p: 0.9` hits the same refusal on such a driver (clear the value or
+  set `1.0`).
 - **`verified` is a check, not a setting.** A row created from a stale cached claim adopts the
   window but stays `verified: false`; `verify-window` with `refresh` on asks the provider again.
 - **Mandatory reasoning is a property of the driver, not an effort level.** `mandatory` on the
