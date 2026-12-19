@@ -1,8 +1,15 @@
 /**
- * messageStore — the system message queue (2026-08-25, the user's
- * Message Center design). The bus's notify:* payloads land here
- * (the bridge); the unread COUNT drives the chat's messages icon
- * + the dashboard card; the Message Center page renders the table.
+ * messageStore — this browser's notification queue (2026-08-25, the
+ * user's Message Center design). The bus's notify:* payloads land
+ * here (the bridge); the unread COUNT drives the chat's messages
+ * icon + the dashboard card; the Message Center page renders the
+ * table.
+ *
+ * THIS BROWSER ONLY (2026-12-19, ruled A): the queue persists under
+ * localStorage['cogitate-messages'], so another browser, another
+ * machine or cleared site data shows its own list. It is the
+ * notification view, NOT the system's record — the durable record is
+ * the Logs page, the workflow execution history and the products.
  *
  * SUPERSEDES the exaUnreadStore (the pulse flag — the user's call:
  * the glowing agent button is replaced by the messages icon with
@@ -76,8 +83,10 @@ export const useMessageStore = create<MessageState>()(
         // user's 'the center records every firing'): the same-key
         // skip ate the REPEAT messages — the center kept only the
         // first instance of each repeated warning. The ring-replay
-        // stays quiet at the BRIDGE (the seen-check); the center is
-        // the RECORD — every firing lands.
+        // stays quiet at the BRIDGE (the seen-check); every toast
+        // this browser receives lands here. The store is this
+        // browser's notification queue, not the system's record
+        // (see the header — the logs hold the durable record).
         // THE EVENT-ID DEDUPE (2026-09-05, the cross-tab triples —
         // the user's 'arriving three times for each message'): the
         // SAME bus event reaches a tab via the bridge AND the

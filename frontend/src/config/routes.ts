@@ -178,7 +178,7 @@ export const routes: RouteConfig[] = [
     path: '/messages',
     component: Messages,
     title: 'Message Center',
-    description: 'The system message queue — view, filter, and manage the notifications',
+    description: "This browser's notification queue — view, filter, and manage the notifications",
     requiresAuth: true,
     icon: 'bell',
     breadcrumb: 'Messages'

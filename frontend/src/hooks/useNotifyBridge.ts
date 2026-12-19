@@ -87,12 +87,12 @@ export function useNotifyBridge(enabled = true): void {
       // SAME content the queue already holds, or deleted. Without
       // this check the replayed old news RE-TOASTS on every reconnect
       // (the toast fires before the store's dedupe). The seen content
-      // stays silent — the queue is the record, the toast is for NEW
+      // stays silent — the queue already holds it, the toast is for NEW
       // attention.
       // THE EVENT-ID KEY (2026-08-29): the bus-events carry the
       // event_id — the replay (the same event) is silent, but the
-      // SAME content at a NEW event toasts + records (the center's
-      // the record — the content-keyed dedupe ate the new events!)
+      // SAME content at a NEW event toasts + records (the queue's
+      // content-keyed dedupe ate the new events!)
       const eventId = (p as { event_id?: string }).event_id
       const key = useMessageStore.getState()._key({ eventId, type: p.type, source, title, message })
       const st = useMessageStore.getState()
