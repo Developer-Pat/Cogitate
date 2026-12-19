@@ -11,10 +11,9 @@ tags: [type/issue, domain/chat]
 
 # Chat reliability — the failures are the models, and only a failed turn says which model works
 
-**Status**: **OPEN — needs a ruling.** Open: whether the agent check — **Roll Call** — is built.
-Recommended: an on-demand **Test** on each agent row and a header **Roll Call** on the agent profiles
-page (`/agent-profiles`), scoped to the active configured agents only, the call count confirmed
-before it spends. The alternative is the wording-only ruling: readiness says configured, not verified.
+**Status**: **RULED — C: not built, wording only** *(2026-12-18)*. The agent check (**Roll Call**) is
+not built; the only change is the Setup page's readiness copy, which says what it actually checks —
+*configured*, not *verified*. The Roll Call design stays below as the note if the need recurs.
 **Found**: 2026-12-18, from the run of failed live turns (session 253's Ling turn and the `:free`
 refusals before it). Every line number, count and capability row below was re-measured today.
 **Where**: `backend/app/api/v1/chat/` (the turn, its guards, the title job),
@@ -117,7 +116,7 @@ is named only AFTER it has failed a user's turn.
 ```mermaid
 %%{init: {"theme":"base","flowchart":{"subGraphTitleMargin":{"top":12,"bottom":12}},"themeVariables":{"background":"#111726","primaryColor":"#26324a","primaryTextColor":"#ffffff","primaryBorderColor":"#7aa2f7","lineColor":"#93a1c0","textColor":"#e8ecf4","mainBkg":"#26324a","nodeBorder":"#7aa2f7","clusterBkg":"#1f242e","clusterBorder":"#5a6a8a","edgeLabelBackground":"#1f242e","labelBackground":"#1f242e","labelTextColor":"#e8ecf4"}}}%%
 flowchart TB
-  subgraph A["OPTION A — per-agent Test + header Roll Call on the agent profiles page (recommended)"]
+  subgraph A["OPTION A — per-agent Test + header Roll Call on the agent profiles page (not taken)"]
     direction LR
     A1["POST /api/v1/agents/{id}/check<br/>one short completion, the agent's own route"] --> A2["row: Test · header: Roll Call<br/>active agents only · call count confirmed"]
   end
@@ -127,17 +126,17 @@ flowchart TB
     B1["one test per model pair in the pytest runner"] --> B2["a sweep across pairs · paid calls from a test run"]
   end
   A ~~~ C
-  subgraph C["OPTION C — no check: the wording ruling only"]
+  subgraph C["OPTION C — no check: the wording ruling (ruled)"]
     direction LR
     C1["readiness says configured, not verified"] --> C2["a failed turn stays the first notice"]
   end
-  style A fill:#1f3a24,stroke:#4caf50,color:#c8f7c5
+  style A fill:#16233a,stroke:#5b9bd5,color:#dbeafe
   style B fill:#20242c,stroke:#6b7280,color:#d0d0d0
-  style C fill:#16233a,stroke:#5b9bd5,color:#dbeafe
+  style C fill:#1f3a24,stroke:#4caf50,color:#c8f7c5
 ```
 
-**Fig. 2 — the three shapes, the recommendation marked.** Green: the per-agent check on the page
-that already owns the agents · grey: the dropped sweep · blue: the wording-only choice.
+**Fig. 2 — the three shapes, the ruling marked.** Green: the ruling — no check, the wording only ·
+blue: the per-agent check, not taken · grey: the dropped sweep.
 
 | | A — per-agent Test + Roll Call | B — testing-page pytest sweep | C — wording only |
 |---|---|---|---|
@@ -147,9 +146,19 @@ that already owns the agents · grey: the dropped sweep · blue: the wording-onl
 | where it breaks down | a new endpoint outside the test-runner lock — the lock guards test runs, and this is a single short call | a second surface for a diagnostic used sparingly; a sweep of pairs is a costly click away | the app still cannot tell configured from answering |
 | cost | endpoint + row/header UI + tests | the file + the seam + the profile mechanism | a copy edit |
 
-**Recommendation: A — the Roll Call.**
+**The ruling: C — no check is built; the wording only.** The Roll Call is a scan, and it adds
+convenience rather than a new fact: chatting with the agent already exercises the real path, and a
+failure is classified and named there — `usage_logs` records it, which is what the row's health cell
+reads. What the check would have added is the *bare* model call — no session, no history, memory or
+tools — which is cheaper: measured in `usage_logs`, a chat turn's provider call carries
+**3,295–5,320** prompt tokens (session 253) and one turn can make many such calls (that turn made
+28), while a "Reply with OK" request is a short prompt and a handful of output tokens. That did not
+justify a new endpoint and two row controls for an occasional diagnostic. The copy is the fix: the
+Setup page's readiness item reads like "verified" and is only presence.
 
-- **What the check does.** One short completion ("Reply with the single word OK.") through the
+**Option A, kept for reference if the need recurs** (many agents, repeated silent failures):
+
+- **What the check would do.** One short completion ("Reply with the single word OK.") through the
   agent's own configured route — the provider row's type/base URL/key, `litellm_model_string` for
   the prefix, no tools, no fallback, a short timeout. `has_visible_answer` decides answered vs blank;
   a failure reuses the chat classifier (`api/v1/chat/error_handling.py`). Returns
@@ -158,24 +167,25 @@ that already owns the agents · grey: the dropped sweep · blue: the wording-onl
   model and provider and whether that row is paid or free before the click) and a header **Roll
   Call** (one call per **active** agent in the list — 3 here, 2 paid — asking first with that count;
   inactive agents are skipped). Nothing runs on a schedule, at boot, or by itself.
-- **What the row already shows, and what this adds.** `AgentHealthCell` is historical (failures in
-  the last 7 days from `usage_logs`); `AgentServiceBadge` (`service_availability`) is "can it run
-  now" from service probes with no completion. A 403 policy refusal, an overloaded upstream, and a
-  blank answer all pass both — they are what this check adds.
-- **Where the result lands.** A transient mark on the row beside the badges (`checking…` → `✓ 0.9 s
-  · 12 chars` or `✗ policy_refusal`), a failure toast through the app's normal failure wording, and a
-  one-line summary for Roll Call. No new page and no new results table; the health cell stays the
-  history.
-- **Alongside it, the table tidy:** the sidebar row stacks name + both badges, `provider • model`,
-  and the output-budget readout. Move the static prose (the provider•model string and the budget
-  numbers/reason) into the row tooltip or the detail panel, where they already live; keep the live
-  state on the row — live state is never hover-only.
+- **What the row already shows, and what this would add.** `AgentHealthCell` is historical
+  (failures in the last 7 days from `usage_logs`); `AgentServiceBadge` (`service_availability`) is
+  "can it run now" from service probes with no completion. A 403 policy refusal, an overloaded
+  upstream, and a blank answer all pass both.
+- **Where the result would land.** A transient mark on the row beside the badges (`checking…` →
+  `✓ 0.9 s · 12 chars` or `✗ policy_refusal`), a failure toast through the app's normal failure
+  wording, and a one-line summary for Roll Call. No new page and no new results table.
+- **Alongside it, the table tidy (independent of the check):** the sidebar row stacks name + both
+  badges, `provider • model`, and the output-budget readout. Move the static prose (the provider•model
+  string and the budget numbers/reason) into the row tooltip or the detail panel, where they already
+  live; keep the live state on the row — live state is never hover-only.
 
 ## What is already settled (do not re-litigate)
 
-- **The check is a Roll Call of the configured agents' models, not a catalogue sweep** (2026-12-18):
-  active agents only, never the 19 curated rows, used sparingly, never automatic, the call count
-  shown before it spends.
+- **The agent check is not built (ruled 2026-12-18, C).** It was a scan of the configured agents'
+  models — active agents only, never the 19 curated rows, manual and sparing, never automatic, the
+  call count shown before it spends. It adds convenience, not new information: chatting with the
+  agent already exercises the real path and the failure is named there. Taken up again only if the
+  need recurs (many agents, repeated silent failures).
 - **The subject is the software's quality, not the models'.** The check separates "our configuration
   or route is broken" from "the upstream model refuses"; it does not rank, grade or recommend models.
 - **"Do not recommend a model. Just tell them this one is not functioning properly."** The failure
@@ -194,6 +204,12 @@ that already owns the agents · grey: the dropped sweep · blue: the wording-onl
   database or keys. The check runs in this app; Exa reads the report.
 
 ## Where the work would live if this is taken up
+
+**Now (the ruling's only work):** `backend/app/domain/providers/readiness.py` — `_chat_item`
+(`:179`) says *"{model} answers chat; title, summary, workflow and memory inherit it"*, which reads
+as verified; the copy says **configured**, not verified (and that no call is made). No other change.
+
+**Option A's shape, if the check is ever taken up:**
 
 - `backend/app/api/v1/agents/router.py` — `POST /api/v1/agents/{agent_id}/check`: resolve the
   agent's provider and model through the chat route (`providers/litellm_route.py::
