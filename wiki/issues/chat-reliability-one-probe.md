@@ -11,18 +11,17 @@ tags: [type/issue, domain/chat]
 
 # Chat reliability — the failures are the models, and only a failed turn says which model works
 
-**Status**: **OPEN — needs a ruling.** Open: the shape of the **model check** — a probe that sends one
-canned prompt to each agent/model and reports whether it answered; a live pytest suite selected from
-the user-testing page (recommended, staged), against a backend probe endpoint with a page panel — and
-which model pairs it spends calls on each run. (The work item calls it a *chat harness*; the page
-says **model check** so the name does not collide with the chat loop.)
+**Status**: **OPEN — needs a ruling.** Open: whether the agent check — **Roll Call** — is built.
+Recommended: an on-demand **Test** on each agent row and a header **Roll Call** on the agent profiles
+page (`/agent-profiles`), scoped to the active configured agents only, the call count confirmed
+before it spends. The alternative is the wording-only ruling: readiness says configured, not verified.
 **Found**: 2026-12-18, from the run of failed live turns (session 253's Ling turn and the `:free`
 refusals before it). Every line number, count and capability row below was re-measured today.
 **Where**: `backend/app/api/v1/chat/` (the turn, its guards, the title job),
 `backend/app/domain/chat/` (`reply_substance.py`, `turn_lock.py`),
-`backend/app/domain/providers/` (`capabilities.py`, `llm_factory.py`, `readiness.py`),
-`backend/app/api/v1/testing/` + `backend/app/domain/testing/` +
-`frontend/src/pages/TestingDashboard.tsx` (the page and its runner).
+`backend/app/domain/providers/` (`capabilities.py`, `llm_factory.py`, `readiness.py`,
+`availability.py`), `backend/app/api/v1/agents/router.py`,
+`frontend/src/pages/AgentProfiles.tsx` + `frontend/src/components/AgentProfiles/`.
 
 ---
 
@@ -38,11 +37,11 @@ harnesses", recorded), reported exhausted upstream (`provider_unavailable`), and
 **The app has no way to ask which model answers.** The Setup page's readiness checklist is
 presence-only (`readiness.py:179` `_chat_item`): it marks **Chat model** OK when the chat capability
 resolves to a provider row with a model configured — it never calls the model, so "ready" means
-"configured", not "answering" (and it is not state carried between turns). The provider `/complete`
-endpoint needs a caller that already names the model, and the user-testing page can only run pytest
-files (`api/v1/testing/router.py:70`). Every answer so far cost a failed user turn and a manual
-model switch. The decision this page asks for is the model check that answers "which models actually
-work" in ONE run.
+"configured", not "answering" (and it is not state carried between turns). The agent row carries a
+historical health mark and a "can run now" service badge, and neither makes a completion either. So
+every answer so far cost a failed user turn and a manual model switch. The decision this page asks
+for is the **agent check**: one short completion per configured agent, on demand, triggered from the
+agent's own row.
 
 ## What the failures were (and where each stands)
 
@@ -70,13 +69,11 @@ for five minutes; `reasoning_effort="none"` reached reasoning-mandatory models
 | 4 | `capability_services` — title (capability 1) | ordinal 0 deepseek; ordinal 1 the same `llama` row | `title/services.py:191`; fired on a new session at `finalization.py:119` |
 | 5 | the running llama-server (`ps`) | `-np 1` (one slot), `-c 49152`, `--port 8080` | every call to the `llama` row |
 | 6 | `readiness.py:179 _chat_item` | OK when the chat capability resolves to a row with a model — **no call is made** | `GET /api/v1/setup/readiness` |
-| 7 | `api/v1/providers/completion_router.py:57 complete` | a real completion — the caller names provider and model; `fallback_enabled` defaults **True** | the external agent and direct callers |
-| 8 | `api/v1/testing/router.py:70 RunRequest` | `group` / `files` / `parallel` / `run_id` only | the page's Run control |
-| 9 | `frontend/src/pages/TestingDashboard.tsx:108-114` | the three profiles are derived tier views (`fast`, `all`, `medium`); the comment at `:107` says the named profiles come later | the page |
-| 10 | `domain/testing/runner.py:72 RunSpec` · `scripts/testing/run_tests.py:76 GROUPS` | a run is `--group` or `--file`; `all` is `tests/`; `--file` bypasses the group and quarantine filters | the page and the terminal |
-| 11 | `backend/tests/conftest.py:1327 EXTERNAL_PROBES`, `:1344` gate | an `external("x")` mark runs whenever its probe says the service is reachable; an unregistered name **fails** the test | every group that selects the file; the default sweep runs `unit` only (`sweep/backend.py:65`) |
-| 12 | `api/v1/chat/router.py:3495` | the ANSWER PASS: the tool rounds are spent, so the answer is asked for with the tools withheld | the chat loop after 5 rounds |
-| 13 | `backend/logs/app.log:7242`, `:7561` (as of today — the log rotates) | session 253: `MidStreamFallbackError … repeating the same chunk` on `ling-3.0-flash`; the ANSWER PASS after 5 rounds | the record of the measured turn |
+| 7 | `AgentServiceBadge.tsx` · `service_availability` (`agents/router.py:205`) | "can it run now" — the service reachable/configured/occupancy; probes like `/v1/models` and ollama `ps`, **no completion** | the agent profiles row and the chat's agent selector |
+| 8 | `AgentHealthCell.tsx` · `profile.health` | historical: provider failures in the last 7 days, from `usage_logs` | the agent profiles row |
+| 9 | `api/v1/providers/completion_router.py:57 complete` | a real completion — the caller names provider and model; `fallback_enabled` defaults **True** | the external agent and direct callers |
+| 10 | `api/v1/chat/router.py:3495` | the ANSWER PASS: the tool rounds are spent, so the answer is asked for with the tools withheld | the chat loop after 5 rounds |
+| 11 | `backend/logs/app.log:7242`, `:7561` (as of today — the log rotates) | session 253: `MidStreamFallbackError … repeating the same chunk` on `ling-3.0-flash`; the ANSWER PASS after 5 rounds | the record of the measured turn |
 
 **How far the guards actually travel** — checked at each use: `has_visible_answer` is imported at
 `router.py:43` and called in the stream wrapper (`:4226`), the nothing-to-show sentence (`:554`), the
@@ -106,7 +103,7 @@ flowchart TB
   class Q choice
 ```
 
-**Fig. 1 — the question, and the only path that answers it today.** Amber: the question the model
+**Fig. 1 — the question, and the only path that answers it today.** Amber: the question the agent
 check exists to answer · red: the missing probe (readiness answers presence, not availability) ·
 green: the guards that already catch and name a failure.
 
@@ -120,86 +117,72 @@ is named only AFTER it has failed a user's turn.
 ```mermaid
 %%{init: {"theme":"base","flowchart":{"subGraphTitleMargin":{"top":12,"bottom":12}},"themeVariables":{"background":"#111726","primaryColor":"#26324a","primaryTextColor":"#ffffff","primaryBorderColor":"#7aa2f7","lineColor":"#93a1c0","textColor":"#e8ecf4","mainBkg":"#26324a","nodeBorder":"#7aa2f7","clusterBkg":"#1f242e","clusterBorder":"#5a6a8a","edgeLabelBackground":"#1f242e","labelBackground":"#1f242e","labelTextColor":"#e8ecf4"}}}%%
 flowchart TB
-  subgraph A["OPTION A — a live pytest suite, selected from the page (recommended)"]
+  subgraph A["OPTION A — per-agent Test + header Roll Call on the agent profiles page (recommended)"]
     direction LR
-    A1["one test per (provider, model) pair<br/>canned prompt · no tools · no fallback"] --> A2["the runner runs it<br/>lock · cancel · report · history"] --> A3["a named profile selects it"]
+    A1["POST /api/v1/agents/{id}/check<br/>one short completion, the agent's own route"] --> A2["row: Test · header: Roll Call<br/>active agents only · call count confirmed"]
   end
   A ~~~ B
-  subgraph B["OPTION B — a backend probe endpoint and a page panel"]
+  subgraph B["OPTION B — a live pytest suite selected from the user-testing page"]
     direction LR
-    B1["POST /api/v1/testing/model-check"] --> B2["the backend loops the pairs<br/>live DB · live keys"] --> B3["the page renders the table"]
+    B1["one test per model pair in the pytest runner"] --> B2["a sweep across pairs · paid calls from a test run"]
   end
   A ~~~ C
-  subgraph C["OPTION C — the page calls the existing /providers/complete"]
+  subgraph C["OPTION C — no check: the wording ruling only"]
     direction LR
-    C1["the page loops the pairs"] --> C2["POST /api/v1/providers/complete<br/>fallback default ON"] --> C3["the page renders the table<br/>nothing is recorded"]
+    C1["readiness says configured, not verified"] --> C2["a failed turn stays the first notice"]
   end
   style A fill:#1f3a24,stroke:#4caf50,color:#c8f7c5
-  style B fill:#16233a,stroke:#5b9bd5,color:#dbeafe
-  style C fill:#20242c,stroke:#6b7280,color:#d0d0d0
+  style B fill:#20242c,stroke:#6b7280,color:#d0d0d0
+  style C fill:#16233a,stroke:#5b9bd5,color:#dbeafe
 ```
 
-**Fig. 2 — the three shapes, the recommendation marked.** Green: the pytest suite the page's runner
-already drives · blue: a new endpoint and panel · grey: the page looping an existing endpoint itself.
+**Fig. 2 — the three shapes, the recommendation marked.** Green: the per-agent check on the page
+that already owns the agents · grey: the dropped sweep · blue: the wording-only choice.
 
-| | A — live pytest suite | B — endpoint + panel | C — page calls `/complete` |
+| | A — per-agent Test + Roll Call | B — testing-page pytest sweep | C — wording only |
 |---|---|---|---|
-| what it adds | a probe file + an opt-in seam + (stage 2) the named profile | one endpoint, one domain module, one page panel | one page panel |
-| rides the run lock, cancel, history | **yes** — the runner's own (`runner.py:72`) | no — needs its own in-flight guard | no |
-| per-row fields | model + seconds + outcome; the failure message carries `content_length` and `error_class`; a PASS carries no message (a recorded property read in `reports.py` would close that) | the exact `{model, latency, content_length, empty, error_class}` for every pair | content + latency per call; error mapping is the page's |
-| where it breaks down | the external gate is availability-based (`conftest.py:1344`), so a naive `external("openrouter")` mark runs the file in every group that selects it — it needs an opt-in probe set only when the probe file is named | a second paid-call surface outside the lock; a page block the page's design does not have | no record, no lock, no history; a click is a paid call with nothing written down |
-| agrees with the page's design | yes — a profile is a named selection, not a new runner | no — the page is a workbench over the runner | no |
-| cost | the file + the seam; stage 2 the curated-profile mechanism the page deferred | endpoint + UI | UI only, plus the gaps above |
+| what it adds | one endpoint (`POST /api/v1/agents/{id}/check`) + a row action + a header button + a transient row mark | a probe file + an opt-in seam + a named profile | one sentence in the readiness copy |
+| calls per use | **1** on the row; **1 per active agent** on Roll Call (3 here — 2 paid), confirmed before it fires | one per model pair in the sweep | none |
+| where the result lands | on the row beside the health and availability badges; a failure toast names the model and provider | the run's report; a PASS carries no message unless the reader is extended | — |
+| where it breaks down | a new endpoint outside the test-runner lock — the lock guards test runs, and this is a single short call | a second surface for a diagnostic used sparingly; a sweep of pairs is a costly click away | the app still cannot tell configured from answering |
+| cost | endpoint + row/header UI + tests | the file + the seam + the profile mechanism | a copy edit |
 
-**Recommendation: A, staged.**
+**Recommendation: A — the Roll Call.**
 
-- **Stage 1 — the probe file and its opt-in lane.** `backend/tests/integration/chat/test_model_check.py`,
-  one test per distinct (provider, model) pair: a canned prompt, one plain completion through the
-  app's own route (no tools, no fallback), passing when `has_visible_answer` holds; the failure message
-  carries `content_length` and the `error_class`. It joins `EXTERNAL_PROBES`
-  (`backend/tests/conftest.py:1327`) under its own key, and the runner sets that key only for a
-  selection that names the file — so no group and no bare `pytest` spends a call. It appears on the
-  page's Conditional tab at once and runs by ticking it.
-- **Stage 2 — the named profile.** "Model check" becomes the page's first curated profile
-  (`TestingDashboard.tsx:113` — the deferred piece), and the report reader surfaces the probe's
-  recorded property on a passing row.
-
-The tempting minimum is B: one endpoint answers the field list most literally. It loses on the page's
-own boundary — the run lock, cancel, history, diff and save are the runner's, and a probe outside
-them is a second paid-call surface with no record.
-
-## The one decision
-
-**Figure key** — red: the defect · green: a home the app honours or the recommendation · amber: the decision point.
-
-```mermaid
-%%{init: {"theme":"base","flowchart":{"subGraphTitleMargin":{"top":12,"bottom":12}},"themeVariables":{"background":"#111726","primaryColor":"#26324a","primaryTextColor":"#ffffff","primaryBorderColor":"#7aa2f7","lineColor":"#93a1c0","textColor":"#e8ecf4","mainBkg":"#26324a","nodeBorder":"#7aa2f7","clusterBkg":"#1f242e","clusterBorder":"#5a6a8a","edgeLabelBackground":"#1f242e","labelBackground":"#1f242e","labelTextColor":"#e8ecf4"}}}%%
-flowchart LR
-  D{"which pairs does a run probe?"}
-  D -->|"the 3 active agents only"| P1["3 pairs<br/>the 19 curated rows a new user picks from stay unmeasured — the manual-switch failure again"]
-  D -->|"agents + the curated catalogue"| P2["20 distinct pairs: 3 agent models + 19 curated rows<br/>5 paid OpenRouter rows among them, one short completion each"]
-  classDef bad fill:#3d1f1f,stroke:#c05050,color:#ffd0d0
-  classDef good fill:#1f3a24,stroke:#4caf50,color:#c8f7c5
-  classDef choice fill:#3d3418,stroke:#c9a227,color:#ffe9b3
-  class D choice
-  class P1 bad
-  class P2 good
-```
-
-**Fig. 3 — the one decision left: the probe set.** Amber: the question · red: agents only (narrow;
-the curated catalogue stays unmeasured) · green: the 20 pairs, with the 5 paid rows named as the cost.
-
-Both outcomes are short calls; the difference is whether the catalogue the app offers is measured at
-all. Two of the three agent pairs also sit in the curated rows (`ollama_cloud/nemotron-3-super`,
-`openrouter/inclusionai/ling-3.0-flash`) — 20 distinct pairs in all. Paid rows are the five OpenRouter
-ones (`qwen/qwen3.7-flash`, `~deepseek/deepseek-v4-flash-latest`, `openai/gpt-oss-120b`,
-`inclusionai/ling-3.0-flash`, `mistralai/mistral-nemo`), probed with one short completion each.
+- **What the check does.** One short completion ("Reply with the single word OK.") through the
+  agent's own configured route — the provider row's type/base URL/key, `litellm_model_string` for
+  the prefix, no tools, no fallback, a short timeout. `has_visible_answer` decides answered vs blank;
+  a failure reuses the chat classifier (`api/v1/chat/error_handling.py`). Returns
+  `{model, provider, latency_ms, content_length, visible, error_class}`.
+- **The two controls, one operation.** A **Test** on each agent row (1 call; its tooltip names the
+  model and provider and whether that row is paid or free before the click) and a header **Roll
+  Call** (one call per **active** agent in the list — 3 here, 2 paid — asking first with that count;
+  inactive agents are skipped). Nothing runs on a schedule, at boot, or by itself.
+- **What the row already shows, and what this adds.** `AgentHealthCell` is historical (failures in
+  the last 7 days from `usage_logs`); `AgentServiceBadge` (`service_availability`) is "can it run
+  now" from service probes with no completion. A 403 policy refusal, an overloaded upstream, and a
+  blank answer all pass both — they are what this check adds.
+- **Where the result lands.** A transient mark on the row beside the badges (`checking…` → `✓ 0.9 s
+  · 12 chars` or `✗ policy_refusal`), a failure toast through the app's normal failure wording, and a
+  one-line summary for Roll Call. No new page and no new results table; the health cell stays the
+  history.
+- **Alongside it, the table tidy:** the sidebar row stacks name + both badges, `provider • model`,
+  and the output-budget readout. Move the static prose (the provider•model string and the budget
+  numbers/reason) into the row tooltip or the detail panel, where they already live; keep the live
+  state on the row — live state is never hover-only.
 
 ## What is already settled (do not re-litigate)
 
+- **The check is a Roll Call of the configured agents' models, not a catalogue sweep** (2026-12-18):
+  active agents only, never the 19 curated rows, used sparingly, never automatic, the call count
+  shown before it spends.
+- **The subject is the software's quality, not the models'.** The check separates "our configuration
+  or route is broken" from "the upstream model refuses"; it does not rank, grade or recommend models.
 - **"Do not recommend a model. Just tell them this one is not functioning properly."** The failure
   statement names the model and the provider (`domain/providers/failure_statement.py`) and recommends
   nothing; the Exa diagnosis offer rides the same sentence.
+- **The Setup page's readiness item is presence-only** — it means configured, not verified, and is
+  not state carried between turns.
 - **A failed provider is never the narrator of its own failure** — the loop reads
   `result_holder["stream_error"]`; the fallback answers are app-composed.
 - **The blank-reply test has ONE home** (`reply_substance.py:38`) and every reader uses it; short
@@ -209,23 +192,25 @@ ones (`qwen/qwen3.7-flash`, `~deepseek/deepseek-v4-flash-latest`, `openai/gpt-os
   (`llm_factory.py:77`) — measured settled on 2026-12-18; do not "fix" the empty id again.
 - **Exa is the analysis, not the running** — it is state-isolated and cannot reach this app's
   database or keys. The check runs in this app; Exa reads the report.
-- **The user-testing page is a workbench over the runner** — pick, run, look, save or send; a profile
-  is a named selection, not a new runner; there are no retention rules.
 
 ## Where the work would live if this is taken up
 
-- `backend/tests/integration/chat/test_model_check.py` — new: one test per distinct (provider,
-  model) pair, the canned prompt, a plain completion through the app's route
-  (`providers/litellm_route.py::litellm_model_string`, fallback off), asserting `has_visible_answer`.
-- `backend/tests/conftest.py` — one `EXTERNAL_PROBES` entry (the opt-in chat-models probe).
-- `scripts/testing/run_tests.py` — the opt-in lane: the flag is set only when the selection names the
-  probe file, so `--group all` and a bare `pytest` skip it.
-- `backend/app/domain/testing/catalog.py` — a `DEPENDENCY_LABELS` entry so the row reads a sentence
-  rather than `needs chat-models`.
-- `frontend/src/pages/TestingDashboard.tsx` — stage 2: the named "Model check" profile beside the
-  three derived views.
-- `backend/app/domain/testing/reports.py` — stage 2: `_read_junit` surfaces the recorded
-  `content_length` on a passing row.
+- `backend/app/api/v1/agents/router.py` — `POST /api/v1/agents/{agent_id}/check`: resolve the
+  agent's provider and model through the chat route (`providers/litellm_route.py::
+  litellm_model_string` and the row's key), one short completion, no tools, no fallback; returns
+  `{model, provider, latency_ms, content_length, visible, error_class}`.
+- `frontend/src/components/AgentProfiles/AgentTableActions.tsx` (table rows) and `ProfileList.tsx`
+  (the sidebar's default view) — the per-row **Test** and the transient result mark beside
+  `AgentHealthCell` / `AgentServiceBadge`.
+- `frontend/src/components/AgentProfiles/AgentTableHeader.tsx` and the list header in
+  `ProfileList.tsx` — the **Roll Call** button (active agents; confirm with the call count).
+- `frontend/src/pages/AgentProfiles.tsx` — wire the calls, the confirm, and the toasts (the app's
+  toaster; failures through the failure statement).
+- `frontend/src/components/AgentProfiles/ProfileList.tsx` — the table tidy: the budget readout line
+  into the row tooltip/detail; live state stays visible (`AgentTableRow.tsx` already keeps the
+  description in a tooltip).
 
-Tests in `backend/tests/unit/test_model_check.py`; the check is
-`python3 scripts/testing/run_tests.py --file backend/tests/unit/test_model_check.py`.
+Tests in `backend/tests/unit/test_agent_check.py` (a stubbed provider call: answered / blank /
+refused → the returned fields and error classes; no fallback; one call per request) and a frontend
+test for the row action and the Roll Call confirm; the check is
+`python3 scripts/testing/run_tests.py --file backend/tests/unit/test_agent_check.py`.

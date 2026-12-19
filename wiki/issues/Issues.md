@@ -45,11 +45,11 @@ the Site Index links this section, never its pages.
 - [[issues/chat-reliability-one-probe|Chat reliability — the failures are the models, and only a failed turn says which model works]] —
   **OPEN — needs a ruling.** The turn's guards hold (turn lock, error classification, the blank-reply test, the local served-model default);
   the failures are the models — **3** active agents and **19** active curated rows, **7** of the **12** OpenRouter rows `:free` — and the app
-  cannot ask which one answers: readiness is presence-only (`readiness.py:179`), the page runs pytest files only (`testing/router.py:70`).
+  cannot ask which one answers: readiness is presence-only (`readiness.py:179`), the row's health and service badges make no completion.
   Failures found along the way — the `:free` refusals, the Ling degeneration to 4,656 newlines (caught now), two turns in one session, the empty
   local model id (settled); Bonsai `-np 1` contention is UNPROVEN (the server runs `-np 1`, the title job shares the chain).
-  Recommendation: **A, staged** — a model check as a live pytest suite selected from the page, then the named profile; **one decision** — the probe set: the 3
-  agent models or the 20 distinct pairs (5 paid rows).
+  Recommendation: **A** — an on-demand **Roll Call**: a per-row **Test** and a header **Roll Call** on `/agent-profiles`, active agents only
+  (1 call per agent, the count confirmed), result on the row; the testing-page sweep is dropped, the wording-only ruling is the alternative.
 
 - [[issues/container-image-the-map|A container image for a new user to try — the map of the pieces, and the boundary it draws]] —
   **RULED — A** *(2026-12-18: "same as the tarball does for now we can leave that for a post-install configuration")*.
