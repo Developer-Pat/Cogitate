@@ -27,6 +27,7 @@ from ..observability import LangfuseManager  # noqa: E402
 from ..error_handling import RetryConfig, execute_with_retry, RollbackManager, RecoveryWorkflow, RecoveryStrategy  # noqa: E402
 from ..execution_history import record_execution_start, record_execution_complete, delete_execution, list_executions  # noqa: E402
 from ..utils.run_failure import run_failure_statement  # noqa: E402
+from ..distribution.distributors import toast_is_fresh  # noqa: E402
 
 
 # ── Graph resolution (Phase D: the if-chain is now DATA) ──────────────
@@ -1371,7 +1372,6 @@ async def get_workflow_toasts(since: str = ""):
     shows each newer entry as an in-app toast.
     """
     from app.core.config import Paths, get_settings
-    from app.workflows.distribution.distributors import toast_is_fresh
 
     queue = Paths.from_settings(get_settings()).monitor_dir / "toasts.json"
     if not queue.exists():
