@@ -187,8 +187,10 @@ async def _chat_item(db: AsyncSession) -> ReadinessItem:
             # THE ONE HOME FOR THE STRING (2026-11-20): `provider/model` printed a doubled prefix
             # for a row whose model already carries one (`deepseek/~deepseek/…`). The route module
             # builds this string everywhere else, so it builds it here too.
-            detail=f"{_chat_model_string(primary)} answers chat; title, summary, "
-            "workflow and memory inherit it.",
+            # CONFIGURED, NOT VERIFIED (ruled 2026-12-18, C): no call is made — the item says what
+            # it checked, so "ok" cannot be read as "the model answered".
+            detail=f"{_chat_model_string(primary)} is the configured chat model; title, summary, "
+            "workflow and memory inherit it. Configured, not verified — no call is made.",
             href=HREF_MODEL,
         )
     return ReadinessItem(
