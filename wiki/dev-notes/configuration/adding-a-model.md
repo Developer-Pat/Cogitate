@@ -94,6 +94,11 @@ What the answers mean:
   chat paths send the sampling declared on the agent's `parameters` or the runtime config — an
   agent carrying a stored `top_p: 0.9` hits the same refusal on such a driver (clear the value or
   set `1.0`).
+- **Tool entries carry no app-internal keys.** The chat request builders strip
+  `x-cogitate-tool` (id/icon/color/category) from the tool definitions they send
+  (`provider_tool_schemas` in `domain/tools/llm_schema.py`); a strict validator — Mistral 5 via
+  OpenRouter answers 422 `extra_forbidden` — refuses the unknown key and the turn fails before any
+  text streams.
 - **`verified` is a check, not a setting.** A row created from a stale cached claim adopts the
   window but stays `verified: false`; `verify-window` with `refresh` on asks the provider again.
 - **Mandatory reasoning is a property of the driver, not an effort level.** `mandatory` on the

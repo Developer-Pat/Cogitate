@@ -18,6 +18,7 @@ from app.infrastructure.database.models import Agent, ChatSession, Provider, Run
 from app.domain.runtime_config.sampling import merge_sampling
 from app.domain.chat.services import ChatService
 from app.domain.tools.services import AgentToolService
+from app.domain.tools.llm_schema import provider_tool_schemas
 from app.services.cognitive_pipeline.reasoning_support import (
     history_message,
 )
@@ -208,6 +209,9 @@ async def prepare_chat_context(
         llm_tools.append(tool_def)
         tool = raw_by_slug.get(slug)
         tool_map[slug] = str(getattr(tool, "id", ""))
+    # The app-internal metadata (`x-cogitate-tool`) never leaves the app: strict provider
+    # validators (Mistral 5 via OpenRouter) refuse unknown keys on a tool entry with a 422.
+    llm_tools = provider_tool_schemas(llm_tools)
 
     # Log tools available
     if llm_tools:
@@ -593,9 +597,9 @@ def build_llm_request(
             request_kwargs["extra_headers"] = headers
         headers["Authorization"] = f"Bearer {context.api_key}"
 
-    # Add tools if available
+    # Add tools if available — provider-facing copy (no app-internal metadata)
     if context.llm_tools:
-        request_kwargs["tools"] = context.llm_tools
+        request_kwargs["tools"] = provider_tool_schemas(context.llm_tools)
         request_kwargs["tool_choice"] = "auto"
 
     # Add parameters

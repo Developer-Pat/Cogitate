@@ -89,3 +89,21 @@ def tool_to_llm_schema(tool: Any) -> Optional[Dict[str, Any]]:
             "parameters": schema,
         },
     }
+
+
+def provider_tool_schemas(tools: list) -> list:
+    """The provider-facing copy of LLM tool definitions.
+
+    Drops the app's internal metadata (``x-cogitate-tool``: id/icon/color/category) that the
+    internal tool lists carry for routing. Strict provider validators refuse unknown keys —
+    Mistral 5 via OpenRouter answers 422 ``extra_forbidden`` on every tool — and no provider
+    reads it. Keeps the OpenAI shape only (``type`` + ``function``); the workflow node already
+    strips the same field before binding tools.
+    """
+    clean: list = []
+    for entry in tools or []:
+        if isinstance(entry, dict) and "type" in entry and "function" in entry:
+            clean.append({"type": entry["type"], "function": entry["function"]})
+        else:
+            clean.append(entry)
+    return clean
