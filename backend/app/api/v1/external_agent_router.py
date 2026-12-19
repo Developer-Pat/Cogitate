@@ -354,7 +354,7 @@ def _write_exa_model_config(
 async def external_agent_model(db=Depends(_db)):
     """Exa's model/provider (from its private config) PLUS this install's offer.
 
-    The offer is what makes one configuration do the work twice: a stranger has already
+    The offer is what makes one configuration do the work twice: a new user has already
     chosen a chat model by the time they reach the Exa page, so the card can prefill it and
     ask for one accept instead of a second decision. Nothing here writes it.
     """

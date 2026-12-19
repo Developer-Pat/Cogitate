@@ -43,7 +43,7 @@ export interface AdoptResult {
   readiness: ReadinessReport
 }
 
-/** The names the tab says out loud. The API's types are slugs; a stranger reads servers. */
+/** The names the tab says out loud. The API's types are slugs; a new user reads servers. */
 export function providerTypeLabel(type: string): string {
   if (type === 'ollama') return 'Ollama'
   if (type === 'llama') return 'llama.cpp'

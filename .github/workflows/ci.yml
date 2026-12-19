@@ -6,7 +6,7 @@
 # `create_all` plus the fixture rows are what the tests see).
 #
 # Node is pinned to the minimum `cogitate.sh` installs (NODE_MAJOR_MIN), so a break in the runtime a
-# user actually gets fails here rather than in a stranger's terminal.
+# user actually gets fails here rather than in a new user's terminal.
 name: CI
 
 on:

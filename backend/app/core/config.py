@@ -277,7 +277,7 @@ class Settings(BaseSettings):
         # default, so a lost `.env` boots a keyless app instead of failing.
         #
         # Anchored to BASE_DIR, the store is the one `EnvKeyStore` writes and the one the
-        # README tells a stranger to create, whatever directory the process starts in.
+        # README tells a new user to create, whatever directory the process starts in.
         env_file=str(BASE_DIR / ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,

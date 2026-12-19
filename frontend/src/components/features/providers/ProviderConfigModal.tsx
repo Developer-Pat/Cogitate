@@ -87,7 +87,7 @@ const ProviderConfigModal: React.FC<ProviderConfigModalProps> = ({
   // THE PREFILL (2026-11-20). The app already knows each type's address — the registry
   // answers at GET /providers, which reads PROVIDER_ENDPOINTS rather than keeping a second
   // copy (the 2026-10-12 address ruling). So picking a type fills the address in, and a
-  // stranger types nothing they could get wrong. The list grows by adding to the registry.
+  // new user types nothing they could get wrong. The list grows by adding to the registry.
   const [catalog, setCatalog] = useState<Record<string, string>>({})
   useEffect(() => {
     if (mode !== 'add') return

@@ -2,7 +2,7 @@
  *
  * It used to draw its own checklist from three browser calls (a POST to provider id 1 to
  * guess whether Ollama was up, `agentReady: true`), which made it report FACTS where it
- * should have reported DEFECTS: "0 of 0 providers have keys", and a stranger told to pick
+ * should have reported DEFECTS: "0 of 0 providers have keys", and a new user told to pick
  * a profile while none could exist. The facts are measured once in the backend now, and
  * this page is one of the two surfaces that render them.
  *

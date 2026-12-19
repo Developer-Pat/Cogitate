@@ -4,7 +4,7 @@
  * IN THE UI THIS BOX IS CALLED "Search / Nav" (2026-12-13; it read "Search" alone
  * from 2026-09-18). The sidebar's box is a NAVIGATOR: snappy, local, no model call,
  * so its button RUNS the command ("Go") instead of sending it. A plain "Search"
- * read as a FILTER, so a stranger never tried to move with it — "Search / Nav"
+ * read as a FILTER, so a new user never tried to move with it — "Search / Nav"
  * is one label for the two things it does. The header's flyout is the
  * Exa surface and keeps the Exa name and "Send". THE FILE, THE COMPONENT AND
  * THE STORE FIELDS CARRY THE OLDER NAME TOO (2026-09-19): this file was

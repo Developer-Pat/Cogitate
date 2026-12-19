@@ -9,7 +9,7 @@
  * THE VERDICT MOVED TO THE BACKEND (2026-11-20). This page used to compute its own checklist
  * from three calls in the browser — including a POST to provider id 1 to guess whether Ollama
  * was up — with `agentReady` hardcoded true. So its icons reported FACTS ("0 of 0 providers
- * have keys") instead of DEFECTS, it asked a stranger to pick a profile while none could
+ * have keys") instead of DEFECTS, it asked a new user to pick a profile while none could
  * exist, and the Dashboard could show nothing at all. The facts are now measured once in
  * `domain/providers/readiness.py` and both surfaces render the same verdict.
  */

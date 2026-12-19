@@ -269,7 +269,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
             logger.info("express setup — %s", _line)
 
     # THE CURATED IMAGES, ONCE PER INSTALL. A fresh store is empty: only the two faces the
-    # shipped-agent seed copies as a side effect arrive, so a stranger's Image Management page
+    # shipped-agent seed copies as a side effect arrive, so a new user's Image Management page
     # offered 2 of the 15 shipped images (measured on the install target, 2026-12-10). The
     # sounds beside them seed at every boot (see `create_app`); the images deliberately do NOT —
     # deleting a curated image is allowed, and a boot copy would resurrect it. The flag in

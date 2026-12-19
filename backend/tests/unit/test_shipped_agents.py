@@ -415,7 +415,7 @@ async def test_the_record_follows_the_install_and_rewrites_only_on_a_change(seed
 
 
 def test_every_package_the_repo_ships_is_readable():
-    """The tracked packages themselves — a malformed one must fail HERE, not on a stranger's box.
+    """The tracked packages themselves — a malformed one must fail HERE, not on a new user's box.
 
     The tests above build packages in the test installation, so nothing else reads the folders
     this repository actually carries. A persona with a typo in its JSON, a key that disagrees with

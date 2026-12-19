@@ -2,7 +2,7 @@
  * LocalLLMTab — the first-run local door's SCREEN.
  *
  * What is pinned here is what the tab is allowed to SAY, because each of these is a way it could
- * quietly mislead a stranger:
+ * quietly mislead a new user:
  *
  *  - **the honest fourth state.** A server that answers with an empty catalogue is "running,
  *    nothing pulled yet" — not a failure and not a model picker with no options.
@@ -71,7 +71,7 @@ beforeEach(() => {
 })
 
 describe('LocalLLMTab', () => {
-  it('says nothing answered on this machine, and still tells a stranger how to start one', async () => {
+  it('says nothing answered on this machine, and still tells a new user how to start one', async () => {
     discoverLocal.mockResolvedValue(
       discovery({
         candidates: [

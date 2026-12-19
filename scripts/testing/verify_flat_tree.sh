@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify a flattened tree the way a stranger meets it.
+# Verify a flattened tree the way a new user meets it.
 #
 # Usage: scripts/testing/verify_flat_tree.sh /path/to/flat-tree
 #

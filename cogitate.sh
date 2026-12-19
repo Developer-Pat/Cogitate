@@ -207,7 +207,7 @@ clean_pid() {
 # PID-AWARE (2026-12-09). A cold first boot creates the whole schema before the app can answer: measured
 # 5 s on the SSD and 48 s on a spinning disk, against the 30 s window this used to allow. So the launcher
 # printed "❌ Backend: FAILED" and exited non-zero for an install that came up seconds later — the first
-# thing a stranger sees, and wrong. The window is generous now, and what makes a generous window safe is
+# thing a new user sees, and wrong. The window is generous now, and what makes a generous window safe is
 # LIVENESS: a process that has exited will never answer, so it fails immediately instead of burning the
 # whole timeout and blaming the service for a crash that already happened.
 wait_for_service() {
@@ -1260,7 +1260,7 @@ cmd_release() {
 
     # THE INSTALL LINE NAMES THE RELEASE (2026-12-11): the README pins the tarball's filename at the top
     # and again in Quick Start. A release whose README names a different file is a download that 404s for
-    # the first stranger who tries it, so refuse rather than ship that.
+    # the first new user who tries it, so refuse rather than ship that.
     if [ -f README.md ] && ! grep -q -- "${slug}.tar.gz" README.md; then
         log_error "README.md does not name ${slug}.tar.gz — update the install line (top) and Quick Start."
         return 1
@@ -1295,7 +1295,7 @@ cmd_release() {
 # ── VERIFY ───────────────────────────────────────────────────────────────────
 # The acceptance check: ONE readiness read of the RUNNING backend, quoted by the
 # install page and the agent skill. It prints `remaining` — the single number a
-# stranger is told — and exits non-zero when something is still unmet.
+# new user is told — and exits non-zero when something is still unmet.
 cmd_verify() {
     local py="$SCRIPT_DIR/.venv/bin/python"
 

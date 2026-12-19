@@ -13,7 +13,7 @@ offered):
   the shared library), its kits, its face.
 * **the SERVICE is this install's own answer** to "what answers chat here", taken from
   the resolver's ladder (`providers.capabilities.resolve`). No package names a model:
-  a stranger's keys and a stranger's hardware decide that, and a model id written into
+  a new user's keys and a new user's hardware decide that, and a model id written into
   a seed is wrong the day after it is written.
 * **nothing is guessed** — an install whose chat question nothing can answer yet DEFERS
   the agents, says why, and tries again on the next boot (and the moment the setup step

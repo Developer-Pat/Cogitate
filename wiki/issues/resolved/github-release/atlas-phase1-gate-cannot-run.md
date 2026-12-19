@@ -140,7 +140,7 @@ the only outcome that preserves the machine-specific path and a second copy of t
 | | A — delete, file the gap | B — delete + heir now | C — keep, repointed |
 |---|---|---|---|
 | what it removes | the crash, the false "gate check" in the header, the allow-list entry, the catalog row | all of A, plus the coverage question gets a gate | nothing: the file survives, one claim still double-covered |
-| where it breaks down | coverage stays unasserted until the item is taken | the heir has a scope decision of its own — pages only (green today) or the component sections too (a much bigger question, and no measurement yet) | a hardcoded `~/Projects/cogitate` in a repository about to be cloned by a stranger |
+| where it breaks down | coverage stays unasserted until the item is taken | the heir has a scope decision of its own — pages only (green today) or the component sections too (a much bigger question, and no measurement yet) | a hardcoded `~/Projects/cogitate` in a repository about to be cloned by a new user |
 | agrees with earlier rulings | *"a gate asks git, not the filesystem"* (`0302e278`), the as-is docs policy | the same, plus the precedent that a derived catalog is checked where it is rendered | contradicts both |
 | cost | one deletion + three pointer fixes | A, plus ~20 lines and a scope ruling | A's pointer fixes are still needed, plus a rewrite of the check itself |
 
@@ -164,7 +164,7 @@ and its three pointers swept; the coverage claim is filed as its own item rather
 Rejected: **B** is deferred, not refused — the heir needs a scope ruling of its own (pages only is green
 today; the component sections are a much larger question with no measurement yet), and a deletion should
 not carry a ruling it did not ask for. **C** keeps a machine-specific path in a repository about to be
-cloned by a stranger, and a second copy of a scan that already has a live home.
+cloned by a new user, and a second copy of a scan that already has a live home.
 
 ## What is already settled (do not re-litigate)
 

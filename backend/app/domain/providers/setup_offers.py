@@ -17,7 +17,7 @@ applicable here: a provider key present in the project's .env, or a local
 provider row whose server actually answers and reports a model.
 
 The offers' model ids are pinned by a test against `litellm_model_string`, so an
-entry that litellm could not parse fails the suite instead of a stranger's first
+entry that litellm could not parse fails the suite instead of a new user's first
 chat.
 """
 
@@ -45,7 +45,7 @@ from app.infrastructure.database.models import Capability, Provider
 
 logger = logging.getLogger(__name__)
 
-# The capabilities a setup pass speaks for: the LLM slots a stranger notices
+# The capabilities a setup pass speaks for: the LLM slots a new user notices
 # first, and the embedding slot that can never inherit a chat model.
 SETUP_CAPABILITIES: tuple[str, ...] = (
     "chat",

@@ -180,7 +180,7 @@ def describe_needs(pick: SetupPick, local_providers: Sequence[Mapping[str, Any]]
 
     THE DETAIL IS END-USER COPY (2026-11-21, the user's read of the first draft: "looks more like
     developer stuff than end user material"). The env var name, the file it lands in and the
-    install it was measured on are facts for the tooltip and the log, not sentences a stranger
+    install it was measured on are facts for the tooltip and the log, not sentences a new user
     should have to read to install an app.
 
     `local` is not a failure: it says WHERE the pick is adopted. A local server runs whatever the

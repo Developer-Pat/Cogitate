@@ -8,7 +8,7 @@ Two doors reach it, and they differ only in how the provider ROW is identified:
   LAN server adoptable at all: there is no registry entry for a server the user runs elsewhere, and
   the address is the one fact the caller just proved by dialling it.
 
-Both must leave an install in the same state, or a stranger's install is half-configured depending
+Both must leave an install in the same state, or a new user's install is half-configured depending
 on which door they used. So both come through here, and the writes are:
 
 1. **the provider row** (created, or found at its address and updated) and its `default_model` — the

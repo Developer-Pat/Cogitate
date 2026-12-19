@@ -3,7 +3,7 @@ title: Script Catalog
 type: atlas-docs
 path: scripts/ + backend/scripts/
 confidence: medium
-updated: 2026-12-14
+updated: 2026-12-19
 tags: [type/docs, domain/docs]
 ---
 
@@ -202,7 +202,7 @@ Test execution, suites, gates, provider probes.
 | [`test_tool_integration.py`](scripts/testing/test_tool_integration.py) | Tool Integration Test Script — Tests direct LLM calls with tools via OpenRouter API. Verifies that: | `uv run python scripts/testing/test_tool_integration.py` |
 | [`test_tools_direct.py`](scripts/testing/test_tools_direct.py) | Direct Tool Testing Script - Session #33 — Test tools directly without LLM to debug tool execution issues. Removes LLM from the debug loop for faster, more reliable testing. | `uv run python scripts/testing/test_tools_direct.py` |
 | [`test_tools_quick.py`](scripts/testing/test_tools_quick.py) | Quick Tool Test - Uses backend's existing OpenRouter configuration — This script tests tool integration using the same configuration as the backend. | `uv run python scripts/testing/test_tools_quick.py` |
-| [`verify_flat_tree.sh`](scripts/testing/verify_flat_tree.sh) | Verify a flattened tree the way a stranger meets it. Usage: scripts/testing/verify_flat_tree.sh /path/to/flat-tree Checks, in order, and none of them needs this… | `./scripts/testing/verify_flat_tree.sh` |
+| [`verify_flat_tree.sh`](scripts/testing/verify_flat_tree.sh) | Verify a flattened tree the way a new user meets it. Usage: scripts/testing/verify_flat_tree.sh /path/to/flat-tree Checks, in order, and none of them needs this… | `./scripts/testing/verify_flat_tree.sh` |
 
 ---
 
