@@ -42,14 +42,6 @@ the Site Index links this section, never its pages.
 
 ## In flight
 
-- [[issues/message-center-browser-local|The Message Center is one browser's queue, not the record — a months-old toast queue re-announces, and Clear all is one unconfirmed press]] —
-  **RULED — A** *(2026-12-19: "we want browser local, no durable backend message table since we already have
-  logging for durability")*. The center is fed by `messageStore` in `localStorage['cogitate-messages']`
-  (`frontend/src/stores/messageStore.ts:177`), cap 500 — there is no messages table and no history endpoint; the
-  durable record is the `logs` table, `workflow_execution_history` and `data/monitor/products.json`. The promise is
-  fixed in place: copy says "this browser", Clear all confirms, the "record" comments go, the toast queue expires,
-  and StrictMode's double poll emits once (it produced 9 messages from 8 August entries).
-
 - [[issues/container-image-the-map|A container image for a new user to try — the map of the pieces, and the boundary it draws]] —
   **RULED — A** *(2026-12-18: "same as the tarball does for now we can leave that for a post-install configuration")*.
   The family's front door: this map plus four decision pages. The app is two processes over SQLite files in its own
@@ -127,6 +119,13 @@ the Site Index links this section, never its pages.
   one announced run of four jobs.
 
 ## Resolved
+
+- [[issues/resolved/message-center/message-center-browser-local|The Message Center is one browser's queue, not the record — a months-old toast queue re-announces, and Clear all is one unconfirmed press]] —
+  **LANDED — `688956e`, `6264938`** *(ruled 2026-12-19, A: browser-local, no backend messages table — the logs
+  keep durability)*. The center is `messageStore` in `localStorage['cogitate-messages']`, cap 500 — there is
+  no messages table; the durable record is `logs`, `workflow_execution_history`, the products. The copy now
+  says "this browser", Clear all and Delete selected confirm, the "record" wording is gone, a toast-queue
+  entry older than 7 days is dropped on write and on read, and the StrictMode double poll emits once.
 
 - [[issues/resolved/chat-reliability/chat-reliability-one-probe|Chat reliability — the failures are the models, and only a failed turn says which model works]] —
   **LANDED — `e9f3a25`** *(ruled 2026-12-18, C: no check is built, the wording only)*. The readiness copy

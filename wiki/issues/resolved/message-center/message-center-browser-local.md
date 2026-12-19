@@ -11,9 +11,10 @@ tags: [type/issue, domain/frontend, domain/workflows]
 
 # The Message Center is one browser's queue, not the record — a months-old toast queue re-announces, and Clear all is one unconfirmed press
 
-**Status**: **RULED — A** *(2026-12-19)*. Keep the Message Center browser-local and fix the promise:
-the copy says "this browser", Clear all confirms, the "record" wording goes, the toast queue expires,
-the double poll emits once. Landing: pending.
+**Status**: **LANDED — `688956e`, `6264938`** *(ruled 2026-12-19, A)*. The center stays
+browser-local; the copy says "this browser", Clear all and Delete selected confirm, the "record"
+wording is gone, a toast-queue entry older than seven days is dropped, and the double poll emits
+once.
 **Found**: 2026-12-19, from the 2026-12-18 investigation of "someone activated market watch" — nine
 messages stamped 20:15:49 from eight products dated 2026-08-18/22. Every line number below was
 re-measured 2026-12-19.
@@ -51,21 +52,21 @@ stamped with receive time.
 
 | # | site | what it is | who reaches it |
 |---|---|---|---|
-| 1 | `frontend/src/stores/messageStore.ts:177` | persist `name: 'cogitate-messages'` — one browser's `localStorage`; cap `MAX_MESSAGES = 500` (`:41`) | every toast in this browser |
-| 2 | `messageStore.ts:119` | `timestamp: Date.now()` — RECEIVE time, never the product's `created_at` | product toasts via `useWorkflowToasts` |
-| 3 | `messageStore.ts:191` | `storage` listener → `persist.rehydrate()` — cross-tab sync of one browser only | other tabs of this browser |
-| 4 | `messageStore.ts:80` (header `:2`) | comment "the center is the RECORD — every firing lands"; header "the system message queue" | — (the over-claim) |
-| 5 | `frontend/src/pages/Messages.tsx:656-662` | **Clear all** → `onClick={clearAll}`, no confirmation | the page's controls row |
-| 6 | `messageStore.ts:160` | `clearAll` → `messages: []` + 60-min content tombstones (a replayed bus event does not re-add) | the Clear all button |
-| 7 | `Messages.tsx:430` · `:64` · `frontend/src/config/routes.ts:181` | copy: "The system message queue — the notifications from the bus and the local errors" | the banner tooltip, page title, route description |
-| 8 | `wiki/help/messages.md:15-18` · `:52` | "The Message Center is where the system's messages land … this page is the record you can return to"; "The messages persist across page reloads (stored in your browser)" | the in-app Help (context `messages`) |
-| 9 | `frontend/src/pages/NotificationsConfigPage.tsx:123` · `:206` | "Muted … — the message center keeps recording" | the mutes' success toast and tooltip |
+| 1 | `frontend/src/stores/messageStore.ts:186` | persist `name: 'cogitate-messages'` — one browser's `localStorage`; cap `MAX_MESSAGES = 500` (`:48`) | every toast in this browser |
+| 2 | `messageStore.ts:128` | `timestamp: Date.now()` — RECEIVE time, never the product's `created_at` | product toasts via `useWorkflowToasts` |
+| 3 | `messageStore.ts:201` | `storage` listener → `persist.rehydrate()` — cross-tab sync of one browser only | other tabs of this browser |
+| 4 | `messageStore.ts:2` · `:82-90` | the header and the dedupe comment call it this browser's notification queue — NOT the system's record (the old "RECORD — every firing lands" wording is gone) | — |
+| 5 | `frontend/src/pages/Messages.tsx:661-667` | **Clear all** — `onClick={() => setConfirmClear(true)}` opens the confirm modal (`:807-833`); it used to call `clearAll` on one press | the page's controls row |
+| 6 | `messageStore.ts:169` | `clearAll` → `messages: []` + 60-min content tombstones (a replayed bus event does not re-add); it now runs only on the modal's confirm (`Messages.tsx:822-828`) | the confirm modal's Clear all button |
+| 7 | `Messages.tsx:64` · `:435` · `frontend/src/config/routes.ts:181` | copy: "This browser's notification queue — the notifications from the bus and the local errors" | the page title, the banner tooltip, the route description |
+| 8 | `wiki/help/messages.md:15-21` · `:58-59` | "The Message Center is this browser's notification queue … the durable record is the Logs page, the workflow execution history, and the workflow products"; "persist across page reloads in this browser's local storage only — they are not synced to the server" | the in-app Help (context `messages`) |
+| 9 | `frontend/src/pages/NotificationsConfigPage.tsx:123` · `:206` | "Muted … — this browser's message center keeps recording" | the mutes' success toast and tooltip |
 | 10 | `backend/app/api/v1/messaging/router.py:46` | the only route: `GET /stream` (SSE) | the frontend feed (`messagingFeed.ts`) |
 | 11 | `backend/app/api/v1/notifications_router.py:57,63,98` | `GET /config`, `POST /test`, `PUT /config` — no list, no delete | Setup ↔ notifications |
 | 12 | `cogitate.db` tables | no Message Center table: the only `%mess%` table is `chat_messages`; `logs` 46 rows · `workflow_execution_history` 178 rows | the Logs page, the execution records |
-| 13 | `backend/app/workflows/distribution/distributors.py:146` | `ToastDistributor` — appends to `data/monitor/toasts.json`, `MAX_ENTRIES = 200` (`:157`), entry carries `created_at` (`:181`); **no age bound on write** | every workflow product delivery |
-| 14 | `backend/app/workflows/api/workflow_router.py:1365` | `GET /workflows/toasts?since=` — filters `since` only (`:1384-1385`); **no age bound on read** | `useWorkflowToasts` (15 s poll) |
-| 15 | `frontend/src/hooks/useWorkflowToasts.ts:29,31,43` | cursor `workflow_toast_cursor`; `isBacklog = !seenRef.current && toasts.length > 3` (`:43`); summary `:46`, per-item loop `:59-72`; effect `:85-89` | mounted once in `frontend/src/App.tsx:707` |
+| 13 | `backend/app/workflows/distribution/distributors.py:170` · `:34`, `:37`, `:181`, `:205`, `:210` | `ToastDistributor` — `data/monitor/toasts.json`, `MAX_ENTRIES = 200`; an entry carries `created_at`; `TOAST_TTL_DAYS = 7` — `toast_is_fresh` drops an expired entry on write (`:210`) and on read | every workflow product delivery |
+| 14 | `backend/app/workflows/api/workflow_router.py:1365` · `:1387-1388` | `GET /workflows/toasts?since=` — expired entries dropped first, then the `since` filter | `useWorkflowToasts` (15 s poll) |
+| 15 | `frontend/src/hooks/useWorkflowToasts.ts:29-47` · `:54` · `:98-100` | cursor `workflow_toast_cursor`; one poll in flight (`inFlightRef` `:35`), a response whose cursor moved is dropped (`:47`); `isBacklog = !cursor && toasts.length > 3` (`:54`); summary `:57`, per-item loop `:70-83` | mounted once in `frontend/src/App.tsx:707` |
 | 16 | `frontend/src/main.tsx:28` | `<StrictMode>` (dev) — the mount effect fires twice | dev only |
 | 17 | `data/monitor/toasts.json` — now `[]` | held 8 unread entries from 2026-08-18/22 (6 `market_alert`, 2 `rss_digest`); drained 2026-12-18; `data/monitor/products.json` keeps the same 8 products | the queue + the products page |
 
@@ -154,21 +155,29 @@ message table since we already have logging for durability."*
 - **The three feeds share one store** through `notificationStore.addNotification` — do not add a
   second writer.
 
-## Where the work lives
+## What shipped (the ruling's work)
 
-- `frontend/src/stores/messageStore.ts` — the header and "RECORD" comments say this browser's
-  notification queue; durable record = the logs.
-- `frontend/src/pages/Messages.tsx` — "this browser" copy (page title, banner tooltip, empty
-  state); **Clear all** opens a confirm modal (and **Delete N selected** the same); confirm clears.
-- `frontend/src/config/routes.ts` — the route description says this browser.
-- `frontend/src/pages/NotificationsConfigPage.tsx` — "keeps recording in this browser".
-- `wiki/help/messages.md` — the intro and persistence lines say this browser; the record lives on
-  the Logs page; Clear all confirms.
-- `frontend/src/hooks/useWorkflowToasts.ts` — one poll in flight at a time, and a response whose
-  cursor has moved is dropped (the StrictMode double mount emits once).
-- `backend/app/workflows/distribution/distributors.py` + `backend/app/workflows/api/workflow_router.py`
-  — an entry older than the TTL is dropped on write and on read.
-- Tests: `backend/tests/workflows/test_distribution.py`,
-  `backend/tests/api/v1/test_workflow_monitor_queue_api.py`,
-  `frontend/src/hooks/__tests__/useWorkflowToasts.test.ts` (new),
-  `frontend/src/pages/__tests__/Messages.test.tsx` (new).
+- **`688956e` — the promise fixed in place.** `frontend/src/stores/messageStore.ts` — the header
+  and the dedupe comment say this browser's notification queue, the durable record is the logs;
+  `frontend/src/pages/Messages.tsx` — "this browser" copy (page title `:64`, banner tooltip `:435`,
+  empty state `:685`) and a confirm modal on **Clear all** (`:807-833`) and on **Delete N
+  selected** (`:835-860`), the house shell; `frontend/src/config/routes.ts:181`; the notifications
+  mute copy (`NotificationsConfigPage.tsx:123`, `:206`); `wiki/help/messages.md` — this browser's
+  queue, the record is Logs, both destructive actions confirm.
+  Test: `frontend/src/pages/__tests__/Messages.test.tsx` — one press opens the confirm, nothing is
+  cleared until confirmed, the confirm empties the queue (red on the old page).
+- **`6264938` — the queue expires and the double poll emits once.**
+  `backend/app/workflows/distribution/distributors.py` — `TOAST_TTL_DAYS = 7` + `toast_is_fresh`
+  (`:34`, `:37`), pruned on write (`:210`); `backend/app/workflows/api/workflow_router.py:1387`
+  drops expired entries on read (an entry with no parseable `created_at` is kept — its age is
+  unknown, not old). `frontend/src/hooks/useWorkflowToasts.ts` — one poll in flight
+  (`inFlightRef` `:35`) and a response whose cursor moved is dropped (`:47`).
+  Tests: `backend/tests/workflows/test_distribution.py` (prune on write, cap + ordering on fresh
+  stamps), `backend/tests/api/v1/test_workflow_monitor_queue_api.py` (expired dropped, undated
+  kept, the `since` filter still works), `frontend/src/hooks/__tests__/useWorkflowToasts.test.tsx`
+  (a second poll racing the same backlog emits one summary and makes one request — red on the old
+  hook).
+- **Still receive-time stamped** (`messageStore.ts:128`): a product's message carries the time the
+  browser heard it, not the product's `created_at` — bounded by the seven-day TTL, not changed here.
+
+Checks: `tsc -b` clean; `eslint .` 0 errors; the backend groups and the ui group green.
