@@ -58,6 +58,7 @@ from urllib.parse import urlparse
 import httpx
 
 from app.domain.providers.failure_statement import EXA_DIAGNOSIS_OFFER, model_subject
+from app.domain.providers.litellm_route import provider_model_id
 from app.domain.providers.provider_endpoints import compat_root_offer, native_root
 
 logger = logging.getLogger(__name__)
@@ -935,31 +936,48 @@ async def model_verdict(
     else:
         listing = tuple(availability.models_served)
 
+    # Compare the id the PROVIDER lists — a stored string may carry the row's own handler/provider
+    # prefix or litellm's tilde escape (`~deepseek/x`), which the catalogue never lists.
+    wanted = provider_model_id(
+        str(provider.get("name") or ""),
+        model,
+        str(provider.get("provider_type") or "") or None,
+    )
+
     if not listing:
         return ModelVerdict(
             state=MODEL_UNVERIFIED,
             model=model,
             reason="the service answered but listed no models to compare against",
         )
-    if _listed_matches(listing, model, local=local):
+    # The stripped id first; the stored string itself as a fallback (a catalogue that does list
+    # its own prefixed form still answers present).
+    if _listed_matches(listing, wanted, local=local) or (
+        wanted != model and _listed_matches(listing, model, local=local)
+    ):
         return ModelVerdict(
             state=MODEL_PRESENT,
             model=model,
-            reason=f"the catalogue lists {model}",
+            reason=(
+                f"the catalogue lists {wanted}"
+                if wanted == model
+                else f"the catalogue lists {wanted} (declared as {model})"
+            ),
         )
+    declared = "" if wanted == model else f" (declared as {model})"
     if local and not ollama:
         return ModelVerdict(
             state=MODEL_UNVERIFIED,
             model=model,
             reason=(
-                f"the local server does not list {model}; a single-model local server serves "
-                "what it loaded and may still answer it"
+                f"the local server does not list {wanted}{declared}; a single-model local server "
+                "serves what it loaded and may still answer it"
             ),
         )
     return ModelVerdict(
         state=MODEL_NOT_LISTED,
         model=model,
-        reason=f"the catalogue does not list {model}",
+        reason=f"the catalogue does not list {wanted}{declared}",
     )
 
 

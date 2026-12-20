@@ -25,6 +25,8 @@ provider_reason, model_state, model_reason, probe`.
   `model_state=unverified` and stay `available` — absence is not proof of failure
   there (measured 2026-10-04).
 - Inactive agents are listed with `state=inactive` (their ladder is still reported).
+- The model compare strips the row's OWN handler/provider prefix or `~` escape (the provider's
+  catalogue lists bare ids); a differing stored string is shown as `(declared as …)` in the reason.
 - Nothing is persisted — the payload is the result; the shared memo the badges read
   is refreshed as a side effect of the availability pass.
 

@@ -25,6 +25,7 @@ from app.domain.providers.litellm_route import (
     api_base_for,
     handler_for,
     litellm_model_string,
+    provider_model_id,
 )
 
 
@@ -275,3 +276,43 @@ class TestThePipelineModulesNoLongerHandRollTheString:
             "deepseek/deepseek-v4-flash"
         )
         assert "deepseek" not in HANDLER_BY_TYPE
+
+
+class TestTheProviderModelId:
+    """The id the provider's OWN catalogue lists — route decoration stripped, vendor prefixes kept.
+
+    A stored model string may carry the row's own handler/provider prefix or litellm's `~` escape,
+    while `/v1/models` lists the bare id. Membership checks (the availability sweep's model
+    verdict) compare against `provider_model_id`, never the decorated string.
+    """
+
+    def test_a_bare_id_is_unchanged(self):
+        assert provider_model_id("deepseek", "deepseek-v4-flash", "deepseek") == "deepseek-v4-flash"
+
+    def test_the_rows_own_name_prefix_is_stripped(self):
+        assert provider_model_id("deepseek", "deepseek/deepseek-flash", "deepseek") == "deepseek-flash"
+
+    def test_a_tilde_escape_on_its_own_row_is_stripped(self):
+        assert (
+            provider_model_id("deepseek", "~deepseek/deepseek-v4-flash-latest", "deepseek")
+            == "deepseek-v4-flash-latest"
+        )
+
+    def test_a_tilde_openrouter_id_is_the_providers_own_name_and_is_kept(self):
+        assert (
+            provider_model_id("openrouter", "~moonshotai/kimi-latest", "openrouter")
+            == "~moonshotai/kimi-latest"
+        )
+
+    def test_a_vendor_prefix_on_a_multi_vendor_catalogue_is_kept(self):
+        assert (
+            provider_model_id("openrouter", "mistralai/mistral-5-nano", "openrouter")
+            == "mistralai/mistral-5-nano"
+        )
+
+    def test_a_handler_prefix_is_stripped(self):
+        assert provider_model_id("ollama", "ollama_chat/qwen3:latest", "ollama") == "qwen3:latest"
+        assert provider_model_id("my-llama-box", "openai/Bonsai.gguf", "llama") == "Bonsai.gguf"
+
+    def test_a_served_path_is_not_a_prefix_and_is_kept(self):
+        assert provider_model_id("llama", "/models/Bonsai-27B.gguf", "openai") == "/models/Bonsai-27B.gguf"

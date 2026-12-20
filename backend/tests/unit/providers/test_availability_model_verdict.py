@@ -229,3 +229,38 @@ async def test_an_empty_model_names_nothing_to_check() -> None:
 
     assert verdict.state == av.MODEL_UNVERIFIED
     assert verdict.usable is None
+
+
+# ── the stored string's route decoration is not part of the provider id ──────────────────────────
+
+DEEPSEEK_ROW = {
+    "id": 3, "name": "deepseek", "provider_type": "deepseek",
+    "base_url": "https://api.deepseek.com",
+}
+
+
+@pytest.mark.anyio
+async def test_a_tilde_escaped_deepseek_id_is_compared_as_the_provider_id() -> None:
+    """`~deepseek/deepseek-v4-flash-latest` on a deepseek row is litellm's escape — the provider
+    sees `deepseek-v4-flash-latest`; the catalogue never lists the decorated string."""
+    listed = _reading(models=("deepseek-v4-flash-latest", "deepseek-v4-pro"))
+    absent = _reading(models=("deepseek-flash", "deepseek-v4-pro"))
+
+    present = await av.model_verdict(DEEPSEEK_ROW, listed, "~deepseek/deepseek-v4-flash-latest")
+    missing = await av.model_verdict(DEEPSEEK_ROW, absent, "~deepseek/deepseek-v4-flash-latest")
+
+    assert present.state == av.MODEL_PRESENT
+    assert "deepseek-v4-flash-latest" in present.reason
+    assert missing.state == av.MODEL_NOT_LISTED
+    assert "the catalogue does not list deepseek-v4-flash-latest" in missing.reason
+    assert "(declared as ~deepseek/deepseek-v4-flash-latest)" in missing.reason
+
+
+@pytest.mark.anyio
+async def test_the_rows_own_name_prefix_is_stripped_before_comparing() -> None:
+    reading = _reading(models=("deepseek-flash",))
+
+    verdict = await av.model_verdict(DEEPSEEK_ROW, reading, "deepseek/deepseek-flash")
+
+    assert verdict.state == av.MODEL_PRESENT
+    assert "deepseek-flash" in verdict.reason

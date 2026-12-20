@@ -62,6 +62,12 @@ turn. The sweep adds the one missing rung — the model check — in front of it
     block — single-model llama.cpp serves what it loaded and echoes the requested id back
     (measured 2026-10-04). Basename tolerance applies only to local rows; a cloud id's vendor
     prefix is part of the id.
+  - **the comparison uses the provider-side id**: a stored model string may carry the row's own
+    handler/provider prefix or litellm's `~` escape (`deepseek/deepseek-flash`,
+    `~deepseek/deepseek-v4-flash-latest`) while the provider's catalogue lists the bare id —
+    `litellm_route.provider_model_id` strips the row's OWN decoration (a vendor prefix such as
+    `mistralai/` on OpenRouter stays); when the stored string differs, the reason names the
+    compared id with `(declared as …)` beside it.
 - **Fallback** — an agent whose primary is down but that has `fallback_enabled` and a backup
   resolves runnable through readiness; the sweep reports `available` with the primary's state still
   shown and must not re-block it on the primary's model.
