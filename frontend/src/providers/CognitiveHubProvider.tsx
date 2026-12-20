@@ -103,6 +103,7 @@ export function CognitiveHubProvider({ children }: CognitiveHubProviderProps) {
               capabilities: [],
               parameters: response.data.parameters || {},
               isAvailable: response.data.is_active ?? true,
+              profileImageUrl: response.data.profile_image_url ?? undefined,
               // Freshness metadata
               loadedFrom: 'backend' as const,
               lastRefreshed: new Date().toISOString(),
@@ -153,6 +154,7 @@ export function CognitiveHubProvider({ children }: CognitiveHubProviderProps) {
               capabilities: [],
               parameters: a.parameters || {},
               isAvailable: a.is_active ?? true,
+              profileImageUrl: a.profile_image_url ?? undefined,
               // Freshness metadata
               loadedFrom: 'backend' as const,
               lastRefreshed: new Date().toISOString(),

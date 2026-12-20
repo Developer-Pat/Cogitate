@@ -1,9 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { renderHook, act, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { eventBus } from '@/services/eventBus'
 import { useAgentSync, SYNC_TOPICS } from '../useAgentSync'
+import { useCognitiveHubStore } from '@/stores/cognitiveHubStore'
+
+const apiMocks = vi.hoisted(() => ({ get: vi.fn() }))
+vi.mock('@/services/apiClient', () => ({ apiClient: { get: apiMocks.get } }))
 
 // The feed's network layer is mocked — the union registry + the
 // invalidation behavior are tested for real.
@@ -68,6 +72,34 @@ describe('useAgentSync (the cross-window sync)', () => {
     })
 
     expect(invalidateSpy).not.toHaveBeenCalled()
+  })
+
+  it('the hub refresh keeps the agent face from the backend read', async () => {
+    // The chat page's agent list lives in the hub store. Its in-place refresh rebuilds the
+    // Agent object — and must carry profileImageUrl or the avatar falls back to initials
+    // after any agent:updated event (the missing-Bob-face defect).
+    apiMocks.get.mockResolvedValue({
+      data: {
+        id: 5, name: 'Bob', model: 'mistralai/mistral-5-flash', provider: 'openrouter',
+        description: '', parameters: {}, is_active: true, profile_image_url: '/static/bob.png',
+      },
+    })
+    useCognitiveHubStore.getState().setAgents([
+      { id: '5', name: 'Bob', model: 'm', provider: 'openrouter', description: '', capabilities: [],
+        parameters: {}, isAvailable: true, loadedFrom: 'backend', lastRefreshed: '', isStale: false },
+    ])
+    const { wrapper } = makeWrapper()
+    renderHook(() => useAgentSync(true), { wrapper })
+
+    act(() => {
+      eventBus.emit('agent:5:updated', { agent_id: 5 })
+    })
+
+    await waitFor(() => {
+      const fresh = useCognitiveHubStore.getState().agents.find((a) => a.id === '5')
+      expect(fresh?.profileImageUrl).toBe('/static/bob.png')
+    })
+    useCognitiveHubStore.getState().setAgents([])
   })
 
   it('cleans up on unmount (the MVVM rule)', () => {
