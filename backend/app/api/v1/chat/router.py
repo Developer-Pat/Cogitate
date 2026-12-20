@@ -2005,6 +2005,13 @@ async def generate_stream(
 
         accumulated_content = ""
 
+        # WHETHER THE ANSWER IS THE APP'S OWN SENTENCE (2026-12-20): every place the loop
+        # composes the reply itself — a provider-failure statement, a failure sentence, the
+        # blocked-loop message — sets this, and a later model pass that replaces the text
+        # clears it. Finalize needs it: the app's notice must not be billed (finalization.py,
+        # `notice_without_spend`).
+        _answer_is_notice = False
+
         tool_calls_to_execute: list[dict[str, Any]] = []
 
         result_holder = {"result": None}  # Mutable container for result
@@ -2117,6 +2124,7 @@ async def generate_stream(
                             _statement,
                         )
                         accumulated_content = _statement
+                        _answer_is_notice = True
                         break
 
                     try:
@@ -2227,6 +2235,7 @@ async def generate_stream(
                             accumulated_content = failure_sentence(
                                 context, "the response stream failed to complete. Try again."
                             )
+                            _answer_is_notice = True
 
                             logger.warning("⚠️ Fallback response had no choices, using default error message")
 
@@ -2237,6 +2246,7 @@ async def generate_stream(
                         accumulated_content = failure_sentence(
                             context, "the answer took too long to arrive. Try again."
                         )
+                        _answer_is_notice = True
 
                         logger.error("❌ Fallback response timed out after 30 seconds")
 
@@ -2245,6 +2255,7 @@ async def generate_stream(
                         accumulated_content = failure_sentence(
                             context, "the last attempt failed. Try again."
                         )
+                        _answer_is_notice = True
 
                         logger.error(f"❌ Fallback generation failed: {e}", exc_info=True)
 
@@ -2493,6 +2504,7 @@ async def generate_stream(
                         logger.warning("⚠️ Fallback response had no choices, using error message")
 
                         accumulated_content = error_message
+                        _answer_is_notice = True
 
                         
 
@@ -2501,6 +2513,7 @@ async def generate_stream(
                     logger.error(f"❌ Failed to generate fallback response: {e}", exc_info=True)
 
                     accumulated_content = error_message
+                    _answer_is_notice = True
 
                 
 
@@ -2646,6 +2659,8 @@ async def generate_stream(
                 )
             else:
                 accumulated_content = _answer_result.accumulated_content or accumulated_content
+                if _answer_result.accumulated_content:
+                    _answer_is_notice = False  # the model wrote this text
                 stream_result = _answer_result
                 _judge_answer_pass(context, _answer_result, request_kwargs, accumulated_content)
 
@@ -2720,6 +2735,7 @@ async def generate_stream(
                         yield f"data: {json.dumps({'delegate': {'agent_id': decision.target_agent_id, 'response': text}})}\n\n"
                         yield f"data: {json.dumps({'content': text})}\n\n"
                         accumulated_content = text
+                        _answer_is_notice = False  # another agent's model wrote this text
                     else:
                         logger.error("Conduit: delegation failed — %s", result.get("error"))
                         yield f"data: {json.dumps({'error': f'Delegation failed: {result.get("error")}'})}\n\n"
@@ -2838,6 +2854,7 @@ async def generate_stream(
                     # only as a fallback when the deep pass came back
                     # empty (the last non-empty deep content wins).
                     accumulated_content = deep_content
+                    _answer_is_notice = False  # the deep pass's model wrote this text
                 # THE HARD PLUG (D.3) at the deep pass's boundary: the deep
                 # content above is the newest answer, so a stop keeps THAT, and
                 # nothing further is started for this turn.
@@ -2940,6 +2957,7 @@ async def generate_stream(
                     # below must not claim it did, and this answer is the pass's.
                     deep_content_seen = True
                     accumulated_content = _deep_answer.accumulated_content
+                    _answer_is_notice = False  # the deep pass's answer wrote this text
                     stream_result = _deep_answer
                     _judge_answer_pass(context, _deep_answer, request_kwargs, accumulated_content)
             if not deep_content_seen:
@@ -3247,6 +3265,11 @@ async def generate_stream(
             # instead of an empty message — a turn that stopped and explains why
             # is not silence, and it survives the reload.
             nothing_said=_nothing_said,
+
+            # WHETHER THE TEXT IS THE APP'S OWN NOTICE (2026-12-20): finalize must not bill a
+            # refused call as a paid success using the notice's characters (see finalization.py,
+            # `notice_without_spend`).
+            answer_is_notice=_answer_is_notice,
 
             # THE TOOL NUMBERS (the tool-reliability arc, F5): the tracker's summary
             # rides the row's meta AND the done frame's metadata. Passed IN because

@@ -63,6 +63,7 @@ async def finalize_response(
     turn_state: Optional[TurnState] = None,
     nothing_said: Optional[str] = None,
     tool_summary: Optional[Dict[str, Any]] = None,
+    answer_is_notice: bool = False,
 ) -> Dict[str, Any]:
     """
     Finalize the chat response.
@@ -91,6 +92,12 @@ async def finalize_response(
             only in the log (the tool-reliability arc, F5). Read by the ROW too for
             the same reason `truncated` is: a reloaded turn must still be able to
             say what its tools did.
+        answer_is_notice: The answer text was composed by the APP, not returned by
+            the model (a provider-failure statement or a failure sentence). With
+            no provider-reported tokens in the turn's account, the call was
+            refused and billed nothing — the failure row already written is the
+            turn's usage record, and no success row is logged (see the notice
+            rule below the estimate).
 
     Returns:
         Metadata dict for final chunk
@@ -146,6 +153,19 @@ async def finalize_response(
             "instead of leaving an empty turn: %s",
             context.session.id, context.model, context.provider, nothing_said,
         )
+
+    # THE NOTICE IS NOT A BILL (2026-12-20): when the answer is the APP'S own sentence (a
+    # provider-failure statement, a failure sentence, or the nothing-to-show sentence) and the
+    # turn's account reported NO provider tokens, the provider REFUSED the call and billed
+    # nothing. `handle_streaming_error` already wrote the turn's usage record as a 0-token
+    # failure row; the estimate below exists for a provider that ANSWERED without reporting
+    # usage, and using it here logged the notice's own characters as completion tokens (plus
+    # an estimated prompt) as a PAID SUCCESS — measured 2,589 + 66 tokens, ~$0.000146, for a
+    # call the provider never processed. A turn that DID spend (reported tokens in the account,
+    # e.g. earlier tool rounds) still records its row with those totals.
+    notice_without_spend = bool(answer_is_notice or said_instead) and not (
+        result.prompt_tokens or result.completion_tokens
+    )
 
     # Calculate token counts if not provided by LiteLLM
     prompt_tokens = result.prompt_tokens
@@ -336,18 +356,26 @@ async def finalize_response(
         }
     }
 
-    # Log usage with real token counts
-    await service._log_usage(
-        provider=usage_provider,
-        model=usage_model,
-        prompt_tokens=prompt_tokens,
-        completion_tokens=completion_tokens,
-        total_tokens=prompt_tokens + completion_tokens,
-        response_time_ms=int(total_time_ms),
-        success=True,
-        session_id=context.session_id,
-        agent_id=context.agent_id,
-    )
+    # Log usage with real token counts — except for a notice with nothing spent behind it
+    # (the failure row is already the turn's usage record; see `notice_without_spend` above).
+    if notice_without_spend:
+        logger.info(
+            "USAGE ROW SKIPPED session=%s model=%s provider=%s — the answer is the app's own "
+            "notice and the turn reported no provider tokens; the failure row is the usage record",
+            context.session.id, context.model, context.provider,
+        )
+    else:
+        await service._log_usage(
+            provider=usage_provider,
+            model=usage_model,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=prompt_tokens + completion_tokens,
+            response_time_ms=int(total_time_ms),
+            success=True,
+            session_id=context.session_id,
+            agent_id=context.agent_id,
+        )
 
     # THE SAME BOUNDARY, at the turn's end: the answer's row and the turn's
     # usage become durable HERE — before the done frame goes out — rather than
