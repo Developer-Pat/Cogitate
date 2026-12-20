@@ -10,9 +10,16 @@ export interface LocalDaemon {
   name: string
   display_name: string
   provider_type: string
+  /** The adopt door's kind for this row: `ollama` or `llama` (a llama.cpp row may be `openai`). */
+  kind: 'ollama' | 'llama'
   base_url: string | null
   state: LocalDaemonState
+  /** What the daemon holds right now (llama.cpp router mode: the loaded/loading entries). */
   loaded_models: string[]
+  /** What the daemon can run — ollama's pulled catalogue, llama.cpp router's whole list. */
+  available_models: string[]
+  /** The row's own `config.default_model` — the install's model once adopted, else ''. */
+  default_model: string
 }
 
 export interface LocalOccupancy {

@@ -145,7 +145,7 @@ deepseek, ollama, ollama_cloud, groq).
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/local/occupancy` | The local daemons' states (healthy / down-by-occupancy / down) and the loaded models — over the provider ROWS |
+| `GET` | `/local/occupancy` | The local daemons' states (healthy / down-by-occupancy / down), `loaded_models` (router mode: the `loaded`/`loading` entries of `/v1/models`), `available_models` (the catalogue — ollama `/api/tags` / llama.cpp router's whole list), `default_model` and `kind` — over the provider ROWS |
 | `GET` | `/local/discover` | The first-run read: this machine's local defaults dialled (row or no row), what each serves, and the row already at that address. `base_url=` adds a typed address (the LAN case) |
 | `POST` | `/local/adopt` | Make one local server's model the install's model — the row, every enabled `llm` chain, the default, the shipped agents |
 

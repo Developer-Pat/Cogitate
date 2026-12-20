@@ -756,6 +756,31 @@ def env_key(provider_type: str) -> Optional[str]:
     return str(value) if value else None
 
 
+# THE ROUTER'S STATUS (2026-12-20): a llama.cpp server run in router mode (`--models-dir`) lists
+# its WHOLE catalogue on `/v1/models`, each entry carrying `status.value` (`loaded` / `loading` /
+# `unloaded` / `failed`, see tools/server/README.md). A single-model server sends no `status`: its
+# one entry IS what is loaded. So when the field is present occupancy is the loaded (+ loading)
+# entries and the catalogue is the whole list; without it both read every entry, as before.
+_OPENAI_LOADED_STATUSES = ("loaded", "loading")
+
+
+def _openai_ids(payload: Mapping[str, Any], *, loaded_only: bool) -> List[str]:
+    """The model ids in an OpenAI-compatible `/v1/models` payload, occupancy-filtered if asked."""
+    ids: List[str] = []
+    for entry in payload.get("data", []) or []:
+        if not isinstance(entry, Mapping):
+            continue
+        model_id = entry.get("id") or ""
+        if not model_id:
+            continue
+        status = entry.get("status")
+        if loaded_only and isinstance(status, Mapping):
+            if status.get("value") not in _OPENAI_LOADED_STATUSES:
+                continue
+        ids.append(model_id)
+    return ids
+
+
 async def served_models(provider: Mapping[str, Any]) -> List[str]:
     """What the service serves RIGHT NOW (the loaded model / the catalogue)."""
     base = provider.get("base_url") or ""
@@ -764,10 +789,11 @@ async def served_models(provider: Mapping[str, Any]) -> List[str]:
         if ps:
             return [m.get("model", "") for m in ps.get("models", []) if m.get("model")]
         return []
-    # openai-compatible (llama.cpp etc.): /v1/models lists what it has
+    # openai-compatible (llama.cpp etc.): /v1/models lists what it has — in router mode that is
+    # the whole catalogue, so occupancy is the entries the router reports as loaded.
     models = _outcome(await probe_json(base, OPENAI_MODELS_PATH)).payload
     if models:
-        return [m.get("id", "") for m in models.get("data", []) if m.get("id")]
+        return _openai_ids(models, loaded_only=True)
     return []
 
 
@@ -780,8 +806,9 @@ async def catalogue_models(provider: Mapping[str, Any]) -> List[str]:
     and useless to a first-run tab that must offer something to adopt. ollama loads on demand, so
     the adoptable set is the PULLED catalogue (`/api/tags`).
 
-    For an OpenAI-compatible server the two questions collapse: llama.cpp serves what it loaded,
-    so `/v1/models` is both its catalogue and its occupancy.
+    An OpenAI-compatible llama.cpp server in ROUTER mode (`--models-dir`) answers the catalogue
+    question itself: `/v1/models` lists every model it can load, with a per-entry `status`. A
+    single-model server lists only itself, so there the two questions collapse to its one entry.
     """
     base = provider.get("base_url") or ""
     if is_ollama(provider.get("provider_type", "")):
@@ -796,7 +823,7 @@ async def catalogue_models(provider: Mapping[str, Any]) -> List[str]:
         ]
     models = _outcome(await probe_json(base, OPENAI_MODELS_PATH)).payload
     if models:
-        return [m.get("id", "") for m in models.get("data", []) if m.get("id")]
+        return _openai_ids(models, loaded_only=False)
     return []
 
 

@@ -21,6 +21,8 @@ import { useProviderConfig } from '../hooks/useProviderConfig';
 import { providerLocationOf } from '../utils/providerLocation';
 import { fetchLocalOccupancy, type LocalOccupancy, type LocalDaemon } from '../services/domains/providers/occupancyService';
 import { queueSwapRequest, composeSwapRequestText } from '../services/domains/providers/swapHandoff';
+import { adoptLocalModel } from '../services/domains/providers/discoveryService';
+import { useNotificationStore } from '../stores/notificationStore';
 import type { ProviderConfig, ProviderConfigCreate, ProviderConfigUpdate, ProviderTestResponse } from '../types/providers';
 
 const LocalProviders: React.FC = () => {
@@ -30,6 +32,7 @@ const LocalProviders: React.FC = () => {
     providers,
     loading: providersLoading,
     error: providersError,
+    refreshProviders,
     createProvider,
     updateProvider,
     testProvider,
@@ -56,6 +59,40 @@ const LocalProviders: React.FC = () => {
   // the daemon management (the cards + the health) is the second
   // view. The config modal floats above both.
   const [activeTab, setActiveTab] = useState<'occupancy' | 'daemons'>('occupancy')
+
+  // THE MODEL CHOICE (2026-12-20): the Occupancy card lists what each daemon can run and a Use
+  // press adopts the model through the ONE local door (`adoption.adopt_model` — row, capability
+  // chains, default, shipped agents). The confirm states the tradeoff: one local model at a time,
+  // so a loaded model unloads when the chosen one is first used.
+  const [adoptTarget, setAdoptTarget] = useState<{ daemon: LocalDaemon; model: string } | null>(null)
+  const [adopting, setAdopting] = useState(false)
+
+  const handleUseConfirmed = async () => {
+    if (!adoptTarget || !adoptTarget.daemon.base_url) return
+    setAdopting(true)
+    try {
+      const result = await adoptLocalModel({
+        provider_type: adoptTarget.daemon.kind,
+        base_url: adoptTarget.daemon.base_url,
+        model: adoptTarget.model,
+      })
+      useNotificationStore.getState().addSuccess(
+        'Model set',
+        result.readiness?.ready
+          ? `${adoptTarget.model} is this install’s model`
+          : `${adoptTarget.model} is set — the readiness items say the rest`,
+      )
+      setAdoptTarget(null)
+      await Promise.all([loadOccupancy(), refreshProviders()])
+    } catch (err) {
+      useNotificationStore.getState().addError(
+        'Local model not adopted',
+        err instanceof Error ? err.message : 'Could not adopt this model',
+      )
+    } finally {
+      setAdopting(false)
+    }
+  }
 
   // THE SWAP (A3, the write side): the page ASKS, the system agent
   // RUNS. The authorize-modal states the tradeoff; confirming queues
@@ -350,7 +387,7 @@ const LocalProviders: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="font-medium text-sm text-base-content truncate">{daemon.display_name}</span>
-                      {daemon.loaded_models.length > 0 && (
+                      {daemon.loaded_models.length > 0 && daemon.available_models.length === 0 && (
                         <div className="text-xs font-medium text-success truncate" title={daemon.loaded_models.join(', ')}>
                           loaded: {daemon.loaded_models.join(', ')}
                         </div>
@@ -371,6 +408,47 @@ const LocalProviders: React.FC = () => {
                       <span className="badge badge-ghost badge-outline badge-sm">Stopped</span>
                     )}
                   </div>
+                  {daemon.state === 'healthy' && daemon.available_models.length > 0 && (
+                    <ul
+                      className="mt-2 space-y-1"
+                      aria-label={`Models ${daemon.display_name} can run`}
+                    >
+                      {daemon.available_models.map((model) => {
+                        const loaded = daemon.loaded_models.includes(model)
+                        const current = daemon.default_model === model
+                        return (
+                          <li key={model} className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-mono text-base-content truncate" title={model}>
+                              {model}
+                            </span>
+                            <span className="flex items-center gap-1 shrink-0">
+                              {current && (
+                                <span className="badge badge-primary badge-outline badge-xs">install</span>
+                              )}
+                              {loaded && (
+                                <span className="badge badge-success badge-outline badge-xs">loaded</span>
+                              )}
+                              <Tooltip
+                                content={current ? 'Already this install’s model' : 'Make this the install’s model'}
+                                position="top"
+                              >
+                                <button
+                                  onClick={() => setAdoptTarget({ daemon, model })}
+                                  disabled={adopting}
+                                  className="btn btn-xs btn-ghost border border-base-content/20 rounded-[var(--button-radius)]"
+                                >
+                                  Use
+                                </button>
+                              </Tooltip>
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                  {daemon.state === 'healthy' && daemon.available_models.length === 0 && (
+                    <p className="mt-2 text-xs text-readout">This server lists no models yet.</p>
+                  )}
                   {daemon.state !== 'healthy' && (
                     <div className="pt-2">
                       <button
@@ -449,6 +527,55 @@ const LocalProviders: React.FC = () => {
               >
                 Ask the system agent
               </button>
+            </div>
+        </Modal>
+      )}
+      {/* THE MODEL CHOICE (2026-12-20): the confirm states what Use writes and the one-slot
+          tradeoff before the adopt press. */}
+      {adoptTarget && (
+        <Modal
+          onClose={() => {
+            if (!adopting) setAdoptTarget(null)
+          }}
+          label={`Use ${adoptTarget.model}`}
+          width="var(--dialog-width-md)"
+        >
+            <h3 className="text-lg font-semibold text-base-content mb-1">
+              Make {adoptTarget.model} the install’s model?
+            </h3>
+            <p className="text-sm text-base-content/80 mb-3">
+              {adoptTarget.model} on {adoptTarget.daemon.display_name} becomes the model for chat,
+              every enabled capability, the default provider and the shipped agents.
+            </p>
+            {adoptTarget.daemon.loaded_models.some((m) => m !== adoptTarget.model) && (
+              <p className="text-sm text-base-content/80 mb-3">
+                One local model at a time — {adoptTarget.daemon.display_name} holds{' '}
+                {adoptTarget.daemon.loaded_models.join(', ')} now, which unloads when{' '}
+                {adoptTarget.model} is first used.
+              </p>
+            )}
+            <p className="text-sm text-readout mb-5">
+              The daemon loads {adoptTarget.model} on its first request.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Tooltip content="Keep the current model" position="top">
+                <button
+                  onClick={() => setAdoptTarget(null)}
+                  disabled={adopting}
+                  className="btn btn-ghost rounded-[var(--button-radius)]"
+                >
+                  Cancel
+                </button>
+              </Tooltip>
+              <Tooltip content="Write this model as the install’s model" position="top">
+                <button
+                  onClick={() => void handleUseConfirmed()}
+                  disabled={adopting}
+                  className="btn btn-primary rounded-[var(--button-radius)]"
+                >
+                  {adopting ? 'Setting…' : 'Use this model'}
+                </button>
+              </Tooltip>
             </div>
         </Modal>
       )}

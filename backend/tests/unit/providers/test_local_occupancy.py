@@ -73,8 +73,36 @@ async def test_ollama_running_llama_swapped(monkeypatch):
     assert states["ollama"] == "healthy"
     assert states["llama"] == "down-by-occupancy"
     assert result["running"] == ["ollama"]
-    loaded = next(d for d in result["daemons"] if d["name"] == "ollama")["loaded_models"]
-    assert loaded == ["phi4-mini:latest"]
+    daemon = next(d for d in result["daemons"] if d["name"] == "ollama")
+    assert daemon["loaded_models"] == ["phi4-mini:latest"]
+    # the choosable list is the pulled catalogue (/api/tags), a separate read from /api/ps
+    assert daemon["available_models"] == ["phi4-mini"]
+    assert daemon["kind"] == "ollama"
+
+
+@pytest.mark.asyncio
+async def test_router_mode_llama_lists_the_catalogue_and_flags_what_is_loaded(monkeypatch):
+    """llama.cpp in ROUTER mode: /v1/models carries the whole --models-dir catalogue, each entry
+    with a `status`. Occupancy is the loaded/loading entries; available_models is the whole list;
+    the row's default_model rides along and the door kind is the adopt endpoint's vocabulary."""
+    llama = dict(LLAMA, config={"default_model": "Bonsai-27B-Q1_0"})
+    answers = {
+        "http://127.0.0.1:8080/v1/models": {"data": [
+            {"id": "Bonsai-27B-Q1_0", "status": {"value": "loaded"}},
+            {"id": "LFM2.5-2.6B-Q4_K_M", "status": {"value": "unloaded"}},
+            {"id": "gemma-3n-E4B-it-Q4_K_M", "status": {"value": "loading"}},
+        ]},
+    }
+    monkeypatch.setattr(availability.httpx, "AsyncClient", lambda **kw: FakeClient(answers))
+    result = await svc.get_local_occupancy([llama])
+    daemon = result["daemons"][0]
+    assert daemon["loaded_models"] == ["Bonsai-27B-Q1_0", "gemma-3n-E4B-it-Q4_K_M"]
+    assert daemon["available_models"] == [
+        "Bonsai-27B-Q1_0", "LFM2.5-2.6B-Q4_K_M", "gemma-3n-E4B-it-Q4_K_M",
+    ]
+    assert daemon["default_model"] == "Bonsai-27B-Q1_0"
+    # an ollama-agnostic local row is adopted as `llama` (its provider_type may be `openai`)
+    assert daemon["kind"] == "llama"
 
 
 @pytest.mark.asyncio
@@ -104,8 +132,10 @@ async def test_llama_running_ollama_swapped(monkeypatch):
     assert states["llama"] == "healthy"
     assert states["ollama"] == "down-by-occupancy"
     assert result["running"] == ["llama"]
-    loaded = next(d for d in result["daemons"] if d["name"] == "llama")["loaded_models"]
-    assert loaded == ["bonsai-8b"]
+    daemon = next(d for d in result["daemons"] if d["name"] == "llama")
+    assert daemon["loaded_models"] == ["bonsai-8b"]
+    # a single-model server sends no status: its one entry is both occupancy and catalogue
+    assert daemon["available_models"] == ["bonsai-8b"]
 
 
 def test_join_probe_url_v1_base_dedupes():
