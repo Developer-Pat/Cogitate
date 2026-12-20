@@ -117,31 +117,38 @@ The dependency decides the tier, and the three are distinct:
 | an HTTP request to the API | `backend` |
 | an external service | `external("<name>")` |
 
-## A test that needs a row should make the row
+## A test that needs a row makes the row — the catalog comes back, the roster does not
 
 `auto_clean_tables` (autouse, function-scoped) deletes from **every ORM-managed
-table** after each test. Seeded migration content listed to survive:
+table** after each test, then reloads the CATALOG from
+`tests/fixtures/cogitate_fixtures.json`. Three seeded tables are never truncated:
 
 ```
-workflow_execution_history, workflow_approvals, tool_usage_logs,
-_sqlite_manager_audit_log
+workflow_kinds, workflow_templates, workflow_compositions
 ```
 
-**Any migration-seeded table NOT on that list is wiped after the first test.**
-`workflow_triggers` is one: a test reading the seeded `monitor-rss-hourly`
-passed **alone** and failed **in a file run**, because an earlier test had
-already cleared the table. The seed is not a fixture.
+Four migration-only tables are cleared by hand (no ORM model to iterate):
+`workflow_execution_history`, `workflow_approvals`, `tool_usage_logs`,
+`_sqlite_manager_audit_log`.
 
-**The fix is a fixture, not a longer survive-list.** Have the test create what it
-needs:
+**What the catalog carries:** tools (50), tool categories, workflow triggers, macro
+sets, collections and their items, curated models. **What it does NOT carry:**
+`agents` and `agent_tools`. Those are the installation's own roster; a payload that
+included them collided with every test that creates an agent (`agents.id`,
+`agents.name`). After the first test a worker runs, `agents` is empty — a test that
+needs an agent makes one.
 
-```python
-TriggerService().create_trigger(WorkflowTriggerCreate(
-    id="test-verify-trigger", workflow_id="wf-test-verify",
-    trigger_type="schedule", config={"cron": "0 * * * *"},
-))
-r = await registry.execute_tool("verify-trigger-config", {}, {"trigger_id": "test-verify-trigger"})
-```
+Two consequences for the tests that touch catalog tables:
+
+- **Inserted rows use a slug / name of their own.** The reloaded `tools` table already
+  carries `datetime`, `duckduckgo`, … and the kits `Workspace`, `Search Kit`, … — so a
+  probe is `probe-clock` / `Probe Workspace`, never a catalog name.
+- **A count or list assertion owns its rows.** Catalog rows the test did not create are
+  present in every test: empty the table first (or scope the query to the rows the test
+  made), never assert a constant over the whole table.
+
+`workflow_triggers` is reloaded from the catalog too — a test reading a seeded trigger
+gets it back after the truncation; the fixture is the seed.
 
 This is the general shape of the ordering class: **a test that depends on state
 another test owns will pass alone and fail in a run.** Self-containment is the

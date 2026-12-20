@@ -68,8 +68,8 @@ Every sweep is 100% offline; there is no internet dependency.
 - **ACP/external-agent tests** run against a FAKE subprocess speaking
   JSON-RPC 2.0 over stdio (echo/silent python scripts) — real
   `hermes` is never spawned.
-- **DB tests** use an in-memory SQLite test engine, tables truncated
-  per test (conftest `auto_clean_tables`).
+- **DB tests** use a temporary file-based SQLite test engine; tables are truncated
+  and the catalog reloaded per test (conftest `auto_clean_tables`).
 - **Frontend tests** mock `fetch` in every test file (0 use real
   fetch); localStorage/WebSocket mocked too.
 

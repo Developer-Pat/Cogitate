@@ -148,20 +148,28 @@ async def client(test_engine) -> AsyncClient: ...
 ### Database Isolation
 
 Tests use a **temporary file-based SQLite** database, never the production `cogitate.db`. The engine is
-session-scoped (tables created once), and the autouse `auto_clean_tables` fixture truncates every
-ORM-managed table after each test function, so one test cannot see another's rows — including rows written
-through the raw `sqlite3` connections some tests open instead of the ORM session.
+session-scoped (tables created once). After each test function the autouse `auto_clean_tables` fixture
+deletes every ORM-managed table and then reloads the **catalog** — the reference rows in
+`backend/tests/fixtures/cogitate_fixtures.json` — so every test starts from the same catalog and cannot see
+another's runtime rows, including rows written through the raw `sqlite3` connections some tests open
+instead of the ORM session.
+
+The fixture file is the **catalog only**: tools, tool categories, workflow triggers, macro sets, collections
+and their items, curated models (plus the three seeded tables the truncation never touches — workflow kinds,
+templates, compositions). `agents` and `agent_tools` are deliberately NOT carried: they are the
+installation's own roster, and a baseline that included them collided with every test that creates an agent.
+A table the fixture does not carry is empty after the first test a worker runs.
 
 The file starts from one of **two origins**, and both are the same schema:
 
 | origin | when | what fills it |
 |---|---|---|
 | a copy of a real database | this machine has `cogitate.db` | `sqlite3`'s backup API, read-only on the source |
-| the models plus reference rows | a clean clone, no database | `Base.metadata.create_all`, then `backend/tests/fixtures/cogitate_fixtures.json` (12 tables: agents, tools, collections, curated models, macro sets …) |
+| the models plus reference rows | a clean clone, no database | `Base.metadata.create_all`, then `backend/tests/fixtures/cogitate_fixtures.json` (10 catalog tables) |
 
 Neither path is a lesser one, and the suite has to pass on the second: `scripts/testing/verify_flat_tree.sh`
 runs the fast suite in a tree with no database and no `.env`. The fixture file is the thing that could drift
-from the models — measured 2026-11-18, its 12 tables are all in the ORM and none of its columns is unknown
+from the models — measured 2026-11-18, its tables are all in the ORM and none of its columns is unknown
 to them; regenerate it with `scripts/testing/export_test_fixtures.py` when a table changes.
 
 ### The workflow tests
