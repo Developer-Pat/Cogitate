@@ -3189,6 +3189,15 @@ async def generate_stream(
             )
             _nothing_said = _nothing_to_show_sentence(context, accumulated_content, _rounds)
 
+        # THE TURN'S OWN TOKENS: the account holds the provider-reported usage summed over
+        # every call of the turn (tool loop + answer pass). Passing none made the finalize
+        # see 0/0 and fall back to character estimates — a 6-call turn that billed 96,438 in /
+        # 5,135 out logged 3,808 / 632. The estimate remains the fallback when nothing was
+        # recorded (no account, or a provider that reports nothing).
+        _account = _turn_state_of(context)
+        _turn_prompt_tokens = getattr(_account, "input_tokens", 0) or 0
+        _turn_completion_tokens = getattr(_account, "output_tokens", 0) or 0
+
         metadata = await finalize_response(
 
             context=context,
@@ -3196,6 +3205,8 @@ async def generate_stream(
             result=StreamResult(
 
                 chunk_count=1, accumulated_content=accumulated_content,
+                prompt_tokens=_turn_prompt_tokens,
+                completion_tokens=_turn_completion_tokens,
 
                 # THE THINKING SEGREGATION (2026-08-24): carry the
                 # last stream result's reasoning into the finalize —
@@ -3230,7 +3241,7 @@ async def generate_stream(
             # THE NOTE ON THE MESSAGE (D.2): what the turn crossed rides the done
             # frame's metadata (the bubble reads it) and the saved row (a
             # reloaded turn still says it).
-            turn_state=_turn_state_of(context),
+            turn_state=_account,
 
             # THE TURN THAT PRODUCED NOTHING (2026-09-23): the sentence to persist
             # instead of an empty message — a turn that stopped and explains why
