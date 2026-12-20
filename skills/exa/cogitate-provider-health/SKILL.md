@@ -148,7 +148,8 @@ NOT reach the others; name the surface before editing or explaining:**
 **Model ids do NOT transfer between providers.** OpenRouter ids are
 vendor-prefixed (`deepseek/deepseek-v4-flash`, `stealth/<name>`),
 DeepSeek ids are bare (`deepseek-v4-flash`), Ollama ids are tags
-(`phi4-mini:latest`), llama.cpp's id is the FULL gguf path. An id
+(`phi4-mini:latest`), llama.cpp router ids are model names
+(`Bonsai-27B-Q1_0`). An id
 copied across providers is the usual cause of a silent blank reply.
 
 **Keys live in `.env` only** (`domain/providers/env_key_store.py`, one
@@ -181,8 +182,11 @@ shared map `backend/app/domain/providers/litellm_aliases.py`
 (`llama` → openai adapter + api_base; keyless local servers need the
 NON-EMPTY `api_key="local-llama"` or litellm errors 'Missing
 credentials'). Both call paths apply it (LiteLLMExecutor +
-`chat/context.py build_llm_request`). llama.cpp model id = the FULL
-gguf path (no short alias). As of 2026-09-08 no roster agent
+`chat/context.py build_llm_request`). llama.cpp runs in ROUTER mode
+(`llama-server.service` + drop-in `zz-router.conf`): `/v1/models` lists
+the models in the models dir by NAME (e.g. `Bonsai-27B-Q1_0`) with a
+per-model `status` (`loaded` / `unloaded` / `loading` / `failed`) — use
+that name as the model id, never a path. As of 2026-09-08 no roster agent
 references `llama` — a caller is the missing piece.
 
 **GPU contention**: Bonsai + ollama OOM together (scar in
@@ -190,9 +194,9 @@ references `llama` — a caller is the missing piece.
 llama.cpp runs — deliberate, NOT an incident; never restart it
 unprompted.
 
-Daemon launch + readiness facts (bonsai-server.sh, the health
-endpoints) live in the reference map's llama section — consult it
-before touching the process.
+Daemon launch + readiness facts (the router drop-in + models.ini, the
+health endpoints) live in the reference map's llama section — consult
+it before touching the process.
 
 ## The LOCAL occupancy endpoint (the A3 live state)
 

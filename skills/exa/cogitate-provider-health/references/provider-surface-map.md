@@ -148,12 +148,15 @@ the raw httpx clients `openrouter_client` / `deepseek_client` /
   credentials' otherwise); chat stream path
   (`api/v1/chat/context.py` → `build_llm_request`, same dummy key);
   completion_service + title service.
-- llama.cpp server: launched by `~/llama-models/bonsai-server.sh` →
-  `~/llama.cpp/build/bin/llama-server -m
-  ~/llama-models/Bonsai-27B-Q1_0.gguf --mmproj … --port 8080 --host
-  127.0.0.1`. Readiness: `GET 127.0.0.1:8080/health` → ok; `/v1/models`
-  lists the model id as the FULL gguf path with no short alias — use
-  that full path as the model string.
+- llama.cpp server: `llama-server.service` (systemd --user; drop-in
+  `zz-router.conf`) runs it in ROUTER mode over the models dir
+  (`--models-dir <llama-model-dir> --models-max 1 --models-preset
+  <llama-model-dir>/models.ini`): one model loads on demand, and the
+  preset supplies a projector the flat directory scan cannot pair.
+  Readiness: `GET 127.0.0.1:8080/health` → ok; `/v1/models` lists EVERY
+  model with a `status` (`loaded` / `unloaded` / `loading` / `failed`)
+  and names it by a short id (e.g. `Bonsai-27B-Q1_0`) — use that NAME
+  as the model string, never a path.
 - GPU contention is REAL and pre-documented (`title/services.py` OOM
   scar): Bonsai + ollama must not run together. USER POLICY: ollama
   :11434 stays DOWN while llama.cpp runs — deliberate, NOT an incident;
