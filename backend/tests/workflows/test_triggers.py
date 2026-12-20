@@ -658,6 +658,36 @@ class TestScheduler:
             scheduler.shutdown(wait=False)
 
     @pytest.mark.asyncio
+    async def test_re_adding_a_job_replaces_the_armed_schedule(self, scheduler):
+        """The update path's re-arm relies on this: add_job on a STARTED scheduler replaces the
+        existing job in place (one job, the new cron, still armed)."""
+        scheduler.start()
+
+        try:
+            scheduler.add_job(
+                trigger_id="rearm-job",
+                workflow_id="test-workflow",
+                cron_expression="0 4 1 1 *",
+                timezone="UTC",
+                enabled=True,
+            )
+            scheduler.add_job(
+                trigger_id="rearm-job",
+                workflow_id="test-workflow",
+                cron_expression="30 4 1 1 *",
+                timezone="UTC",
+                enabled=True,
+            )
+
+            jobs = scheduler.get_all_jobs()
+            assert [j["trigger_id"] for j in jobs] == ["rearm-job"], jobs
+            assert "minute='30'" in jobs[0]["trigger"], jobs[0]
+            assert jobs[0]["paused"] is False
+
+        finally:
+            scheduler.shutdown(wait=False)
+
+    @pytest.mark.asyncio
     async def test_get_all_jobs(self, scheduler):
         """Test getting all scheduled jobs."""
         scheduler.start()

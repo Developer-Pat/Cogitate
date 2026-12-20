@@ -28,6 +28,13 @@ validates the **merged** config (`{**stored, **request.config}`) when the effect
 merges a partial config onto the stored one — a single-key write such as `{"enabled": false}` is
 legal. A missing trigger is a 404 before any validation.
 
+## Re-arming on update
+
+A successful `PUT` that touches `workflow_id`, `trigger_type`, `config` or `is_active` re-arms the
+scheduler for that trigger: an active schedule is (re)added with its stored cron/timezone/`enabled`
+(`add_job`, `replace_existing=True`), a deactivated schedule's job is paused, and a trigger whose
+type is no longer `schedule` has its job removed. A name/description-only edit touches no job.
+
 ## Endpoints
 
 | Method | Path | Summary |

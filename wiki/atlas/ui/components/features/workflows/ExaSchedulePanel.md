@@ -65,8 +65,10 @@ The directive asks for five fields, and the panel itself checks nothing — but 
 `POST`/`PUT /api/v1/triggers` run the effective schedule config (on update, the stored config merged
 with the request's) through `ScheduleConfig` — five parts AND armable (the scheduler's own
 `CronTrigger` construction: an out-of-range field or an unknown timezone is refused) — and answer
-**422** with the reason, so a malformed or unarmable schedule is not stored. The panel's
-`✔ VERIFIED (read-back)` therefore reads a row that passed validation.
+**422** with the reason, so a malformed or unarmable schedule is not stored. A successful `PUT`
+also re-arms the scheduler for the edited trigger (pauses it when `is_active` is false), so the
+stored cron is the armed one. The panel's `✔ VERIFIED (read-back)` therefore reads a row that
+passed validation and is the schedule the scheduler holds.
 
 ## Related
 

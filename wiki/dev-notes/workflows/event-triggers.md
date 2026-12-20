@@ -35,7 +35,10 @@ schedule the scheduler can arm — the same APScheduler `CronTrigger`
 construction `add_job` uses, so an out-of-range field or an unknown timezone
 is refused before it is stored. Backed by APScheduler
 (`triggers/scheduler.py`): add_job(trigger_id, workflow_id, cron_expression,
-timezone).
+timezone). `PUT /api/v1/triggers/{id}` re-arms the scheduler for the edited
+trigger — an active schedule is (re)added with its stored config, a deactivated
+one is paused, and a non-schedule type removes the job — so an edit takes effect
+without a restart.
 
 **The monitor family's scheduled triggers** — `monitor-rss-hourly` (cron `0 * * * *` → rss-monitor)
 and `monitor-market-5min` (cron `*/5 * * * *` → market-watch), seeded by
