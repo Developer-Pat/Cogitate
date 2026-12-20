@@ -3699,9 +3699,18 @@ async def _open_stream_with_failover(
         pricing = None
         if db is not None:
             from app.domain.providers.cache_service import ProviderModelCacheService
+            from app.domain.providers.price_catalog import price_for_call
 
             pricing = await ProviderModelCacheService().pricing_for_model(
                 db, candidate.provider or "", candidate.model or ""
+            )
+            # The same tier-at-call-time rule the usage cost uses, so the turn's own cost fields
+            # and its usage row agree about a windowed vendor's price.
+            pricing = price_for_call(
+                candidate.provider or "",
+                candidate.model or "",
+                pricing,
+                provider_type=getattr(candidate, "provider_type", None),
             )
 
         return await asyncio.wait_for(

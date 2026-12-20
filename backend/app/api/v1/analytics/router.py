@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import get_db
 from app.domain.analytics.services import AnalyticsService
+from app.domain.providers import price_catalog
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,18 @@ async def get_cost_breakdown(
         Cost breakdown by model with projections
     """
     return await service.get_cost_breakdown(period)
+
+
+@router.post("/prices/refresh")
+async def refresh_price_catalog():
+    """Re-fetch the public price map — the Analytics page's "Update prices" action.
+
+    USER-INITIATED ONLY (this is the one place the app fetches prices on demand; the map also
+    refreshes at process import by litellm's own default). Awaits litellm's refetch and reports
+    honestly: `{refreshed, model_count, reason, catalog}` — a failed fetch leaves the loaded map
+    untouched and says why.
+    """
+    return await price_catalog.refresh()
 
 
 @router.get("/performance")

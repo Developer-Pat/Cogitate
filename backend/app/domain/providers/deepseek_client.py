@@ -6,17 +6,29 @@ Supports V4 API with dynamic model discovery.
 """
 
 import logging
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 
 import httpx
+
+from app.domain.providers import price_catalog
+from app.domain.providers.price_catalog import PriceQuote
 
 logger = logging.getLogger(__name__)
 
 
+def _catalog_per_token(quote: Optional[PriceQuote], field: str) -> float:
+    """One catalog rate as the per-TOKEN float the catalog cache column stores (0.0 if unknown)."""
+    if quote is None:
+        return 0.0
+    per_1k = quote.prompt_per_1k if field == "prompt" else quote.completion_per_1k
+    return per_1k / 1000.0
+
+
 # Known Deepseek V4 model metadata.
-# The API returns models dynamically, but metadata (context, pricing, capabilities)
-# is documented separately. This dict provides that enrichment.
-# Prices are in USD per 1M tokens (converted from Deepseek's published rates).
+# The API returns models dynamically, but metadata (context, capabilities) is documented
+# separately. This dict provides that enrichment — NO prices: DeepSeek publishes no pricing on
+# its API, so the price comes from the public price catalog (`price_catalog.lookup`), the one
+# source the user's pricing ruling named (2026-12-20).
 DEEPSEEK_MODEL_METADATA: Dict[str, Dict[str, Any]] = {
     "deepseek-v4-flash": {
         "display_name": "DeepSeek V4 Flash",
@@ -31,9 +43,6 @@ DEEPSEEK_MODEL_METADATA: Dict[str, Dict[str, Any]] = {
         "tool_calls": True,
         "fim_completion": True,
         "thinking_mode": True,
-        "pricing_prompt": 0.14,       # $0.14/1M tokens (cache miss)
-        "pricing_completion": 0.28,    # $0.28/1M tokens
-        "pricing_prompt_cached": 0.0028,  # $0.0028/1M tokens (cache hit)
     },
     "deepseek-v4-pro": {
         "display_name": "DeepSeek V4 Pro",
@@ -48,9 +57,6 @@ DEEPSEEK_MODEL_METADATA: Dict[str, Dict[str, Any]] = {
         "tool_calls": True,
         "fim_completion": True,
         "thinking_mode": True,
-        "pricing_prompt": 0.435,       # $0.435/1M tokens (cache miss)
-        "pricing_completion": 0.87,    # $0.87/1M tokens
-        "pricing_prompt_cached": 0.003625,  # $0.003625/1M tokens (cache hit)
     },
 }
 
@@ -141,6 +147,7 @@ class DeepseekClient:
         """
         model_id = model.get("id", "")
         metadata = DEEPSEEK_MODEL_METADATA.get(model_id, {})
+        quote = price_catalog.lookup("deepseek", model_id)
 
         return {
             # Core identifiers
@@ -163,14 +170,15 @@ class DeepseekClient:
             "tool_calls": metadata.get("tool_calls", False),
             "thinking_mode": metadata.get("thinking_mode", False),
 
-            # Pricing — PER TOKEN, the single unit `provider_model_cache` stores and
-            # `ProviderModelCacheService.pricing_for_model` reads (which multiplies by 1000 to
-            # answer `calculate_cost`'s per-1K unit). The metadata above is per 1M, so
-            # `_per_token` divides by 1e6. Storing per 1K here instead — the old `_per_1k` —
-            # charged every deepseek CATALOG row 1000x its real rate, and the number looked
-            # plausible, which is why it survived.
-            "pricing_prompt": self._per_token(metadata.get("pricing_prompt", 0.14)),
-            "pricing_completion": self._per_token(metadata.get("pricing_completion", 0.28)),
+            # Pricing — from the PUBLIC price catalog, never a literal here (the user's ruling
+            # 2026-12-20; DeepSeek's own API publishes none). PER TOKEN, the unit
+            # `provider_model_cache` stores (`pricing_for_model` multiplies by 1000 for
+            # `calculate_cost`'s per-1K unit). The catalog's base rate is DeepSeek's PEAK rate;
+            # the off-peak tier is resolved at cost time (`price_catalog.price_for_call`).
+            # No catalog entry -> 0.0 (the cache's "no published price" convention — priced as
+            # unknown, never invented).
+            "pricing_prompt": _catalog_per_token(quote, "prompt"),
+            "pricing_completion": _catalog_per_token(quote, "completion"),
 
             # Provider info
             "top_provider": "deepseek",
@@ -178,10 +186,6 @@ class DeepseekClient:
             # Raw data for reference
             "_raw": model,
         }
-
-    def _per_token(self, per_1m_price: float) -> float:
-        """Convert a per-1M-token price to the per-TOKEN unit the catalog column stores."""
-        return per_1m_price / 1_000_000
 
     async def test_connection(self) -> Dict[str, Any]:
         """

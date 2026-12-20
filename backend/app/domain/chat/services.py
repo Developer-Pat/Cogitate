@@ -752,11 +752,16 @@ class ChatService:
         # as the fallback for models no provider publishes a price for.
         if cost_usd is None:
             from app.domain.providers.cache_service import ProviderModelCacheService
+            from app.domain.providers.price_catalog import price_for_call
             from app.domain.providers.services import ProviderService
 
             pricing = await ProviderModelCacheService().pricing_for_model(
                 self.db, provider, model
             )
+            # TIER-AT-CALL-TIME (the user's ruling, 2026-12-20): a windowed vendor (DeepSeek) is
+            # billed at the rate for THIS moment's UTC time (peak base / off-peak half); other
+            # models keep the provider catalog's price, and the public catalog fills a gap.
+            pricing = price_for_call(provider, model, pricing)
             provider_service = ProviderService()
             cost_usd = provider_service.calculate_cost(
                 provider=provider,
