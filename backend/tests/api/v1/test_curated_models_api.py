@@ -405,9 +405,19 @@ class TestCuratedModelsAPI:
 
     @pytest.mark.anyio
     async def test_list_filter_by_provider(
-        self, client: AsyncClient, test_providers
+        self, client: AsyncClient, test_engine, test_providers
     ) -> None:
-        """List filtered by provider only returns that provider's models."""
+        """List filtered by provider only returns that provider's models.
+
+        The catalog fixture carries curated rows for the install's providers and the
+        loader restores them after every truncation — their provider ids do not
+        survive the truncation, so the filter would answer with them. Own the table
+        first, then assert over the rows this test made.
+        """
+        async with AsyncSession(test_engine) as session:
+            await session.execute(delete(CuratedModel))
+            await session.commit()
+
         await client.post(
             "/api/v1/curated-models",
             json={"provider": "openrouter", "model_id": "a/one", "model_name": "A One"},

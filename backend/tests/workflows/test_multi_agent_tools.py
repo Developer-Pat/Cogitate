@@ -7,20 +7,6 @@ import pytest
 from app.domain.workflows.schemas.multi_agent_config import MultiAgentConfig, AgentStep
 from app.workflows.graphs.multi_agent_graph import _load_tools_for_step, create_agent_step_node
 from app.core.database import AsyncSessionLocal
-from tests import conftest as cf
-
-
-@pytest.fixture(autouse=True)
-def _tool_registry_rows():
-    """The registry ids these tests name come from the fixture rows, re-loaded per test.
-
-    `auto_clean_tables` truncates every ORM table after each test and `tools` is
-    not one of the seeded exceptions, so in every worker that has already run a
-    test these ids resolve to nothing — three reds that moved with xdist's
-    distribution and looked like flakiness. The loader is missing-rows-only, so a
-    copied database's own registry is left alone.
-    """
-    cf.reload_reference_rows()
 
 
 class TestAgentStepWithTools:

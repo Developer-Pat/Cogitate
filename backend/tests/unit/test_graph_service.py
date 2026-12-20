@@ -9,6 +9,7 @@ The GraphService + the derived FK walk + the wiki graph:
 """
 import asyncio
 import shutil
+import sqlite3
 
 import pytest
 
@@ -16,15 +17,21 @@ from app.domain.graph import GraphService
 from app.domain.graph.derived import DerivedGraphProvider
 from app.domain.graph.wiki import WikiGraphProvider
 
+#: The agent this module walks. The catalog fixture carries no `agents` (the roster
+#: is the installation's own), so the copy gets one probe agent with one tool link.
+PROBE_AGENT = "Graph Probe"
+PROBE_AGENT_ID = 9001
+PROBE_LINK_ID = "graph-probe-link"
+
 
 @pytest.fixture(autouse=True)
 def _app_db(tmp_path, monkeypatch, live_db_path):
     """Point the app's RESOLVER at a COPY of the installation's database.
 
-    The graph is walked over real content (Bob's links, the wiki pages), so the
-    copy is the fixture — `live_db_path` is the suite's own source for "the real
-    database". What this pins is the RESOLUTION: `Paths.from_settings`, which is
-    what the providers and the graph-query tool read. The class attribute
+    The graph is walked over real content (the wiki pages, the catalog, the probe agent
+    seeded below), so the copy is the fixture — `live_db_path` is the suite's own source
+    for "the real database". What this pins is the RESOLUTION: `Paths.from_settings`,
+    which is what the providers and the graph-query tool read. The class attribute
     (`Paths.shared_db`) is a dataclass FIELD DEFAULT that ignores DATABASE_URL —
     patching it, as this module used to, pinned nothing and left the providers
     reading whatever the operator's live database happened to hold.
@@ -40,6 +47,24 @@ def _app_db(tmp_path, monkeypatch, live_db_path):
     # catalog and the walk finds no triggers, no tools, no workflows. The
     # reference rows are what "the installation's database" MEANS here.
     cf._load_reference_rows(str(db_copy))
+    # THE AGENT IS THE TEST'S OWN. `agents` / `agent_tools` are not catalog rows, so
+    # the walk's subject is seeded into the copy beside its one tool link.
+    conn = sqlite3.connect(str(db_copy))
+    try:
+        tool_id = conn.execute("SELECT id FROM tools WHERE slug = 'datetime'").fetchone()[0]
+        conn.execute(
+            "INSERT INTO agents (id, name, description, provider, model, is_active) "
+            "VALUES (?, ?, ?, ?, ?, 1)",
+            (PROBE_AGENT_ID, PROBE_AGENT, "the graph walk's subject", "ollama", "probe-model"),
+        )
+        conn.execute(
+            "INSERT INTO agent_tools (id, agent_id, tool_id, is_enabled, priority, config) "
+            "VALUES (?, ?, ?, 1, 0, '{}')",
+            (PROBE_LINK_ID, str(PROBE_AGENT_ID), tool_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
     # Resolved BEFORE the patch — `rooted_at` derives through `from_settings`.
     sandbox = CorePaths.rooted_at(db_copy)
     monkeypatch.setattr(CorePaths, "from_settings", classmethod(lambda cls, _settings: sandbox))
@@ -66,12 +91,20 @@ def test_derived_trigger_edges(svc):
 
 
 def test_agent_neighbors(svc):
-    # (2026-08-26, the sweep): 'Scheherazade' was the framework's
-    # original seeding — the live db's agents have been pruned by the
-    # testing over the months. Bob (the current active agent with the
-    # tool links) carries the neighbors now.
-    n = svc.get_neighbors("Bob")
-    assert len(n["edges"]) > 0
+    """The agent's tool link is an edge — `agent_tools` declares no FK, so the
+    walk reads it explicitly (`uses-tool`).
+
+    The subject is the probe agent seeded by `_app_db`: the catalog fixture carries
+    no agents, so the test brings its own rather than naming the install's Bob.
+    """
+    n = svc.get_neighbors(PROBE_AGENT)
+    assert n["edges"], "the probe agent's link must produce an edge"
+    assert {
+        "kind": "uses-tool",
+        "direction": "out",
+        "to": "tools:datetime",
+        "to_kind": "tool",
+    } in n["edges"]
 
 
 def test_wiki_graph_links(svc):

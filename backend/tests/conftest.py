@@ -318,14 +318,15 @@ def _seed_test_db_from_a_real_one() -> None:
 _FIXTURES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "cogitate_fixtures.json")
 
 #: Parents before children — the reference rows are inserted in this order.
+#: The payload is the CATALOG only: no `agents`, no `agent_tools` (the
+#: installation's own roster), because these rows are reloaded after EVERY
+#: truncation (see `auto_clean_tables`).
 _FIXTURE_ORDER = (
     "workflow_kinds",
     "tool_categories",
     "tools",
     "workflow_templates",
     "workflow_compositions",
-    "agents",
-    "agent_tools",
     "workflow_triggers",
     "macro_sets",
     "collections",
@@ -406,24 +407,21 @@ def _load_reference_rows(target: str | None = None) -> None:
 
 
 def reload_reference_rows() -> None:
-    """Put the fixture's reference rows back into the test database.
+    """Put the fixtures' reference rows back into the test database.
 
-    `auto_clean_tables` truncates every ORM table after each test, and only the
-    three in `_SEEDED_TABLES` are exempt. Everything else the fixtures carry —
-    the tool registry, the kits, the curated models, the collections — is gone
-    after the first test a worker runs. A test that NAMES one of those rows
-    (a registry id, a curated model id) therefore sees an empty table, and its
-    verdict moves with xdist's distribution: green as the first test in a
-    worker, red in every one that has already run something.
+    `auto_clean_tables` truncates every ORM table after each test and then calls
+    this loader, so every test starts with the CATALOG present: the tool registry,
+    the kits, the curated models, the macro sets, the triggers, the tool categories.
+    The three in `_SEEDED_TABLES` are never truncated and are not in the payload.
 
-    THE FIX IS THE FIXTURE, NOT A PRIVATE COPY. `auto_clean_tables` does NOT call this
-    — measured, and refused: see the block at the end of that fixture. The fixtures
-    carry the operator's own agents and a 50-row tool registry, so reloading after every
-    truncation made 18 tests collide with ids and slugs they never chose (`UNIQUE
-    constraint failed: agents.id`, `tools.slug`). A module whose tests NAME fixture
-    content declares it instead, with a module-level autouse fixture (`tests/
-    workflows/test_multi_agent_tools.py`); missing-rows-only, so a table that still has
-    rows is left alone and a copied database is never rewritten.
+    `agents` and `agent_tools` are NOT in the fixture file — they were the
+    installation's own roster, and a universal baseline carrying them collided
+    with every test that creates an agent or a tool row. A table the fixture does
+    not carry is left exactly as the test's own teardown left it: empty.
+
+    Missing-rows-only PER TABLE, so a table that still has rows is left alone and
+    a copied database is never rewritten. Public wrapper over the loader for a
+    test that needs the catalog topped back up mid-run.
     """
     if not os.path.exists(_TEST_DB_PATH):
         # Nothing provisioned yet: sqlite3.connect would CREATE a 0-byte file here, and
@@ -591,12 +589,13 @@ def _create_fts5_table(conn):
 
 @pytest_asyncio.fixture(autouse=True, scope="function")
 async def auto_clean_tables(test_engine) -> AsyncGenerator[None, None]:
-    """Truncate all ORM-managed tables after each test function, then reload the baseline.
+    """Truncate all ORM-managed tables after each test function, then reload the catalog.
 
     Prevents cross-test data contamination caused by the session-scoped
-    ``test_engine`` fixture. Every test starts with a clean database — and, because the
-    truncation takes the fixture's reference rows with it, with an EMPTY registry unless
-    its module declares `reload_reference_rows()` (the ruling is on that function).
+    ``test_engine`` fixture. Every test starts with a clean database — the runtime
+    rows gone, and the fixture file's CATALOG rows reloaded (the tool registry, the
+    tool categories, the triggers, the macro sets, the kits, the curated models; the
+    three in ``_SEEDED_TABLES`` are never truncated).
 
     FTS virtual tables are managed by triggers on the real tables, so
     deleting from the parent table cascades correctly.  Auto-increment
@@ -674,21 +673,18 @@ async def auto_clean_tables(test_engine) -> AsyncGenerator[None, None]:
         except Exception:
             pass
 
-    # THE REFERENCE ROWS ARE NOT RELOADED HERE — the ruling, and why (see
-    # `reload_reference_rows` for the declaration a module makes instead).
+    # THE CATALOG COMES BACK: the fixtures payload (10 tables, no `agents`, no `agent_tools`)
+    # is reloaded after every truncation, so every test starts with the reference rows
+    # present — the tool registry, the tool categories, the triggers, the macro sets, the
+    # kits, the curated models. Missing-rows-only per table, so a table the test's own
+    # teardown left populated is untouched and a copied database is never rewritten.
     #
-    # Reloading the fixture after every truncation was MEASURED, not argued: 241 rows over 12
-    # tables at ~1.5 ms per test (payload cached), and it turned 18 tests red — `UNIQUE
-    # constraint failed: agents.id`, `agents.name`, `tools.slug`, and counts that read 4 where
-    # the test made 2. The fixtures are a snapshot of an INSTALL, so they carry the operator's
-    # own agents (Bob, Lois), their kits and a 50-row tool registry; a universal baseline would
-    # make every test in the suite assert against someone's setup, and the suites that create
-    # catalog rows themselves would have to be rewritten to dodge ids and slugs they never
-    # chose. The reload stays an explicit, module-level declaration.
-    #
-    # What WOULD make it automatic: a fixtures file that carries the catalog only (no
-    # `agents`, no `agent_tools`), plus the handful of modules that insert `tools` rows
-    # choosing slugs of their own. That is a fixture change and a test pass, not a line here.
+    # The original attempt (2026-12-12) failed because the fixtures were a snapshot of an
+    # INSTALL: 2 agents (Bob, Lois), their agent_tools and kits made 18 tests collide on
+    # `agents.id`, `agents.name` and `tools.slug`. The fix was the fixture, not a line
+    # here — export the CATALOG only, and give the modules that insert catalog rows slugs
+    # of their own. The suite no longer depends on xdist's distribution.
+    reload_reference_rows()
 
     # Raised LAST, so the cleanup above always runs: the test is named, not the
     # tests that would have been its victims.

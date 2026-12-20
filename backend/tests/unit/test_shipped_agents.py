@@ -25,7 +25,7 @@ from sqlalchemy import select
 
 from app.core.config import Paths, get_settings
 from app.domain.agent_kits.model import AgentKit
-from app.domain.collections.models import CollectionItem
+from app.domain.collections.models import Collection, CollectionItem
 from app.domain.agents.shipped import (
     CREATED,
     DEFERRED,
@@ -155,11 +155,13 @@ async def test_a_package_is_seeded_once_with_the_installs_chat_answer(seed_dir, 
     await _clear_providers(test_session)
     await _default_row(test_session, model="scratch-model:7b")
 
-    # a tool the kit names, and a curated face to copy
+    # a tool the kit names, and a curated face to copy — a PROBE of its own: the
+    # catalog reloaded between tests already carries `datetime`, so the tool this
+    # package resolves by name must be one nothing else claims.
     test_session.add(
         Tool(
-            name="DateTime",
-            slug="datetime",
+            name="Probe Clock",
+            slug="probe-clock",
             description="the clock",
             provider="System",
             type="builtin",
@@ -176,7 +178,7 @@ async def test_a_package_is_seeded_once_with_the_installs_chat_answer(seed_dir, 
         name="Test Reporter",
         persona="You are Test Reporter, a scout.",
         skills=["basic-search"],
-        kits=[{"name": "Workspace", "description": "the desk", "tools": ["DateTime", "No Such Tool"]}],
+        kits=[{"name": "Probe Workspace", "description": "the desk", "tools": ["Probe Clock", "No Such Tool"]}],
         face="face-test.png",
     )
 
@@ -285,7 +287,7 @@ async def test_a_kit_member_joins_to_the_tool_row_it_names(seed_dir, test_sessio
     await _clear_providers(test_session)
     await _default_row(test_session, model="scratch-model:7b")
     test_session.add(
-        Tool(name="DateTime", slug="datetime", description="the clock", provider="System", type="builtin")
+        Tool(name="Probe Clock", slug="probe-clock", description="the clock", provider="System", type="builtin")
     )
     await test_session.flush()
 
@@ -293,22 +295,30 @@ async def test_a_kit_member_joins_to_the_tool_row_it_names(seed_dir, test_sessio
         seed_dir,
         "join-check",
         name="Join Check",
-        kits=[{"name": "Workspace", "description": "the desk", "tools": ["DateTime"]}],
+        kits=[{"name": "Probe Workspace", "description": "the desk", "tools": ["Probe Clock"]}],
     )
     await seed_shipped_agents(test_session)
 
+    kit = (
+        await test_session.execute(
+            select(Collection).where(
+                Collection.name == "Probe Workspace", Collection.entity_type == "tool"
+            )
+        )
+    ).scalars().one()
     joined = (
         await test_session.execute(
             select(CollectionItem)
             .join(Tool, Tool.id == CollectionItem.entity_id)
             .where(CollectionItem.entity_type == "tool")
+            .where(CollectionItem.collection_id == kit.id)
         )
     ).scalars().all()
     assert len(joined) == 1, (
         "the kit member must join to its tool row — an id in a form the tools table does not "
         "store resolves to nothing, and the agent is offered zero tools"
     )
-    assert joined[0].entity_name == "DateTime"
+    assert joined[0].entity_name == "Probe Clock"
 
     # THE GRANT — the half that actually broke the chat path: the surface is built from
     # `tool_collection_permissions`, so a kit that only LISTS its members grants nothing and
@@ -316,13 +326,19 @@ async def test_a_kit_member_joins_to_the_tool_row_it_names(seed_dir, test_sessio
     from app.domain.tools.execution_service import ToolExecutionService
     from app.domain.tools.tool_permission_models import ToolCollectionPermission
 
-    grants = (await test_session.execute(select(ToolCollectionPermission))).scalars().all()
+    grants = (
+        await test_session.execute(
+            select(ToolCollectionPermission).where(
+                ToolCollectionPermission.collection_id == kit.id
+            )
+        )
+    ).scalars().all()
     assert len(grants) == 1, "membership without a grant is a kit that grants nothing"
     assert grants[0].tool_id == joined[0].entity_id
 
     agent = (await test_session.execute(select(Agent))).scalars().one()
     slugs = await ToolExecutionService(test_session)._toolkit_slugs_for_agent(str(agent.id))
-    assert slugs == {"datetime"}, (
+    assert slugs == {"probe-clock"}, (
         "the agent's surface must resolve to the kit's granted tools — an empty set means "
         "tools_offered=0 and the model invents a textual <tool_call>"
     )
@@ -346,7 +362,7 @@ async def test_a_package_that_owns_an_empty_kit_offers_no_tools(seed_dir, test_s
         "tester",
         name="Tester",
         skills=[],
-        kits=[{"name": "Shallow Agent Kit", "tools": []}],
+        kits=[{"name": "Probe Shallow Kit", "tools": []}],
     )
 
     outcomes = await seed_shipped_agents(test_session)

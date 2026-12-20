@@ -14,6 +14,11 @@ when the reference set changes deliberately:
 Which tables: only reference/fixture content the suite asserts on. Runtime
 records (sessions, messages, traces, usage, approvals, execution history) are
 deliberately excluded — a test that needs one must create it.
+
+The file is the CATALOG only: `agents` and `agent_tools` are excluded, because
+those are the installation's own roster, not catalog content. The suite reloads
+this file after every truncation (`auto_clean_tables`), and a baseline that
+carried the operator's agents would collide with every test that creates one.
 """
 
 import json
@@ -30,15 +35,14 @@ from app.infrastructure.database import Base  # noqa: E402 — registers every m
 LIVE_DB = Path(str(Paths.shared_db))
 OUT = PROJECT_ROOT / "backend" / "tests" / "fixtures" / "cogitate_fixtures.json"
 
-# Insert order matters: parents before children.
+# Insert order matters: parents before children. Catalog only — `agents` and
+# `agent_tools` are the installation's own roster and are never carried.
 TABLES = (
     "workflow_kinds",
     "workflow_templates",
     "workflow_compositions",
     "tool_categories",
     "tools",
-    "agents",
-    "agent_tools",
     "workflow_triggers",
     "macro_sets",
     "collections",
