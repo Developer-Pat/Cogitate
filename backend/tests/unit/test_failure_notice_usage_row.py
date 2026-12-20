@@ -234,6 +234,17 @@ async def test_a_refused_turn_persists_one_failure_row_and_no_paid_notice(
     assert (failure.prompt_tokens, failure.completion_tokens) == (0, 0)
     assert failure.cost_usd == 0.0
 
+    # THE ANALYTICS TOTALS DO NOT COUNT THE NOTICE: the agent's row is the single 0-token
+    # failure row — no tokens, no cost, one request.
+    from app.domain.analytics.services import AnalyticsService
+
+    stats = await AnalyticsService(test_session).get_usage_stats("7d")
+    entry = {row["agent_id"]: row for row in stats["usage_by_agent"]}.get(agent.id)
+    assert entry is not None and entry["requests"] == 1, entry
+    assert (entry["tokens"], entry["cost_usd"]) == (0, 0.0), (
+        f"the notice was counted in the analytics totals: {entry}"
+    )
+
     # the user still sees the app's statement — it is the saved message and the done frame
     messages = (
         await test_session.execute(
