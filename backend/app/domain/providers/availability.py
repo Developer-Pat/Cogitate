@@ -850,6 +850,119 @@ class Availability:
         return self.state == STATE_AVAILABLE
 
 
+# ── The model verdict — is the agent's configured model one this service will serve? ────────────
+#
+# Level 3 of the availability ladder. The availability read reports WHAT a service lists; this
+# compares one agent's configured `model` against it. Three states, and one deliberate asymmetry:
+#
+# * PRESENT — the listing carries the id;
+# * NOT_LISTED — the listing answered and the id is absent. Decisive for a CLOUD row (the catalogue
+#   is what the provider serves) and for OLLAMA (its /api/tags catalogue is what it has pulled; an
+#   absent model fails at chat time);
+# * UNVERIFIED — nothing to compare against (the service did not answer, or listed nothing) OR a
+#   LOCAL openai-compatible row whose id is absent: llama.cpp's single-model mode serves what it
+#   loaded and echoes the request id back (measured 2026-10-04), so absence there is NOT proof of
+#   failure and must not block the agent.
+#
+# OLLAMA MEMBERSHIP READS THE CATALOGUE (`/api/tags`), NOT the availability payload's
+# `models_served` — that one is `/api/ps` (what is LOADED right now), and ollama loads on demand,
+# so a pulled-but-idle model would read as missing. Cloud and openai-compatible rows compare
+# against the listing the read already reported.
+
+MODEL_PRESENT = "present"
+MODEL_NOT_LISTED = "not_listed"
+MODEL_UNVERIFIED = "unverified"
+
+
+@dataclass(frozen=True)
+class ModelVerdict:
+    """Whether one agent's configured model is one the service lists — and if not, why."""
+
+    state: str
+    model: str
+    reason: str
+
+    @property
+    def usable(self) -> Optional[bool]:
+        """True (listed), False (decisively absent), None (cannot say)."""
+        if self.state == MODEL_UNVERIFIED:
+            return None
+        return self.state == MODEL_PRESENT
+
+
+def _listed_matches(listing: Sequence[str], model: str, *, local: bool) -> bool:
+    """Exact match, plus the two local tolerances — never for a cloud id (the vendor prefix is
+    part of a cloud id, so a basename match would let another vendor's same leaf pass).
+
+    Ollama tags carry an implicit `:latest`; llama.cpp lists the loaded gguf's FULL path, so a
+    configured id may be that path or its filename.
+    """
+    if not model:
+        return False
+    if model in listing:
+        return True
+    if not local:
+        return False
+    if ":" not in model and f"{model}:latest" in listing:
+        return True
+    short = _short(model)
+    return any(_short(item) == short for item in listing)
+
+
+async def model_verdict(
+    provider: Mapping[str, Any],
+    availability: Availability,
+    model: str,
+) -> ModelVerdict:
+    """Level 3: does this service list/carry the model this agent names? NO inference call."""
+    if not model:
+        return ModelVerdict(
+            state=MODEL_UNVERIFIED,
+            model="",
+            reason="the agent names no model to check",
+        )
+    if availability.state != STATE_AVAILABLE:
+        return ModelVerdict(
+            state=MODEL_UNVERIFIED,
+            model=model,
+            reason=f"not checked — {availability.reason or 'the service did not answer'}",
+        )
+
+    local = is_local(provider)
+    ollama = local and is_ollama(str(provider.get("provider_type") or ""))
+    if ollama:
+        listing = tuple(await catalogue_models(provider))
+    else:
+        listing = tuple(availability.models_served)
+
+    if not listing:
+        return ModelVerdict(
+            state=MODEL_UNVERIFIED,
+            model=model,
+            reason="the service answered but listed no models to compare against",
+        )
+    if _listed_matches(listing, model, local=local):
+        return ModelVerdict(
+            state=MODEL_PRESENT,
+            model=model,
+            reason=f"the catalogue lists {model}",
+        )
+    if local and not ollama:
+        return ModelVerdict(
+            state=MODEL_UNVERIFIED,
+            model=model,
+            reason=(
+                f"the local server does not list {model}; a single-model local server serves "
+                "what it loaded and may still answer it"
+            ),
+        )
+    return ModelVerdict(
+        state=MODEL_NOT_LISTED,
+        model=model,
+        reason=f"the catalogue does not list {model}",
+    )
+
+
 # ── The classification ───────────────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True)
@@ -1300,7 +1413,7 @@ async def read_availability_for(
 
     service = ProviderConfigService()
     providers = await service.list_providers(db, include_inactive=False)
-    rows: Dict[str, Dict[str, Any]] = {row["name"]: row for row in _provider_rows(providers)}
+    rows: Dict[str, Dict[str, Any]] = {row["name"]: row for row in provider_rows(providers)}
 
     needed: Dict[str, Dict[str, Any]] = {}
     for resolution in resolutions:
@@ -1351,8 +1464,9 @@ IDLE_POLL_CRON = "* * * * *"
 IDLE_POLL_BOOT_DELAY_SECONDS = 10
 
 
-def _provider_rows(providers: Sequence[Any]) -> List[Dict[str, Any]]:
-    """The mapping shape every read works on — ONE builder, so no caller invents its own."""
+def provider_rows(providers: Sequence[Any]) -> List[Dict[str, Any]]:
+    """The mapping shape every read works on — ONE builder, so no caller invents its own
+    (public: the availability sweep maps rows by name through it)."""
     return [
         {
             "id": p.id,
@@ -1376,7 +1490,7 @@ def pollable_rows(providers: Sequence[Any]) -> List[Dict[str, Any]]:
     """
     return [
         row
-        for row in _provider_rows(providers)
+        for row in provider_rows(providers)
         if is_local(row) and is_loopback_destination(str(row.get("base_url") or ""))
     ]
 

@@ -32,6 +32,7 @@ from app.api.v1.providers.scheduler_router import router as provider_scheduler_r
 from app.api.v1.providers.occupancy_router import router as provider_occupancy_router
 from app.api.v1.providers.models_router import router as provider_models_router
 from app.api.v1.providers.capabilities_router import router as provider_capabilities_router
+from app.api.v1.providers.availability_router import router as provider_availability_router
 from app.api.v1.curated_models_router import router as curated_models_router
 from app.api.v1.runtime_config.router import router as runtime_config_router
 from app.api.v1.analytics.router import router as analytics_router
@@ -129,6 +130,7 @@ router.include_router(provider_management_router)  # Before providers_router (ha
 router.include_router(provider_completion_router)  # Before providers_router (has /providers/health, /complete, etc.)
 router.include_router(provider_models_router)  # Before providers_router (has /providers/{id}/models routes)
 router.include_router(provider_capabilities_router)  # /providers/capabilities (the capability read-out)
+router.include_router(provider_availability_router)  # /providers/availability (the agent availability sweep)
 router.include_router(providers_router)  # Has /{provider_id} dynamic route - must be last
 router.include_router(curated_models_router)  # /curated-models - own prefix, no shadowing
 router.include_router(runtime_config_router)
