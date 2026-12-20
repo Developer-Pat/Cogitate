@@ -1,5 +1,35 @@
 # Provider surfaces — the verified map
 
+## The availability sweep — the ladder to a runnable agent (one call)
+
+`GET /api/v1/providers/availability` → `{checked_at, probed, agents: [...]}` — the ONE
+call for "which agents are available right now?". Per agent: `agent_id, name,
+provider, model, active, state, available, reason, checked_at, provider_state,
+provider_reason, model_state, model_reason, probe`.
+
+- Levels carried per entry: `provider_state` (the availability read: `available` /
+  `down-by-occupancy` / `down` / `unconfigured` / `unknown`), `model_state` (`present`
+  / `not_listed` / `unverified`), `state` (`available` / `inactive` / `disabled` /
+  `down` / `down-by-occupancy` / `unconfigured` / `model_not_listed` / `probe_failed`
+  / `unknown`) — plus `probe` when `?probe=true`.
+- The verdict is the app's OWN predicate (`refusal.readiness` — capability on,
+  provider available or usable fallback, model not decisively absent), so it cannot
+  disagree with a refused chat turn or the agent-profile badge.
+- **Cost:** no flag = free (provider listings only; the Test-class read that
+  refreshes the memo). `?probe=true` = one live one-token completion per DISTINCT
+  `(provider, model)` whose preconditions hold — PAID. Count the distinct pairs and
+  announce before spending.
+- The probe's `blank` verdict is a caveat (HTTP success, no content — a starved
+  reasoning model), not a block; `failed` blocks (`state=probe_failed`).
+- Local openai-compatible rows (llama.cpp single-model) whose listing lacks the id are
+  `model_state=unverified` and stay `available` — absence is not proof of failure
+  there (measured 2026-10-04).
+- Inactive agents are listed with `state=inactive` (their ladder is still reported).
+- Nothing is persisted — the payload is the result; the shared memo the badges read
+  is refreshed as a side effect of the availability pass.
+
+## The verified surface map
+
 Everything below was verified live through the HTTP surface (backend
 healthy, `GET /api/v1/health` 200) during roster-wide provider-health
 surveys. Supports the SKILL.md method.

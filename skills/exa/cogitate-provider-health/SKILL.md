@@ -44,6 +44,32 @@ details that orientation said to discover and document.
   returns in ~30 ms. It re-probes and REFRESHES the reading the
   capability page and the agent badges read. THIS is the trustworthy
   check — every health report row should cite it.
+- **THE AGENT AVAILABILITY SWEEP — one call, the whole ladder down to
+  the agent**: `GET /api/v1/providers/availability` →
+  `{checked_at, probed, agents: [{agent_id, name, provider, model,
+  active, state, available, reason, checked_at, provider_state,
+  provider_reason, model_state, model_reason, probe}]}` — one entry per
+  agent (inactive included). It composes the app's own availability read
+  + the pre-turn refusal predicate + the model check (configured
+  `model` in the provider's listing; for ollama the `/api/tags` pull
+  list). `state`: `available` | `inactive` | `disabled` | `down` |
+  `down-by-occupancy` | `unconfigured` | `model_not_listed` |
+  `probe_failed` | `unknown`; `available` is `true` / `false` / `null`
+  (`null` = nothing checked). A **free** sweep (no flag) reads the
+  provider listings (Test-class, refreshes the shared memo; no
+  inference call). **`?probe=true` SPENDS MONEY**: one live ONE-TOKEN
+  completion per distinct `(provider, model)` among the agents whose
+  preconditions hold — count the distinct pairs and tell the user
+  before asking for it. The probe verdict rides each agent's `probe`:
+  `answered` / `blank` (HTTP success, NO content — a starved reasoning
+  model; NOT proof of an answer, does not block) / `failed` (blocks,
+  `state=probe_failed`) / `unknown` (could not run). A local
+  openai-compatible row whose listing lacks the configured id reads
+  `model_state=unverified` and does NOT block (llama.cpp single-model
+  echo, measured 2026-10-04). The result is the response only — nothing
+  is persisted. A sweep is the answer to "which agents are available
+  RIGHT NOW"; an agent row's `service_availability` is the same ladder
+  minus the model check, read per-row (cached, never forced).
 - The slug form `POST /api/v1/providers/{name}/test` still works but now
   maps the slug to the provider ROW of that name: with no row behind it
   it answers `unknown_provider` instead of probing a hardcoded address
