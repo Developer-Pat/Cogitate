@@ -58,3 +58,65 @@ async def test_update_refuses_a_malformed_cron_and_keeps_the_stored_one(client: 
         assert accepted.json()["config"]["cron"] == "30 4 1 1 *"
     finally:
         await client.delete(f"/api/v1/triggers/{trigger_id}")
+
+
+@pytest.mark.anyio
+async def test_create_refuses_a_schedule_the_scheduler_cannot_arm(client: AsyncClient) -> None:
+    """Five fields is not enough: an out-of-range field or an unknown timezone would pass
+    ScheduleConfig's five-part check, then fail at arm time (`add_job` logs and returns False) —
+    the row stored and confirmed for a schedule that never fires."""
+    trigger_id = f"cron-probe-{uuid.uuid4().hex[:8]}"
+
+    out_of_range = _create_body(trigger_id, "99 99 31 13 9")
+    refused = await client.post("/api/v1/triggers", json=out_of_range)
+    assert refused.status_code == 422, refused.text
+
+    bad_tz = _create_body(trigger_id, "0 9 * * *")
+    bad_tz["config"]["timezone"] = "Mars/Olympus"
+    refused_tz = await client.post("/api/v1/triggers", json=bad_tz)
+    assert refused_tz.status_code == 422, refused_tz.text
+
+    listed = (await client.get("/api/v1/triggers")).json()
+    assert all(t["id"] != trigger_id for t in listed), "a refused trigger was stored anyway"
+
+
+@pytest.mark.anyio
+async def test_a_partial_update_is_validated_as_the_merged_config(client: AsyncClient) -> None:
+    """`PUT` merges `config` onto the stored one, so a single-key write is legal — the rule must
+    run on the MERGED dict (a partial with no cron is not an invalid schedule), and still refuse
+    an unarmable merged result."""
+    trigger_id = f"cron-probe-{uuid.uuid4().hex[:8]}"
+    created = await client.post("/api/v1/triggers", json=_create_body(trigger_id, "0 4 1 1 *"))
+    assert created.status_code == 200, created.text
+
+    try:
+        disabled = await client.put(
+            f"/api/v1/triggers/{trigger_id}", json={"config": {"enabled": False}}
+        )
+        assert disabled.status_code == 200, disabled.text
+        assert disabled.json()["config"]["cron"] == "0 4 1 1 *"
+        assert disabled.json()["config"]["timezone"] == "UTC"
+        assert disabled.json()["config"]["enabled"] is False
+
+        moved = await client.put(
+            f"/api/v1/triggers/{trigger_id}", json={"config": {"timezone": "America/Chicago"}}
+        )
+        assert moved.status_code == 200, moved.text
+        assert moved.json()["config"]["timezone"] == "America/Chicago"
+        assert moved.json()["config"]["cron"] == "0 4 1 1 *"
+
+        bad_cron = await client.put(
+            f"/api/v1/triggers/{trigger_id}", json={"config": {"cron": "99 99 31 13 9"}}
+        )
+        assert bad_cron.status_code == 422, bad_cron.text
+
+        bad_tz = await client.put(
+            f"/api/v1/triggers/{trigger_id}", json={"config": {"timezone": "Mars/Olympus"}}
+        )
+        assert bad_tz.status_code == 422, bad_tz.text
+
+        stored = (await client.get(f"/api/v1/triggers/{trigger_id}")).json()
+        assert stored["config"]["cron"] == "0 4 1 1 *"
+        assert stored["config"]["timezone"] == "America/Chicago"
+    finally:
+        await client.delete(f"/api/v1/triggers/{trigger_id}")

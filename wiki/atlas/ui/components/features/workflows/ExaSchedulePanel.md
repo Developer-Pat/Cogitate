@@ -3,8 +3,8 @@ title: ExaSchedulePanel
 type: atlas-component
 path: frontend/src/components/features/workflows/ExaSchedulePanel.tsx
 confidence: high
-updated: 2026-12-07
-verified: 2026-12-07
+updated: 2026-12-20
+verified: 2026-12-20
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -62,10 +62,11 @@ The one consumer passes `() => { refreshTriggers(); bumpRefresh(); }`.
 ## Where the cron is — and is not — checked
 
 The directive asks for five fields, and the panel itself checks nothing — but **the write path does**:
-`POST`/`PUT /api/v1/triggers` run the schedule's config through the five-part rule (`ScheduleConfig`'s
-validator, wired into the router) and answer **422** with the reason, so a malformed cron is no longer
-stored. The panel's `✔ VERIFIED (read-back)` therefore reads a row that passed validation, and the
-scheduler's arm-time check is the second line rather than the only one.
+`POST`/`PUT /api/v1/triggers` run the effective schedule config (on update, the stored config merged
+with the request's) through `ScheduleConfig` — five parts AND armable (the scheduler's own
+`CronTrigger` construction: an out-of-range field or an unknown timezone is refused) — and answer
+**422** with the reason, so a malformed or unarmable schedule is not stored. The panel's
+`✔ VERIFIED (read-back)` therefore reads a row that passed validation.
 
 ## Related
 

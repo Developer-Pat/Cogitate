@@ -129,6 +129,22 @@ class TestTriggerSchemas:
         
         assert "5 parts" in str(exc_info.value)
 
+    def test_schedule_config_refuses_a_five_part_cron_the_scheduler_cannot_arm(self):
+        """Five parts is not enough: the scheduler builds a CronTrigger from the same fields,
+        so an out-of-range value is refused at the schema (422 at the API) instead of being
+        stored and silently never armed."""
+        with pytest.raises(ValueError) as exc_info:
+            ScheduleConfig(cron="99 99 31 13 9")
+
+        assert "armable" in str(exc_info.value)
+
+    def test_schedule_config_refuses_an_unknown_timezone(self):
+        """Same rule: a timezone the scheduler cannot resolve would fail at arm time."""
+        with pytest.raises(ValueError) as exc_info:
+            ScheduleConfig(cron="0 9 * * *", timezone="Mars/Olympus")
+
+        assert "armable" in str(exc_info.value)
+
     def test_database_trigger_config_valid(self):
         """Test valid database trigger configuration."""
         config = DatabaseTriggerConfig(

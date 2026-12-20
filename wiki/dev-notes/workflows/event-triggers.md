@@ -4,7 +4,7 @@ type: atlas-devnote
 category: workflows
 order: 3
 confidence: medium
-updated: 2026-08-10
+updated: 2026-12-20
 tags: [type/dev-notes, domain/workflows]
 ---
 
@@ -29,9 +29,13 @@ API: triggers_router.py + webhooks_router.py
 (expected validation headers).
 
 **ScheduleConfig** — `cron` (5-field expression, e.g. "0 9 * * *"
-daily 9am), `timezone` (default UTC), `enabled`. Backed by
-APScheduler (`triggers/scheduler.py`): add_job(trigger_id,
-workflow_id, cron_expression, timezone).
+daily 9am), `timezone` (default UTC), `enabled`. Validated on the write path
+(`POST`/`PUT /api/v1/triggers`, 422 on failure): five cron fields AND a
+schedule the scheduler can arm — the same APScheduler `CronTrigger`
+construction `add_job` uses, so an out-of-range field or an unknown timezone
+is refused before it is stored. Backed by APScheduler
+(`triggers/scheduler.py`): add_job(trigger_id, workflow_id, cron_expression,
+timezone).
 
 **The monitor family's scheduled triggers** — `monitor-rss-hourly` (cron `0 * * * *` → rss-monitor)
 and `monitor-market-5min` (cron `*/5 * * * *` → market-watch), seeded by

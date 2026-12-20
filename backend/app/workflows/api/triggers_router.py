@@ -125,12 +125,13 @@ class ScheduleTriggerConfig(BaseModel):
 
 
 def _validate_schedule_config(config: dict) -> None:
-    """The five-part cron rule, at the WRITE path (comp 107).
+    """The schedule rule, at the WRITE path (comp 107).
 
-    `ScheduleConfig` (app/domain/workflows/schemas/trigger_config.py) carries the validator and had no
-    production importer: a malformed cron was stored, only the scheduler's arm-time check refused it,
-    and the panel's read-back confirmed the row as verified. This runs the same rule on create and
-    update, so curl and Exa cannot insert what the modal's own check would catch.
+    `ScheduleConfig` (app/domain/workflows/schemas/trigger_config.py) carries the rule: five cron
+    fields AND the schedule must be one the scheduler can arm (the same APScheduler `CronTrigger`
+    construction `TriggerScheduler.add_job` does — an out-of-range field and an unknown timezone
+    are a 422 here, not a silent arm-time refusal). This runs the rule on create and update, so
+    curl and Exa cannot insert what the modal's own check would catch.
     """
     from app.domain.workflows.schemas.trigger_config import ScheduleConfig
 
@@ -339,7 +340,12 @@ async def update_trigger(trigger_id: str, request: TriggerUpdateRequest):
         raise HTTPException(status_code=404, detail="Trigger not found")
     effective_type = request.trigger_type or existing.trigger_type
     if effective_type == "schedule" and request.config is not None:
-        _validate_schedule_config(request.config)
+        # THE MERGED CONFIG IS WHAT LANDS: `TriggerService.update_trigger` merges a partial
+        # config onto the stored one (a PUT can change one key and keep the rest), so the rule
+        # runs on the MERGED dict — validating the partial alone refused a legal
+        # `{"enabled": false}` / `{"timezone": ...}` write with "cron: Field required".
+        stored = existing.config if isinstance(existing.config, dict) else {}
+        _validate_schedule_config({**stored, **request.config})
 
     from app.domain.workflows.schemas.trigger_config import WorkflowTriggerUpdate
 
