@@ -68,3 +68,20 @@ describe('AgentSelector availability badge', () => {
     expect(screen.getByText('ollama').getAttribute('data-tip')).toBe('Provider: ollama')
   })
 })
+
+describe('AgentSelector instance badge', () => {
+  it('shows the clone number on an instance avatar and nothing on the base', () => {
+    const bob = agent({ id: '1', name: 'Bob' })
+    const bob2 = agent({ id: '2', name: 'Bob-2' })
+    render(<AgentSelector agents={[bob, bob2]} selectedAgent={bob2} onAgentSelect={vi.fn()} />)
+
+    // the header avatar carries the "2" badge, tipped and labelled
+    const badge = screen.getByLabelText('Instance 2')
+    expect(badge.textContent).toBe('2')
+    expect(badge.getAttribute('data-tip')).toBe('Instance 2')
+
+    // the base character has no badge in the open dropdown's list either — one instance
+    // badge for the selected agent, none for "Bob"
+    expect(screen.getAllByLabelText(/^Instance \d+$/)).toHaveLength(1)
+  })
+})

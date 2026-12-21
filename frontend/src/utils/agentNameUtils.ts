@@ -17,6 +17,20 @@ export function getShortAgentName(name: string, maxLength: number = 20): string 
 }
 
 /**
+ * The instance number a clone's name carries — `<parent>-<n>`, the lowest free n
+ * from 2 (the clone ruling's marker: `Bob-2`, never `Bob (Copy)`). No lineage is
+ * stored — the name is the only signal that an agent is an instance — so the
+ * suffix is what the avatar badge reads. Returns null for a base character; a
+ * suffix outside 2–99 is not an instance marker.
+ */
+export function getInstanceNumber(name: string): number | null {
+  const match = /^(.+)-(\d{1,2})$/.exec(name.trim())
+  if (!match) return null
+  const n = Number(match[2])
+  return n >= 2 ? n : null
+}
+
+/**
  * Generate initials from an agent name
  * Useful for avatar badges
  * @param name - The agent name

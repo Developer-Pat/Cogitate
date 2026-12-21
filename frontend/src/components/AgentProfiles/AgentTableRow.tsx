@@ -1,5 +1,6 @@
 import type { Profile } from '@/services/domain/ProfileService'
 import AgentTableActions from './AgentTableActions'
+import InstanceBadge from '@/components/ui/InstanceBadge'
 
 interface AgentTableRowProps {
   profile: Profile
@@ -49,8 +50,8 @@ export default function AgentTableRow({
           onClick={onSelectProfile}
           className="flex items-center gap-3 text-left hover:bg-base-200 p-2 rounded -ml-2 w-full min-w-0"
         >
-          {/* Thumbnail */}
-          <div className="flex-shrink-0">
+          {/* Thumbnail — the instance number rides its corner when the name carries one */}
+          <div className="flex-shrink-0 relative">
             {profile.image_url ? (
               <img
                 src={profile.image_url}
@@ -62,6 +63,7 @@ export default function AgentTableRow({
                 👤
               </div>
             )}
+            <InstanceBadge name={profile.name} size="sm" />
           </div>
 
           {/* Name. The description is a hover tooltip, not a line of text: this
