@@ -646,6 +646,16 @@ class ToolExecutionService:
                 tool_def = self._convert_tool_to_llm_format(tool)
                 tool_definitions.append(tool_def)
                 seen.add(slug)
+            # THE DB-ONLY MEMBERS: a kit may grant a DECLARATIVE (or external) tool that
+            # lives only in the `tools` table — the registry carries code handlers, so the
+            # loop above cannot see it. The kit is the surface, and the execution path
+            # already resolves a non-registry slug from the DB; the list must agree.
+            for slug in sorted(kit_slugs - seen):
+                db_tool = await self.tool_service.get_tool_by_slug(slug)
+                if db_tool is None:
+                    continue
+                tool_definitions.append(self._convert_tool_to_llm_format(db_tool))
+                seen.add(slug)
             return tool_definitions
 
         # 1. the REGISTRY surface: GRAS tools default-on (minus

@@ -3,7 +3,7 @@ title: Script Catalog
 type: atlas-docs
 path: scripts/ + backend/scripts/
 confidence: medium
-updated: 2026-12-19
+updated: 2026-12-21
 tags: [type/docs, domain/docs]
 ---
 
@@ -16,7 +16,7 @@ is its documented `Usage:` line or the project default for that file type.
 Regenerate with `python3 scripts/dev/generate_script_catalog.py`; `--check`
 fails when the page is stale.
 
-**111 scripts** in 10 directories.
+**112 scripts** in 10 directories.
 
 ---
 
@@ -27,7 +27,7 @@ fails when the page is stale.
 | `scripts/analysis/` | Trace and log analysis, metric collection. | 11 |
 | `scripts/` | Top-level verification helpers. | 2 |
 | `scripts/bench/` | THE BENCH: the fixed job set and its driver. | 1 |
-| `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 34 |
+| `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 35 |
 | `scripts/dev/` | Developer tools: metrics, codemods, API limit probes. | 8 |
 | `scripts/diagnostics/` | Health checks, model probes, conflict detection. | 4 |
 | `scripts/maintenance/` | Migrations, cleanup, database recovery. | 9 |
@@ -108,6 +108,7 @@ Seeding, RAG ingestion, backup, export, sweep, docs.
 | [`migrate_file_agents_to_db.py`](scripts/core/migrate_file_agents_to_db.py) | Migration script: convert file-based agents to DB-backed agent packages. | `uv run python scripts/core/migrate_file_agents_to_db.py` |
 | [`provision_exa_home.py`](scripts/core/provision_exa_home.py) | Provision the external agent's private Hermes home (the CLI shim). | `uv run python scripts/core/provision_exa_home.py` |
 | [`provision_expertise_tools.py`](scripts/core/provision_expertise_tools.py) | Provision the expertise tools to the Cogitate agents. — The repurpose: the capabilities built for Exa serve the framework's OWN agents — one capability, two consumers. | `uv run python scripts/core/provision_expertise_tools.py` |
+| [`provision_news_desk.py`](scripts/core/provision_news_desk.py) | Provision the News Desk tool surface — the `cogitate-news` app's three tools. | `uv run python scripts/core/provision_news_desk.py` |
 | [`scaffold_atlas.py`](scripts/core/scaffold_atlas.py) | UI Atlas Scaffolder: a stub doc for every frontend source file the atlas does not claim. | `uv run python scripts/core/scaffold_atlas.py` |
 | [`seed_agent_images.py`](scripts/core/seed_agent_images.py) | Seed curated agent images into the runtime store (idempotent). — The curated set lives git-tracked at assets/agent-images/ (the canonical home). | `uv run python scripts/core/seed_agent_images.py` |
 | [`seed_agent_packages.py`](scripts/core/seed_agent_packages.py) | Seed script: populate the frontend_agent_packages table with test/dummy agents. | `uv run python scripts/core/seed_agent_packages.py` |

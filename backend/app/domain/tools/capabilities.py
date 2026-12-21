@@ -46,6 +46,14 @@ DOC_ADMIN = "doc-admin"         # manage docs
 REASONING_AID = "reasoning-aid"  # step-by-step thinking
 EVENT_PUBLISH = "event-publish"  # the messaging bus
 
+# The desk archive (the News Desk's companion app `cogitate-news`)
+# The desk's record lives in its own application, reached through the DECLARATIVE
+# (HTTP) tool tier — and a declarative tool may not declare a KEYED capability
+# (the design §6 trust rule), so the pair is GRAS like file-write: the News Desk
+# kit is the scope, and the kits ARE the surface.
+JOURNAL_READ = "journal-read"     # read the desk archive — the board, one filing
+JOURNAL_WRITE = "journal-write"   # file a story into the desk archive
+
 # Surface (2026-09-15 — ADDED, see the note below)
 # Move the user's VIEW to a destination in the app. Resolved against the
 # generated page map (domain/tools/page_map.py), never guessed.
@@ -66,6 +74,7 @@ CAPABILITIES: List[str] = [
     SYSTEM_DIAG, AGENT_ADMIN, WORKFLOW_ADMIN, PROVIDER_ADMIN,
     MACRO_ADMIN, DOC_ADMIN, REASONING_AID, EVENT_PUBLISH,
     UI_NAVIGATE,
+    JOURNAL_READ, JOURNAL_WRITE,
 ]
 
 # ── Access tiers (Phase C — the GRAS + keyed model) ───────────────
@@ -106,6 +115,9 @@ CAPABILITY_TIERS = {
     SYSTEM_DIAG: GRAS, AGENT_ADMIN: KEYED, WORKFLOW_ADMIN: KEYED,
     PROVIDER_ADMIN: KEYED, MACRO_ADMIN: KEYED, DOC_ADMIN: KEYED,
     REASONING_AID: GRAS, EVENT_PUBLISH: GRAS,
+    # the desk archive — GRAS because the declarative tier refuses keyed capabilities
+    # (a tool that arrives as a DB row is wiring, not authority); the kit is the scope
+    JOURNAL_READ: GRAS, JOURNAL_WRITE: GRAS,
     # Navigation is GRAS on purpose: it changes what the user is LOOKING AT,
     # not any stored data. Making it KEYED would put an admin grant in front
     # of the flagship "take me there" feature, which is not a security
@@ -139,6 +151,7 @@ CAPABILITY_FAMILIES = {
     "System & Admin": [SYSTEM_DIAG, AGENT_ADMIN, WORKFLOW_ADMIN,
                        PROVIDER_ADMIN, MACRO_ADMIN, DOC_ADMIN,
                        REASONING_AID, EVENT_PUBLISH],
+    "Desk Archive": [JOURNAL_READ, JOURNAL_WRITE],
 }
 
 

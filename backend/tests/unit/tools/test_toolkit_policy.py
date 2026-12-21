@@ -344,6 +344,45 @@ class TestToolkitPolicy:
         assert names == {"calculator"}  # deduped; the link-only datetime is OUT
 
     @pytest.mark.anyio
+    async def test_kit_granting_a_db_only_tool_lists_it(self, setup_toolkit_db):
+        """A kit grants a DECLARATIVE tool (a DB row, no code handler): the kit is the
+        surface, so the DB-only member is listed beside the registry tools — the
+        registry loop alone cannot see it."""
+        db = setup_toolkit_db
+        calculator = db._test_tool  # type: ignore[attr-defined]
+        import uuid
+        declarative = Tool(
+            id=uuid.uuid4().hex,
+            name="News Board",
+            slug="news_board",
+            description="Read the desk board",
+            type="http",
+            endpoint="http://127.0.0.1:8787/api/filings/board",
+            capability="journal-read",
+            is_builtin=False,
+            is_active=True,
+            arguments_schema={"type": "object", "properties": {"limit": {"type": "integer"}}},
+            config_schema={},
+        )
+        db.add(declarative)
+        await db.flush()
+        kit_id = await _make_kit(db, "News Desk")
+        await _assign_kit_via_join(db, "123", kit_id)
+        await _grant_tool_to_kit(db, kit_id, calculator.id)
+        await _grant_tool_to_kit(db, kit_id, declarative.id)
+        await db.commit()
+
+        service = ToolExecutionService(db)
+        tools = await service.get_enabled_tools_for_agent("123")
+        names = {t["function"]["name"] for t in tools}
+        assert names == {"calculator", "news_board"}
+        board = next(t for t in tools if t["function"]["name"] == "news_board")
+        assert board["function"]["parameters"] == {
+            "type": "object",
+            "properties": {"limit": {"type": "integer"}},
+        }
+
+    @pytest.mark.anyio
     async def test_empty_joined_kits_mean_no_tools(self, setup_toolkit_db):
         """All-owned kits empty -> NO tools (the shallow-bot rule
         holds with the plural join: any kits suppress the GRAS)."""

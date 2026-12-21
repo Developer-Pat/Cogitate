@@ -1,0 +1,332 @@
+"""Provision the News Desk tool surface — the `cogitate-news` app's three tools.
+
+The desk archive is a separate application (`cogitate-news`); Cogitate reaches it only
+through the DECLARATIVE (HTTP) tool tier (a tool row with `type: http` and an
+`endpoint`, executed by POSTing the arguments as a JSON body). This script installs,
+idempotently:
+
+- the three tool rows — `news_file`, `news_read`, `news_board` — upserted by slug from
+  the descriptors below (`NEWS_DESK_TOOLS`);
+- the `News Desk` kit (a tool-typed collection) with those three tools as members AND
+  granted to the kit in `tool_collection_permissions` (a kit that only lists members
+  grants nothing — the surface reads the permission rows);
+- the kit on the reporter agents named in `--agents` (agent name or workspace key).
+
+Usage:
+    uv run python scripts/core/provision_news_desk.py --agents bob,reporter-probe
+
+The app's base URL comes from COGITATE_NEWS_URL (default http://127.0.0.1:8787).
+Re-running is safe: rows are updated in place, missing rows are created.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import os
+import sys
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.agent_kits.service import AgentKitService
+from app.domain.collections.models import Collection, CollectionItem
+from app.domain.tools.models import Tool
+from app.domain.tools.tool_permission_models import ToolCollectionPermission
+from app.infrastructure.database.models import Agent
+
+DEFAULT_NEWS_DESK_URL = "http://127.0.0.1:8787"
+NEWS_DESK_KIT = "News Desk"
+NEWS_DESK_KIT_DESCRIPTION = (
+    "The desk's own archive (cogitate-news) — file a report, read one back, the board"
+)
+
+GRADES = ["sourced", "single-source", "infotainment", "opinion"]
+
+# The descriptors — what the `cogitate-news` app publishes, as Cogitate tool rows.
+# `path` is appended to the base URL. The contract test
+# (`backend/tests/unit/tools/test_news_desk_contract.py`) checks every endpoint and
+# argument against the app's own OpenAPI.
+NEWS_DESK_TOOLS: list[dict] = [
+    {
+        "slug": "news_file",
+        "name": "File Report",
+        "description": (
+            "File a report into the News Desk archive (append-only). Records the headline, "
+            "body, beat, byline, sources and a sourcing_grade; the grade is recorded, not "
+            "enforced."
+        ),
+        "capability": "journal-write",
+        "path": "/api/filings",
+        "tags": ["op:write", "purpose:news-desk", "side-effects"],
+        "arguments_schema": {
+            "type": "object",
+            "properties": {
+                "byline": {
+                    "type": "string",
+                    "description": "Reporter workspace key (e.g. 'bob')",
+                },
+                "desk": {"type": "string", "description": "Desk (default 'news')"},
+                "beat": {"type": "string", "description": "Beat (e.g. 'ufo')"},
+                "headline": {"type": "string", "description": "One-line headline"},
+                "body": {"type": "string", "description": "Story body, markdown"},
+                "sources": {
+                    "type": "array",
+                    "description": "Cited sources",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string"},
+                            "url": {"type": "string"},
+                            "note": {"type": "string"},
+                        },
+                        "required": ["name"],
+                    },
+                },
+                "sourcing_grade": {
+                    "type": "string",
+                    "enum": GRADES,
+                    "description": "How well the story is sourced (recorded, not enforced)",
+                },
+            },
+            "required": ["byline", "headline", "body", "sourcing_grade"],
+        },
+    },
+    {
+        "slug": "news_read",
+        "name": "Read Filing",
+        "description": "Read one filing from the News Desk archive by id.",
+        "capability": "journal-read",
+        "path": "/api/filings/read",
+        "tags": ["op:read", "purpose:news-desk", "safe"],
+        "arguments_schema": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "integer", "description": "The filing id"},
+            },
+            "required": ["id"],
+        },
+    },
+    {
+        "slug": "news_board",
+        "name": "News Board",
+        "description": (
+            "Read the News Desk board: the newest filings, newest first (headline, byline, "
+            "beat, sourcing_grade, time). Filter by beat or desk; page back with before_id."
+        ),
+        "capability": "journal-read",
+        "path": "/api/filings/board",
+        "tags": ["op:read", "purpose:news-desk", "safe"],
+        "arguments_schema": {
+            "type": "object",
+            "properties": {
+                "beat": {"type": "string", "description": "Only this beat"},
+                "desk": {"type": "string", "description": "Only this desk"},
+                "limit": {
+                    "type": "integer",
+                    "description": "Page size, newest first (default 20, max 100)",
+                },
+                "before_id": {
+                    "type": "integer",
+                    "description": "Cursor: filings with a smaller id",
+                },
+            },
+            "required": [],
+        },
+    },
+]
+
+
+def _stored_entity_id(tool_id: str) -> str:
+    """The form `tools.id` is stored in: 32 hex characters, no dashes."""
+    return str(tool_id).replace("-", "")
+
+
+async def _ensure_tool(db: AsyncSession, spec: dict, base_url: str) -> Tool:
+    tool = (
+        await db.execute(select(Tool).where(Tool.slug == spec["slug"]))
+    ).scalars().first()
+    fields = {
+        "name": spec["name"],
+        "description": spec["description"],
+        "type": "http",
+        "endpoint": base_url + spec["path"],
+        "arguments_schema": spec["arguments_schema"],
+        "capability": spec["capability"],
+        "timeout_ms": 30000,
+        "requires_auth": False,
+        "tags": spec["tags"],
+        "is_active": True,
+    }
+    if tool is None:
+        tool = Tool(
+            id=uuid.uuid4().hex,
+            slug=spec["slug"],
+            version="1.0.0",
+            is_builtin=False,
+            config_schema={},
+            **fields,
+        )
+        db.add(tool)
+    else:
+        for key, value in fields.items():
+            setattr(tool, key, value)
+    await db.flush()
+    return tool
+
+
+async def _ensure_kit(db: AsyncSession) -> Collection:
+    kit = (
+        await db.execute(
+            select(Collection).where(
+                Collection.name == NEWS_DESK_KIT, Collection.entity_type == "tool"
+            )
+        )
+    ).scalars().first()
+    if kit is None:
+        kit = Collection(
+            id=str(uuid.uuid4()),
+            user_key="default",
+            name=NEWS_DESK_KIT,
+            description=NEWS_DESK_KIT_DESCRIPTION,
+            entity_type="tool",
+        )
+        db.add(kit)
+        await db.flush()
+    return kit
+
+
+async def _ensure_member_and_grant(db: AsyncSession, kit: Collection, tool: Tool) -> bool:
+    """The kit's member row AND its grant. Returns True when either was created."""
+    created = False
+    stored_id = _stored_entity_id(tool.id)
+    item = (
+        await db.execute(
+            select(CollectionItem).where(
+                CollectionItem.collection_id == kit.id,
+                CollectionItem.entity_type == "tool",
+                CollectionItem.entity_id == stored_id,
+            )
+        )
+    ).scalars().first()
+    if item is None:
+        db.add(
+            CollectionItem(
+                id=str(uuid.uuid4()),
+                collection_id=kit.id,
+                entity_id=stored_id,
+                entity_type="tool",
+                entity_name=tool.name,
+            )
+        )
+        created = True
+    perm = (
+        await db.execute(
+            select(ToolCollectionPermission).where(
+                ToolCollectionPermission.collection_id == kit.id,
+                ToolCollectionPermission.tool_id == stored_id,
+            )
+        )
+    ).scalars().first()
+    if perm is None:
+        db.add(
+            ToolCollectionPermission(
+                id=uuid.uuid4().hex,
+                tool_id=stored_id,
+                collection_id=kit.id,
+                permission_level="execute",
+            )
+        )
+        created = True
+    if created:
+        await db.flush()
+    return created
+
+
+async def _resolve_agent(db: AsyncSession, key: str) -> Agent | None:
+    needle = key.strip().lower()
+    if not needle:
+        return None
+    return (
+        await db.execute(
+            select(Agent).where(
+                (func.lower(Agent.workspace_key) == needle)
+                | (func.lower(Agent.name) == needle)
+            )
+        )
+    ).scalars().first()
+
+
+async def provision(
+    db: AsyncSession,
+    agents: list[str] | None = None,
+    base_url: str | None = None,
+) -> dict:
+    """Install the three tool rows, the News Desk kit, and attach the kit. Idempotent."""
+    base = (base_url or os.environ.get("COGITATE_NEWS_URL") or DEFAULT_NEWS_DESK_URL).rstrip("/")
+    tools = [await _ensure_tool(db, spec, base) for spec in NEWS_DESK_TOOLS]
+    kit = await _ensure_kit(db)
+    created_members = 0
+    for tool in tools:
+        if await _ensure_member_and_grant(db, kit, tool):
+            created_members += 1
+
+    attached: list[str] = []
+    already: list[str] = []
+    unresolved: list[str] = []
+    for key in agents or []:
+        agent = await _resolve_agent(db, key)
+        if agent is None:
+            unresolved.append(key)
+            continue
+        if await AgentKitService(db).attach(agent.id, kit.id):
+            attached.append(f"{agent.name} ({agent.id})")
+        else:
+            already.append(f"{agent.name} ({agent.id})")
+    await db.commit()
+    return {
+        "kit": kit.name,
+        "kit_id": kit.id,
+        "tools": [tool.slug for tool in tools],
+        "members_created": created_members,
+        "attached": attached,
+        "already": already,
+        "unresolved": unresolved,
+        "base_url": base,
+    }
+
+
+async def main(argv: list[str] | None = None) -> int:
+    from app.core.dependencies import get_db
+
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--agents",
+        default="",
+        help="Comma-separated agent names or workspace keys to attach the kit to",
+    )
+    parser.add_argument("--url", default=None, help="cogitate-news base URL")
+    args = parser.parse_args(argv)
+    keys = [part for part in args.agents.split(",") if part.strip()]
+
+    async for db in get_db():
+        result = await provision(db, agents=keys, base_url=args.url)
+        print(f"kit: {result['kit']} ({result['kit_id']}) at {result['base_url']}")
+        print(f"tools: {', '.join(result['tools'])}")
+        print(f"kit memberships/grants created: {result['members_created']}")
+        for name in result["attached"]:
+            print(f"  attached: {name}")
+        for name in result["already"]:
+            print(f"  already attached: {name}")
+        for key in result["unresolved"]:
+            print(f"  ⚠ unresolved agent: {key}")
+        return 1 if result["unresolved"] else 0
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))
