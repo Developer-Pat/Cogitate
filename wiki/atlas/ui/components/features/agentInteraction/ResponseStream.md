@@ -18,7 +18,7 @@ The message **list**: the scrolling container, the auto-scroll, the mermaid pass
 
 What it owns:
 
-- **Auto-scroll** — the mode comes from Settings → Appearance (`appearance.chatAutoScroll`): `onDemand` follows the bottom only while the reader is at it (the scroll handler tracks `atBottom`, 50 px past the bottom edge counts as at the bottom); `always` pins to the bottom even when scrolled away; `off` never moves the view.
+- **Auto-scroll** — the mode comes from Settings → Appearance (`appearance.chatAutoScroll`): `onDemand` (default) never chases the streaming tail by itself — a newly appended message jumps the view to it while the reader is at the bottom (that jump does not arm the follow), and the tail is followed only once the reader scrolls to the bottom or presses the **Latest** chip; the arm resets on the next turn (a new user message). `always` pins to the bottom even when scrolled away; `off` never moves the view. The **Latest** chip (bottom-centre, outside the scroll box) shows while the reader is away from the bottom and jumps + arms on press.
 - **The TTS subscription** — one subscription for the whole page, handed to every bubble as `speakState` + `activeKey`; unmount cancels the queue (no zombie voices).
 - **The mermaid pass** — after streaming stops and on message change, `mermaid.run()` over any unrendered `.mermaid` blocks, 100 ms after paint.
 - **The fold-hover expand** — delegated at the container: hovering a collapsed `.report-fold`'s summary for 1500 ms opens it; the timer is cleared on leave, on unmount, and re-armed only for a different fold.
@@ -83,7 +83,9 @@ const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = fa
 
 | State | Type | Purpose |
 |---|---|---|
-| `atBottom` | `boolean` | Whether the reader is at the bottom (within 50 px); `onDemand` follows only while it is true |
+| `atBottom` | `boolean` | Whether the reader is at the bottom (within 50 px); drives the Latest chip and the append jump |
+| `following` | `boolean` | `onDemand`'s arm — true once the reader scrolled to the bottom this turn; reset by a new user message |
+| `suppressArmRef` | ref | Swallows the one at-bottom scroll event an unarmed append jump fires, so a jump never arms the follow |
 | `speakState` | `ttsService.state` | Mirrored from the service's subscription |
 | `messagesEndRef` | ref | The scroll sentinel; scrolls its nearest `.overflow-y-auto` ancestor |
 | `foldHoverTimer` / `hoveredFoldRef` | refs | The 1500 ms hover-expand, one timer for the list |

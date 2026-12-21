@@ -77,9 +77,11 @@ export interface AppearanceSettings {
    * burn/dodge tokens were removed 2026-09-03). */
   chatBubbleGhost: boolean;
   /** THE CHAT AUTO-SCROLL (2026-12-21, the user's ask — the view jumped to the end
-   * while an answer streamed): 'onDemand' (default) follows the newest content only
-   * while the reader is at the bottom — scrolling away stops it, scrolling back
-   * resumes; 'always' pins to the bottom; 'off' never moves the view. */
+   * while an answer streamed): 'onDemand' (default) never chases the streaming tail
+   * by itself — a new message jumps the view to it while at the bottom, and the tail
+   * is followed only once the reader scrolls to the bottom (or presses Latest); the
+   * arm resets on the next turn (a new user message). 'always' pins to the bottom;
+   * 'off' never moves the view. */
   chatAutoScroll: ChatAutoScroll;
   /** THE CONTROL LOUDNESS (2026-09-05, Quiet Mode): 'normal' =
    * DaisyUI solid fills; 'quiet' = the app-wide quiet layer (the

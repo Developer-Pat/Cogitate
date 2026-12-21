@@ -249,7 +249,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                       <option value="off">Off</option>
                     </select>
                   </label>
-                  <p className="text-xs opacity-60 -mt-1 pl-1">On demand follows while you are at the bottom; scrolling away stops it</p>
+                  <p className="text-xs opacity-60 -mt-1 pl-1">On demand follows only after you scroll to the bottom; a new message resets it</p>
                 </div>
               )}
 

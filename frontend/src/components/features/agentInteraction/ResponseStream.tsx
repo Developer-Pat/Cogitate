@@ -9,6 +9,7 @@
  * comparator that protects the whole tree.
  */
 import { useState, useEffect, useRef, memo } from 'react'
+import { ArrowDown } from 'lucide-react'
 import mermaid from 'mermaid'
 import type { ResponseStreamProps } from '@/types/agentInteraction'
 import type { ChatAutoScroll } from '@/types/settings'
@@ -16,6 +17,7 @@ import type { CognitiveState } from '@/services/domain/StreamingService'
 import { ttsService } from '@/services/ttsService'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { frontendLoggingService } from '@/services/frontendLoggingService'
+import Tooltip from '@/components/ui/Tooltip'
 import MessageBubble from './MessageBubble'
 
 mermaid.initialize({ startOnLoad: false, theme: 'dark' })
@@ -29,15 +31,29 @@ const ResponseStream = ({
 }: ResponseStreamProps & { theaterMode?: boolean; cognitiveState?: CognitiveState }) => {
   const showPipelineIndicators = useSettingsStore((s) => s.settings.general.showPipelineIndicators)
   // THE AUTO-SCROLL MODE (2026-12-21, the user's ask — the view jumped to the end
-  // while an answer streamed): Settings → Appearance. 'onDemand' (the default, and
-  // what this component did before the setting existed) follows the newest content
-  // only while the reader is at the bottom; 'always' pins to the bottom even when
-  // scrolled away; 'off' never moves the view.
+  // while an answer streamed): Settings → Appearance.
+  //   'onDemand' (default) — a stream never chases the tail by itself. A newly
+  //     appended message jumps the view to it while the reader is at the bottom (so a
+  //     sent message and the answer's first line are seen), but that jump does NOT
+  //     arm following. The tail is followed only once the reader scrolls to the
+  //     bottom themselves (or presses Latest), and stops when they scroll away. The
+  //     arm RESETS when the next turn starts (a new user message), so every answer
+  //     opens at its first line.
+  //   'always' — pin to the bottom on every update, even when scrolled away.
+  //   'off' — never move the view.
   const chatAutoScroll: ChatAutoScroll = useSettingsStore(
     (s) => s.settings?.appearance?.chatAutoScroll ?? 'onDemand',
   )
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const [atBottom, setAtBottom] = useState(true)
+  // THE ARM (onDemand): true once the reader has scrolled to the bottom this turn.
+  const [following, setFollowing] = useState(false)
+  // Set when a programmatic jump may make the scroll handler think the reader asked
+  // to follow — the jump's own at-bottom event is swallowed once.
+  const suppressArmRef = useRef(false)
+  // The message count the last effect run saw: an increase is an APPENDED message (a
+  // new message arrived), the same count is a STREAMING update (text grew in place).
+  const prevCountRef = useRef(0)
   // THE SPEAK STATE (2026-08-30, the _24 P1 build; 2026-09-04, the
   // chat-audio rework P3): the SERVICE owns the playback — this
   // component subscribes to the state and hands it to each bubble,
@@ -49,19 +65,45 @@ const ResponseStream = ({
   // to the page — no zombie voices).
   useEffect(() => () => ttsService.cancel(), [])
 
-  // Auto-scroll to bottom when new messages arrive or content updates (streaming),
-  // as far as the setting allows: 'always' pins, 'onDemand' only while at bottom,
-  // 'off' never.
+  // Auto-scroll, as far as the setting allows (see the mode note above).
   useEffect(() => {
-    if (!messagesEndRef.current) return
-    const follow = chatAutoScroll === 'always' || (chatAutoScroll === 'onDemand' && atBottom)
-    if (!follow) return
-    // Scroll the messages container, not the entire page
-    const messagesContainer = messagesEndRef.current.closest('.overflow-y-auto')
-    if (messagesContainer) {
-      messagesContainer.scrollTop = messagesContainer.scrollHeight
+    const prevCount = prevCountRef.current
+    prevCountRef.current = messages.length
+    const grew = messages.length > prevCount
+
+    // THE NEXT TURN STARTS UNARMED: a newly appended user message resets the follow.
+    let armedNow = following
+    if (grew && messages.slice(prevCount).some((m) => m.role === 'user')) {
+      armedNow = false
+      setFollowing(false)
     }
-  }, [messages, chatAutoScroll, atBottom]) // Trigger on any message changes (including content updates during streaming)
+
+    if (!messagesEndRef.current) return
+    // Scroll the messages container, not the entire page
+    const scroller = messagesEndRef.current.closest('.overflow-y-auto')
+    if (!scroller) return
+
+    let scroll = false
+    let suppress = false
+    if (chatAutoScroll === 'always') {
+      scroll = true
+    } else if (chatAutoScroll === 'onDemand') {
+      if (grew) {
+        // a new message: jump to it, but only while the reader is at the bottom —
+        // reading earlier messages is not interrupted
+        scroll = atBottom
+        suppress = !armedNow
+      } else {
+        // a streaming update: follow only when the reader asked to
+        scroll = armedNow
+      }
+    }
+    if (!scroll) return
+    const before = scroller.scrollTop
+    scroller.scrollTop = scroller.scrollHeight
+    // only an actual move fires a scroll event; a no-op jump needs no suppression
+    suppressArmRef.current = suppress && scroller.scrollTop !== before
+  }, [messages, chatAutoScroll, following, atBottom])
 
   // Render mermaid diagrams when streaming completes
   useEffect(() => {
@@ -107,6 +149,26 @@ const ResponseStream = ({
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget
     const isAtBottom = scrollHeight - scrollTop <= clientHeight + 50
     setAtBottom(isAtBottom)
+    if (chatAutoScroll !== 'onDemand') return
+    // THE JUMP'S OWN LANDING IS NOT A REQUEST TO FOLLOW: an unarmed append jump ends
+    // at the bottom, and the scroll event it fires must not arm the follow — or the
+    // tail chase would be back through the side door.
+    if (suppressArmRef.current && isAtBottom) {
+      suppressArmRef.current = false
+      return
+    }
+    suppressArmRef.current = false
+    // scrolling to the bottom asks to follow the live tail; scrolling away stops it
+    setFollowing(isAtBottom)
+  }
+
+  // THE LATEST CHIP (2026-12-21): the explicit "on demand" gesture — jump to the newest
+  // content and arm the live follow. Shown while the reader is away from the bottom.
+  const jumpToLatest = () => {
+    suppressArmRef.current = false
+    const scroller = messagesEndRef.current?.closest('.overflow-y-auto')
+    if (scroller) scroller.scrollTop = scroller.scrollHeight
+    setFollowing(true)
   }
 
   // THE GHOST MODE (2026-09-01, the user's ask — the try-on-the-
@@ -162,7 +224,7 @@ const ResponseStream = ({
   useEffect(() => clearFoldHover, [])
 
   return (
-    <div className="flex flex-col min-h-0 h-full bg-base-100">
+    <div className="relative flex flex-col min-h-0 h-full bg-base-100">
       {/* Messages Container */}
       <div
         className={`flex-1 overflow-y-auto px-6 space-y-4 messages-container ${
@@ -206,6 +268,23 @@ const ResponseStream = ({
           
         <div ref={messagesEndRef} />
       </div>
+
+      {/* THE LATEST CHIP — outside the scrolling box so nothing clips it. */}
+      {!atBottom && messages.length > 0 && (
+        <div className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2">
+          <Tooltip content="Jump to the newest content and follow it" position="top">
+            <button
+              type="button"
+              onClick={jumpToLatest}
+              className="pill-button pill-button--normal flex items-center gap-1"
+              aria-label="Jump to the newest content"
+            >
+              <ArrowDown size={14} aria-hidden="true" />
+              Latest
+            </button>
+          </Tooltip>
+        </div>
+      )}
     </div>
   )
 }
