@@ -5,8 +5,8 @@ subtopic: Commands
 order: 1
 confidence: high
 created: 2026-08-30
-updated: 2026-11-29
-verified: 2026-11-29
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [domain/help]
 ---
 
@@ -87,7 +87,9 @@ own session panel:
   name / delete).
 - The **Layout control** (under the Send button) — a flyout that
   opens upward; its *Toggle sessions panel* item opens the session
-  sidebar.
+  sidebar, *Toggle both panels* hides or shows the navigation and the
+  session sidebar together, and *Full screen* hides both and puts the
+  browser into full screen mode.
 
 ## The Ask Exa panel
 

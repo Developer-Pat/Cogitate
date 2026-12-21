@@ -5,8 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-07-27
-updated: 2026-11-29
-verified: 2026-11-29
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [domain/help]
 ---
 
@@ -158,8 +158,10 @@ The input's controls live in two groups:
   same agent.
 - **Collapse long responses** — collapses every response fold except
   the last one (click again to expand them all).
-- **Layout controls** — the layout flyout (toggle the session sidebar
-  / the navigation).
+- **Layout controls** — the layout flyout: toggle the session sidebar, the
+  navigation, both panels at once (hides both when both are visible), or
+  **Full screen** (hides both panels and puts the browser into full screen
+  mode; leaving full screen restores the panels).
 
 The Messages bell (with the unread count), the **✕ / ☰** toggle for the
 session sidebar, and the **Ask-Exa** button live in the page header — not
@@ -253,8 +255,8 @@ The removal takes only that row; the conversation is untouched.
   preview their content on hover** and insert it on click.
 - **Collapse long responses** + **Layout controls** sit under the
   Send button. The Layout control is a **flyout that opens
-  upward**: *Toggle sessions panel* and *Toggle navigation* live
-  inside it, not as visible buttons.
+  upward**: *Toggle sessions panel*, *Toggle navigation*, *Toggle both
+  panels* and *Full screen* live inside it, not as visible buttons.
 - On the **Exa page**, the **⚡ ACP** dropdown (the agent's slash
   commands), **History** (re-send a past prompt), and the command
   reference are in the same row — see the
