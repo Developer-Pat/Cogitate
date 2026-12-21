@@ -3,8 +3,8 @@ title: SessionDetailsModal
 type: atlas-component
 path: frontend/src/components/sessions/SessionDetailsModal.tsx
 confidence: high
-updated: 2026-12-03
-verified: 2026-12-05
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -15,7 +15,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Modal dialog that displays the details of a single conversation session: session title, associated agent (avatar + name), active-session status, models used, a metadata grid (message count, total tokens, average response time, last activity), created/last-updated timestamps, and a scrollable preview of all messages (role badges, model/provider badges, relative timestamps, per-message token counts, and 150-character content previews).
+Modal dialog that displays the details of a single conversation session: session title, associated agent (avatar + name; an instance's avatar carries the `InstanceBadge` number from its clone marker), active-session status, models used, a metadata grid (message count, total tokens, average response time, last activity), created/last-updated timestamps, and a scrollable preview of all messages (role badges, model/provider badges, relative timestamps, per-message token counts, and 150-character content previews).
 
 It is a controlled component — it renders nothing unless `isOpen` is `true` and `session` is non-null. The primary action, "Open in Chat", reloads the session from the backend, sets it as the active session in the Cognitive Hub store, and navigates to the `/agent-interaction` chat page.
 

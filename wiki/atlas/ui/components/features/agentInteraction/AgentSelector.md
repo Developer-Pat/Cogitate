@@ -3,8 +3,8 @@ title: AgentSelector
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/AgentSelector.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-06
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [type/component, domain/atlas-ui]
 ---
 # AgentSelector
@@ -13,7 +13,7 @@ tags: [type/component, domain/atlas-ui]
 **Last Updated**: 2026-12-02
 
 ## Purpose
-Chat header agent dropdown — shows the selected agent (avatar from `agent.profileImageUrl` with an initials fallback, context-formatted name, a **provider badge**, and an **availability ✓/✗ badge**); opens a scrollable list with per-agent avatars + status; closes on outside click/Escape; footer shows agent count + Esc hint.
+Chat header agent dropdown — shows the selected agent (avatar from `agent.profileImageUrl` with an initials fallback and the `InstanceBadge` number on an instance's avatar, context-formatted name, a **provider badge**, and an **availability ✓/✗ badge**); opens a scrollable list with per-agent avatars + status; closes on outside click/Escape; footer shows agent count + Esc hint.
 
 Both badges carry a tooltip, since neither explains itself on sight:
 
@@ -38,6 +38,7 @@ export interface AgentSelectorProps {
 |------------|------|---------|
 | getShortAgentName, formatAgentNameForContext | utils/agentNameUtils | Name formatting |
 | AvatarWithFallback | Component (local) | Agent avatar with initials fallback |
+| InstanceBadge | `@/components/ui/InstanceBadge` | The clone number (`Bob-2` → 2) on an instance's avatar; blank for a base character |
 | lucide-react (`Check`, `X`) | icons | The availability badge |
 
 ## Usage Example
