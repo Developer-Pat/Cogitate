@@ -3,15 +3,15 @@ title: Teams Management
 type: atlas-page
 path: frontend/src/pages/TeamsManagement.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [type/page, domain/atlas-ui]
 ---
 # Teams Management
 
 **Component**: `frontend/src/pages/TeamsManagement.tsx`
 **Route**: `/teams` (`frontend/src/config/routes.ts`, title/breadcrumb "Collectives", `requiresAuth: true`, icon `users`)
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-21
 
 ## Purpose
 
@@ -27,7 +27,8 @@ Lists agent collectives — "teams" in the data model — with full CRUD and sea
 - **Edit modal** — name/description/color/icon, read-only item count and created date, submit disabled until something changes.
 - **Delete confirmation** — warns that the collective and all its items are permanently removed.
 - **Empty states** — "No teams yet" with a "Create Your First Team" CTA, or a search no-results message.
-- **Loading / error** — a spinner while fetching; an `alert-error` with Retry on failure.
+- **Loading / error** — a spinner while fetching; an `alert-error` with Retry on a load failure.
+- **Mutation failures are toasts** — create / update / delete failures raise a notification with the server's own sentence (a duplicate name is a 409: `A collection named "<name>" already exists.`) and the modal stays open to correct the input.
 - Title/meta: `usePageTitle('Collectives', 'Organize agents into collectives')`.
 
 ## Components Used
@@ -57,11 +58,11 @@ Lists agent collectives — "teams" in the data model — with full CRUD and sea
 3. **Create** — `CollectionCreate` with `entity_type: 'agent'` → `POST /api/v1/collections` → reload → close.
 4. **Update** — `PUT /api/v1/collections/{id}` → reload → close.
 5. **Delete** — `DELETE /api/v1/collections/{id}` → reload → close.
-6. **Errors** — any thrown error sets `error` (the alert with Retry) and clears the list.
+6. **Errors** — a LOAD failure sets `error` (the alert with Retry) and clears the list; a create / update / delete failure raises a toaster notification carrying the server's sentence and leaves the form open.
 
 ## State
 
-Local only: `collections`, `isLoading`, `error`, `searchQuery`, `sortOption`, modal targets. The shared module-level cache lives in `collectionsService`; no Zustand/Redux stores are read here.
+Local only: `collections`, `isLoading`, `error` (load failures), `searchQuery`, `sortOption`, modal targets. The shared module-level cache lives in `collectionsService`; mutation errors go through the notification store (`useNotificationStore.getState().addError`), not a subscription.
 
 ## API Endpoints Called
 
