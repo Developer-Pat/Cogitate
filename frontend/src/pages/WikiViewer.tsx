@@ -57,7 +57,36 @@ interface WikiPage {
   children: { name: string; path: string }[];
 }
 
-function WikiSidebar({ tree, root, activePath }: { tree: WikiNode[]; root?: WikiNode; activePath: string }) {
+// THE SITE THIS VIEWER IS SHOWING (one viewer, two roots). `/wiki/*` is the tracked
+// corpus; `/web/*` is the untracked project design site (`web/`, gitignored, served by
+// `/api/v1/web`). Everything below the base — the mermaid palette, the figure popout,
+// the wikilink rules — is shared; only the API base, the route base and the root page
+// differ. The site is derived from the pathname because routes.ts mounts the same
+// component on both routes without props.
+interface SiteConfig {
+  base: string;
+  api: string;
+  label: string;
+  rootPath: string;
+}
+
+const WIKI_SITE: SiteConfig = { base: '/wiki', api: '/api/v1/wiki', label: 'Wiki', rootPath: 'Site Index' };
+const WEB_SITE: SiteConfig = { base: '/web', api: '/api/v1/web', label: 'Web', rootPath: 'index' };
+
+function siteFor(pathname: string): SiteConfig {
+  return pathname === WEB_SITE.base || pathname.startsWith(WEB_SITE.base + '/') ? WEB_SITE : WIKI_SITE;
+}
+
+function siteRelativePath(pathname: string, site: SiteConfig): string {
+  if (site === WEB_SITE) {
+    return pathname.replace(/^\/web\/?/, '') || site.rootPath;
+  }
+  return pathname.replace(/^\/wiki\/?/, '') || site.rootPath;
+}
+
+function WikiSidebar({ tree, root, activePath, base, label }: {
+  tree: WikiNode[]; root?: WikiNode; activePath: string; base: string; label: string;
+}) {
   // Collapsed directory paths — everything starts collapsed so users drill
   // down instead of wading through fully-expanded trees.
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -135,7 +164,7 @@ function WikiSidebar({ tree, root, activePath }: { tree: WikiNode[]; root?: Wiki
     return (
       <Link
         key={node.path}
-        to={`/wiki/${node.path}`}
+        to={`${base}/${node.path}`}
         className={[
           'block py-1.5 px-3 text-sm truncate transition-colors hover:bg-base-200',
           isActive ? 'text-primary font-medium bg-primary/5 border-l-2 border-l-primary' : 'text-base-content/70 hover:text-base-content',
@@ -151,7 +180,7 @@ function WikiSidebar({ tree, root, activePath }: { tree: WikiNode[]; root?: Wiki
   // When viewing atlas pages, root the tree at the atlas subtree so the
   // sidebar only shows atlas sections (main wiki nav stays clean).
   const nodes = root ? (root.children || []) : tree;
-  const header = root ? 'UI Atlas' : 'Wiki';
+  const header = root ? 'UI Atlas' : label;
 
   return (
     <div className="w-52 flex-shrink-0 border-r border-base-300 overflow-y-auto h-full">
@@ -159,7 +188,7 @@ function WikiSidebar({ tree, root, activePath }: { tree: WikiNode[]; root?: Wiki
         <h2 className="text-sm font-semibold">{header}</h2>
         {root && (
           <Link
-            to="/wiki"
+            to={base}
             className="text-xs text-readout hover:text-primary mt-1 block"
           >
             ← Main Wiki
@@ -366,11 +395,13 @@ export default function WikiViewer() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const currentPath = location.pathname.replace(/^\/wiki\/?/, '') || 'Site Index';
+  const site = siteFor(location.pathname);
+  const currentPath = siteRelativePath(location.pathname, site);
 
   // Atlas mode: when viewing a page under atlas/ (ui or api), root the
   // sidebar at the atlas subtree so the main wiki navigation stays clean.
-  const isAtlasPath = currentPath === 'atlas' || currentPath.startsWith('atlas/');
+  // Wiki-only: the web site has no atlas subtree.
+  const isAtlasPath = site === WIKI_SITE && (currentPath === 'atlas' || currentPath.startsWith('atlas/'));
   const atlasRoot = isAtlasPath
     ? tree.find((n) => n.type === 'directory' && n.path === 'atlas')
     : undefined;
@@ -384,19 +415,19 @@ export default function WikiViewer() {
   // reader has opened survive it.
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/v1/wiki')
+    fetch(site.api)
       .then((r) => r.json())
       .then((data) => { if (!cancelled) setTree(data.tree || []); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [currentPath]);
+  }, [currentPath, site]);
 
   // Fetch current page
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
 
   // THE TAB TITLE (2026-08-30): the viewed page's title (or the
   // section 'Wiki') in the house format — 'Page | Cogitate™'.
-  usePageTitle(page?.title || 'Wiki');
+  usePageTitle(page?.title || site.label);
 
   const fetchPage = useCallback(async (path: string) => {
     setLoading(true);
@@ -404,7 +435,7 @@ export default function WikiViewer() {
     setPage(null);
     setHtmlContent(null);
     try {
-      const resp = await fetch(`/api/v1/wiki/${path}`);
+      const resp = await fetch(`${site.api}/${path}`);
       if (!resp.ok) {
         if (resp.status === 404) {
           setError(`Page not found: ${path}`);
@@ -427,7 +458,7 @@ export default function WikiViewer() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [site]);
 
   useEffect(() => {
     fetchPage(currentPath);
@@ -436,18 +467,18 @@ export default function WikiViewer() {
   // Handle browser back/forward navigation
   useEffect(() => {
     const handler = () => {
-      const p = window.location.pathname.replace(/^\/wiki\/?/, '') || 'Site Index';
+      const p = siteRelativePath(window.location.pathname, siteFor(window.location.pathname));
       fetchPage(p);
     };
     window.addEventListener('popstate', handler);
     return () => window.removeEventListener('popstate', handler);
   }, [fetchPage]);
 
-  // Convert wikilinks to /wiki/... links: `[[path|label]]` and `[[path]]`.
+  // Convert wikilinks to links in THIS site: `[[path|label]]` and `[[path]]`.
   // The rule lives in ONE place (utils/wikiLinks.ts) because the help modal
   // renders the same syntax — see that module for why spaces and headings are
   // handled there rather than in this regex.
-  const processContent = (content: string): string => wikilinksToMarkdown(content);
+  const processContent = (content: string): string => wikilinksToMarkdown(content, site.base);
 
   /** Custom code block: renders mermaid fences as diagrams, others as code. */
   const CodeBlock = useCallback(({ node: _node, inline: _inline, className, children, ...props }: { node?: unknown; inline?: boolean; className?: string; children?: React.ReactNode; [key: string]: unknown }) => {
@@ -489,7 +520,7 @@ export default function WikiViewer() {
   return (
     <div className="flex h-full">
       {/* Sidebar */}
-      <WikiSidebar tree={tree} root={atlasRoot} activePath={currentPath} />
+      <WikiSidebar tree={tree} root={atlasRoot} activePath={currentPath} base={site.base} label={site.label} />
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-2">
@@ -497,14 +528,14 @@ export default function WikiViewer() {
           {/* Breadcrumb */}
           <div className="text-xs breadcrumbs mb-4 text-readout">
             <ul>
-              <li><a href="/wiki" onClick={(e) => { e.preventDefault(); navigate('/wiki'); }}>Wiki</a></li>
+              <li><a href={site.base} onClick={(e) => { e.preventDefault(); navigate(site.base); }}>{site.label}</a></li>
               {currentPath.split('/').map((segment, i, arr) => {
                 const pathUpTo = arr.slice(0, i + 1).join('/');
                 const name = segment.replace(/-/g, ' ');
                 return (
                   <li key={pathUpTo}>
                     {i < arr.length - 1 ? (
-                      <a href={`/wiki/${pathUpTo}`} onClick={(e) => { e.preventDefault(); navigate(`/wiki/${pathUpTo}`); }}>{name}</a>
+                      <a href={`${site.base}/${pathUpTo}`} onClick={(e) => { e.preventDefault(); navigate(`${site.base}/${pathUpTo}`); }}>{name}</a>
                     ) : (
                       <span className="capitalize">{name}</span>
                     )}
@@ -551,7 +582,7 @@ export default function WikiViewer() {
                 rehypePlugins={[rehypeHighlight]}
                 components={{
                   a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
-                    if (href && href.startsWith('/wiki')) {
+                    if (href && (href.startsWith(site.base + '/') || href === site.base)) {
                       return <Link to={href} className="link link-primary">{children}</Link>;
                     }
                     return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -570,8 +601,8 @@ export default function WikiViewer() {
                     {page.children.map((child) => (
                       <a
                         key={child.path}
-                        href={`/wiki/${child.path}`}
-                        onClick={(e) => { e.preventDefault(); navigate(`/wiki/${child.path}`); }}
+                        href={`${site.base}/${child.path}`}
+                        onClick={(e) => { e.preventDefault(); navigate(`${site.base}/${child.path}`); }}
                         className="badge badge-outline badge-sm hover:badge-primary cursor-pointer"
                       >
                         {child.name}

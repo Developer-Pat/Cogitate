@@ -199,6 +199,43 @@ describe('WikiViewer mermaid rendering', () => {
 // a mounted view, and a sidebar holding a moved or deleted path 404s when clicked.
 // The count assertion after the dust settles also pins the thing that must NOT
 // happen — a refetch that re-triggers itself.
+describe('WikiViewer web site — the untracked project pages at /web', () => {
+  afterEach(() => {
+    window.history.pushState({}, '', '/')
+  })
+
+  it('reads /api/v1/web and keeps wikilinks inside /web', async () => {
+    window.history.pushState({}, '', '/web/projects/News-Desk')
+    const content = [
+      '---',
+      'title: News Desk',
+      '---',
+      '# News Desk',
+      'See [[projects/News-Desk/Coverage|Coverage]] and [[projects/News-Desk/Planning]].',
+    ].join('\n')
+    const fetchMock = vi.fn().mockImplementation((url: string) =>
+      Promise.resolve({
+        ok: true,
+        headers: { get: () => 'application/json' },
+        json: () =>
+          url === '/api/v1/web'
+            ? Promise.resolve({ tree: [] })
+            : Promise.resolve({ path: 'projects/News-Desk', title: 'News Desk', content, frontmatter: {}, children: [] }),
+      })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<WikiViewer />)
+    const link = await screen.findByRole('link', { name: 'Coverage' }, { timeout: 3000 })
+    expect(link).toHaveAttribute('href', '/web/projects/News-Desk/Coverage')
+    const bare = screen.getByRole('link', { name: 'Planning' })
+    expect(bare).toHaveAttribute('href', '/web/projects/News-Desk/Planning')
+    const urls = fetchMock.mock.calls.map((c) => c[0])
+    expect(urls).toContain('/api/v1/web')
+    expect(urls).toContain('/api/v1/web/projects/News-Desk')
+  })
+})
+
 describe('WikiViewer wiki tree — re-read on navigation', () => {
   const treeCalls = (m: ReturnType<typeof vi.fn>) =>
     m.mock.calls.filter((c) => c[0] === '/api/v1/wiki').length

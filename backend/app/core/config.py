@@ -98,6 +98,10 @@ class Paths:
     curated_sounds_dir: Path = BASE_DIR / "assets" / "notification-sounds"
     piper_dir: Path = BASE_DIR / "backend" / "data" / "piper"
     wiki_dir: Path = BASE_DIR / "wiki"
+    # THE UNTRACKED PROJECT DESIGN SITE (`web/`). Served at /api/v1/web and rendered
+    # by the same viewer as the wiki; the directory is GITIGNORED (`.gitignore`: `/web/`)
+    # so these pages are working design documents, never part of the committed corpus.
+    web_dir: Path = BASE_DIR / "web"
     # THE USER-TESTING PAGE. The test tree and the RUNS dir —
     # resolved HERE, like every other canonical path, so the
     # testing router does no path arithmetic of its own (the bug class the

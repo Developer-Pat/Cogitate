@@ -73,6 +73,7 @@ from app.api.v1.versions_router import router as versions_router
 from app.api.v1.ab_tests_router import router as ab_tests_router
 
 from app.api.v1.wiki.router import router as wiki_router
+from app.api.v1.web.router import router as web_router
 from app.api.v1.knowledge.router import router as knowledge_router
 from app.api.v1.setup.router import router as setup_router
 from app.api.v1.macros.router import router as macros_router
@@ -93,6 +94,7 @@ from app.api.v1.agent_registry.router import router as agent_registry_router
 router = APIRouter(prefix="/api/v1")
 
 router.include_router(wiki_router)  # /api/v1/wiki/*
+router.include_router(web_router)  # /api/v1/web/* — the untracked project design site (web/, gitignored)
 router.include_router(knowledge_router)  # /api/v1/knowledge/* (the expertise wiring)
 router.include_router(macros_router)  # /api/v1/macros/*
 

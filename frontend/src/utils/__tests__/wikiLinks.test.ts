@@ -44,4 +44,11 @@ describe('wikilinksToMarkdown', () => {
       'see [docs](https://example.com)',
     );
   });
+
+  it('takes a base for the untracked project site, so links stay inside /web', () => {
+    expect(wikilinksToMarkdown('[[projects/News-Desk/Coverage|later]]', '/web')).toBe(
+      '[later](/web/projects/News-Desk/Coverage)',
+    );
+    expect(wikiHref('projects/News-Desk', undefined, '/web')).toBe('/web/projects/News-Desk');
+  });
 });

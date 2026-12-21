@@ -29,13 +29,16 @@ function encodeSegment(segment: string): string {
   );
 }
 
-/** `/wiki/<encoded path>` plus an optional `#fragment`. */
-export function wikiHref(target: string, heading?: string): string {
+/** `/wiki/<encoded path>` plus an optional `#fragment`.
+ *
+ *  `base` is the site the link belongs to — `/wiki` by default (the tracked corpus), `/web`
+ *  for the untracked project site, whose pages link into each other, not into the wiki. */
+export function wikiHref(target: string, heading?: string, base = '/wiki'): string {
   const path = target.trim().replace(/^\/+/, '').replace(/\/+$/, '');
-  const base = '/wiki/' + path.split('/').filter(Boolean).map(encodeSegment).join('/');
-  if (!heading) return base;
+  const dest = base.replace(/\/+$/, '') + '/' + path.split('/').filter(Boolean).map(encodeSegment).join('/');
+  if (!heading) return dest;
   const fragment = heading.replace(/^#/, '');
-  return `${base}#${encodeURIComponent(fragment)}`;
+  return `${dest}#${encodeURIComponent(fragment)}`;
 }
 
 /** The label for a link with no alias: the page's own name, as Obsidian shows it.
@@ -50,12 +53,12 @@ export function wikiLabel(target: string): string {
 }
 
 /** Convert every `[[...]]` in the text to a markdown link. */
-export function wikilinksToMarkdown(text: string): string {
+export function wikilinksToMarkdown(text: string, base = '/wiki'): string {
   return text.replace(
     WIKILINK_RE,
     (_match, target: string, heading: string | undefined, label: string | undefined) => {
       const title = label?.trim() || wikiLabel(target);
-      return `[${title}](${wikiHref(target, heading)})`;
+      return `[${title}](${wikiHref(target, heading, base)})`;
     },
   );
 }

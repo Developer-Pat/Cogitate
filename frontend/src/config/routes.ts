@@ -543,6 +543,17 @@ export const routes: RouteConfig[] = [
     breadcrumb: 'Wiki'
   },
   {
+    // THE UNTRACKED PROJECT SITE (`web/`, gitignored, served by /api/v1/web) — the
+    // same viewer as the wiki, for working project design pages that are never committed.
+    path: '/web/*',
+    component: WikiViewer,
+    title: 'Web',
+    description: 'Project design pages — the untracked internal site',
+    requiresAuth: false,
+    icon: 'book-open',
+    breadcrumb: 'Web'
+  },
+  {
     path: '*',
     component: NotFound,
     title: 'Not Found',
