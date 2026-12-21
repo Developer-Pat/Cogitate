@@ -1,13 +1,13 @@
-"""Provision the News Desk tool surface — the `cogitate-news` app's three tools.
+"""Provision the News Desk tool surface — the `cogitate-news` app's four tools.
 
 The desk archive is a separate application (`cogitate-news`); Cogitate reaches it only
 through the DECLARATIVE (HTTP) tool tier (a tool row with `type: http` and an
 `endpoint`, executed by POSTing the arguments as a JSON body). This script installs,
 idempotently:
 
-- the three tool rows — `news_file`, `news_read`, `news_board` — upserted by slug from
-  the descriptors below (`NEWS_DESK_TOOLS`);
-- the `News Desk` kit (a tool-typed collection) with those three tools as members AND
+- the four tool rows — `news_file`, `news_read`, `news_board`, `news_subjects` —
+  upserted by slug from the descriptors below (`NEWS_DESK_TOOLS`);
+- the `News Desk` kit (a tool-typed collection) with those four tools as members AND
   granted to the kit in `tool_collection_permissions` (a kit that only lists members
   grants nothing — the surface reads the permission rows);
 - the kit on the reporter agents named in `--agents` (agent name or workspace key).
@@ -42,7 +42,8 @@ from app.infrastructure.database.models import Agent
 DEFAULT_NEWS_DESK_URL = "http://127.0.0.1:8787"
 NEWS_DESK_KIT = "News Desk"
 NEWS_DESK_KIT_DESCRIPTION = (
-    "The desk's own archive (cogitate-news) — file a report, read one back, the board"
+    "The desk's own archive (cogitate-news) — file a headline, read one back, the board, "
+    "the tracked subjects"
 )
 
 GRADES = ["sourced", "single-source", "infotainment", "opinion"]
@@ -54,11 +55,12 @@ GRADES = ["sourced", "single-source", "infotainment", "opinion"]
 NEWS_DESK_TOOLS: list[dict] = [
     {
         "slug": "news_file",
-        "name": "File Report",
+        "name": "File Headline",
         "description": (
-            "File a report into the News Desk archive (append-only). Records the headline, "
-            "body, beat, byline, sources and a sourcing_grade; the grade is recorded, not "
-            "enforced."
+            "File a short headline into the News Desk archive (append-only): byline, area "
+            "(broad, e.g. 'technology'), subject (specific, e.g. 'RAM prices'), a one-line "
+            "headline, a short blurb, and the sources cited. Check news_subjects first and "
+            "reuse the exact area and subject names the desk already tracks."
         ),
         "capability": "journal-write",
         "path": "/api/filings",
@@ -70,13 +72,13 @@ NEWS_DESK_TOOLS: list[dict] = [
                     "type": "string",
                     "description": "Reporter workspace key (e.g. 'bob')",
                 },
-                "desk": {"type": "string", "description": "Desk (default 'news')"},
-                "beat": {"type": "string", "description": "Beat (e.g. 'ufo')"},
+                "area": {"type": "string", "description": "Broad bucket (e.g. 'technology')"},
+                "subject": {"type": "string", "description": "Specific subject (e.g. 'RAM prices')"},
                 "headline": {"type": "string", "description": "One-line headline"},
-                "body": {"type": "string", "description": "Story body, markdown"},
+                "blurb": {"type": "string", "description": "Short summary blurb"},
                 "sources": {
                     "type": "array",
-                    "description": "Cited sources",
+                    "description": "Cited sources — pick from your own source list",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -90,10 +92,10 @@ NEWS_DESK_TOOLS: list[dict] = [
                 "sourcing_grade": {
                     "type": "string",
                     "enum": GRADES,
-                    "description": "How well the story is sourced (recorded, not enforced)",
+                    "description": "Optional: how well the story is sourced (recorded, not enforced)",
                 },
             },
-            "required": ["byline", "headline", "body", "sourcing_grade"],
+            "required": ["byline", "area", "subject", "headline", "blurb"],
         },
     },
     {
@@ -115,8 +117,9 @@ NEWS_DESK_TOOLS: list[dict] = [
         "slug": "news_board",
         "name": "News Board",
         "description": (
-            "Read the News Desk board: the newest filings, newest first (headline, byline, "
-            "beat, sourcing_grade, time). Filter by beat or desk; page back with before_id."
+            "Read the News Desk board: the newest filings, newest first (area, subject, "
+            "headline, blurb, byline, sources, time). Filter by area or subject; page back "
+            "with before_id."
         ),
         "capability": "journal-read",
         "path": "/api/filings/board",
@@ -124,8 +127,8 @@ NEWS_DESK_TOOLS: list[dict] = [
         "arguments_schema": {
             "type": "object",
             "properties": {
-                "beat": {"type": "string", "description": "Only this beat"},
-                "desk": {"type": "string", "description": "Only this desk"},
+                "area": {"type": "string", "description": "Only this area"},
+                "subject": {"type": "string", "description": "Only this subject"},
                 "limit": {
                     "type": "integer",
                     "description": "Page size, newest first (default 20, max 100)",
@@ -134,6 +137,25 @@ NEWS_DESK_TOOLS: list[dict] = [
                     "type": "integer",
                     "description": "Cursor: filings with a smaller id",
                 },
+            },
+            "required": [],
+        },
+    },
+    {
+        "slug": "news_subjects",
+        "name": "Desk Subjects",
+        "description": (
+            "List the subjects the News Desk tracks: area, subject, filing count, last "
+            "filed time, alphabetical. Check it before filing so area and subject names "
+            "match what already exists; filter by area."
+        ),
+        "capability": "journal-read",
+        "path": "/api/subjects",
+        "tags": ["op:read", "purpose:news-desk", "safe"],
+        "arguments_schema": {
+            "type": "object",
+            "properties": {
+                "area": {"type": "string", "description": "Only subjects in this area"},
             },
             "required": [],
         },

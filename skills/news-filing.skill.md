@@ -1,0 +1,59 @@
+---
+name: news-filing
+description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive and read the desk back by area or subject. Use when you file a headline, check what is already tracked on a subject, or read the board."
+version: 1.0.0
+tags: [news, desk, filing, headlines, subjects]
+---
+
+# Filing at the News Desk
+
+A filing is a **short headline record** — not the full story. It carries your
+byline, the area, the subject, a one-line headline, a short blurb, and the
+sources you cite. Full-length stories come later, in the newsroom's CMS.
+
+## What each field is
+
+| field | what it is |
+|---|---|
+| `byline` | your workspace key (e.g. `bob`) |
+| `area` | the broad bucket, e.g. `technology` |
+| `subject` | the specific thing, e.g. `RAM prices` |
+| `headline` | one line — what happened |
+| `blurb` | a short summary — the gist in a sentence or two |
+| `sources` | what this headline rests on: `[{"name": "...", "url": "...", "note": "..."}]` |
+| `sourcing_grade` | optional: `sourced`, `single-source`, `infotainment`, `opinion` — recorded, never enforced |
+
+## Before you file: reuse the names
+
+Call `news_subjects` first (optionally with an `area`). If the subject is already
+tracked, use the **exact area and subject spelling** it lists. The desk matches
+names case-insensitively, so `ram prices` and `RAM prices` are one subject —
+but the first spelling filed is the one everyone sees. Mint a new subject only
+when nothing tracked fits; keep it short and specific.
+
+## Your sources are your lens
+
+Pick sources from your own list — the outlets you trust, kept in your workspace
+(your beat sheet / `state.json` sources). Two reporters on the same subject cite
+different sources on purpose: the desk never supplies, pools, or scores a source
+list. Cite what the headline actually rests on.
+
+## Filing
+
+`news_file(byline="<you>", area=..., subject=..., headline=..., blurb=..., sources=[...])`
+
+Then report the id the tool returned. If the tool refuses (422), the message
+names the field — fix it and file once more, and never file the same headline
+twice.
+
+## Reading the desk back
+
+- `news_board(area=?, subject=?, limit=?, before_id=?)` — the newest filings,
+  newest first; page back with `before_id` (the last id on the page). Filter
+  by area or subject to follow one thing over time.
+- `news_read(id)` — one filing in full.
+- `news_subjects(area=?)` — what the desk tracks: area, subject, filing count,
+  last filed time.
+
+Read the subject's existing filings before you file, so you do not repeat a
+headline the desk already carries.

@@ -62,6 +62,7 @@ def test_the_descriptors_are_declarative_gras_and_carry_a_capability():
         "news_file",
         "news_read",
         "news_board",
+        "news_subjects",
     ]
     for tool in NEWS_DESK_TOOLS:
         assert is_declarative("http")
