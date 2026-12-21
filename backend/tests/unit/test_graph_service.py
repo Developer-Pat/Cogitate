@@ -52,9 +52,16 @@ def _app_db(tmp_path, monkeypatch, live_db_path):
     conn = sqlite3.connect(str(db_copy))
     try:
         tool_id = conn.execute("SELECT id FROM tools WHERE slug = 'datetime'").fetchone()[0]
+        # NAME EVERY NOT NULL COLUMN WITH NO SQL DEFAULT. The ORM-side `default=` values
+        # (execution_mode, is_builtin, allow_delegation, fallback_enabled) are Python-side
+        # only — a fresh schema built by create_all or the baseline migration has no DEFAULT
+        # clause for them, so a raw INSERT that omits one fails on a runner (measured in CI:
+        # NOT NULL constraint failed: agents.execution_mode). The local installation's DB
+        # only carries those defaults from an old ALTER TABLE.
         conn.execute(
-            "INSERT INTO agents (id, name, description, provider, model, is_active) "
-            "VALUES (?, ?, ?, ?, ?, 1)",
+            "INSERT INTO agents (id, name, description, provider, model, is_active, "
+            "is_builtin, allow_delegation, fallback_enabled, execution_mode) "
+            "VALUES (?, ?, ?, ?, ?, 1, 0, 1, 1, 'llm')",
             (PROBE_AGENT_ID, PROBE_AGENT, "the graph walk's subject", "ollama", "probe-model"),
         )
         conn.execute(
