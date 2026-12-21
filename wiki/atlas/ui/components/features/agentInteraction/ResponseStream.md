@@ -3,14 +3,14 @@ title: ResponseStream
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/ResponseStream.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [type/component, domain/atlas-ui]
 ---
 # ResponseStream
 
 **Path**: `frontend/src/components/features/agentInteraction/ResponseStream.tsx`
-**Last Updated**: 2026-12-06
+**Last Updated**: 2026-12-21
 
 ## Purpose
 
@@ -18,7 +18,7 @@ The message **list**: the scrolling container, the auto-scroll, the mermaid pass
 
 What it owns:
 
-- **Auto-scroll** — follows the bottom while `autoScroll` is true; the scroll handler turns it off once the reader is more than 50 px above the bottom, and back on when they return.
+- **Auto-scroll** — the mode comes from Settings → Appearance (`appearance.chatAutoScroll`): `onDemand` follows the bottom only while the reader is at it (the scroll handler tracks `atBottom`, 50 px past the bottom edge counts as at the bottom); `always` pins to the bottom even when scrolled away; `off` never moves the view.
 - **The TTS subscription** — one subscription for the whole page, handed to every bubble as `speakState` + `activeKey`; unmount cancels the queue (no zombie voices).
 - **The mermaid pass** — after streaming stops and on message change, `mermaid.run()` over any unrendered `.mermaid` blocks, 100 ms after paint.
 - **The fold-hover expand** — delegated at the container: hovering a collapsed `.report-fold`'s summary for 1500 ms opens it; the timer is cleared on leave, on unmount, and re-armed only for a different fold.
@@ -58,10 +58,10 @@ const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = fa
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `react` (`useState`, `useEffect`, `useRef`, `memo`) | Hooks | autoScroll + speak state, the mermaid effects, the hover timer and the memo comparator |
+| `react` (`useState`, `useEffect`, `useRef`, `memo`) | Hooks | atBottom + speak state, the mermaid effects, the hover timer and the memo comparator |
 | `mermaid` | Library | `mermaid.initialize({ startOnLoad: false, theme: 'dark' })`, then `run()` after streaming |
 | `ttsService` | Service | `state`, `subscribe`, `activeKey`, `cancel()` — the page-wide speak controls |
-| `useSettingsStore` | Store | `general.showPipelineIndicators` and `appearance.chatBubbleGhost`, both handed to the bubbles |
+| `useSettingsStore` | Store | `general.showPipelineIndicators`, `appearance.chatBubbleGhost` (handed to the bubbles) and `appearance.chatAutoScroll` (the auto-scroll mode) |
 | `frontendLoggingService` | Service | Trails both mermaid passes |
 | `MessageBubble` (`./MessageBubble`) | Child | Every row; receives the message, the flags and (last row only) the cognitive state |
 | `CognitiveState` | Type | `services/domain/StreamingService` — the prop's shape |
@@ -83,7 +83,7 @@ const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = fa
 
 | State | Type | Purpose |
 |---|---|---|
-| `autoScroll` | `boolean` | Follow the bottom; false once the reader scrolls up past 50 px |
+| `atBottom` | `boolean` | Whether the reader is at the bottom (within 50 px); `onDemand` follows only while it is true |
 | `speakState` | `ttsService.state` | Mirrored from the service's subscription |
 | `messagesEndRef` | ref | The scroll sentinel; scrolls its nearest `.overflow-y-auto` ancestor |
 | `foldHoverTimer` / `hoveredFoldRef` | refs | The 1500 ms hover-expand, one timer for the list |

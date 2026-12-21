@@ -5,8 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-07-27
-updated: 2026-11-29
-verified: 2026-11-29
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [domain/help]
 ---
 
@@ -21,7 +21,8 @@ that lives on Setup and the Provider Dashboard.
 - **Theme** — 🌙 Dark, ☀️ Light, 🎨 Vibrant; **Auto Theme** follows the
   system preference.
 - **Theme Enhancements** — Font Size (12–24px), Compact Mode, Ghost Chat
-  Bubbles, Quiet Mode, Keep the Command Box Open, Show Animations, Reduced
+  Bubbles, Quiet Mode, Keep the Command Box Open, Chat Auto-Scroll (On demand /
+  Follow always / Off — whether the chat view follows new content), Show Animations, Reduced
   Motion, High Contrast.
 - **Save Appearance** — writes the changes; they are stored with the
   install's settings (backend), not only in this browser.
