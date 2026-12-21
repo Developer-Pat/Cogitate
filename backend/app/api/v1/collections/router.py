@@ -23,7 +23,7 @@ from app.domain.collections.schemas import (
     CollectionContainsResponse,
 )
 from app.domain.agent_kits.schemas import AgentOwnersResponse
-from app.domain.collections.service import CollectionService
+from app.domain.collections.service import CollectionService, DuplicateCollectionNameError
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +73,11 @@ async def create_collection(
         collection = await service.create_collection(collection_data)
         _announce("created", {"collection_id": collection.id, "name": getattr(collection, "name", None), "event": "created"})
         return cast(CollectionResponse, collection)
+    except DuplicateCollectionNameError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(e)
+        )
     except Exception as e:
         logger.error(f"Failed to create collection: {e}")
         raise HTTPException(
@@ -151,7 +156,13 @@ async def update_collection(
     Can update name, description, color, icon, and active status.
     """
     service = _get_collection_service(db)
-    collection = await service.update_collection(collection_id, collection_data)
+    try:
+        collection = await service.update_collection(collection_id, collection_data)
+    except DuplicateCollectionNameError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(e)
+        )
 
     if not collection:
         raise HTTPException(

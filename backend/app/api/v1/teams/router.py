@@ -20,7 +20,7 @@ from app.domain.collections.schemas import (
     CollectionItemCreate,
     CollectionItemResponse,
 )
-from app.domain.collections.service import CollectionService
+from app.domain.collections.service import CollectionService, DuplicateCollectionNameError
 from app.domain.tools.team_tools_schemas import (
     TeamToolCreate,
     TeamToolResponse,
@@ -90,6 +90,11 @@ async def create_team(
         _announce("created", {"team_id": team.id, "name": getattr(team, "name", None), "event": "created"})
         logger.info(f"Created team: {team.id} ({team.name})")
         return cast(CollectionResponse, team)
+    except DuplicateCollectionNameError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(e)
+        )
     except Exception as e:
         logger.error(f"Failed to create team: {e}")
         raise HTTPException(
@@ -166,7 +171,13 @@ async def update_team(
     Can update name, description, color, icon, and active status.
     """
     service = _get_collection_service(db)
-    team = await service.update_collection(team_id, team_data)
+    try:
+        team = await service.update_collection(team_id, team_data)
+    except DuplicateCollectionNameError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(e)
+        )
 
     if not team:
         raise HTTPException(

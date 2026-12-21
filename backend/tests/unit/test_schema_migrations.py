@@ -281,3 +281,69 @@ async def test_the_index_backfill_downgrade_keeps_the_thirteen(tmp_path):
 
     assert _BACKFILLED_INDEXES <= _index_names(path)
     assert _version(url) == ["0003"]
+
+
+def _name_index_unique(path: Path) -> bool:
+    connection = sqlite3.connect(path)
+    try:
+        for row in connection.execute("PRAGMA index_list(collections)"):
+            if row[1] == "ix_collections_name_user":
+                return bool(row[2])
+        return False
+    finally:
+        connection.close()
+
+
+def _make_collection_name_index_non_unique(path: Path) -> None:
+    """The pre-0005 shape: the same index name, `unique=0`."""
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute("DROP INDEX ix_collections_name_user")
+        connection.execute("CREATE INDEX ix_collections_name_user ON collections (user_key, name)")
+        connection.commit()
+    finally:
+        connection.close()
+
+
+async def test_0005_makes_the_collection_name_index_unique_on_a_stale_install(tmp_path):
+    """A pre-0005 database carries the non-unique index — 0005 swaps it for the UNIQUE one."""
+    url = _url(tmp_path / "collections-stale.db")
+    path = Path(url.replace("sqlite:///", ""))
+    _create_all(url)
+    _make_collection_name_index_non_unique(path)
+    command.stamp(_config(url), "0004")
+
+    outcome = await apply_pending_migrations(url)
+
+    assert outcome.action == "upgraded"
+    assert (outcome.from_rev, outcome.to_rev) == ("0004", _head())
+    assert _name_index_unique(path)
+
+
+async def test_0005_leaves_a_create_all_built_unique_index_alone(tmp_path):
+    """A database built after the model change already has the UNIQUE index: guard, don't fail."""
+    url = _url(tmp_path / "collections-fresh.db")
+    path = Path(url.replace("sqlite:///", ""))
+    _create_all(url)
+    command.stamp(_config(url), "0004")
+
+    outcome = await apply_pending_migrations(url)
+
+    assert outcome.action == "upgraded"
+    assert _version(url) == [_head()]
+    assert _name_index_unique(path)
+
+
+async def test_0005_downgrade_restores_the_non_unique_index(tmp_path):
+    url = _url(tmp_path / "collections-downgrade.db")
+    path = Path(url.replace("sqlite:///", ""))
+    _create_all(url)
+    _make_collection_name_index_non_unique(path)
+    command.stamp(_config(url), "0004")
+    await apply_pending_migrations(url)
+    assert _name_index_unique(path)
+
+    command.downgrade(_config(url), "0004")
+
+    assert ("collections", "ix_collections_name_user") in _index_names(path)
+    assert not _name_index_unique(path)
