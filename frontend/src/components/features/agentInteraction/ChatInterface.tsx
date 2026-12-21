@@ -375,11 +375,13 @@ function ChatInterface({
 
             {/* Input Container with buttons inside */}
             <div className="border border-[var(--chat-input-border)] rounded-2xl px-3 py-2 bg-[var(--chat-input-bg)]">
-              {/* Message Input */}
+              {/* Message Input. px-1, not p-0: at zero padding the textarea's own clip
+                  edge sits at the text origin and the first glyph's left stem is cut —
+                  an 'h' reads as an 'n'. The wrapper's px-3 is outside the clip. */}
               <div className="form-control mb-1">
                 <textarea
                   ref={textareaRef}
-                  className="textarea w-full resize-none min-h-[50px] max-h-[200px] rounded-xl border-0 focus:outline-none focus:ring-0 p-0 text-[var(--chat-input-text)] bg-transparent"
+                  className="textarea w-full resize-none min-h-[50px] max-h-[200px] rounded-xl border-0 focus:outline-none focus:ring-0 px-1 py-0 text-[var(--chat-input-text)] bg-transparent"
                   placeholder={placeholder}
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}

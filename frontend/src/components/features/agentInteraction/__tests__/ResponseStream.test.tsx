@@ -353,6 +353,88 @@ describe('the per-update markdown parse count (the streaming arc, Phase A)', () 
   })
 })
 
+// ── THE CHAT AUTO-SCROLL MODE (2026-12-21) ─────────────────────────────────
+// The view jumped to the end while an answer streamed. Settings → Appearance now
+// picks the mode: 'onDemand' follows only while at the bottom (the old behaviour),
+// 'always' pins, 'off' never moves the view. The scroll container is a plain div;
+// its geometry is defined on the element (jsdom reports 0 for both).
+describe('the chat auto-scroll mode', () => {
+  const msg = (content: string, id: string) => ({
+    id,
+    role: 'assistant' as const,
+    content,
+    timestamp: new Date('2026-12-21T12:00:00Z'),
+  })
+
+  const withMode = (mode: 'onDemand' | 'always' | 'off') => {
+    vi.mocked(useSettingsStore).mockImplementation((selector) =>
+      selector({
+        settings: { general: { showPipelineIndicators: false }, appearance: { chatAutoScroll: mode } },
+      } as never),
+    )
+  }
+
+  const scrollable = (container: HTMLElement) => {
+    const scroller = container.querySelector('.overflow-y-auto') as HTMLElement
+    Object.defineProperty(scroller, 'scrollHeight', { value: 800, configurable: true })
+    Object.defineProperty(scroller, 'clientHeight', { value: 200, configurable: true })
+    return scroller
+  }
+
+  afterEach(() => {
+    vi.mocked(useSettingsStore).mockReset()
+    vi.mocked(useSettingsStore).mockImplementation((s) =>
+      s({ settings: { general: { showPipelineIndicators: false } } } as never),
+    )
+  })
+
+  it("'off' never moves the view", () => {
+    withMode('off')
+    const first = msg('First.', 'm1')
+    const { container, rerender } = render(<ResponseStream messages={[first]} isStreaming={false} />)
+    const scroller = scrollable(container)
+    scroller.scrollTop = 123
+    rerender(<ResponseStream messages={[first, msg('Second.', 'm2')]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(123)
+  })
+
+  it("'always' pins to the bottom on every new message, even when scrolled away", () => {
+    withMode('always')
+    const first = msg('First.', 'm1')
+    const { container, rerender } = render(<ResponseStream messages={[first]} isStreaming={false} />)
+    const scroller = scrollable(container)
+    scroller.scrollTop = 0
+    rerender(<ResponseStream messages={[first, msg('Second.', 'm2')]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(800)
+  })
+
+  it("'onDemand' follows at the bottom, stops when scrolled away, resumes at the bottom", () => {
+    withMode('onDemand')
+    const first = msg('First.', 'm1')
+    const second = msg('Second.', 'm2')
+    const { container, rerender } = render(<ResponseStream messages={[first]} isStreaming={false} />)
+    const scroller = scrollable(container)
+
+    // at the bottom by default: a new message scrolls to the bottom
+    scroller.scrollTop = 0
+    rerender(<ResponseStream messages={[first, second]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(800)
+
+    // the reader scrolls up: the next message leaves the view where it is
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller)
+    const third = msg('Third.', 'm3')
+    rerender(<ResponseStream messages={[first, second, third]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(0)
+
+    // back at the bottom: following resumes
+    scroller.scrollTop = 650
+    fireEvent.scroll(scroller)
+    rerender(<ResponseStream messages={[first, second, third, msg('Fourth.', 'm4')]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(800)
+  })
+})
+
 // ── THE EMPTY STATE ─────────────────────────────────────────────────────────
 describe('the empty state — no session open', () => {
   beforeEach(() => {

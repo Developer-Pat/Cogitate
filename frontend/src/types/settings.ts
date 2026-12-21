@@ -64,6 +64,8 @@ export interface GeneralSettings {
 /**
  * Appearance settings
  */
+export type ChatAutoScroll = 'onDemand' | 'always' | 'off';
+
 export interface AppearanceSettings {
   theme: ThemeMode;
   fontSize: number;
@@ -74,6 +76,11 @@ export interface AppearanceSettings {
    * hovering shows a soft backlight glow — no fill change (the
    * burn/dodge tokens were removed 2026-09-03). */
   chatBubbleGhost: boolean;
+  /** THE CHAT AUTO-SCROLL (2026-12-21, the user's ask — the view jumped to the end
+   * while an answer streamed): 'onDemand' (default) follows the newest content only
+   * while the reader is at the bottom — scrolling away stops it, scrolling back
+   * resumes; 'always' pins to the bottom; 'off' never moves the view. */
+  chatAutoScroll: ChatAutoScroll;
   /** THE CONTROL LOUDNESS (2026-09-05, Quiet Mode): 'normal' =
    * DaisyUI solid fills; 'quiet' = the app-wide quiet layer (the
    * semantic fills demote to outlines — html[data-loudness]). */
@@ -131,6 +138,7 @@ export const SettingsSchema = z.object({
     compactMode: z.boolean(),
     showAnimations: z.boolean(),
     chatBubbleGhost: z.boolean(),
+    chatAutoScroll: z.enum(['onDemand', 'always', 'off']),
     loudness: z.enum(['normal', 'quiet']),
     keepCommandBoxOpen: z.boolean(),
   }),
@@ -167,6 +175,7 @@ export const defaultSettings: Settings = {
     compactMode: false,
     showAnimations: true,
     chatBubbleGhost: false,
+    chatAutoScroll: 'onDemand',
     loudness: 'normal',
     keepCommandBoxOpen: false,
   },

@@ -179,6 +179,8 @@ const Settings: React.FC = () => {
               onLoudnessChange={(v) => updateAppearanceSetting('loudness', v)}
               keepCommandBoxOpen={settings.appearance.keepCommandBoxOpen}
               onKeepCommandBoxOpenChange={(v) => updateAppearanceSetting('keepCommandBoxOpen', v)}
+              chatAutoScroll={settings.appearance.chatAutoScroll}
+              onChatAutoScrollChange={(v) => updateAppearanceSetting('chatAutoScroll', v)}
             />
 
             <div className="card-actions justify-end mt-2">

@@ -11,6 +11,7 @@
 import { useState, useEffect, useRef, memo } from 'react'
 import mermaid from 'mermaid'
 import type { ResponseStreamProps } from '@/types/agentInteraction'
+import type { ChatAutoScroll } from '@/types/settings'
 import type { CognitiveState } from '@/services/domain/StreamingService'
 import { ttsService } from '@/services/ttsService'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -27,8 +28,16 @@ const ResponseStream = ({
   cognitiveState,
 }: ResponseStreamProps & { theaterMode?: boolean; cognitiveState?: CognitiveState }) => {
   const showPipelineIndicators = useSettingsStore((s) => s.settings.general.showPipelineIndicators)
+  // THE AUTO-SCROLL MODE (2026-12-21, the user's ask — the view jumped to the end
+  // while an answer streamed): Settings → Appearance. 'onDemand' (the default, and
+  // what this component did before the setting existed) follows the newest content
+  // only while the reader is at the bottom; 'always' pins to the bottom even when
+  // scrolled away; 'off' never moves the view.
+  const chatAutoScroll: ChatAutoScroll = useSettingsStore(
+    (s) => s.settings?.appearance?.chatAutoScroll ?? 'onDemand',
+  )
   const messagesEndRef = useRef<HTMLDivElement>(null)
-  const [autoScroll, setAutoScroll] = useState(true)
+  const [atBottom, setAtBottom] = useState(true)
   // THE SPEAK STATE (2026-08-30, the _24 P1 build; 2026-09-04, the
   // chat-audio rework P3): the SERVICE owns the playback — this
   // component subscribes to the state and hands it to each bubble,
@@ -40,16 +49,19 @@ const ResponseStream = ({
   // to the page — no zombie voices).
   useEffect(() => () => ttsService.cancel(), [])
 
-  // Auto-scroll to bottom when new messages arrive or content updates (streaming)
+  // Auto-scroll to bottom when new messages arrive or content updates (streaming),
+  // as far as the setting allows: 'always' pins, 'onDemand' only while at bottom,
+  // 'off' never.
   useEffect(() => {
-    if (autoScroll && messagesEndRef.current) {
-      // Scroll the messages container, not the entire page
-      const messagesContainer = messagesEndRef.current.closest('.overflow-y-auto')
-      if (messagesContainer) {
-        messagesContainer.scrollTop = messagesContainer.scrollHeight
-      }
+    if (!messagesEndRef.current) return
+    const follow = chatAutoScroll === 'always' || (chatAutoScroll === 'onDemand' && atBottom)
+    if (!follow) return
+    // Scroll the messages container, not the entire page
+    const messagesContainer = messagesEndRef.current.closest('.overflow-y-auto')
+    if (messagesContainer) {
+      messagesContainer.scrollTop = messagesContainer.scrollHeight
     }
-  }, [messages, autoScroll]) // Trigger on any message changes (including content updates during streaming)
+  }, [messages, chatAutoScroll, atBottom]) // Trigger on any message changes (including content updates during streaming)
 
   // Render mermaid diagrams when streaming completes
   useEffect(() => {
@@ -94,7 +106,7 @@ const ResponseStream = ({
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget
     const isAtBottom = scrollHeight - scrollTop <= clientHeight + 50
-    setAutoScroll(isAtBottom)
+    setAtBottom(isAtBottom)
   }
 
   // THE GHOST MODE (2026-09-01, the user's ask — the try-on-the-
