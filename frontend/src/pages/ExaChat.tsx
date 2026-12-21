@@ -3,6 +3,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary'
 import { HelpButton } from '../components/help'
 import ResponseStream from '../components/features/agentInteraction/ResponseStream'
 import ChatInterface from '../components/features/agentInteraction/ChatInterface'
+import { useChatLayout } from '../components/features/agentInteraction/useChatLayout'
 import SessionManager from '../components/features/agentInteraction/SessionManager'
 import CognitiveTraceDebugOverlay from '../components/features/agentInteraction/CognitiveTraceDebugOverlay'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -95,6 +96,7 @@ export default function ExaChat() {
   // holds the source='exa' sessions (the agent page's are filtered
   // out server-side).
   const [exaSidebarOpen, setExaSidebarOpen] = useState(false)
+  const exaLayout = useChatLayout(exaSidebarOpen, setExaSidebarOpen)
   const [exaSessions, setExaSessions] = useState<ConversationSession[]>([])
   const [isLoadingExaSessions, setIsLoadingExaSessions] = useState(false)
   // THE SESSION LIST LOADER: refresh the panel's list from the
@@ -1243,6 +1245,9 @@ export default function ExaChat() {
               onExaAction={exaSend}
               exaPromptHistory={promptHistory}
               onToggleRightPanel={() => setExaSidebarOpen((open) => !open)}
+              onToggleBothPanels={exaLayout.toggleBothPanels}
+              fullScreen={exaLayout.fullScreen}
+              onToggleFullScreen={exaLayout.toggleFullScreen}
             />
           </div>
 

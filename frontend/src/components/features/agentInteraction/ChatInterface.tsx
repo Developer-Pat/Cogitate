@@ -4,7 +4,7 @@ import MacroKeyboard from './MacroKeyboard'
 import LoadingIndicator from './LoadingIndicator'
 import AttachmentPreview from './AttachmentPreview'
 import { BadgeButton } from '@/components/ui/BadgeButton'
-import { Paperclip, PanelLeft, PanelRight, PanelsLeftRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
+import { Paperclip, PanelLeft, PanelRight, PanelsLeftRight, ChevronsDownUp, ChevronsUpDown, Columns2, Maximize2, Minimize2 } from 'lucide-react'
 import { attachmentService } from '@/services/domain/AttachmentService'
 import { useSystemMacrosStore } from '@/stores/macroSetsStore'
 import { useNotificationStore } from '@/stores/notificationStore'
@@ -17,6 +17,12 @@ interface ChatInterfaceProps {
   placeholder?: string
   onStopStreaming?: () => void
   onToggleRightPanel?: () => void
+  /** THE LAYOUT PAIR (2026-12-21, the user's ask): "Toggle both panels" and
+   * "Full screen" — the page owns both panel states (the right panel is page-local,
+   * the rail is in uiStore), so it hands the actions in; the flyout renders them. */
+  onToggleBothPanels?: () => void
+  fullScreen?: boolean
+  onToggleFullScreen?: () => void
   // THE DESELECT + TOSS CONTROLS (2026-09-11, the user's ask): the
   // agent-chat passes both; the Exa chat passes neither, so the pair
   // stays hidden there.
@@ -49,6 +55,9 @@ function ChatInterface({
   placeholder = "Type your message...",
   onStopStreaming,
   onToggleRightPanel,
+  onToggleBothPanels,
+  fullScreen = false,
+  onToggleFullScreen,
   // DEPRECATED(2026-09-15): not destructured — the Deselect button moved to
   // SessionManager's header. It stays in the interface above so the page's existing
   // pass-through remains legal, and to keep the removal greppable.
@@ -644,6 +653,37 @@ function ChatInterface({
                             Toggle navigation
                           </button>
                         </li>
+                        {/* THE PAIR (2026-12-21, the user's ask): one toggle for both
+                            panels — hides both when both are visible, shows both
+                            otherwise. */}
+                        <li>
+                          <button
+                            type="button"
+                            disabled={!onToggleBothPanels}
+                            className="flex items-center gap-2 text-sm disabled:opacity-40"
+                            onClick={(e) => { e.stopPropagation(); onToggleBothPanels?.() }}
+                          >
+                            <Columns2 className="w-4 h-4" />
+                            Toggle both panels
+                          </button>
+                        </li>
+                        {/* FULL SCREEN: both panels away + the browser's own full
+                            screen mode; leaving it restores the panels. */}
+                        <li>
+                          <button
+                            type="button"
+                            disabled={!onToggleFullScreen}
+                            className="flex items-center gap-2 text-sm disabled:opacity-40"
+                            onClick={(e) => { e.stopPropagation(); onToggleFullScreen?.() }}
+                          >
+                            {fullScreen ? (
+                              <Minimize2 className="w-4 h-4" />
+                            ) : (
+                              <Maximize2 className="w-4 h-4" />
+                            )}
+                            {fullScreen ? 'Exit full screen' : 'Full screen'}
+                          </button>
+                        </li>
                       </ul>
                     </div>
                   </div>
@@ -707,6 +747,9 @@ export default memo(ChatInterface, (prevProps, nextProps) => {
   const onSendMessageSame = prevProps.onSendMessage === nextProps.onSendMessage
   const onStopStreamingSame = prevProps.onStopStreaming === nextProps.onStopStreaming
   const onToggleRightPanelSame = prevProps.onToggleRightPanel === nextProps.onToggleRightPanel
+  const onToggleBothPanelsSame = prevProps.onToggleBothPanels === nextProps.onToggleBothPanels
+  const fullScreenSame = prevProps.fullScreen === nextProps.fullScreen
+  const onToggleFullScreenSame = prevProps.onToggleFullScreen === nextProps.onToggleFullScreen
 
   return (
     isStreamingSame &&
@@ -715,6 +758,9 @@ export default memo(ChatInterface, (prevProps, nextProps) => {
     agentIdSame &&
     onSendMessageSame &&
     onStopStreamingSame &&
-    onToggleRightPanelSame
+    onToggleRightPanelSame &&
+    onToggleBothPanelsSame &&
+    fullScreenSame &&
+    onToggleFullScreenSame
   )
 })

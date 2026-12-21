@@ -11,6 +11,7 @@ import { navigateTo } from '../services/crossTab/navigationService'
 import AgentListSelector from '../components/features/agentInteraction/AgentListSelector'
 import ResponseStream from '../components/features/agentInteraction/ResponseStream'
 import ChatInterface from '../components/features/agentInteraction/ChatInterface'
+import { useChatLayout } from '../components/features/agentInteraction/useChatLayout'
 import { ExaPromptFlyout } from '../components/features/agentInteraction/ExaPromptFlyout'
 import { HelpButton } from '../components/help'
 import SessionManager from '../components/features/agentInteraction/SessionManager'
@@ -30,6 +31,7 @@ export default function Chat() {
   usePageTitle('Agent Chat', 'Interact with AI agents using streaming responses')
 
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const layout = useChatLayout(sidebarOpen, setSidebarOpen)
 
   
   // Restore persisted team selection
@@ -329,6 +331,9 @@ export default function Chat() {
                   : `Message ${selectedAgent.name}...`
               }
               onToggleRightPanel={() => setSidebarOpen(!sidebarOpen)}
+              onToggleBothPanels={layout.toggleBothPanels}
+              fullScreen={layout.fullScreen}
+              onToggleFullScreen={layout.toggleFullScreen}
               agentId={selectedAgent?.id}
               pendingPrompt={pendingPrompt}
               onPendingPromptConsumed={() => setPendingPrompt(null)}
