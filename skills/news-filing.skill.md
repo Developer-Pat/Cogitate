@@ -1,7 +1,7 @@
 ---
 name: news-filing
 description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive and read the desk back by area or subject. Use when you check the news or run a sweep, when you file a headline, when you check what is tracked on a subject, or when you read the board."
-version: 1.1.0
+version: 1.2.0
 tags: [news, desk, filing, headlines, subjects]
 ---
 
@@ -36,11 +36,12 @@ sources you cite. Full-length stories come later, in the newsroom's CMS.
 
 ## Before you file: reuse the names
 
-Call `news_subjects` first (optionally with an `area`). If the subject is already
-tracked, use the **exact area and subject spelling** it lists. The desk matches
-names case-insensitively, so `ram prices` and `RAM prices` are one subject —
-but the first spelling filed is the one everyone sees. Mint a new subject only
-when nothing tracked fits; keep it short and specific.
+Call `news_subjects` first (optionally with an `area`). Reuse a tracked subject
+when the story really belongs to it — use the **exact area and subject spelling**
+it lists. The desk matches names case-insensitively, so `ram prices` and
+`RAM prices` are one subject — but the first spelling filed is the one everyone
+sees. When it is a different subject, mint a new one (short and specific): never
+fit a story into an existing name just because that name exists.
 
 ## Your sources are your lens
 
