@@ -1,7 +1,7 @@
 ---
 name: news-filing
-description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive and read the desk back by area or subject. Use when you check the news or run a sweep, when you file a headline, when you check what is tracked on a subject, when a source refuses you — file a blockage incident under area Blockages — or when you read the board."
-version: 1.3.1
+description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive when the user asks, and read the desk back by area or subject. Use when you check the news or run a sweep (report in chat — do not file unless asked), when you file a headline, when you check what is tracked on a subject, when a source refuses you — file a blockage incident under area Blockages — or when you read the board."
+version: 1.4.0
 tags: [news, desk, filing, headlines, subjects]
 ---
 
@@ -13,12 +13,13 @@ sources you cite. Full-length stories come later, in the newsroom's CMS.
 
 ## When you file
 
-- **The user asks you to check the news, run a sweep, or look up what is
-  happening** — after you report the headlines in chat, file each headline you
-  reported with `news_file` (one filing per headline). A news sweep you do not
-  file leaves the desk with no record of it.
-- **The user says "file this", "file these headlines", "file X under Y"** —
-  file exactly what they name, under the area and subject they name.
+- **Not filing is the default.** Reporting in chat is the whole job of a check or a
+  sweep: when the user asks you to check the news, run a sweep, or look something
+  up, report what you found and STOP — do not decide for yourself what is worth
+  filing, and do not file. Wait until you are asked.
+- **File when the user asks.** "file this", "file these headlines", "file X under
+  Y" — file exactly what they name, under the area and subject they name. A macro
+  that asks you to file (e.g. "File the headlines above.") is an ask too.
 - **Nothing to file** — a question answered without news (the time, the weather,
   a fact from a search) is not a headline.
 
@@ -94,4 +95,6 @@ a loop and do not claim content you could not read.**
    - `sources` — the pages you probed: the article (or homepage), the FAQ / robots.txt
 3. **Report it** to the user with the evidence, then stop. The site's history lives on
    the desk: `news_board(subject="<domain>")` is that site's record;
-   `news_subjects(area="Blockages")` lists every blocked site.
+   `news_subjects(area="Blockages")` lists every blocked site. Say what you saw — the
+   reader service got that response: "the reader got 403 on …", not "the site refuses
+   us".
