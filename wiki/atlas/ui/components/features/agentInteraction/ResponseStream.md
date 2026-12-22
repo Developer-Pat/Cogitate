@@ -23,7 +23,7 @@ What it owns:
 - **The mermaid pass** — after streaming stops and on message change, `mermaid.run()` over any unrendered `.mermaid` blocks, 100 ms after paint.
 - **The fold-hover expand** — delegated at the container: hovering a collapsed `.report-fold`'s summary for 1500 ms opens it; the timer is cleared on leave, on unmount, and re-armed only for a different fold.
 - **The cognitiveState hand-off** — passed to the **last** bubble only, so every other bubble's props stay referentially stable while a stream repaints the state.
-- **The empty state** — "No active session. Press the New button (upper right) or select a session from the session panel to get started."
+- **The empty state** — two copies, picked by `hasSession`: with no session open, "No active session. Press the New button (upper right) or select a session from the session panel to get started."; with a session open but no messages yet, "No messages yet — send a message to get started." Both pages pass `hasSession` (agent: `!!currentSession`; Exa: `!!currentExaSession`).
 
 Streaming markdown is rendered block-wise inside `MessageBubble` (`streamingMarkdown.ts` splits; each finished block is memoized). The splitter is conservative — loose lists, nested lists and any document carrying a reference definition are left whole — and only the streaming branch splits, so final output is unchanged. Design: [[dev-notes/frontend/streaming-render|Streaming Render]].
 
@@ -44,6 +44,8 @@ is left alone: it carries an answer.
 export interface ResponseStreamProps {
   messages: ConversationMessage[]
   isStreaming: boolean
+  /** A session is open — picks the empty-state copy (no session vs no messages yet). */
+  hasSession?: boolean
   /** Chat authorization: the Approve/Deny card's resolution. */
   onExaApproval?: (requestId: string, optionId: string) => void
   /** Accepted by the type; MessageBubble renders the delete control. */
@@ -51,7 +53,7 @@ export interface ResponseStreamProps {
 }
 
 // the component adds two
-const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = false, cognitiveState }: ...)
+const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = false, cognitiveState, hasSession = false }: ...)
 ```
 
 ## Dependencies

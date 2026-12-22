@@ -28,6 +28,7 @@ const ResponseStream = ({
   onExaApproval,
   theaterMode = false,
   cognitiveState,
+  hasSession = false,
 }: ResponseStreamProps & { theaterMode?: boolean; cognitiveState?: CognitiveState }) => {
   const showPipelineIndicators = useSettingsStore((s) => s.settings.general.showPipelineIndicators)
   // THE AUTO-SCROLL MODE (2026-12-21, the user's ask — the view jumped to the end
@@ -237,8 +238,9 @@ const ResponseStream = ({
           {messages.length === 0 ? (
             <div className="text-center text-readout py-8">
               <p>
-                No active session. Press the New button (upper right) or select a session from the
-                session panel to get started.
+                {hasSession
+                  ? 'No messages yet — send a message to get started.'
+                  : 'No active session. Press the New button (upper right) or select a session from the session panel to get started.'}
               </p>
             </div>
           ) : (
@@ -304,6 +306,7 @@ export default memo(ResponseStream, (prevProps, nextProps) => {
   const isStreamingSame = prevProps.isStreaming === nextProps.isStreaming
   const theaterModeSame = prevProps.theaterMode === nextProps.theaterMode
   const cognitiveStateSame = prevProps.cognitiveState === nextProps.cognitiveState
+  const hasSessionSame = prevProps.hasSession === nextProps.hasSession
 
-  return messagesSame && isStreamingSame && theaterModeSame && cognitiveStateSame
+  return messagesSame && isStreamingSame && theaterModeSame && cognitiveStateSame && hasSessionSame
 })

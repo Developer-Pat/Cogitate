@@ -538,4 +538,11 @@ describe('the empty state — no session open', () => {
       ),
     ).toBeTruthy()
   })
+
+  it('a fresh session with no messages says so instead of "No active session"', () => {
+    render(<ResponseStream messages={[]} isStreaming={false} hasSession />)
+
+    expect(screen.getByText('No messages yet — send a message to get started.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('No active session')
+  })
 })

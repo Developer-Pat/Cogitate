@@ -34,6 +34,9 @@ interface ChatInterfaceProps {
   onDeselectSession?: () => void
   onTossSession?: () => void
   agentId?: string
+  /** With no active session the Toss slot renders as a second New button (blue, Toss's size) calling this. */
+  hasActiveSession?: boolean
+  onNewSession?: () => void
   exaConnected?: boolean
   onExaAction?: (prompt: string) => void
   exaPromptHistory?: string[]
@@ -42,7 +45,7 @@ interface ChatInterfaceProps {
 }
 ```
 
-Defaults: `disabled = false`, `placeholder = "Type your message..."`.
+Defaults: `disabled = false`, `placeholder = "Type your message..."`, `hasActiveSession = true`.
 
 - `isStreaming` drives the Send/Stop swap, the `Generating...` row and the textarea's `disabled`.
 - `agentId` selects the macro **surface** (`'exa'` when `agentId === 'exa'`, else `'agent'`), pushed into the macro store on mount/change.
@@ -51,6 +54,7 @@ Defaults: `disabled = false`, `placeholder = "Type your message..."`.
   uploads against it), so a `sessionId` prop would guard nothing — the one that existed gated the
   paperclip out of both call sites.
 - `onTossSession` hides the Toss button when absent; `onToggleRightPanel` keeps the Layout flyout rendered and disables only its "Toggle sessions panel" item ("Toggle navigation" stays live). The agent page passes both, the Exa page neither.
+- **The Toss ⇄ New slot** — `hasActiveSession` + `onNewSession`: with an active session the button is Toss (red); with none it is a second New button in the Toss button's own geometry (blue, `text-primary`), calling `onNewSession` — the sidebar New button's action (`utils/newSessionFeedback.ts` holds the shared guard + toast). With no `onNewSession` it stays Toss.
 - **The layout pair (2026-12-21)** — `onToggleBothPanels`, `fullScreen`, `onToggleFullScreen`: the flyout's "Toggle both panels" and "Full screen" entries. The page owns both panel states (the right panel is page-local, the rail is in `uiStore`) so it passes the actions in; the entries disable without handlers. `useChatLayout.ts` (same dir) is the companion hook both pages use — it hides both panels when both are visible and shows both otherwise, and its Full screen hides both + enters the browser's full screen mode and restores the panels on exit (control again or Escape).
 
 ## Dependencies
@@ -121,7 +125,7 @@ The `memo` comparator compares `isStreaming`, `disabled`, `placeholder`, `agentI
 | Stop | Visible while streaming; calls `onStopStreaming`. |
 | Clear (X) | Appears with any draft or attachment; empties both and refocuses. |
 | Character count | The draft's length, shown left of Clear. |
-| Toss | `onTossSession` — deletes the session and opens a fresh one with the same agent, no confirm (the blank session is the confirmation), disabled mid-stream. |
+| Toss / New | With an active session: Toss — `onTossSession` deletes the session and opens a fresh one with the same agent, no confirm (the blank session is the confirmation), disabled mid-stream. With no active session: New — same size, blue, calls `onNewSession` (the sidebar New button's action) when the page passes it. |
 | Collapse long responses | DOM-driven: toggles every `.report-fold` except the last; the folds' actual open state picks the direction; a toast + a frontend-log entry report the result. |
 | Layout flyout | Opens upward: "Toggle sessions panel" (`onToggleRightPanel`, disabled without a handler), "Toggle navigation" (`toggleSidebar`), "Toggle both panels" (`onToggleBothPanels`) and "Full screen" / "Exit full screen" (`onToggleFullScreen`, label follows `fullScreen`). |
 | Attach | Always rendered; opens the hidden file input; staged files are uploaded at send; the count rides the button. |

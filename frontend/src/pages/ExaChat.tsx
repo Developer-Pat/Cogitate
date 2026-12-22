@@ -1204,6 +1204,7 @@ export default function ExaChat() {
               messages={exaMessages}
               isStreaming={exaBusy}
               cognitiveState={busCognitiveState}
+              hasSession={!!currentExaSession}
             />
           </div>
 

@@ -155,7 +155,8 @@ The input's controls live in two groups:
 
 **The send column** (right) — Send on top, and beneath it:
 - **Toss** — deletes the current session and opens a fresh one with the
-  same agent.
+  same agent. With no active session it reads **New** (blue) and starts
+  a new session, like the New button in the session panel.
 - **Collapse long responses** — collapses every response fold except
   the last one (click again to expand them all).
 - **Layout controls** — the layout flyout: toggle the session sidebar, the

@@ -1,10 +1,11 @@
 
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { usePageTitle } from '../hooks/usePageTitle'
 
 import AgentSelector from '../components/features/agentInteraction/AgentSelector'
 import { useMessageStore, selectUnreadCount } from '../stores/messageStore'
+import { useNotificationStore } from '../stores/notificationStore'
 import { usePromptHistoryStore } from '../stores/promptHistoryStore'
 import { frontendLoggingService } from '../services/frontendLoggingService'
 import { navigateTo } from '../services/crossTab/navigationService'
@@ -21,6 +22,7 @@ import { useTracePanel } from '../hooks/useTracePanel'
 
 
 import { collectionsService } from '../services/domain/CollectionsService'
+import { startNewSession } from '../utils/newSessionFeedback'
 
 
 
@@ -89,6 +91,17 @@ export default function Chat() {
   } = useAgentInteraction()
 
   const { selectedAgent, currentSession, isStreaming, isReloadingSessions } = state
+
+  // THE COMPOSER'S NEW SLOT: the Toss button with no active session is a second
+  // New button — the sidebar New button's same guard, create and toast.
+  const addNotification = useNotificationStore((s) => s.addNotification)
+  const handleNewSession = useCallback(() => {
+    startNewSession(() => { createNewSession() }, addNotification, {
+      variant: 'agent',
+      hasAgent: !!selectedAgent,
+      agentName: selectedAgent?.name,
+    })
+  }, [createNewSession, addNotification, selectedAgent])
 
   // THE UI PUMP (Step 3): the cognitive state comes from the BUS
   // (useTracePanel — chat:* events) instead of the stream parsing.
@@ -303,6 +316,7 @@ export default function Chat() {
               messages={messages}
               isStreaming={isStreaming}
               cognitiveState={busCognitiveState}
+              hasSession={!!currentSession}
             />
           </div>
 
@@ -323,6 +337,8 @@ export default function Chat() {
               onStopStreaming={stopStreaming}
               onDeselectSession={handleDeselectSession}
               onTossSession={handleTossSession}
+              hasActiveSession={!!currentSession}
+              onNewSession={handleNewSession}
               placeholder={
                 !selectedAgent
                   ? "Select an agent to start chatting..."

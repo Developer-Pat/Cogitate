@@ -32,6 +32,12 @@ interface ChatInterfaceProps {
   onDeselectSession?: () => void
   onTossSession?: () => void
   agentId?: string
+  /** THE TOSS ⇄ NEW SLOT: with an active session the button is Toss (red, deletes
+   *  the session and starts a fresh one with the same agent). With NO active
+   *  session it becomes a second New button — blue, the Toss button's own size —
+   *  calling onNewSession (the sidebar New button's action). */
+  hasActiveSession?: boolean
+  onNewSession?: () => void
   // THE EXA-ONLY (2026-08-28, the user's ask): the ACP-actions +
   // the prompt-history live in the INPUT toolbar (just left of the
   // right-panel toggle!) — the agent-chat doesn't pass them → the
@@ -64,6 +70,8 @@ function ChatInterface({
   // onDeselectSession,
   onTossSession,
   agentId,
+  hasActiveSession = true,
+  onNewSession,
   exaConnected,
   onExaAction,
   exaPromptHistory,
@@ -526,8 +534,13 @@ function ChatInterface({
                         agent. No confirm and no toast: the new blank session is
                         its own confirmation, and the hook logs what was tossed.
                         Disabled mid-stream — tossing a live turn would race the
-                        in-flight write. */}
-                    {onTossSession && (
+                        in-flight write.
+
+                        THE TOSS ⇄ NEW SLOT: with NO active session the button
+                        becomes a second New button — the same geometry, blue
+                        (text-primary, where Toss is text-error) — and calls
+                        onNewSession (the sidebar New button's own action). */}
+                    {onTossSession && (hasActiveSession || !onNewSession ? (
                       <div className="tooltip tooltip-top" data-tip="Toss — delete this session and start a new one with the same agent">
                         <button
                           type="button"
@@ -539,7 +552,19 @@ function ChatInterface({
                           Toss
                         </button>
                       </div>
-                    )}
+                    ) : (
+                      <div className="tooltip tooltip-top" data-tip="Create new session">
+                        <button
+                          type="button"
+                          onClick={() => onNewSession()}
+                          disabled={isStreaming}
+                          aria-label="Create new session"
+                          className="px-2 py-1 text-xs font-semibold rounded-lg transition-colors bg-base-200 text-primary hover:bg-base-300"
+                        >
+                          New
+                        </button>
+                      </div>
+                    ))}
                     {/* THE COLLAPSE-RESPONSES BUTTON (2026-09-01, the user's
                         user's ask — the input widget, LEFT of the
                         right-panel toggle): collapses every response
@@ -744,6 +769,8 @@ export default memo(ChatInterface, (prevProps, nextProps) => {
   const disabledSame = prevProps.disabled === nextProps.disabled
   const placeholderSame = prevProps.placeholder === nextProps.placeholder
   const agentIdSame = prevProps.agentId === nextProps.agentId
+  const hasActiveSessionSame = prevProps.hasActiveSession === nextProps.hasActiveSession
+  const onNewSessionSame = prevProps.onNewSession === nextProps.onNewSession
   const onSendMessageSame = prevProps.onSendMessage === nextProps.onSendMessage
   const onStopStreamingSame = prevProps.onStopStreaming === nextProps.onStopStreaming
   const onToggleRightPanelSame = prevProps.onToggleRightPanel === nextProps.onToggleRightPanel
@@ -756,6 +783,8 @@ export default memo(ChatInterface, (prevProps, nextProps) => {
     disabledSame &&
     placeholderSame &&
     agentIdSame &&
+    hasActiveSessionSame &&
+    onNewSessionSame &&
     onSendMessageSame &&
     onStopStreamingSame &&
     onToggleRightPanelSame &&
