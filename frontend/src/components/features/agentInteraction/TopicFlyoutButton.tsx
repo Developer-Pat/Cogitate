@@ -28,6 +28,10 @@ interface TopicFlyoutButtonProps {
   // selectors — a tiny glyph (no label pill); the tooltip carries the
   // state readout ("F topic: X" / "A source: Y").
   iconOnly?: boolean;
+  // DB-ROWS ONLY (Track D): hide the synthesized meta topics (negative ids — the
+  // agent's composed Personal bank). The Macros management page edits DB rows, so it
+  // passes this; the chat's F selector must keep showing Personal.
+  dbOnly?: boolean;
 }
 
 export function TopicFlyoutButton({
@@ -37,6 +41,7 @@ export function TopicFlyoutButton({
   dropdownUp = false,
   bank = 'f',
   iconOnly = false,
+  dbOnly = false,
 }: TopicFlyoutButtonProps) {
   const {
     metaTopics,
@@ -52,6 +57,10 @@ export function TopicFlyoutButton({
   // (aKeysMetaTopicId), never the F/M selection — the conflation guard
   // holds inside the selector too.
   const activeId = bank === 'a' ? aKeysMetaTopicId : selectedMetaTopicId
+
+  // The list the flyout renders: the Macros page (dbOnly) hides the synthesized
+  // meta topics (negative ids — the agent's composed Personal bank).
+  const visibleMetaTopics = dbOnly ? metaTopics.filter((mt: SystemMetaTopic) => mt.id > 0) : metaTopics
 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -117,7 +126,7 @@ export function TopicFlyoutButton({
   // Y' / 'none'); the FLYOUT HEADER = the fuller state line; the
   // list = ONE marker grammar (current item highlighted + tagged).
   const activeMetaTopic = activeId
-    ? metaTopics.find((mt) => mt.id === activeId) ?? null
+    ? visibleMetaTopics.find((mt) => mt.id === activeId) ?? null
     : null;
   const bankLabel = bank === 'a' ? 'A source' : 'F topic';
   const tipText = `${bankLabel}: ${activeMetaTopic?.name ?? 'none'}`;
@@ -207,7 +216,7 @@ export function TopicFlyoutButton({
           )}
 
           {/* Empty State */}
-          {!isLoadingMetaTopics && metaTopics.length === 0 && (
+          {!isLoadingMetaTopics && visibleMetaTopics.length === 0 && (
             <div className="px-3 py-4 text-center text-sm text-readout">
               No meta-topics available — create one in the Macros page
             </div>
@@ -215,7 +224,7 @@ export function TopicFlyoutButton({
 
           {/* Meta-Topics List */}
           {!isLoadingMetaTopics &&
-            metaTopics.map((metaTopic: SystemMetaTopic) => {
+            visibleMetaTopics.map((metaTopic: SystemMetaTopic) => {
               const isSelected = activeId === metaTopic.id;
               return (
                 <button

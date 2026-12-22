@@ -17,6 +17,8 @@ tags: [type/page, domain/atlas-ui]
 
 The authoring surface for the macro system: **meta-topics** (named collections of up to five topic mappings) and the **macro sets** behind them — the F1–F5 texts the chat keyboards insert. It also backs meta-topics up to, and restores them from, server-side files, and offers an Ask Exa hand-off for bulk macro work.
 
+**DB rows only** — when the chat has selected an agent, the store also carries the synthesized **Personal** meta topic (id `-1`, the agent's `agents/<key>/macros/` sets). This page hides it (negative ids are filtered from its list and its selector passes `dbOnly`): the page edits DB rows and a Personal set lives in the agent's workspace, not in a row.
+
 ## Key Features
 
 - **Two-panel layout** — the left panel lists the selected meta-topic's five topic slots (M1–M5); the right panel is the F-key editor for the selected slot's macro set.
