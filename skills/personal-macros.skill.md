@@ -1,7 +1,7 @@
 ---
 name: personal-macros
 description: "Your own macro sets — the prompt banks that live in your workspace (agents/<you>/macros/*.json). Use when the user asks you to save or edit a prompt set of your own, asks what macro sets you have, or says to switch to one of your sets (it goes on the chat's F keys)."
-version: 1.0.0
+version: 1.0.1
 tags: [macros, prompts, workspace, self-state]
 ---
 
@@ -27,7 +27,9 @@ the read-back from disk — always check it matches what you intended.
 ## When you use it
 
 - **"List your macro sets"** / **"what prompt sets do you have"** → `list`. If you have
-  none, say so plainly — "no personal macro sets yet". Never invent sets you do not have.
+  none, say so plainly, **in the first person about yourself** — "I have no personal
+  macro sets yet" (never "you have none": the sets are YOURS, the agent's, not the
+  user's). Never invent sets you do not have.
 - **"save this as a set" / "write a tech set" / "add a prompt to my tech set"** →
   `write` (create or edit). Prompts are short canned text, context-first: "the headlines
   above", "this" (the subject the user just named); `XXXX` is a paste target the user

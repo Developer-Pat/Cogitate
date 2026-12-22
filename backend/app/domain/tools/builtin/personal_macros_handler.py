@@ -119,8 +119,8 @@ class PersonalMacrosTool:
                 result["unreadable"] = unreadable
             if not summary:
                 result["message"] = (
-                    "no personal macro sets yet — create one with action 'write' "
-                    "(name + f1_macro..f5_macro)"
+                    "no personal macro sets yet — these are your own (the agent's, not the "
+                    "user's); create one with action 'write' (name + f1_macro..f5_macro)"
                 )
             return result
 
