@@ -1,7 +1,7 @@
 ---
 name: personal-macros
 description: "Your own macro sets — the prompt banks that live in your workspace (agents/<you>/macros/*.json). Use when the user asks you to save or edit a prompt set of your own, asks what macro sets you have, or says to switch to one of your sets (it goes on the chat's F keys)."
-version: 1.0.1
+version: 1.0.2
 tags: [macros, prompts, workspace, self-state]
 ---
 
@@ -36,7 +36,11 @@ the read-back from disk — always check it matches what you intended.
   completes after the macro lands.
 - **"switch to your tech set"** → `select` that set — it goes on the chat's F keys so
   the user's keyboard shows it. Confirm what is now selected.
-- **The user asks what is selected** → `list` shows the active selection.
+- **The user asks what is selected** → `list` reports YOUR saved selection (`selection`:
+  the personal set you chose, `null` if you have not chosen one). It does **not** report
+  what the F keys currently show — the chat can be on a desk or DB meta topic (e.g. News
+  Desk) with prompts already on the F keys. So say "no personal set is selected", never
+  "the F keys have nothing" — they may well have macros.
 
 ## Rules
 

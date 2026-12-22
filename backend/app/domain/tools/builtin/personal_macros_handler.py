@@ -44,7 +44,8 @@ class PersonalMacrosTool:
     description = (
         "Your OWN macro sets — the prompt banks that live in your workspace "
         "(agents/<you>/macros/*.json, up to 5 sets of 5 prompts). "
-        "list: your sets and the active F-key selection. "
+        "list: your sets and your own saved selection (null if you have not selected one — "
+        "the chat's F keys may still be on a desk or DB meta topic). "
         "read: one set's f1..f5 prompts. "
         "write: create or edit a set (name; topic defaults to the name; description; "
         "f1_macro..f5_macro — at least one prompt). "
