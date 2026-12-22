@@ -50,7 +50,6 @@ The main chat interface for talking to agents: agent and collective selection, s
 
 | Hook | Path | Purpose |
 |---|---|---|
-| usePageTitle | `frontend/src/hooks/usePageTitle.tsx` | Title "Agent Chat", description "Interact with AI agents using streaming responses" |
 | useAgentInteraction | `frontend/src/hooks/useAgentInteraction.ts` | Orchestrator composing selection, sessions and streaming |
 | useTracePanel | `frontend/src/hooks/useTracePanel.ts` | The bus pump: `chat:*` events → `CognitiveState` for this session |
 | useAgentSelection (via orchestrator) | `frontend/src/hooks/useAgentSelection.ts` | Loads agents, restores and validates the selection |

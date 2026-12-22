@@ -1,7 +1,6 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { ErrorBoundary } from '../components/ErrorBoundary'
-import { usePageTitle } from '../hooks/usePageTitle'
 
 import AgentSelector from '../components/features/agentInteraction/AgentSelector'
 import { useMessageStore, selectUnreadCount } from '../stores/messageStore'
@@ -30,8 +29,6 @@ const TEAM_SELECTION_STORAGE_KEY = 'team-selection-store'
 const AGENT_SELECTION_STORAGE_KEY = 'agent-selection-store'
 
 export default function Chat() {
-  usePageTitle('Agent Chat', 'Interact with AI agents using streaming responses')
-
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const layout = useChatLayout(sidebarOpen, setSidebarOpen)
 
@@ -91,6 +88,18 @@ export default function Chat() {
   } = useAgentInteraction()
 
   const { selectedAgent, currentSession, isStreaming, isReloadingSessions } = state
+
+  // THE TAB NAMES THE ACTIVE AGENT (2026-12-22, the user's format): just "Agent Bob" —
+  // no page prefix and no " | Cogitate™" suffix (the favicon is the brand). With no
+  // agent selected the tab reads "Agent Chat". Set directly, not via usePageTitle,
+  // because that hook always appends the suffix.
+  useEffect(() => {
+    const previousTitle = document.title
+    document.title = selectedAgent ? `Agent ${selectedAgent.name}` : 'Agent Chat'
+    return () => {
+      document.title = previousTitle
+    }
+  }, [selectedAgent?.name])
 
   // THE COMPOSER'S NEW SLOT: the Toss button with no active session is a second
   // New button — the sidebar New button's same guard, create and toast.
