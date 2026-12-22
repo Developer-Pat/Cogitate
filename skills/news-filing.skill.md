@@ -40,7 +40,7 @@ Call `news_subjects` first (optionally with an `area`). Reuse a tracked subject
 when the story really belongs to it — use the **exact area and subject spelling**
 it lists. The desk matches names case-insensitively, so `ram prices` and
 `RAM prices` are one subject — but the first spelling filed is the one everyone
-sees. When it is a different subject, mint a new one (short and specific): never
+sees. When it is a different subject, mint a new one (short and specific): don't
 fit a story into an existing name just because that name exists.
 
 ## Your sources are your lens
