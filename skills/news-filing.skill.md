@@ -1,7 +1,7 @@
 ---
 name: news-filing
 description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive and read the desk back by area or subject. Use when you check the news or run a sweep, when you file a headline, when you check what is tracked on a subject, when a source refuses you — file a blockage incident under area Blockages — or when you read the board."
-version: 1.3.0
+version: 1.3.1
 tags: [news, desk, filing, headlines, subjects]
 ---
 
@@ -77,12 +77,13 @@ a loop and do not claim content you could not read.**
 
 1. **Classify it** from the status and the site's own policy page (its FAQ, its
    robots.txt, its terms):
-   - **type** — `bot wall` (401/403 to your reader on an otherwise public site) ·
-     `paywall` (metered free access or a subscription) · `rate limit` (429) ·
-     `robots` (robots.txt or the site's policy forbids agents)
-   - **severity** — `gray` (a workaround may exist: a bot wall, a rate limit, a
-     meter) or `black` (the site said no — robots/AI policy, terms; do not fetch it
-     again)
+   - **type** — `bot wall` (401/403 to an automated reader) · `paywall` (metered
+     free access or a subscription) · `rate limit` (429) · `robots` (robots.txt or
+     the site's policy forbids agents)
+   - **severity** — `black` when the site refuses automated access (`bot wall`,
+     `robots`): the site does not want us — do not fetch it again, record it and go
+     elsewhere. `gray` when the limit is partial or soft (`paywall`, `rate limit`):
+     try rarely, retry later, prefer another source.
 2. **File it** with `news_file`:
    - `byline` — your workspace key
    - `area` — `Blockages`
