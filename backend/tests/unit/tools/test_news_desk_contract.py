@@ -1,7 +1,7 @@
 """The News Desk tool descriptors against the cogitate-news app's own OpenAPI.
 
 The desk archive is a companion app (`cogitate-news`) whose wire contract is its
-`/openapi.json`. The three descriptors in `scripts.core.provision_news_desk` name the
+`/openapi.json`. The descriptors in `scripts.core.provision_news_desk` name the
 endpoints Cogitate will call through the declarative (HTTP) tier — which POSTs a JSON
 body. This file holds the two sides together:
 
@@ -63,6 +63,8 @@ def test_the_descriptors_are_declarative_gras_and_carry_a_capability():
         "news_read",
         "news_board",
         "news_subjects",
+        "source_policy_file",
+        "source_policy_lookup",
     ]
     for tool in NEWS_DESK_TOOLS:
         assert is_declarative("http")

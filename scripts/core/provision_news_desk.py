@@ -1,13 +1,14 @@
-"""Provision the News Desk tool surface — the `cogitate-news` app's four tools.
+"""Provision the News Desk tool surface — the `cogitate-news` app's six tools.
 
 The desk archive is a separate application (`cogitate-news`); Cogitate reaches it only
 through the DECLARATIVE (HTTP) tool tier (a tool row with `type: http` and an
 `endpoint`, executed by POSTing the arguments as a JSON body). This script installs,
 idempotently:
 
-- the four tool rows — `news_file`, `news_read`, `news_board`, `news_subjects` —
-  upserted by slug from the descriptors below (`NEWS_DESK_TOOLS`);
-- the `News Desk` kit (a tool-typed collection) with those four tools as members AND
+- the six tool rows — `news_file`, `news_read`, `news_board`, `news_subjects`,
+  `source_policy_file`, `source_policy_lookup` — upserted by slug from the descriptors
+  below (`NEWS_DESK_TOOLS`);
+- the `News Desk` kit (a tool-typed collection) with those tools as members AND
   granted to the kit in `tool_collection_permissions` (a kit that only lists members
   grants nothing — the surface reads the permission rows);
 - the **News Desk** meta topic with its sub-topic sets mapped A1..A4 (Desk Actions,
@@ -46,7 +47,7 @@ DEFAULT_NEWS_DESK_URL = "http://127.0.0.1:8787"
 NEWS_DESK_KIT = "News Desk"
 NEWS_DESK_KIT_DESCRIPTION = (
     "The desk's own archive (cogitate-news) — file a headline, read one back, the board, "
-    "the tracked subjects"
+    "the tracked subjects, and the source access policy list"
 )
 
 # THE NEWS DESK's ACTION KEYS — the desk's shared action bank, installed with the desk.
@@ -109,6 +110,8 @@ NEWS_DESK_SUBTOPICS: list[tuple[str, str, str, list[str]]] = [
 DESK_KIT_BUILTIN_TOOLS = ["personal-macros"]
 
 GRADES = ["sourced", "single-source", "infotainment", "opinion"]
+POLICY_STATUSES = ["white", "gray", "black"]
+POLICY_REASONS = ["open", "paywall", "rate_limit", "bot_wall", "robots", "other"]
 
 # The descriptors — what the `cogitate-news` app publishes, as Cogitate tool rows.
 # `path` is appended to the base URL. The contract test
@@ -218,6 +221,81 @@ NEWS_DESK_TOOLS: list[dict] = [
             "type": "object",
             "properties": {
                 "area": {"type": "string", "description": "Only subjects in this area"},
+            },
+            "required": [],
+        },
+    },
+    {
+        "slug": "source_policy_file",
+        "name": "File Source Policy",
+        "description": (
+            "Record a site's access policy in the desk's shared white / gray / black "
+            "source access policy list (one current row per domain; filing a domain "
+            "again replaces its entry). white = vetted open access; gray = a partial or "
+            "soft limit (metered, paywalled, rate-limited); black = the site refuses "
+            "automated access (bot wall, robots/AI policy, terms). A refusal is "
+            "recorded, not worked around."
+        ),
+        "capability": "journal-write",
+        "path": "/api/source-policies",
+        "tags": ["op:write", "purpose:news-desk", "side-effects"],
+        "arguments_schema": {
+            "type": "object",
+            "properties": {
+                "domain": {
+                    "type": "string",
+                    "description": "The site's domain (e.g. 'reuters.com'); a URL is canonicalised to the host",
+                },
+                "status": {
+                    "type": "string",
+                    "enum": POLICY_STATUSES,
+                    "description": "white (open access), gray (soft limit), black (refuses automated access)",
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": POLICY_REASONS,
+                    "description": "open · paywall · rate_limit · bot_wall · robots · other",
+                },
+                "evidence": {
+                    "type": "string",
+                    "description": "What you saw: the HTTP status, the robots.txt / FAQ line, what you could or could not read",
+                },
+                "evidence_url": {
+                    "type": "string",
+                    "description": "Optional: the policy page, robots.txt or article you probed",
+                },
+                "byline": {
+                    "type": "string",
+                    "description": "Reporter workspace key (e.g. 'bob')",
+                },
+            },
+            "required": ["domain", "status", "reason", "evidence", "byline"],
+        },
+    },
+    {
+        "slug": "source_policy_lookup",
+        "name": "Source Policy Lookup",
+        "description": (
+            "Look up the desk's shared source access policy list, by domain and/or "
+            "status (white / gray / black). Check a domain before fetching it: a black "
+            "entry means the site refuses automated access — do not fetch it, go to "
+            "another source."
+        ),
+        "capability": "journal-read",
+        "path": "/api/source-policies/lookup",
+        "tags": ["op:read", "purpose:news-desk", "safe"],
+        "arguments_schema": {
+            "type": "object",
+            "properties": {
+                "domain": {
+                    "type": "string",
+                    "description": "Only this site's domain (e.g. 'reuters.com')",
+                },
+                "status": {
+                    "type": "string",
+                    "enum": POLICY_STATUSES,
+                    "description": "Only entries with this status",
+                },
             },
             "required": [],
         },
@@ -432,7 +510,7 @@ async def provision(
     agents: list[str] | None = None,
     base_url: str | None = None,
 ) -> dict:
-    """Install the four tool rows, the News Desk kit, the desk's A-keys, and attach the kit. Idempotent."""
+    """Install the desk's tool rows, the News Desk kit, the desk's A-keys, and attach the kit. Idempotent."""
     base = (base_url or os.environ.get("COGITATE_NEWS_URL") or DEFAULT_NEWS_DESK_URL).rstrip("/")
     tools = [await _ensure_tool(db, spec, base) for spec in NEWS_DESK_TOOLS]
     kit = await _ensure_kit(db)

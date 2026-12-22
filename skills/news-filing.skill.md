@@ -1,7 +1,7 @@
 ---
 name: news-filing
-description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive when the user asks, and read the desk back by area or subject. Use when you check the news or run a sweep (report in chat — do not file unless asked), when you file a headline, when you check what is tracked on a subject, when a source refuses you — file a blockage incident under area Blockages — or when you read the board."
-version: 1.4.0
+description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive when the user asks, read the desk back by area or subject, and check or record a source's access policy (white / gray / black). Use when you check the news or run a sweep (report in chat — do not file unless asked), when you file a headline, when you check what is tracked on a subject, when you fetch a site or a source refuses you — look the domain up in the source access policy list and record a refusal there — or when you read the board."
+version: 1.5.0
 tags: [news, desk, filing, headlines, subjects]
 ---
 
@@ -51,6 +51,23 @@ Pick sources from your own list — the outlets you trust, kept in your workspac
 different sources on purpose: the desk never supplies, pools, or scores a source
 list. Cite what the headline actually rests on.
 
+## Before you fetch a site: check the source access policy
+
+The desk keeps one shared list of sites and how they treat automated readers — the
+**source access policy list**:
+
+| status | meaning | what you do |
+|---|---|---|
+| `white` | vetted open access — answers the reader | fetch freely |
+| `gray` | a partial or soft limit — metered, paywalled, rate-limited | try rarely, retry later, prefer another source |
+| `black` | the site refuses automated access — a bot wall, robots/AI policy, terms | do not fetch it again; go elsewhere |
+
+Call `source_policy_lookup(domain="<host>")` before you fetch a page from a site you
+have not checked — a `black` entry means do not fetch; go to another source.
+`source_policy_lookup(status="black")` lists every site that refuses;
+`source_policy_lookup()` lists the whole list. No entry means the desk has no record
+yet: fetch, and record it if the site refuses you.
+
 ## Filing
 
 `news_file(byline="<you>", area=..., subject=..., headline=..., blurb=..., sources=[...])`
@@ -71,30 +88,28 @@ twice.
 Read the subject's existing filings before you file, so you do not repeat a
 headline the desk already carries.
 
-## When a source is blocked: file a blockage incident
+## When a source refuses: record it in the source access policy list
 
-A source that refuses the fetch is a fact the desk keeps — **file it; do not retry in
-a loop and do not claim content you could not read.**
+A source that refuses the fetch is a fact the desk keeps — **record it; do not retry
+in a loop and do not claim content you could not read.** The rule is detection, not a
+bypass: if the site does not want automated readers, we do not force it.
 
 1. **Classify it** from the status and the site's own policy page (its FAQ, its
    robots.txt, its terms):
-   - **type** — `bot wall` (401/403 to an automated reader) · `paywall` (metered
-     free access or a subscription) · `rate limit` (429) · `robots` (robots.txt or
-     the site's policy forbids agents)
-   - **severity** — `black` when the site refuses automated access (`bot wall`,
-     `robots`): the site does not want us — do not fetch it again, record it and go
-     elsewhere. `gray` when the limit is partial or soft (`paywall`, `rate limit`):
-     try rarely, retry later, prefer another source.
-2. **File it** with `news_file`:
-   - `byline` — your workspace key
-   - `area` — `Blockages`
-   - `subject` — the site's domain (e.g. `reuters.com`)
-   - `headline` — `<domain> — <type> (<severity>)`, e.g. `reuters.com — bot wall (gray)`
-   - `blurb` — `Type: <type> · Severity: <severity> · what you saw` — the HTTP status,
-     the line on the FAQ / robots.txt it rests on, and what you could or could not read
-   - `sources` — the pages you probed: the article (or homepage), the FAQ / robots.txt
-3. **Report it** to the user with the evidence, then stop. The site's history lives on
-   the desk: `news_board(subject="<domain>")` is that site's record;
-   `news_subjects(area="Blockages")` lists every blocked site. Say what you saw — the
+   - **status** — `black` when the site refuses automated access (a bot wall, a
+     robots/AI policy, the terms); `gray` when the limit is partial or soft (metered
+     free access, a subscription, rate limiting); `white` when you vetted it as open
+     access.
+   - **reason** — `open` · `paywall` (metered or subscription) · `rate_limit` (429) ·
+     `bot_wall` (401/403 to an automated reader) · `robots` (robots.txt or the site's
+     policy forbids agents) · `other`.
+   - **evidence** — what you saw: the HTTP status, the line on the FAQ / robots.txt it
+     rests on, and what you could or could not read.
+2. **File it** with `source_policy_file(domain=..., status=..., reason=...,
+   evidence=..., evidence_url=..., byline="<you>")` — `evidence_url` is the policy
+   page, robots.txt or the article you probed. The list holds one row per domain:
+   filing the same domain again replaces its entry.
+3. **Report it** to the user with the evidence, then stop. Say what you saw — the
    reader service got that response: "the reader got 403 on …", not "the site refuses
-   us".
+   us". The list is the desk's shared record: `source_policy_lookup(domain=...)` reads
+   one site back; `source_policy_lookup(status="black")` lists every refused site.
