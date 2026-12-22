@@ -34,6 +34,22 @@ def _store(config: Dict[str, Any]) -> PersonalMacroStore:
     return PersonalMacroStore(base_dir=base)
 
 
+def _announce_macros(workspace_key: str, event: str) -> None:
+    """Tell the open chat surfaces this agent's macros changed.
+
+    Same macro bus the macro router announces on (`macro:<id>:<event>`); the chat's
+    useMacroSync reloads the store on `macro:*`, so a `write` shows the new set and a
+    `select` moves the open surface with no reload. Best-effort — a publish failure
+    never fails a write that already landed.
+    """
+    try:
+        from app.domain.messaging.services import publish
+
+        publish(f"macro:{workspace_key}:{event}", {"id": workspace_key, "event": event})
+    except Exception:  # pragma: no cover - the store write already succeeded
+        pass
+
+
 class PersonalMacrosTool:
     """personal-macros — list / read / write / select the agent's own macro sets."""
 
@@ -148,6 +164,7 @@ class PersonalMacrosTool:
             except ValueError as exc:
                 return {"success": False, "error": str(exc), "error_type": "validation"}
             sets = store.list_sets()
+            _announce_macros(store.workspace_key, "updated")
             return {
                 "success": True,
                 "action": "write",
@@ -161,6 +178,7 @@ class PersonalMacrosTool:
                 selection = store.select_set(kwargs.get("topic") or kwargs.get("name"))
             except ValueError as exc:
                 return {"success": False, "error": str(exc), "error_type": "validation"}
+            _announce_macros(store.workspace_key, "selection")
             return {
                 "success": True,
                 "action": "select",
