@@ -91,10 +91,13 @@ NEWS_DESK_SUBTOPICS: list[tuple[str, str, str, list[str]]] = [
     (
         "Blocked or Filed Search",
         "Blocked or filed search",
-        "When a source is blocked or filed — name the blockage",
+        "When a source is blocked or filed — name the blockage and vet open access",
         [
             "What is the nature of the blockage?",
             "Is the site XXXX open access?",
+            "Can you work around the block, or is it the site's policy?",
+            "Which of your sources are blocked?",
+            "Vet your sources for open access.",
         ],
     ),
 ]
