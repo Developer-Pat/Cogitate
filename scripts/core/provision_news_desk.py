@@ -102,6 +102,12 @@ NEWS_DESK_SUBTOPICS: list[tuple[str, str, str, list[str]]] = [
     ),
 ]
 
+# Tools the desk kit also carries that are BUILTINS (not declarative rows this script
+# writes): their tool rows are synced from the code registry at app startup, so the
+# script only grants the existing row. `personal-macros` (Track D) is the agent's own
+# macro sets — the reporters' prompt surface rides the desk kit.
+DESK_KIT_BUILTIN_TOOLS = ["personal-macros"]
+
 GRADES = ["sourced", "single-source", "infotainment", "opinion"]
 
 # The descriptors — what the `cogitate-news` app publishes, as Cogitate tool rows.
@@ -339,6 +345,21 @@ async def _resolve_agent(db: AsyncSession, key: str) -> Agent | None:
     ).scalars().first()
 
 
+async def _ensure_builtin_grant(db: AsyncSession, kit: Collection, slug: str) -> tuple[bool, bool]:
+    """Grant a BUILTIN tool to the kit. Returns (found, created).
+
+    A builtin's tool row is written by the app's startup sync (auto_sync_tools), not by
+    this script — `found=False` means the app has not synced the registry yet.
+    """
+    tool = (
+        await db.execute(select(Tool).where(Tool.slug == slug))
+    ).scalars().first()
+    if tool is None:
+        return False, False
+    created = await _ensure_member_and_grant(db, kit, tool)
+    return True, created
+
+
 async def _ensure_desk_macros(db: AsyncSession) -> dict:
     """Install the News Desk meta topic + its sub-topic sets. Create-if-missing."""
     mappings = json.dumps([
@@ -419,6 +440,16 @@ async def provision(
     for tool in tools:
         if await _ensure_member_and_grant(db, kit, tool):
             created_members += 1
+    builtin_tools: list[str] = []
+    builtin_missing: list[str] = []
+    for slug in DESK_KIT_BUILTIN_TOOLS:
+        found, created = await _ensure_builtin_grant(db, kit, slug)
+        if not found:
+            builtin_missing.append(slug)
+            continue
+        builtin_tools.append(slug)
+        if created:
+            created_members += 1
     macros = await _ensure_desk_macros(db)
 
     attached: list[str] = []
@@ -437,7 +468,8 @@ async def provision(
     return {
         "kit": kit.name,
         "kit_id": kit.id,
-        "tools": [tool.slug for tool in tools],
+        "tools": [tool.slug for tool in tools] + builtin_tools,
+        "builtin_missing": builtin_missing,
         "members_created": created_members,
         "macros": macros,
         "attached": attached,
@@ -477,6 +509,11 @@ async def main(argv: list[str] | None = None) -> int:
             print(f"  already attached: {name}")
         for key in result["unresolved"]:
             print(f"  ⚠ unresolved agent: {key}")
+        for slug in result["builtin_missing"]:
+            print(
+                f"  ⚠ builtin tool row missing: {slug} — start the app once "
+                "(auto_sync_tools) and re-run to grant it"
+            )
         return 1 if result["unresolved"] else 0
     return 1
 

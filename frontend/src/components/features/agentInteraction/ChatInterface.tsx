@@ -86,7 +86,7 @@ function ChatInterface({
   // click expands all back.
   const [responsesCollapsed, setResponsesCollapsed] = useState(false)
 
-  const { metaTopics, selectedMetaTopicId, selectMetaTopic, macroSets: macros, aKeysMetaTopicId, setSurface, loadMetaTopics, isLoadingMetaTopics, loadAllMacros } = useSystemMacrosStore()
+  const { metaTopics, selectedMetaTopicId, selectMetaTopic, macroSets: macros, aKeysMetaTopicId, setSurface, loadMetaTopics, isLoadingMetaTopics, loadAllMacros, setAgentId, selectedMappingIndex, selectMappingIndex } = useSystemMacrosStore()
 
   // THE SURFACE (2026-09-03, the akeys Phase 5a): this ChatInterface
   // renders for BOTH the agent chat and the Exa page. Which surface
@@ -96,6 +96,13 @@ function ChatInterface({
   useEffect(() => {
     setSurface(surface)
   }, [surface, setSurface])
+
+  // THE AGENT'S OWN FOLDER (Track D, 2026-12-22): on the agent surface the store carries
+  // the selected agent's id so the macro API composes that agent's personal sets + prefers
+  // its selection. Exa (no agent row) clears it.
+  useEffect(() => {
+    setAgentId(surface === 'agent' && agentId ? String(agentId) : null)
+  }, [surface, agentId, setAgentId])
 
   // Auto-select first agent topic on mount and load macros
   useEffect(() => {
@@ -423,6 +430,8 @@ function ChatInterface({
                       macros={macros}
                       aKeysMetaTopicId={aKeysMetaTopicId}
                       afterAKeys={agentId === 'exa' && onExaAction ? exaToolbar : null}
+                      selectedMappingIndex={selectedMappingIndex}
+                      selectMappingIndex={selectMappingIndex}
                     />
                   </div>
                   <div className="flex flex-col items-end gap-1">

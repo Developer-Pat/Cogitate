@@ -14,7 +14,9 @@ export interface SystemMetaTopic {
   // THE BUILD FIX (2026-08-25, the tsc -b): the runtime rows carry
   // the namespace + the topic_mappings (the JSON column).
   namespace?: string
-  topic_mappings?: Array<{ topic: string; slot_start: string }> | string
+  // A mapping may carry a display `label` when its `topic` is namespaced
+  // (the Personal meta topic's sets: topic `personal:<key>:<topic>`, label the set).
+  topic_mappings?: Array<{ topic: string; slot_start: string; label?: string }> | string
 }
 
 export interface SystemMacroSet {
@@ -24,4 +26,9 @@ export interface SystemMacroSet {
   name: string;
   description: string;
   is_active: boolean;
+  f1_macro?: string;
+  f2_macro?: string;
+  f3_macro?: string;
+  f4_macro?: string;
+  f5_macro?: string;
 }

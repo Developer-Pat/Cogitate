@@ -4,7 +4,7 @@ type: atlas-devnote
 category: macros
 order: 1
 confidence: medium
-updated: 2026-12-15
+updated: 2026-12-22
 tags: [type/dev-notes, domain/macros]
 ---
 
@@ -113,3 +113,34 @@ the F/M topic keys:
 - **Store**: macroSetsStore (surface + aKeysMetaTopicId +
   setAKeysDefault); the cascade re-resolves on every
   loadMetaTopics/reloadMacros/setSurface.
+
+## Personal macro sets (Track D — the agent's own prompt bank)
+
+An agent's macro sets are **first-class assets of the agent**: files in its own
+workspace, read and edited by the agent, travelling with the agent folder.
+
+- **Storage** — `agents/<key>/macros/<slug>.json`, one set per file with the
+  `macro_sets` field names (`topic`, `name`, `description`, `f1_macro` … `f5_macro`);
+  five sets of five prompts. The F-key choice lives beside it in
+  `agents/<key>/macro-selection.json` (`{"meta_topic_id": -1, "set": "<topic>", …}`
+  — `meta_topic_id` `-1` = the Personal bank; a positive id = a DB meta-topic).
+- **Tool** — `personal-macros` (builtin, `file-write` GRAS, `needs_workspace`):
+  `list` / `read` / `write` / `select`, every write returning the disk read-back.
+  No A-key actions, no DB rows touched. Domain module:
+  `backend/app/domain/macros/personal.py`.
+- **Composing into the keyboard** — with `agent_id` on `GET /api/v1/macros/meta-topics`
+  and `GET /api/v1/macros?all=true`, the API appends one synthesized **Personal**
+  meta topic (id `-1`) whose `topic_mappings` are the folder's sets in order; each
+  mapping's `topic` is namespaced `personal:<key>:<topic>` (cannot collide with a DB
+  topic — the keyboard looks sets up by topic name) and `label` is the display name.
+  `personal_selection` rides the meta-topics response.
+- **The selection** — the store prefers the agent's server selection over
+  localStorage (its own `select`, or the user's last flyout pick — `selectMetaTopic`
+  writes through to `POST /api/v1/macros/agent-selection`). The keyboard's M-key
+  index is store-held (`selectedMappingIndex`) so a selected set lands on its index;
+  the announcement `macro:<agent_id>:selection` reloads open surfaces via
+  `useMacroSync`.
+- **Riding the kit** — the tool joins the News Desk kit via
+  `scripts/core/provision_news_desk.py` (`DESK_KIT_BUILTIN_TOOLS`); the shared skill
+  `skills/personal-macros.skill.md` is seeded into the reporters' `skills/` folders
+  and named in their `skills` lists.

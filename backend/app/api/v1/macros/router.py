@@ -23,8 +23,11 @@ from app.domain.macros.schemas import (
     MetaTopicListResponse,
     MetaTopicLoadResponse,
     TopicListResponse,
+    PersonalSelection,
+    AgentSelectionWrite,
 )
 from app.domain.macros.services import AgentMacroService, DEFAULT_USER_KEY
+from app.domain.macros import personal as personal_macros
 from app.api.v1.macros.backup_router import router as backup_router
 from app.api.v1.macros.export_router import router as export_router
 
@@ -69,16 +72,24 @@ async def list_macro_sets(
     topic: Optional[str] = Query(None, description="Filter by topic"),
     user_key: Optional[str] = Query(None, description="User identifier"),
     all: bool = Query(False, description="Return all macro sets without pagination limits"),
+    agent_id: Optional[int] = Query(
+        None,
+        description="Compose this agent's personal sets from its workspace (agents/<key>/macros/)",
+    ),
     db: AsyncSession = Depends(get_db_session),
 ):
     """
     List macro sets (agent macros in ``cogitate.db``).
 
-    Returns all macro sets for a user, optionally filtered by topic.
+    Returns all macro sets for a user, optionally filtered by topic. With `agent_id`
+    the agent's own personal sets (its workspace folder) are appended in the same
+    shape — namespaced topics (`personal:<key>:<topic>`) that match the synthesized
+    Personal meta topic's mappings.
 
     **Parameters:**
     - `topic`: Optional topic filter (e.g., "Algebra", "Geometry")
     - `user_key`: User identifier (default: "default")
+    - `agent_id`: Optional — compose that agent's personal sets
 
     **Returns:**
     - List of macro sets with metadata
@@ -88,6 +99,14 @@ async def list_macro_sets(
 
     try:
         macro_sets = await service.list_macro_sets(key_to_use, topic, all_sets=all)
+
+        if agent_id is not None:
+            workspace_key = await personal_macros.workspace_key_for_agent(db, agent_id)
+            if workspace_key:
+                store = personal_macros.PersonalMacroStore(workspace_key=workspace_key)
+                sets, _unreadable = store.scan()
+                for composed in personal_macros.compose_macro_sets(workspace_key, sets):
+                    macro_sets.append(MacroSetResponse(**composed))
 
         return MacroSetListResponse(
             macro_sets=macro_sets,
@@ -138,15 +157,23 @@ async def list_topics(
 async def list_meta_topics(
     user_key: Optional[str] = Query(None, description="User identifier"),
     all: bool = Query(False, description="Return all meta topics without pagination limits"),
+    agent_id: Optional[int] = Query(
+        None,
+        description="Compose this agent's Personal meta topic from its workspace and return its selection",
+    ),
     db: AsyncSession = Depends(get_db_session),
 ):
     """
     List all agent meta topics (with ``namespace='agent'``).
 
-    Returns all agent meta topics.
+    Returns all agent meta topics. With `agent_id` the agent's personal macro sets are
+    composed into one synthesized **Personal** meta topic (id -1, its mappings = the
+    folder's sets in order, labelled by their topic) appended to the list, and
+    `personal_selection` carries the agent's F-key selection file (if any).
 
     **Parameters:**
     - `user_key`: User identifier (default: "default") — kept for backward compatibility
+    - `agent_id`: Optional — compose that agent's Personal meta topic + selection
 
     **Returns:**
     - List of agent meta topics
@@ -176,13 +203,76 @@ async def list_meta_topics(
                 updated_at=mt.updated_at,
             ))
 
+        selection: Optional[PersonalSelection] = None
+        if agent_id is not None:
+            workspace_key = await personal_macros.workspace_key_for_agent(db, agent_id)
+            if workspace_key:
+                store = personal_macros.PersonalMacroStore(workspace_key=workspace_key)
+                sets, _unreadable = store.scan()
+                if sets:
+                    meta_topic_responses.append(
+                        MetaTopicResponse(**personal_macros.compose_meta_topic(workspace_key, sets))
+                    )
+                read_back = store.read_selection()
+                if read_back is not None:
+                    selection = PersonalSelection(**read_back)
+
         return MetaTopicListResponse(
             meta_topics=meta_topic_responses,
             total=len(meta_topic_responses),
+            personal_selection=selection,
         )
     except Exception as e:
         logger.error(f"Failed to list meta topics: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to list meta topics: {str(e)}")
+
+
+@router.post("/agent-selection")
+async def write_agent_selection(
+    body: AgentSelectionWrite,
+    db: AsyncSession = Depends(get_db_session),
+):
+    """Write one agent's F-key selection (agents/<key>/macro-selection.json).
+
+    The chat surface write-through: the user's flyout pick (the DB meta-topic id) and the
+    agent's own `personal-macros select` (meta_topic_id -1 + the set's topic) both land
+    here. Announced on the macro bus so open surfaces reload and follow.
+    """
+    workspace_key = await personal_macros.workspace_key_for_agent(db, body.agent_id)
+    if not workspace_key:
+        raise HTTPException(status_code=404, detail=f"Agent {body.agent_id} has no workspace")
+
+    store = personal_macros.PersonalMacroStore(workspace_key=workspace_key)
+
+    meta_topic_id = body.meta_topic_id
+    set_topic = (body.set or "").strip() or None
+    if set_topic is not None:
+        record = store.find(set_topic)
+        if record is None:
+            available = [s["topic"] for s in store.list_sets()]
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"No personal macro set named {set_topic!r}"
+                    + (f". Available: {', '.join(available)}" if available else " (none yet)")
+                ),
+            )
+        set_topic = record["topic"]
+        if meta_topic_id is None:
+            meta_topic_id = personal_macros.PERSONAL_META_TOPIC_ID
+    if meta_topic_id == personal_macros.PERSONAL_META_TOPIC_ID and set_topic is None:
+        # the personal bank with no set named — the first set stands in
+        sets = store.list_sets()
+        if sets:
+            set_topic = sets[0]["topic"]
+
+    selection = store.write_selection(meta_topic_id=meta_topic_id, set_topic=set_topic)
+    _announce(
+        "macro",
+        "selection",
+        {"id": body.agent_id, "agent_id": body.agent_id, "event": "selection"},
+    )
+    return {"success": True, "agent_id": body.agent_id, "selection": selection}
 
 
 @router.get("/macro-packs")

@@ -1706,6 +1706,24 @@ def init_default_registry() -> ToolRegistry:
             tags=_tool.tags,
         )
 
+    # THE PERSONAL MACRO TOOL (Track D, 2026-12-22): the agent's OWN macro sets live in
+    # its workspace (agents/<key>/macros/*.json) — list / read / write / select its own
+    # sets. Same workspace grant as the state tools (needs_workspace -> the agent's own
+    # folder as base_path); file-write is GRAS, so the kit carries it with no keyed grant.
+    from app.domain.tools.builtin.personal_macros_handler import PersonalMacrosTool
+    _personal_macros = PersonalMacrosTool()
+    registrar.register_builtin(
+        name=_personal_macros.name,
+        slug=_personal_macros.slug,
+        description=_personal_macros.description,
+        handler=_personal_macros.execute,
+        config_schema=_personal_macros.config_schema,
+        arguments_schema=_personal_macros.arguments_schema,
+        icon=_personal_macros.icon,
+        color=_personal_macros.color,
+        tags=_personal_macros.tags,
+    )
+
     # THE NOTEBOOK (2026-10-13, the research-run arc): the per-assignment notebook the news
     # runs keep while they gather — measured, the alternative is re-fetching 91 URLs (26.9 M
     # chars over ~7 weeks) and losing the results at the end of every turn. Same workspace

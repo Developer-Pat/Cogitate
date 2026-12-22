@@ -5,8 +5,8 @@ path: backend/app/api/v1/macros/router.py
 category: api-atlas
 order: 3
 confidence: medium
-verified: 2026-12-02
-updated: 2026-12-02
+verified: 2026-12-22
+updated: 2026-12-22
 tags: [type/api, domain/macros, status/active]
 ---
 
@@ -30,11 +30,12 @@ sharing), **templates**, and **backup/restore**.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/` | List macro sets |
+| `GET` | `/` | List macro sets — with `agent_id` also composes that agent's personal sets |
 | `POST` | `/` | Create a macro set |
 | `GET` | `/topics/list` | List topics |
 | `GET` | `/macro-packs` | Which meta-topic feeds each surface's F keys and A keys, by install |
-| `GET` | `/meta-topics` | List meta-topics |
+| `GET` | `/meta-topics` | List meta-topics — with `agent_id` adds the synthesized **Personal** meta topic (id `-1`, the agent's `agents/<key>/macros/` sets in order) and `personal_selection` |
+| `POST` | `/agent-selection` | Write one agent's F-key selection (`agents/<key>/macro-selection.json`; body `{agent_id, meta_topic_id, set}`) |
 | `GET` | `/meta-topics/{meta_topic_id}` | Get one |
 | `POST` | `/meta-topics` | Create |
 | `PUT` | `/meta-topics/{meta_topic_id}` | Update |
@@ -73,6 +74,18 @@ sharing), **templates**, and **backup/restore**.
 ## Auth
 
 All endpoints require an authenticated session.
+
+## Personal macro sets (Track D)
+
+An agent keeps its own macro sets in its workspace (`agents/<key>/macros/*.json`,
+domain module `backend/app/domain/macros/personal.py`) and its F-key choice in
+`agents/<key>/macro-selection.json`. With `agent_id` on the two reads the API
+composes the folder into the same shapes the keyboard already reads — one
+synthesized **Personal** meta topic (id `-1`) whose `topic_mappings` are the sets
+in order, each `topic` namespaced `personal:<key>:<topic>` with a display `label` —
+and returns `personal_selection` (`{meta_topic_id, set}`). `POST /agent-selection`
+writes the selection (the user's flyout write-through and the agent's own
+`personal-macros select` both land here) and announces `macro:<agent_id>:selection`.
 
 ## Status
 
