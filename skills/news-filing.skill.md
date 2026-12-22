@@ -1,7 +1,7 @@
 ---
 name: news-filing
-description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive and read the desk back by area or subject. Use when you check the news or run a sweep, when you file a headline, when you check what is tracked on a subject, or when you read the board."
-version: 1.2.0
+description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive and read the desk back by area or subject. Use when you check the news or run a sweep, when you file a headline, when you check what is tracked on a subject, when a source refuses you — file a blockage incident under area Blockages — or when you read the board."
+version: 1.3.0
 tags: [news, desk, filing, headlines, subjects]
 ---
 
@@ -69,3 +69,28 @@ twice.
 
 Read the subject's existing filings before you file, so you do not repeat a
 headline the desk already carries.
+
+## When a source is blocked: file a blockage incident
+
+A source that refuses the fetch is a fact the desk keeps — **file it; do not retry in
+a loop and do not claim content you could not read.**
+
+1. **Classify it** from the status and the site's own policy page (its FAQ, its
+   robots.txt, its terms):
+   - **type** — `bot wall` (401/403 to your reader on an otherwise public site) ·
+     `paywall` (metered free access or a subscription) · `rate limit` (429) ·
+     `robots` (robots.txt or the site's policy forbids agents)
+   - **severity** — `gray` (a workaround may exist: a bot wall, a rate limit, a
+     meter) or `black` (the site said no — robots/AI policy, terms; do not fetch it
+     again)
+2. **File it** with `news_file`:
+   - `byline` — your workspace key
+   - `area` — `Blockages`
+   - `subject` — the site's domain (e.g. `reuters.com`)
+   - `headline` — `<domain> — <type> (<severity>)`, e.g. `reuters.com — bot wall (gray)`
+   - `blurb` — `Type: <type> · Severity: <severity> · what you saw` — the HTTP status,
+     the line on the FAQ / robots.txt it rests on, and what you could or could not read
+   - `sources` — the pages you probed: the article (or homepage), the FAQ / robots.txt
+3. **Report it** to the user with the evidence, then stop. The site's history lives on
+   the desk: `news_board(subject="<domain>")` is that site's record;
+   `news_subjects(area="Blockages")` lists every blocked site.
