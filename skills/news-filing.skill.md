@@ -1,7 +1,7 @@
 ---
 name: news-filing
-description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive and read the desk back by area or subject. Use when you file a headline, check what is already tracked on a subject, or read the board."
-version: 1.0.0
+description: "The News Desk — file a short headline (area, subject, headline, blurb, sources) into the desk's archive and read the desk back by area or subject. Use when you check the news or run a sweep, when you file a headline, when you check what is tracked on a subject, or when you read the board."
+version: 1.1.0
 tags: [news, desk, filing, headlines, subjects]
 ---
 
@@ -10,6 +10,17 @@ tags: [news, desk, filing, headlines, subjects]
 A filing is a **short headline record** — not the full story. It carries your
 byline, the area, the subject, a one-line headline, a short blurb, and the
 sources you cite. Full-length stories come later, in the newsroom's CMS.
+
+## When you file
+
+- **The user asks you to check the news, run a sweep, or look up what is
+  happening** — after you report the headlines in chat, file each headline you
+  reported with `news_file` (one filing per headline). A news sweep you do not
+  file leaves the desk with no record of it.
+- **The user says "file this", "file these headlines", "file X under Y"** —
+  file exactly what they name, under the area and subject they name.
+- **Nothing to file** — a question answered without news (the time, the weather,
+  a fact from a search) is not a headline.
 
 ## What each field is
 

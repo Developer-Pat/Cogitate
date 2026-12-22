@@ -1680,6 +1680,10 @@ async def generate_stream(
 
             preferred_providers=list(getattr(context.agent, 'preferred_providers', None) or []),
 
+            skills=list(getattr(context.agent, 'skills', None) or []),
+
+            folder=str(getattr(context.agent, 'workspace_key', '') or ''),
+
         )
 
 
@@ -1758,6 +1762,13 @@ async def generate_stream(
         _topic, _payload = build_context_built(str(request.session_id or ""), cb_trace)
         publish(_topic, {**_payload, "kind": "context_built"})
         yield sse_from_builder((_topic, _payload))
+
+        # The builder's additions to the system prompt (the skill_aware builder's
+        # [Skills] block) reach the request here — the messages were assembled before
+        # the builder ran.
+        from app.api.v1.chat.context import append_builder_block
+
+        append_builder_block(request_kwargs, system_prompt, pipeline_context.system_prompt)
 
 
 

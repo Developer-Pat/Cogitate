@@ -221,6 +221,12 @@ class AgentDescriptor:
     preferred_providers: List[str] = field(default_factory=list)
     """Ordered provider names to try on failure (fallback chain). Empty
     = use the built-in default chain (openrouter → deepseek → ollama)."""
+    skills: List[str] = field(default_factory=list)
+    """The agent's declared skill names (the row's `skills` list). Read by
+    `SkillAwareContextBuilder` — a descriptor without this list carries no skills."""
+    folder: str = ""
+    """The agent's workspace folder key (`workspace_key`) — where agent-local
+    skill overrides live. Empty = only the shared `skills/` library is searched."""
     output_budget: Optional[int] = None
     """The RESOLVER's decision for this run, when whoever built the descriptor
     resolved it (G-F: `/agent-chat`). None = no resolver answer was supplied, and

@@ -539,6 +539,29 @@ async def prepare_chat_context(
 # OpenAI-compatible APIs (like Groq) which reject them as unsupported.
 
 
+def append_builder_block(
+    request_kwargs: Dict[str, Any],
+    base_system_prompt: str,
+    built_system_prompt: str,
+) -> None:
+    """Merge what a context builder APPENDED to the system prompt into the request.
+
+    The request's messages are assembled (`prepare_chat_context`, `build_llm_request`)
+    before the profile's context builder runs; the builder returns the same system
+    prompt plus its own additions (the ``skill_aware`` builder's ``[Skills]`` block).
+    Only the added suffix is merged, and only when the leading message is the very
+    system message both sides started from — otherwise nothing is touched.
+    """
+    if not built_system_prompt or built_system_prompt == base_system_prompt:
+        return
+    if not built_system_prompt.startswith(base_system_prompt):
+        return
+    messages = request_kwargs.get("messages") or []
+    if not messages or messages[0].get("role") != "system":
+        return
+    messages[0]["content"] += built_system_prompt[len(base_system_prompt):]
+
+
 def build_llm_request(
     context: ChatContext,
     stream: bool = True,

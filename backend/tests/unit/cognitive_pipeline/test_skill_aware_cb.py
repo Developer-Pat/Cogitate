@@ -63,3 +63,34 @@ class TestSkillAwareContextBuilder:
         body1 = cb._load_skill("web-research", agent_folder=None)
         body2 = cb._load_skill("web-research", agent_folder=None)
         assert body1 == body2
+
+    async def test_descriptor_skills_are_injected_into_the_system_prompt(self):
+        """The descriptor's `skills` list reaches the prompt — the chat wiring passes it."""
+        from app.services.cognitive_pipeline.context_builder import run_context_builder
+
+        desc = AgentDescriptor(
+            id=1, name="Bob", system_prompt="you are Bob", skills=["news-filing"]
+        )
+        ctx, _ = await run_context_builder(
+            builder=SkillAwareContextBuilder(),
+            user_message="check the news",
+            agent=desc,
+            session_history=[],
+        )
+        assert ctx.metadata.get("skill:news-filing") == "loaded"
+        assert ctx.system_prompt.startswith("you are Bob")
+        assert "[Skills]" in ctx.system_prompt
+        assert "news_file" in ctx.system_prompt
+
+    async def test_descriptor_without_skills_injects_nothing(self):
+        from app.services.cognitive_pipeline.context_builder import run_context_builder
+
+        desc = AgentDescriptor(id=1, name="Bob", system_prompt="you are Bob")
+        ctx, _ = await run_context_builder(
+            builder=SkillAwareContextBuilder(),
+            user_message="hi",
+            agent=desc,
+            session_history=[],
+        )
+        assert "[Skills]" not in ctx.system_prompt
+        assert ctx.system_prompt == "you are Bob"
