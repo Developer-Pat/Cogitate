@@ -10,6 +10,8 @@ idempotently:
 - the `News Desk` kit (a tool-typed collection) with those four tools as members AND
   granted to the kit in `tool_collection_permissions` (a kit that only lists members
   grants nothing — the surface reads the permission rows);
+- the **News Desk A-Keys** meta topic with the Desk Actions set mapped at A1 (A2–A5
+  stay open), create-if-missing;
 - the kit on the reporter agents named in `--agents` (agent name or workspace key).
 
 Usage:
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import os
 import sys
 import uuid
@@ -37,7 +40,7 @@ from app.domain.agent_kits.service import AgentKitService
 from app.domain.collections.models import Collection, CollectionItem
 from app.domain.tools.models import Tool
 from app.domain.tools.tool_permission_models import ToolCollectionPermission
-from app.infrastructure.database.models import Agent
+from app.infrastructure.database.models import Agent, MacroSet, MetaTopic
 
 DEFAULT_NEWS_DESK_URL = "http://127.0.0.1:8787"
 NEWS_DESK_KIT = "News Desk"
@@ -45,6 +48,26 @@ NEWS_DESK_KIT_DESCRIPTION = (
     "The desk's own archive (cogitate-news) — file a headline, read one back, the board, "
     "the tracked subjects"
 )
+
+# THE NEWS DESK A-KEYS — the desk's shared action bank, installed with the desk.
+# Today the desk's install is this script; when an app-install mechanism exists the
+# desk's macro sets travel with the application. A1 carries the Desk Actions set;
+# A2-A5 stay open (no mapping) for later sets. Create-if-missing only — a re-run
+# never overwrites the user's edits.
+DESK_AKEYS_META_TOPIC = "News Desk A-Keys"
+DESK_AKEYS_META_DESCRIPTION = (
+    "The News Desk's action keys — shared desk verbs on A1; A2–A5 stay open"
+)
+DESK_ACTIONS_TOPIC = "Desk Actions"
+DESK_ACTIONS_NAME = "Desk actions"
+DESK_ACTIONS_DESCRIPTION = "The shared verbs every reporter can use"
+DESK_ACTIONS_PROMPTS = [
+    "File the headlines above.",
+    "File this under XXXX.",
+    "Look through old headlines for XXXX.",
+    "What is filed on XXXX?",
+    "List your macro sets.",
+]
 
 GRADES = ["sourced", "single-source", "infotainment", "opinion"]
 
@@ -283,12 +306,71 @@ async def _resolve_agent(db: AsyncSession, key: str) -> Agent | None:
     ).scalars().first()
 
 
+async def _ensure_desk_macros(db: AsyncSession) -> dict:
+    """Install the News Desk A-Keys meta topic + its Desk Actions set. Create-if-missing."""
+    mappings = json.dumps([{"topic": DESK_ACTIONS_TOPIC, "slot_start": "A1"}])
+    meta = (
+        await db.execute(
+            select(MetaTopic).where(
+                MetaTopic.user_key == "default",
+                MetaTopic.name == DESK_AKEYS_META_TOPIC,
+            )
+        )
+    ).scalars().first()
+    meta_created = False
+    if meta is None:
+        meta = MetaTopic(
+            user_key="default",
+            namespace="agent",
+            name=DESK_AKEYS_META_TOPIC,
+            description=DESK_AKEYS_META_DESCRIPTION,
+            topic_mappings=mappings,
+            is_active=True,
+        )
+        db.add(meta)
+        await db.flush()
+        meta_created = True
+
+    macro_set = (
+        await db.execute(
+            select(MacroSet).where(
+                MacroSet.user_key == "default",
+                MacroSet.topic == DESK_ACTIONS_TOPIC,
+                MacroSet.name == DESK_ACTIONS_NAME,
+            )
+        )
+    ).scalars().first()
+    set_created = False
+    if macro_set is None:
+        slots = DESK_ACTIONS_PROMPTS + [None] * (5 - len(DESK_ACTIONS_PROMPTS))
+        macro_set = MacroSet(
+            user_key="default",
+            namespace="agent",
+            topic=DESK_ACTIONS_TOPIC,
+            name=DESK_ACTIONS_NAME,
+            description=DESK_ACTIONS_DESCRIPTION,
+            is_active=True,
+            sort_order=0,
+            **{f"f{i + 1}_macro": prompt for i, prompt in enumerate(slots)},
+        )
+        db.add(macro_set)
+        await db.flush()
+        set_created = True
+
+    return {
+        "meta_topic": DESK_AKEYS_META_TOPIC,
+        "meta_topic_created": meta_created,
+        "set": DESK_ACTIONS_TOPIC,
+        "set_created": set_created,
+    }
+
+
 async def provision(
     db: AsyncSession,
     agents: list[str] | None = None,
     base_url: str | None = None,
 ) -> dict:
-    """Install the three tool rows, the News Desk kit, and attach the kit. Idempotent."""
+    """Install the four tool rows, the News Desk kit, the desk's A-keys, and attach the kit. Idempotent."""
     base = (base_url or os.environ.get("COGITATE_NEWS_URL") or DEFAULT_NEWS_DESK_URL).rstrip("/")
     tools = [await _ensure_tool(db, spec, base) for spec in NEWS_DESK_TOOLS]
     kit = await _ensure_kit(db)
@@ -296,6 +378,7 @@ async def provision(
     for tool in tools:
         if await _ensure_member_and_grant(db, kit, tool):
             created_members += 1
+    macros = await _ensure_desk_macros(db)
 
     attached: list[str] = []
     already: list[str] = []
@@ -315,6 +398,7 @@ async def provision(
         "kit_id": kit.id,
         "tools": [tool.slug for tool in tools],
         "members_created": created_members,
+        "macros": macros,
         "attached": attached,
         "already": already,
         "unresolved": unresolved,
@@ -340,6 +424,12 @@ async def main(argv: list[str] | None = None) -> int:
         print(f"kit: {result['kit']} ({result['kit_id']}) at {result['base_url']}")
         print(f"tools: {', '.join(result['tools'])}")
         print(f"kit memberships/grants created: {result['members_created']}")
+        macros = result["macros"]
+        print(
+            f"macros: meta topic '{macros['meta_topic']}' "
+            f"{'created' if macros['meta_topic_created'] else 'present'}; "
+            f"set '{macros['set']}' {'created' if macros['set_created'] else 'present'}"
+        )
         for name in result["attached"]:
             print(f"  attached: {name}")
         for name in result["already"]:
