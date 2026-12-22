@@ -10,8 +10,8 @@ idempotently:
 - the `News Desk` kit (a tool-typed collection) with those four tools as members AND
   granted to the kit in `tool_collection_permissions` (a kit that only lists members
   grants nothing — the surface reads the permission rows);
-- the **News Desk A-Keys** meta topic with the Desk Actions set mapped at A1 (A2–A5
-  stay open), create-if-missing;
+- the **News Desk** meta topic with its sub-topic sets mapped A1..A4 (Desk Actions,
+  Agent Related, Lens, Blocked or Filed Search; A5 stays open), create-if-missing;
 - the kit on the reporter agents named in `--agents` (agent name or workspace key).
 
 Usage:
@@ -49,24 +49,54 @@ NEWS_DESK_KIT_DESCRIPTION = (
     "the tracked subjects"
 )
 
-# THE NEWS DESK A-KEYS — the desk's shared action bank, installed with the desk.
+# THE NEWS DESK's ACTION KEYS — the desk's shared action bank, installed with the desk.
 # Today the desk's install is this script; when an app-install mechanism exists the
-# desk's macro sets travel with the application. A1 carries the Desk Actions set;
-# A2-A5 stay open (no mapping) for later sets. Create-if-missing only — a re-run
-# never overwrites the user's edits.
-DESK_AKEYS_META_TOPIC = "News Desk A-Keys"
-DESK_AKEYS_META_DESCRIPTION = (
-    "The News Desk's action keys — shared desk verbs on A1; A2–A5 stay open"
+# desk's macro sets travel with the application. The sub-topics map A1..A4 in order
+# (A5 stays open). Create-if-missing only — a re-run never overwrites the user's edits.
+NEWS_DESK_META_TOPIC = "News Desk"
+NEWS_DESK_META_DESCRIPTION = (
+    "The News Desk's action keys — shared desk verbs, the agent's own questions, "
+    "the lens, and the blocked-or-filed search"
 )
-DESK_ACTIONS_TOPIC = "Desk Actions"
-DESK_ACTIONS_NAME = "Desk actions"
-DESK_ACTIONS_DESCRIPTION = "The shared verbs every reporter can use"
-DESK_ACTIONS_PROMPTS = [
-    "File the headlines above.",
-    "File this under XXXX.",
-    "Look through old headlines for XXXX.",
-    "What is filed on XXXX?",
-    "List your macro sets.",
+# (topic, name, description, prompts — f1..f5, blanks allowed)
+NEWS_DESK_SUBTOPICS: list[tuple[str, str, str, list[str]]] = [
+    (
+        "Desk Actions",
+        "Desk actions",
+        "The shared desk verbs — file a headline, look back at old headlines",
+        [
+            "File the headlines above.",
+            "File this under XXXX.",
+            "Look through old headlines for XXXX.",
+            "What is filed on XXXX?",
+        ],
+    ),
+    (
+        "Agent Related",
+        "Agent related",
+        "Ask the agent about itself — its beats, its macro sets",
+        [
+            "List your beats.",
+            "List your macro sets.",
+        ],
+    ),
+    (
+        "Lens",
+        "Lens",
+        "Whose sources, whose language — the reporter's lens",
+        [
+            "Check local sources in the native language.",
+        ],
+    ),
+    (
+        "Blocked or Filed Search",
+        "Blocked or filed search",
+        "When a source is blocked or filed — name the blockage",
+        [
+            "What is the nature of the blockage?",
+            "Is the site XXXX open access?",
+        ],
+    ),
 ]
 
 GRADES = ["sourced", "single-source", "infotainment", "opinion"]
@@ -307,13 +337,16 @@ async def _resolve_agent(db: AsyncSession, key: str) -> Agent | None:
 
 
 async def _ensure_desk_macros(db: AsyncSession) -> dict:
-    """Install the News Desk A-Keys meta topic + its Desk Actions set. Create-if-missing."""
-    mappings = json.dumps([{"topic": DESK_ACTIONS_TOPIC, "slot_start": "A1"}])
+    """Install the News Desk meta topic + its sub-topic sets. Create-if-missing."""
+    mappings = json.dumps([
+        {"topic": topic, "slot_start": f"A{index + 1}"}
+        for index, (topic, _name, _description, _prompts) in enumerate(NEWS_DESK_SUBTOPICS)
+    ])
     meta = (
         await db.execute(
             select(MetaTopic).where(
                 MetaTopic.user_key == "default",
-                MetaTopic.name == DESK_AKEYS_META_TOPIC,
+                MetaTopic.name == NEWS_DESK_META_TOPIC,
             )
         )
     ).scalars().first()
@@ -322,8 +355,8 @@ async def _ensure_desk_macros(db: AsyncSession) -> dict:
         meta = MetaTopic(
             user_key="default",
             namespace="agent",
-            name=DESK_AKEYS_META_TOPIC,
-            description=DESK_AKEYS_META_DESCRIPTION,
+            name=NEWS_DESK_META_TOPIC,
+            description=NEWS_DESK_META_DESCRIPTION,
             topic_mappings=mappings,
             is_active=True,
         )
@@ -331,37 +364,42 @@ async def _ensure_desk_macros(db: AsyncSession) -> dict:
         await db.flush()
         meta_created = True
 
-    macro_set = (
-        await db.execute(
-            select(MacroSet).where(
-                MacroSet.user_key == "default",
-                MacroSet.topic == DESK_ACTIONS_TOPIC,
-                MacroSet.name == DESK_ACTIONS_NAME,
+    created: list[str] = []
+    present: list[str] = []
+    for index, (topic, name, description, prompts) in enumerate(NEWS_DESK_SUBTOPICS):
+        existing = (
+            await db.execute(
+                select(MacroSet).where(
+                    MacroSet.user_key == "default",
+                    MacroSet.topic == topic,
+                    MacroSet.name == name,
+                )
+            )
+        ).scalars().first()
+        if existing is not None:
+            present.append(topic)
+            continue
+        slots = prompts + [None] * (5 - len(prompts))
+        db.add(
+            MacroSet(
+                user_key="default",
+                namespace="agent",
+                topic=topic,
+                name=name,
+                description=description,
+                is_active=True,
+                sort_order=index,
+                **{f"f{i + 1}_macro": prompt for i, prompt in enumerate(slots)},
             )
         )
-    ).scalars().first()
-    set_created = False
-    if macro_set is None:
-        slots = DESK_ACTIONS_PROMPTS + [None] * (5 - len(DESK_ACTIONS_PROMPTS))
-        macro_set = MacroSet(
-            user_key="default",
-            namespace="agent",
-            topic=DESK_ACTIONS_TOPIC,
-            name=DESK_ACTIONS_NAME,
-            description=DESK_ACTIONS_DESCRIPTION,
-            is_active=True,
-            sort_order=0,
-            **{f"f{i + 1}_macro": prompt for i, prompt in enumerate(slots)},
-        )
-        db.add(macro_set)
         await db.flush()
-        set_created = True
+        created.append(topic)
 
     return {
-        "meta_topic": DESK_AKEYS_META_TOPIC,
+        "meta_topic": NEWS_DESK_META_TOPIC,
         "meta_topic_created": meta_created,
-        "set": DESK_ACTIONS_TOPIC,
-        "set_created": set_created,
+        "sets_created": created,
+        "sets_present": present,
     }
 
 
@@ -428,7 +466,7 @@ async def main(argv: list[str] | None = None) -> int:
         print(
             f"macros: meta topic '{macros['meta_topic']}' "
             f"{'created' if macros['meta_topic_created'] else 'present'}; "
-            f"set '{macros['set']}' {'created' if macros['set_created'] else 'present'}"
+            f"sets created: {macros['sets_created']}; present: {macros['sets_present']}"
         )
         for name in result["attached"]:
             print(f"  attached: {name}")
