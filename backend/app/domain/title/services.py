@@ -242,8 +242,20 @@ Topics:""",
             # keyless by nature. Those are the rows whose TYPE litellm has no
             # prefix for (`litellm_route.HANDLER_BY_TYPE`) — the same table the
             # handler itself comes from, so this can never disagree with it.
+            #
+            # AND THE CLASS SEAM (2026-12-22): a loopback row is keyless by
+            # nature WHATEVER its type — the shipped llama.cpp row is
+            # provider_type 'openai' with base_url 127.0.0.1:8080, so the
+            # HANDLER_BY_TYPE test alone called it a cloud family and every
+            # title failed as "API key not configured". `provider_location` is
+            # the house seam for provider class (cloud whitelist + loopback
+            # tiebreaker); the resolver's own `location` is the same answer.
+            from app.domain.providers.provider_classes import provider_location
             provider_key = config.name or config.provider_type
-            is_local_alias = (config.provider_type or provider_key) in HANDLER_BY_TYPE
+            is_local_alias = (
+                (config.provider_type or provider_key) in HANDLER_BY_TYPE
+                or provider_location(config.provider_type, config.base_url) == "local"
+            )
 
             if not is_local_alias and config.provider_type in ["openai", "anthropic", "openrouter", "deepseek"]:
                 if not config.has_api_key:

@@ -284,6 +284,44 @@ async def test_a_local_alias_row_never_gets_reasoning_effort(
 
 
 @pytest.mark.anyio
+async def test_a_loopback_openai_typed_row_is_local_and_needs_no_key(
+    test_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """THE LIVE SHAPE: the shipped llama.cpp row is provider_type 'openai' with a loopback base_url.
+
+    A cloud-typed NAME whose address is the loopback is a local server the user runs — the
+    provider-class seam decides (`provider_location`), not the handler-map membership alone. The
+    membership test called it a cloud family, so every title failed "API key not configured".
+    """
+    from app.domain.providers.env_key_store import env_key_store
+
+    monkeypatch.setattr(env_key_store, "get_key", lambda _type: None)
+
+    name = f"zz-title-loopback-{uuid.uuid4().hex[:6]}"
+    provider = await _provider_row(
+        test_session,
+        name,
+        provider_type="openai",
+        base_url="http://127.0.0.1:8080/v1",
+        default_model="zz-local-model",
+    )
+    key = await _title_capability(test_session, provider_id=provider.id)
+    monkeypatch.setattr(title_services, "TITLE_CAPABILITY_KEY", key)
+
+    ts = TitleService()
+    ok = await ts.load_config_from_database(test_session)
+
+    assert ok is True
+    assert ts.provider == name
+    assert ts.model == "zz-local-model"
+    assert ts.reasoning_effort is None
+    cfg = ts._get_llm_config()
+    assert cfg["model"] == "openai/zz-local-model"
+    assert cfg["api_base"] == "http://127.0.0.1:8080/v1"
+    assert "reasoning_effort" not in cfg
+
+
+@pytest.mark.anyio
 async def test_the_title_service_passes_NO_agent(
     test_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
