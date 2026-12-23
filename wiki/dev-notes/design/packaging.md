@@ -159,14 +159,24 @@ a tarball path or URL, or a local directory:
 7. Report the outcome — `created`, `present`, or `rejected` with the reason.
 
 **Uninstall** reverses the host's part and only the host's part: notify the
-application that the staff record has departed, move the workspace to trash,
-delete the row, and write an `uninstalled:<key>` marker — the same marker
-mechanism the shipped-agent seed uses — so a later boot does not resurrect the
-character. The application's records are untouched: filings are append-only, the
-roster row remains (`departed`), and a byline keeps naming whoever wrote it.
+application that the staff record has departed, **archive the workspace keyed by
+`staff_id`** (never trash it — the notes, sources, beats and macro sets are the
+reporter's career record), delete the row, and write an `uninstalled:<key>`
+marker — the same marker mechanism the shipped-agent seed uses — so a later boot
+does not resurrect the character. A reinstall that re-claims the same staff record
+reattaches the archive. The application's records are untouched: filings are
+append-only, the roster row remains (`departed`), and a byline keeps naming
+whoever wrote it.
 
 **Upgrade** replaces only the files `package.lock.json` lists as package-owned.
 Runtime state is never in that list.
+
+**The personal space (D-P2, ruled 2026-12-23).** Uninstall archives the workspace
+keyed by `staff_id` — never trash — and a reinstall that re-claims the same staff
+record reattaches the archive. Cognitive memory is keyed by the staff record /
+handle, not the numeric agent id (the shared `data/cognitive_memory.db` prefixes
+its keys `agent_{id}:`, which a reinstall changes). An export/import career bundle
+(workspace + memory) makes the record portable and backup-able.
 
 ## Which install system fits which layer
 
