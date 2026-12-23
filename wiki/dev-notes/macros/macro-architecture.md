@@ -140,7 +140,8 @@ workspace, read and edited by the agent, travelling with the agent folder.
   index is store-held (`selectedMappingIndex`) so a selected set lands on its index;
   the announcement `macro:<agent_id>:selection` reloads open surfaces via
   `useMacroSync`.
-- **Riding the kit** — the tool joins the News Desk kit via
-  `scripts/core/provision_news_desk.py` (`DESK_KIT_BUILTIN_TOOLS`); the shared skill
+- **Riding the kit** — the tool joins the News Desk kit via the desk's manifest
+  (`desk.json` `kit.builtin_tools`, installed by `scripts/core/provision_app.py`);
+  the shared skill
   `skills/personal-macros.skill.md` is seeded into the reporters' `skills/` folders
   and named in their `skills` lists.

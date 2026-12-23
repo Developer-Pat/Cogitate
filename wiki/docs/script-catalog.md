@@ -3,7 +3,7 @@ title: Script Catalog
 type: atlas-docs
 path: scripts/ + backend/scripts/
 confidence: medium
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [type/docs, domain/docs]
 ---
 
@@ -106,9 +106,9 @@ Seeding, RAG ingestion, backup, export, sweep, docs.
 | [`load_tool_tests_macros.py`](scripts/core/load_tool_tests_macros.py) | Load Tool Tests 00 Macro Sets into Database — Creates 5 macro sets for tool testing under the "Tool Tests 00" meta topic. | `uv run python scripts/core/load_tool_tests_macros.py` |
 | [`make_clean_tar.py`](scripts/core/make_clean_tar.py) | Create a clean tar.gz snapshot of the Cogitate project. — Excludes regenerable/bloat content (venvs, node_modules, caches, logs, DBs, backups, env files, archives) so the archive is pure… | `python3 scripts/core/make_clean_tar.py Cockpit-source` |
 | [`migrate_file_agents_to_db.py`](scripts/core/migrate_file_agents_to_db.py) | Migration script: convert file-based agents to DB-backed agent packages. | `uv run python scripts/core/migrate_file_agents_to_db.py` |
+| [`provision_app.py`](scripts/core/provision_app.py) | Provision an application's wiring from its manifest — tools, kit and macro topics. | `uv run python scripts/core/provision_app.py` |
 | [`provision_exa_home.py`](scripts/core/provision_exa_home.py) | Provision the external agent's private Hermes home (the CLI shim). | `uv run python scripts/core/provision_exa_home.py` |
 | [`provision_expertise_tools.py`](scripts/core/provision_expertise_tools.py) | Provision the expertise tools to the Cogitate agents. — The repurpose: the capabilities built for Exa serve the framework's OWN agents — one capability, two consumers. | `uv run python scripts/core/provision_expertise_tools.py` |
-| [`provision_news_desk.py`](scripts/core/provision_news_desk.py) | Provision the News Desk tool surface — the `cogitate-news` app's six tools. | `uv run python scripts/core/provision_news_desk.py` |
 | [`scaffold_atlas.py`](scripts/core/scaffold_atlas.py) | UI Atlas Scaffolder: a stub doc for every frontend source file the atlas does not claim. | `uv run python scripts/core/scaffold_atlas.py` |
 | [`seed_agent_images.py`](scripts/core/seed_agent_images.py) | Seed curated agent images into the runtime store (idempotent). — The curated set lives git-tracked at assets/agent-images/ (the canonical home). | `uv run python scripts/core/seed_agent_images.py` |
 | [`seed_agent_packages.py`](scripts/core/seed_agent_packages.py) | Seed script: populate the frontend_agent_packages table with test/dummy agents. | `uv run python scripts/core/seed_agent_packages.py` |

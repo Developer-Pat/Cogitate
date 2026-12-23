@@ -11,13 +11,16 @@ tags: [type/dev-notes, domain/design, domain/agents, status/active]
 
 # Packaging and Ownership — system, application, agent
 
-> **Status: partially built — the staff roster is live in `cogitate-news`.**
+> **Status: partially built — the staff roster and the desk manifest are live in `cogitate-news`.**
 > The desk app carries the `staff` table, `POST /api/staff` (claim, idempotent
 > on `(source, handle)`), `POST /api/staff/{id}/depart`, `GET /api/staff`, the
 > nullable `filings.staff_id` and the seeded cards for `bob`, `lois` and
-> `desk-check`. The three-layer split and the host transaction are the ruled
-> direction; the manifests, the installer and its commands do not exist. The
-> existing pieces it builds on are real: the shipped agent templates
+> `desk-check`. Its wiring (`desk.json`, served at `GET /api/manifest`) carries the
+> six tool descriptors, the News Desk kit and the desk macro topic, and the host
+> ships one generic provision command (`scripts/core/provision_app.py`) that reads a
+> manifest and installs it. The three-layer split is the ruled direction; the agent
+> package format (`requires`), the character repos and the installer do not exist.
+> The existing pieces it builds on are real: the shipped agent templates
 > (`backend/templates/agents/<key>/`), the release artifact
 > (`./cogitate.sh release`), and the desk app (`cogitate-news`).
 
@@ -92,10 +95,12 @@ service's start command and port, its tool descriptors (name, method, endpoint,
 schema), the kit that grants them, and any macro topics it supplies.
 
 The host then ships **one generic provision command** that reads a manifest and
-installs the wiring — it knows no application by name. Today the desk's wiring
-is Cogitate-side code: `scripts/core/provision_news_desk.py` hardcodes the six
-`NEWS_DESK_TOOLS` rows, the News Desk kit, and the macro meta topic. Those
-descriptors belong in the desk repo, with the service they describe.
+installs the wiring — it knows no application by name. The desk's wiring lives in
+its repo: `desk.json` at the root, served at `GET /api/manifest`, carries the six
+tool descriptors, the kit (`kit.name`, `kit.description`, `kit.builtin_tools`) and
+the desk's macro topic. `scripts/core/provision_app.py --app <base URL>` reads it
+and installs the tool rows, the kit with its members and grants, the macro topics
+and the kit attachment, idempotently.
 
 ## Identity at the boundary — the staff roster
 

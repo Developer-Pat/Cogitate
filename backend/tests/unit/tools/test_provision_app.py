@@ -1,0 +1,344 @@
+"""The generic manifest-driven provision command — validation, install, idempotency.
+
+`scripts/core/provision_app.py` installs an application's wiring from the app's own
+manifest (`desk.json`, served at `GET /api/manifest`): tool rows, the kit that grants
+them, the macro topics, and the kit attachment. It knows no application by name, so
+these tests run it against a synthetic manifest of their own — nothing here names the
+News Desk — and assert the rows it writes, the idempotent re-run, and that a refused
+manifest writes nothing.
+"""
+
+from __future__ import annotations
+
+import copy
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+# scripts/ is at the project root; the sweep runs pytest from backend/
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))  # path-ok: locates the SOURCE tree to read source files; only DATA follows the installation root
+
+from app.domain.collections.models import Collection, CollectionItem
+from app.domain.tools.models import Tool
+from app.domain.tools.tool_permission_models import ToolCollectionPermission
+from app.infrastructure.database.models import Agent, MacroSet, MetaTopic
+from scripts.core.provision_app import (
+    ManifestError,
+    provision_manifest,
+    service_base_url,
+    validate_manifest,
+)
+
+BASE_URL = "http://acme.test:9999"
+
+MANIFEST: dict[str, Any] = {
+    "format_version": "1.0",
+    "application": {
+        "key": "acme-desk",
+        "name": "Acme Desk",
+        "version": "1.0.0",
+        "description": "A synthetic application — the provision command's own test.",
+    },
+    "service": {
+        "start": "uv run uvicorn acme.main:app --port 9999",
+        "default_port": 9999,
+        "base_url_env": "ACME_DESK_URL",
+    },
+    "kit": {
+        "name": "Acme Desk Kit",
+        "description": "The synthetic application's tools",
+        "builtin_tools": ["acme-unsynced-builtin"],
+    },
+    "tools": [
+        {
+            "slug": "acme_read",
+            "name": "Acme Read",
+            "description": "Read one acme record by id.",
+            "capability": "journal-read",
+            "method": "POST",
+            "path": "/api/acme/read",
+            "tags": ["op:read", "purpose:acme"],
+            "arguments_schema": {
+                "type": "object",
+                "properties": {"id": {"type": "integer"}},
+                "required": ["id"],
+            },
+        },
+        {
+            "slug": "acme_write",
+            "name": "Acme Write",
+            "description": "Write one acme record.",
+            "capability": "journal-write",
+            "method": "POST",
+            "path": "/api/acme/write",
+            "tags": ["op:write", "purpose:acme"],
+            "arguments_schema": {
+                "type": "object",
+                "properties": {"label": {"type": "string"}},
+                "required": ["label"],
+            },
+        },
+    ],
+    "macro_topics": [
+        {
+            "name": "Acme Desk",
+            "description": "The synthetic application's action keys",
+            "namespace": "agent",
+            "subtopics": [
+                {
+                    "topic": "Actions",
+                    "name": "Actions",
+                    "description": "The shared verbs",
+                    "prompts": ["Do it.", "Do it again."],
+                },
+                {
+                    "topic": "Notes",
+                    "name": "Notes",
+                    "description": "The notes",
+                    "prompts": ["Show the notes."],
+                },
+            ],
+        }
+    ],
+}
+
+
+def mutated(**changes: Any) -> dict[str, Any]:
+    """A deep copy of MANIFEST with top-level keys replaced."""
+    changed = copy.deepcopy(MANIFEST)
+    changed.update(changes)
+    return changed
+
+
+async def test_provision_writes_the_tools_the_kit_and_the_grants(
+    test_session: AsyncSession,
+) -> None:
+    result = await provision_manifest(test_session, MANIFEST, base_url=BASE_URL)
+    await test_session.flush()
+
+    assert result["application"] == "Acme Desk"
+    assert result["kit"] == "Acme Desk Kit"
+    assert result["tools"] == ["acme_read", "acme_write"]
+    assert result["builtin_missing"] == ["acme-unsynced-builtin"]
+    assert result["members_created"] == 2  # one created member+grant per tool
+
+    tools = (
+        await test_session.execute(
+            select(Tool).where(Tool.slug.in_(["acme_read", "acme_write"])).order_by(Tool.slug)
+        )
+    ).scalars().all()
+    assert [tool.slug for tool in tools] == ["acme_read", "acme_write"]
+    read = tools[0]
+    assert read.type == "http"
+    assert read.endpoint == "http://acme.test:9999/api/acme/read"
+    assert read.capability == "journal-read"
+    assert read.tags == ["op:read", "purpose:acme"]
+    assert read.is_active is True
+    assert read.arguments_schema["required"] == ["id"]
+
+    kit = (
+        await test_session.execute(
+            select(Collection).where(
+                Collection.name == "Acme Desk Kit", Collection.entity_type == "tool"
+            )
+        )
+    ).scalars().one()
+    assert kit.description == "The synthetic application's tools"
+    members = (
+        await test_session.execute(
+            select(func.count())
+            .select_from(CollectionItem)
+            .where(CollectionItem.collection_id == kit.id)
+        )
+    ).scalar_one()
+    perms = (
+        await test_session.execute(
+            select(ToolCollectionPermission).where(
+                ToolCollectionPermission.collection_id == kit.id
+            )
+        )
+    ).scalars().all()
+    assert members == 2
+    assert {perm.tool_id for perm in perms} == {tool.id.replace("-", "") for tool in tools}
+    assert {perm.permission_level for perm in perms} == {"execute"}
+
+
+async def test_provision_writes_the_macro_topic_and_its_subtopic_sets(
+    test_session: AsyncSession,
+) -> None:
+    result = await provision_manifest(test_session, MANIFEST, base_url=BASE_URL)
+    await test_session.flush()
+
+    macros = result["macros"]
+    assert len(macros) == 1
+    assert macros[0]["meta_topic"] == "Acme Desk"
+    assert macros[0]["meta_topic_created"] is True
+    assert macros[0]["sets_created"] == ["Actions", "Notes"]
+
+    meta = (
+        await test_session.execute(select(MetaTopic).where(MetaTopic.name == "Acme Desk"))
+    ).scalars().one()
+    assert meta.namespace == "agent"
+    assert '"slot_start": "A1"' in meta.topic_mappings
+    assert '"slot_start": "A2"' in meta.topic_mappings
+
+    sets = (
+        await test_session.execute(
+            select(MacroSet).where(MacroSet.topic.in_(["Actions", "Notes"]))
+        )
+    ).scalars().all()
+    by_topic = {row.topic: row for row in sets}
+    assert set(by_topic) == {"Actions", "Notes"}
+    assert by_topic["Actions"].f1_macro == "Do it."
+    assert by_topic["Actions"].f2_macro == "Do it again."
+    assert by_topic["Actions"].f3_macro is None
+    assert by_topic["Notes"].f1_macro == "Show the notes."
+    assert by_topic["Notes"].sort_order == 1
+
+
+async def test_a_second_run_creates_nothing_and_keeps_one_set_of_rows(
+    test_session: AsyncSession,
+) -> None:
+    await provision_manifest(test_session, MANIFEST, base_url=BASE_URL)
+    second = await provision_manifest(test_session, MANIFEST, base_url=BASE_URL)
+    await test_session.flush()
+
+    assert second["members_created"] == 0
+    assert second["macros"][0]["meta_topic_created"] is False
+    assert second["macros"][0]["sets_created"] == []
+    assert second["macros"][0]["sets_present"] == ["Actions", "Notes"]
+    tools = (
+        await test_session.execute(
+            select(func.count()).select_from(Tool).where(Tool.slug.in_(["acme_read", "acme_write"]))
+        )
+    ).scalar_one()
+    sets = (
+        await test_session.execute(
+            select(func.count()).select_from(MacroSet).where(MacroSet.topic.in_(["Actions", "Notes"]))
+        )
+    ).scalar_one()
+    assert tools == 2
+    assert sets == 2
+
+
+async def test_provision_attaches_the_kit_to_a_named_agent_and_reports_the_rest(
+    test_session: AsyncSession,
+) -> None:
+    agent = Agent(
+        id=901,
+        name="Acme Reporter",
+        provider="ollama",
+        model="test-model",
+        workspace_key="acme-reporter",
+    )
+    test_session.add(agent)
+    await test_session.flush()
+
+    first = await provision_manifest(
+        test_session, MANIFEST, base_url=BASE_URL, agents=["acme-reporter", "ghost"]
+    )
+    second = await provision_manifest(
+        test_session, MANIFEST, base_url=BASE_URL, agents=["acme-reporter"]
+    )
+    assert first["attached"] == ["Acme Reporter (901)"]
+    assert first["unresolved"] == ["ghost"]
+    assert second["attached"] == []
+    assert second["already"] == ["Acme Reporter (901)"]
+
+
+async def test_a_refused_manifest_writes_nothing(test_session: AsyncSession) -> None:
+    bad = mutated()
+    bad["tools"] = copy.deepcopy(MANIFEST["tools"])
+    bad["tools"][0]["capability"] = "agent-admin"  # the keyed tier — refused
+    with pytest.raises(ManifestError, match="keyed"):
+        await provision_manifest(test_session, bad, base_url=BASE_URL)
+    await test_session.flush()
+
+    count = (
+        await test_session.execute(
+            select(func.count()).select_from(Tool).where(Tool.slug.like("acme_%"))
+        )
+    ).scalar_one()
+    assert count == 0
+
+
+def test_validation_refuses_bad_manifests_with_a_reason() -> None:
+    validate_manifest(MANIFEST)  # the healthy baseline passes
+
+    with pytest.raises(ManifestError, match="format_version"):
+        validate_manifest(mutated(format_version="2.0"))
+
+    no_kit = mutated()
+    no_kit["kit"] = {"description": "nameless"}
+    with pytest.raises(ManifestError, match="kit.name"):
+        validate_manifest(no_kit)
+
+    no_tools = mutated()
+    no_tools["tools"] = []
+    with pytest.raises(ManifestError, match="at least one tool"):
+        validate_manifest(no_tools)
+
+    unknown_capability = mutated()
+    unknown_capability["tools"] = copy.deepcopy(MANIFEST["tools"])
+    unknown_capability["tools"][0]["capability"] = "mind-reading"
+    with pytest.raises(ManifestError, match="known capability"):
+        validate_manifest(unknown_capability)
+
+    keyed_capability = mutated()
+    keyed_capability["tools"] = copy.deepcopy(MANIFEST["tools"])
+    keyed_capability["tools"][0]["capability"] = "provider-admin"
+    with pytest.raises(ManifestError, match="keyed"):
+        validate_manifest(keyed_capability)
+
+    get_method = mutated()
+    get_method["tools"] = copy.deepcopy(MANIFEST["tools"])
+    get_method["tools"][0]["method"] = "GET"
+    with pytest.raises(ManifestError, match="POST"):
+        validate_manifest(get_method)
+
+    duplicate = mutated()
+    duplicate["tools"] = copy.deepcopy(MANIFEST["tools"])
+    duplicate["tools"][1]["slug"] = duplicate["tools"][0]["slug"]
+    with pytest.raises(ManifestError, match="declared twice"):
+        validate_manifest(duplicate)
+
+    bad_required = mutated()
+    bad_required["tools"] = copy.deepcopy(MANIFEST["tools"])
+    bad_required["tools"][0]["arguments_schema"] = {
+        "type": "object",
+        "properties": {"id": {"type": "integer"}},
+        "required": ["ghost"],
+    }
+    with pytest.raises(ManifestError, match="required"):
+        validate_manifest(bad_required)
+
+    too_many_prompts = mutated()
+    too_many_prompts["macro_topics"] = copy.deepcopy(MANIFEST["macro_topics"])
+    too_many_prompts["macro_topics"][0]["subtopics"][0]["prompts"] = list("abcdef")
+    with pytest.raises(ManifestError, match="1..5"):
+        validate_manifest(too_many_prompts)
+
+
+def test_the_base_url_precedence_order() -> None:
+    manifest = mutated()
+    assert (
+        service_base_url(manifest, explicit="http://127.0.0.1:1234/", environ={})
+        == "http://127.0.0.1:1234"
+    )
+    assert (
+        service_base_url(
+            manifest,
+            manifest_url="http://desk.local:8787/api/manifest",
+            environ={"ACME_DESK_URL": "http://ignored:1"},
+        )
+        == "http://desk.local:8787"
+    )
+    assert (
+        service_base_url(manifest, environ={"ACME_DESK_URL": "http://env.local:4321/"})
+        == "http://env.local:4321"
+    )
+    assert service_base_url(manifest, environ={}) == "http://127.0.0.1:9999"
