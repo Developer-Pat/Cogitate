@@ -1,0 +1,195 @@
+---
+title: Packaging and Ownership — system, application, agent
+type: atlas-devnote
+category: design
+order: 6
+confidence: low
+created: 2026-12-23
+updated: 2026-12-23
+tags: [type/dev-notes, domain/design, domain/agents, status/proposed]
+---
+
+# Packaging and Ownership — system, application, agent
+
+> **Status: proposed direction — nothing here is built yet.** The three-layer
+> split and the host transaction are the ruled direction; the manifests and the
+> commands do not exist. The existing pieces it builds on are real: the shipped
+> agent templates (`backend/templates/agents/<key>/`), the release artifact
+> (`./cogitate.sh release`), and the desk app (`cogitate-news`).
+
+Cogitate is the **system**; the News Desk is an **application** on it; Bob and
+Lois are **characters** (agent packages) that work at that desk. Each one ships
+from its own repo and installs or uninstalls on its own. The point of the split
+is that an application or a character can be downloaded, installed and removed
+without touching the system's code, and that the system carries no knowledge of
+any particular application or character.
+
+## The three layers
+
+| Layer | Is | Ships from | Installed by | Owns |
+|---|---|---|---|---|
+| **System** — Cogitate | a Python app + frontend, the runtime | `cogitate` release tarball + `.sha256` | `./cogitate.sh install` (uv) | agent rows, kits and tools, provider/model, auth, sandbox |
+| **Application** — `cogitate-news` | a standalone HTTP service + its wiring | its own repo; same release pattern | the service runs on its own; its wiring is installed into Cogitate by a manifest | filings, source policy list, desk macro topics, editor authority |
+| **Agent package** — `cogitate-newshound-bob` | data: character + defaults | git tag (content); tarball + `.sha256` (asset) | the host's install command, reading its manifest | persona, face, default skills, default macro sets, beat sheets |
+
+**The rule that makes it work: a package is defaults + character; the workspace
+is runtime.** What a reporter has learned — `state.json`, memory, assignments,
+reports — is runtime and never published. It also is never rewritten by an
+upgrade: the package owns only what it shipped.
+
+## Where each kind of data lives
+
+| Data | Owner | Home |
+|---|---|---|
+| The agent row, provider/model service, kits, tool definitions | the system | Cogitate's DB |
+| The source access policy list, the filings, coverage state | the application | the desk app's DB |
+| The staff roster — identity of everyone who files: `staff_id`, handle, name, bio, status | the application | the desk app's DB |
+| Desk macro topics (prompt sets the desk offers) | the application | the desk's manifest |
+| Persona, face, default skills, default macro sets, beat sheets | the agent package | the package repo |
+| `state.json`, memory, assignments, reports, current macro selection | runtime | `agents/<key>/` on the host |
+| Provenance of what was installed | the host | `agents/<key>/package.lock.json` |
+
+## The manifests
+
+### Agent package — `package.json` (format_version 1.0)
+
+The format already exists in `backend/templates/agents/<key>/package.json`; a
+downloaded package uses the same file, plus a `requires` block:
+
+- identity: `key` (the workspace key and byline), `name`, `description`, `tags`
+- character: `persona` (path), `face` (image), `parameters`, `llm_spec`,
+  `execution_mode`
+- surface: `skills` (names from the shared library), `kits` — **by name, never
+  an id**
+- `requires`: `host` (Cogitate contract version), `desk` (application minimum),
+  and any kit names the install must find
+
+**Never in a package:** an agent id, a service/provider/model, memory, state,
+filed news, tool definitions the system ships.
+
+A character's repo, one per character, named `cogitate-newshound-<key>`:
+
+```
+package.json      the manifest
+persona.md        the character's charter
+face.png          the face
+macros/*.json     default personal macro sets
+skills/           optional skill overrides (a package may pin its own copy)
+README.md
+```
+
+The built-in templates in `backend/templates/agents/` are built-in packages in
+the same format — same contract, different source.
+
+### Application — `desk.json` (the wiring manifest)
+
+An application's manifest declares what the host must do to wire it up: the
+service's start command and port, its tool descriptors (name, method, endpoint,
+schema), the kit that grants them, and any macro topics it supplies.
+
+The host then ships **one generic provision command** that reads a manifest and
+installs the wiring — it knows no application by name. Today the desk's wiring
+is Cogitate-side code: `scripts/core/provision_news_desk.py` hardcodes the six
+`NEWS_DESK_TOOLS` rows, the News Desk kit, and the macro meta topic. Those
+descriptors belong in the desk repo, with the service they describe.
+
+## Identity at the boundary — the staff roster
+
+An application's records must outlive the agents that work for it: a filing, a
+source-policy note, a byline keeps naming its reporter after the character is
+uninstalled. The records therefore never reference a host id (Cogitate's agent
+id is per-install and reusable) and never hold a bare typed string — the byline
+resolves to a **roster record** the application owns.
+
+**The staff record** (in the application's DB):
+
+| Field | Meaning |
+|---|---|
+| `staff_id` | minted by the application; stable, never reused |
+| `handle` | the workspace key (`bob`) — also the display byline |
+| `name`, `bio`, `face` | the public card: short bio, optional face (copied from the package at install) |
+| `kind` | `agent` or `desk` — the desk's own bylines (an operator note, `desk-check`) are records too |
+| `status` | `active` or `departed` |
+| `joined_at`, `departed_at` | dates of the card |
+| `source` | the package repo it was claimed from |
+
+**The identity is minted, not carried — like an employee ID, not a social
+security number.** The package declares only its `handle`. On install the host
+claims a staff record from the application (`POST /api/staff` with handle, name,
+bio, source) and is returned the `staff_id`; the host stores it in the agent's
+workspace as its credential to the desk. The claim is idempotent on
+`(source, handle)`: reinstalling the same package at the same source re-claims
+the same record, so history does not split. A different source claiming the same
+handle gets its own record — no hijack. **A package never carries a durable id**:
+a fork would carry it too and could file as the original.
+
+**Departure is a status change, never a delete.** Uninstall notifies the
+application (best-effort) that the `staff_id` has departed; the record stays, the
+filings still resolve, and the byline remains readable with its bio. A reinstall
+re-claims the record and the card goes back to `active`.
+
+**What the roster never holds:** the reporter's lens — its source list and beats
+stay personal, in the workspace, never centralized. The roster is public card
+data only.
+
+## Install and uninstall — the host transaction
+
+`install(source) → outcome`, where `source` is a git URL with a tag or commit,
+a tarball path or URL, or a local directory:
+
+1. Fetch to a temp directory; verify the checksum when the source carries one.
+2. Read and validate the manifest — format version, `requires`, kit names.
+   A missing host requirement is a refusal with a reason, never a partial install.
+3. Resolve kits and skills **by name** against what the host has.
+4. Create the agent row through the repository seam and scaffold the workspace.
+5. Write the defaults the manifest owns; record provenance in
+   `workspace/package.lock.json`: source URL, tag/commit, sha256, the list of
+   package-owned files.
+6. Claim the staff record from the application named in the manifest and store
+   the returned credential in the workspace (the agent's press pass).
+7. Report the outcome — `created`, `present`, or `rejected` with the reason.
+
+**Uninstall** reverses the host's part and only the host's part: notify the
+application that the staff record has departed, move the workspace to trash,
+delete the row, and write an `uninstalled:<key>` marker — the same marker
+mechanism the shipped-agent seed uses — so a later boot does not resurrect the
+character. The application's records are untouched: filings are append-only, the
+roster row remains (`departed`), and a byline keeps naming whoever wrote it.
+
+**Upgrade** replaces only the files `package.lock.json` lists as package-owned.
+Runtime state is never in that list.
+
+## Which install system fits which layer
+
+The unit of packaging decides the installer:
+
+- **System (Cogitate):** Python code with dependencies — `uv` for the install,
+  the release tarball + `.sha256` for the artifact. This is what it does today;
+  nothing changes.
+- **Application:** its own repo and `uv` project, run as a standalone service;
+  same release-tarball pattern when it needs a downloadable artifact.
+- **Agent package:** data, not code. The git **tag** is the version; the
+  tarball + `.sha256` is the installable asset; the host's install command is
+  the installer. **Not pip, not uv, not npm** — they resolve dependencies for
+  code, and an agent package has none: the host owns the runtime, the service is
+  the install's answer, and kits are resolved by name from the host's own
+  surface.
+- **Exa (later):** drives the same install command through a JSON contract
+  (`install(source) → outcome`). The contract is what we commit to; the
+  transport underneath can change without Exa knowing.
+
+## The landing sequence
+
+1. Move the desk's wiring descriptors into the `cogitate-news` repo as its
+   manifest; leave the host with the generic provision command.
+2. The staff roster in the desk: `staff` table, `POST /api/staff` (claim,
+   idempotent on source + handle) and depart; seed rows for the bylines already
+   filed (`bob`, `lois`, `desk-check`); filings gain a nullable `staff_id`.
+3. Generalize the shipped-agent package format: `requires`, the repo layout,
+   default macro sets.
+4. Build `install` / `uninstall` / upgrade with `package.lock.json`, the staff
+   claim, and the uninstall marker.
+5. Run install and uninstall cycles against a live install — create, fill in
+   some state, file a story, uninstall (the byline still resolves), confirm it
+   stays removed, reinstall (the same staff record returns), confirm the package
+   defaults return and runtime state is intact.
