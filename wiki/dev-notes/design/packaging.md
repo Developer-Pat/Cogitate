@@ -6,15 +6,19 @@ order: 6
 confidence: low
 created: 2026-12-23
 updated: 2026-12-23
-tags: [type/dev-notes, domain/design, domain/agents, status/proposed]
+tags: [type/dev-notes, domain/design, domain/agents, status/active]
 ---
 
 # Packaging and Ownership — system, application, agent
 
-> **Status: proposed direction — nothing here is built yet.** The three-layer
-> split and the host transaction are the ruled direction; the manifests and the
-> commands do not exist. The existing pieces it builds on are real: the shipped
-> agent templates (`backend/templates/agents/<key>/`), the release artifact
+> **Status: partially built — the staff roster is live in `cogitate-news`.**
+> The desk app carries the `staff` table, `POST /api/staff` (claim, idempotent
+> on `(source, handle)`), `POST /api/staff/{id}/depart`, `GET /api/staff`, the
+> nullable `filings.staff_id` and the seeded cards for `bob`, `lois` and
+> `desk-check`. The three-layer split and the host transaction are the ruled
+> direction; the manifests, the installer and its commands do not exist. The
+> existing pieces it builds on are real: the shipped agent templates
+> (`backend/templates/agents/<key>/`), the release artifact
 > (`./cogitate.sh release`), and the desk app (`cogitate-news`).
 
 Cogitate is the **system**; the News Desk is an **application** on it; Bob and
