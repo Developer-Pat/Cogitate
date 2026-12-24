@@ -51,7 +51,12 @@ from typing import Any, Optional
 from sqlalchemy import select
 
 from app.core.config import Paths, get_settings
-from app.domain.agents.package_format import Requires, parse_requires
+from app.domain.agents.package_format import (
+    Requires,
+    SUPPORTED_FORMAT_VERSIONS,
+    parse_identity,
+    parse_requires,
+)
 from app.domain.agents.workspace import scaffold
 from app.domain.collections.models import Collection, CollectionItem
 from app.domain.tools.models import Tool as ToolModel
@@ -104,6 +109,10 @@ class ShippedAgent:
     execution_mode: str
     face: Optional[str]
     requires: Requires = Requires(host="1.0")
+    # THE TWO IDS (format 1.1): the registration number minted in the character's repo, and
+    # the paternal id of the character it was cloned from (both lineage — never authority).
+    id: Optional[str] = None
+    parent_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -161,11 +170,15 @@ def read_package(folder: Path, *, check_folder_name: bool = True) -> ShippedAgen
     if not isinstance(data, dict):
         raise ValueError("package.json is not an object")
 
-    if str(data.get("format_version") or "") != "1.0":
-        raise ValueError(f"unsupported format_version {data.get('format_version')!r}")
+    version = str(data.get("format_version") or "")
+    if version not in SUPPORTED_FORMAT_VERSIONS:
+        raise ValueError(
+            f"unsupported format_version {data.get('format_version')!r} — this host reads "
+            f"{', '.join(SUPPORTED_FORMAT_VERSIONS)}"
+        )
 
-    requires = parse_requires(data.get("requires"), format_version="1.0")
-
+    requires = parse_requires(data.get("requires"), format_version=version)
+    package_id, parent_id = parse_identity(data, format_version=version)
     key = str(data.get("key") or "").strip()
     name = str(data.get("name") or "").strip()
     if not key or not name:
@@ -216,6 +229,8 @@ def read_package(folder: Path, *, check_folder_name: bool = True) -> ShippedAgen
         execution_mode=str(data.get("execution_mode") or "llm"),
         face=face,
         requires=requires,
+        id=package_id,
+        parent_id=parent_id,
     )
 
 

@@ -41,7 +41,13 @@ async def run(args: argparse.Namespace) -> int:
 
     async for db in get_db():
         if args.command == "install":
-            outcome = await install_package(db, args.source, ref=args.ref, app=args.app)
+            outcome = await install_package(
+                db,
+                args.source,
+                ref=args.ref,
+                app=args.app,
+                adopt_archive=args.adopt_archive,
+            )
         elif args.command == "uninstall":
             outcome = await uninstall_package(db, args.key, app=args.app)
         else:
@@ -61,6 +67,12 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument("source", help="a package directory or a git URL")
     install.add_argument("--ref", default=None, help="a tag, branch or commit")
     install.add_argument("--app", default=None, help="the application's base URL (override)")
+    install.add_argument(
+        "--adopt-archive",
+        action="store_true",
+        help="attach an archive that carries this package's registration id but came from "
+        "another source (a fork) — refused otherwise",
+    )
 
     uninstall = sub.add_parser("uninstall", help="uninstall a package by key (the handle)")
     uninstall.add_argument("key", help="the package key / handle (e.g. bob)")

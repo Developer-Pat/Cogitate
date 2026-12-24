@@ -44,6 +44,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -73,6 +74,7 @@ logger = logging.getLogger(__name__)
 
 LOCK_FILE = "package.lock.json"
 STAFF_FILE = "staff.json"
+ARCHIVE_FILE = "archive.json"
 UNINSTALLED_PREFIX = "uninstalled:"
 
 # The outcomes a caller sees. `created` — a new row; `present` — already installed (or an
@@ -121,6 +123,7 @@ class InstallOutcome:
     commit: Optional[str] = None
     sha256: str = ""
     lockfile: Optional[str] = None
+    archive_attached: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -200,6 +203,46 @@ def _is_git_url(text: str) -> bool:
     ) or text.endswith(".git")
 
 
+_SCP_GIT_URL = re.compile(r"^[^@\s/]+@[^:\s/]+:.+$")
+
+
+def canonical_source(url: str) -> str:
+    """The canonical form of a package source — one name for one origin.
+
+    A local clone of a repo and its GitHub URL must name the SAME source: the lockfile and
+    the staff claim both key on it (the desk's claim is idempotent on `(source, handle)`), so
+    `git@github.com:Owner/Repo.git`, `https://github.com/Owner/Repo.git` and
+    `https://GitHub.com/owner/repo/` all canonicalise to `https://github.com/owner/repo`.
+    Case is folded (host and path — the desk folds too) and the trailing `.git` / slash drop.
+    A `file://` URL keeps its scheme; a non-URL string (a local directory) is returned
+    unchanged by this helper — a caller with a git worktree passes its origin URL instead.
+    """
+    text = (url or "").strip()
+    if not text:
+        return ""
+    if _SCP_GIT_URL.match(text):
+        host, _, path = text.partition("@")[2].partition(":")
+        text = f"https://{host}/{path}"
+    parsed = urlparse(text)
+    if parsed.scheme in ("http", "https", "ssh", "git"):
+        host = (parsed.hostname or "").lower()
+        if parsed.port:
+            host = f"{host}:{parsed.port}"
+        path = parsed.path.rstrip("/")
+        if path.endswith(".git"):
+            path = path[: -len(".git")]
+        scheme = "https" if parsed.scheme in ("ssh", "git") else parsed.scheme
+        return f"{scheme}://{host}{path.lower()}"
+    if parsed.scheme == "file":
+        return text.rstrip("/").removesuffix(".git").lower()
+    return text.rstrip("/").removesuffix(".git") or text
+
+
+def _origin_url(folder: Path) -> Optional[str]:
+    """A git worktree's origin remote URL, if it has one."""
+    return _git(folder, "remote", "get-url", "origin")
+
+
 def _git_clone(source: str, target: Path, ref: Optional[str]) -> Optional[str]:
     """Clone `source` into `target`; with `ref`, try it as a branch/tag first.
 
@@ -244,11 +287,12 @@ def open_source(source: str, ref: Optional[str] = None) -> PackageSource:
 
     candidate = Path(os.path.expanduser(raw))  # path-ok: the user's install source argument, not an app path
     if candidate.is_dir():
-        commit = _git(candidate, "rev-parse", "HEAD")
-        effective_ref = ref or _git(candidate, "describe", "--tags", "--exact-match", "HEAD")
-        return PackageSource(
-            folder=candidate.resolve(), source=raw, ref=effective_ref, commit=commit
-        )
+        folder = candidate.resolve()
+        commit = _git(folder, "rev-parse", "HEAD")
+        effective_ref = ref or _git(folder, "describe", "--tags", "--exact-match", "HEAD")
+        origin = _origin_url(folder)
+        source = canonical_source(origin) if origin else str(folder)
+        return PackageSource(folder=folder, source=source, ref=effective_ref, commit=commit)
 
     if _is_git_url(raw):
         temporary = Path(tempfile.mkdtemp(prefix="cogitate-pkg-"))
@@ -259,7 +303,11 @@ def open_source(source: str, ref: Optional[str] = None) -> PackageSource:
             raise ValueError(f"could not fetch {raw}: {error}")
         commit = _git(target, "rev-parse", "HEAD")
         return PackageSource(
-            folder=target, source=raw, ref=ref, commit=commit, temporary=temporary
+            folder=target,
+            source=canonical_source(raw),
+            ref=ref,
+            commit=commit,
+            temporary=temporary,
         )
 
     raise ValueError(
@@ -596,7 +644,12 @@ def _lock_payload(
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "format_version": "1.0",
-        "package": {"key": package.key, "name": package.name},
+        "package": {
+            "key": package.key,
+            "name": package.name,
+            "id": package.id,
+            "parent_id": package.parent_id,
+        },
         "source": source.source,
         "ref": source.ref,
         "commit": source.commit,
@@ -701,6 +754,7 @@ async def install_package(
     *,
     ref: Optional[str] = None,
     app: Optional[str] = None,
+    adopt_archive: bool = False,
 ) -> InstallOutcome:
     """Install an agent package from `source` — created / present / rejected."""
     try:
@@ -708,7 +762,7 @@ async def install_package(
     except ValueError as exc:
         return InstallOutcome(key="", status=REJECTED, detail=str(exc), source=source)
     try:
-        return await _install(db, prepared, app=app)
+        return await _install(db, prepared, app=app, adopt_archive=adopt_archive)
     finally:
         prepared.close()
 
@@ -719,7 +773,9 @@ def _reject(source: str, detail: str, key: str = "", name: str = "") -> InstallO
     )
 
 
-async def _install(db, prepared: PackageSource, *, app: Optional[str]) -> InstallOutcome:
+async def _install(
+    db, prepared: PackageSource, *, app: Optional[str], adopt_archive: bool = False
+) -> InstallOutcome:
     try:
         package = read_package(prepared.folder, check_folder_name=False)
     except (ValueError, OSError) as exc:
@@ -783,7 +839,10 @@ async def _install(db, prepared: PackageSource, *, app: Optional[str]) -> Instal
     workspace_key = (
         (existing.workspace_key or package.key) if existing is not None else package.key
     )
-    archive = _archive_path(staff_id) if staff_id is not None else None
+    archive, archive_basis = find_archive(
+        package, staff_id, prepared.source, adopt=adopt_archive
+    )
+    archive_attached: Optional[str] = None
 
     try:
         if existing is not None:
@@ -842,7 +901,9 @@ async def _install(db, prepared: PackageSource, *, app: Optional[str]) -> Instal
                     shutil.copytree(child, target, dirs_exist_ok=True)
                 else:
                     shutil.copy2(child, target)
+            (workspace / ARCHIVE_FILE).unlink(missing_ok=True)
             shutil.rmtree(archive, ignore_errors=True)
+            archive_attached = f"{archive} ({archive_basis})"
 
         previous_owned: Optional[list[str]] = None
         previous_lock = read_lockfile(workspace)
@@ -908,6 +969,8 @@ async def _install(db, prepared: PackageSource, *, app: Optional[str]) -> Instal
     )
     if staff_id is not None:
         detail += f"; staff card #{staff_id}"
+    if archive_attached:
+        detail += f"; archive reattached ({archive_basis})"
     return InstallOutcome(
         key=package.key,
         status=CREATED if not adopted else PRESENT,
@@ -922,6 +985,7 @@ async def _install(db, prepared: PackageSource, *, app: Optional[str]) -> Instal
         commit=prepared.commit,
         sha256=digest,
         lockfile=str(workspace / LOCK_FILE),
+        archive_attached=archive_attached,
     )
 
 
@@ -934,6 +998,64 @@ def _archive_path(staff_id: Optional[int]) -> Optional[Path]:
     if staff_id is None:
         return None
     return _paths().agent_archive_dir / f"staff-{staff_id}"
+
+
+def _archive_record(workspace: Path, *, staff_id: Optional[int]) -> dict[str, Any]:
+    """The card that rides INSIDE an archive — how a reinstall finds its career by
+    registration id even when the desk's staff record is not the one that archived it."""
+    lock = read_lockfile(workspace) or {}
+    package = lock.get("package") or {}
+    return {
+        "id": package.get("id"),
+        "parent_id": package.get("parent_id"),
+        "handle": package.get("key") or workspace.name,
+        "staff_id": staff_id,
+        "source": lock.get("source"),
+        "archived_at": _now(),
+    }
+
+
+def find_archive(
+    package: ShippedAgent,
+    staff_id: Optional[int],
+    source: str,
+    *,
+    adopt: bool = False,
+) -> tuple[Optional[Path], str]:
+    """The archive to reattach: the staff record's own first, then the registration id's.
+
+    A same-source registration-id match is preferred; a registration-id match from a
+    DIFFERENT source is a fork as far as the host can tell — it is logged and NOT attached
+    unless `adopt` is set (the flagged, never-silent rule).
+    """
+    direct = _archive_path(staff_id) if staff_id is not None else None
+    if direct is not None and direct.is_dir():
+        return direct, "staff record"
+
+    root = _paths().agent_archive_dir
+    if not package.id or not root.is_dir():
+        return None, ""
+    canonical = canonical_source(source)
+    differing: Optional[Path] = None
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+        meta = _read_json(folder / ARCHIVE_FILE)
+        if not meta or meta.get("id") != package.id:
+            continue
+        archived_source = str(meta.get("source") or "")
+        if canonical_source(archived_source) == canonical:
+            return folder, "registration id"
+        if differing is None:
+            differing = folder
+            logger.warning(
+                "archive %s carries the registration id of %s but comes from %r — a fork? "
+                "not reattached (pass --adopt-archive to attach it deliberately)",
+                folder.name,
+                package.key,
+                archived_source or "(unknown source)",
+            )
+    if differing is not None and adopt:
+        return differing, "registration id (adopted from another source)"
+    return None, ""
 
 
 def _free_path(target: Path) -> Path:
@@ -977,6 +1099,7 @@ async def uninstall_package(
     if workspace.is_dir():
         root = _paths().agent_archive_dir
         root.mkdir(parents=True, exist_ok=True)
+        _write_json(workspace / ARCHIVE_FILE, _archive_record(workspace, staff_id=staff_id))
         target = _free_path(root / (f"staff-{staff_id}" if staff_id is not None else workspace_key))
         shutil.move(str(workspace), str(target))
         archived_path = str(target)

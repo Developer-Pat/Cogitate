@@ -1,16 +1,18 @@
-"""THE AGENT PACKAGE FORMAT — the versioned contract and its `requires` block.
+"""THE AGENT PACKAGE FORMAT — the versioned contract, its `requires` block and its ids.
 
-A package (`package.json`) names the format it is written in (`format_version`) and what it
-needs from the host (`requires`):
+A package (`package.json`) names the format it is written in (`format_version`), what it
+needs from the host (`requires`), and — from format 1.1 — its registration number:
 
 ```json
 {
-  "format_version": "1.0",
+  "format_version": "1.1",
   "requires": {
-    "host": "1.0",
+    "host": "1.1",
     "desk": ">=0.5.0",
     "kits": ["News Desk"]
-  }
+  },
+  "id": "1b4e28ba-2fa1-11d2-883f-0016d3cca427",
+  "parent_id": "9c1f0a2e-4b7d-4e6a-9a51-2f3f5f1c9d20"
 }
 ```
 
@@ -23,20 +25,80 @@ needs from the host (`requires`):
 - **`kits`** (optional) are kit names the install must already be able to find; a missing one
   is a refusal with a reason at install time.
 
-Validation happens here so every reader (the shipped-agent seed, the installer) agrees on one
-answer.
+THE TWO IDS (format 1.1) — lineage, never authority:
+
+- **`id`** (the registration number) is minted ONCE in the character's repo and travels in
+  the package. It answers "which character is this?" for the HOST — recognising the same
+  character on a reinstall, finding its archive, flagging a fork (same id, another source).
+  It is NEVER the application's identity: the desk mints its own `staff_id` and a claim is
+  keyed on `(source, handle)`, so a fork keeping this id still gets its own card.
+- **`parent_id`** (the paternal id, optional) is the registration number of the character
+  this one was cloned from. A clone is its own character with its own id, handle and record —
+  the parent only records derivation. Absent means no parent; it is never a zeros sentinel.
+- Validation happens here so every reader (the shipped-agent seed, the installer) agrees on
+  one answer.
 """
 
 from __future__ import annotations
 
 import re
+import uuid
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
-# The package formats this host can read.
-SUPPORTED_FORMAT_VERSIONS: tuple[str, ...] = ("1.0",)
+# The package formats this host can read. 1.0 carries no registration id; 1.1 requires one.
+SUPPORTED_FORMAT_VERSIONS: tuple[str, ...] = ("1.0", "1.1")
 
 _DESK_REQUIREMENT = re.compile(r"^(?:>=)?(\d+\.\d+\.\d+)$")
+# A registration number (id / parent_id): one token, 6–64 chars of letters, digits and hyphens.
+_ID_PATTERN = re.compile(r"^[0-9A-Za-z][0-9A-Za-z-]{5,63}$")
+
+
+def mint_package_id() -> str:
+    """Mint a registration number for a character's repo (a UUID, lowercase)."""
+    return str(uuid.uuid4())
+
+
+def _parse_id(value: Any, *, where: str) -> Optional[str]:
+    """Read one id field: absent/blank → None; anything present must be a real serial."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{where} must be a string (a registration number)")
+    text = value.strip()
+    if not text:
+        return None
+    if not _ID_PATTERN.match(text):
+        raise ValueError(
+            f"{where} {value!r} is not a registration number "
+            "(6–64 chars: letters, digits, hyphens; mint one with mint_package_id())"
+        )
+    if set(text.replace("-", "")) == {"0"}:
+        raise ValueError(
+            f"{where} {value!r} is a placeholder — leave the field absent when there is no parent"
+        )
+    return text
+
+
+def parse_identity(data: Any, *, format_version: str) -> tuple[Optional[str], Optional[str]]:
+    """Read `id` and `parent_id` from a manifest. Raises ValueError with the reason.
+
+    Format 1.1 requires `id`; 1.0 may omit it (a package that predates the registration
+    number). `parent_id` is always optional and may never equal `id` — a character is not
+    its own parent.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("package.json is not an object")
+    package_id = _parse_id(data.get("id"), where="id")
+    if format_version == "1.1" and package_id is None:
+        raise ValueError(
+            "format_version 1.1 needs an id — the registration number minted in the "
+            "character's repo (mint_package_id())"
+        )
+    parent_id = _parse_id(data.get("parent_id"), where="parent_id")
+    if parent_id is not None and package_id is not None and parent_id == package_id:
+        raise ValueError("parent_id cannot equal id — a character is not its own parent")
+    return package_id, parent_id
 
 
 @dataclass(frozen=True)

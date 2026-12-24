@@ -66,18 +66,25 @@ upgrade: the package owns only what it shipped.
 
 ## The manifests
 
-### Agent package — `package.json` (format_version 1.0)
+### Agent package — `package.json` (format_version 1.1)
 
 The format already exists in `backend/templates/agents/<key>/package.json`; a
 downloaded package uses the same file, plus a `requires` block:
 
 - identity: `key` (the workspace key and byline), `name`, `description`, `tags`
+- **the two ids (format 1.1):** `id` — the **registration number** minted once in the
+  character's repo (a UUID; required in 1.1, optional in 1.0); `parent_id` — the
+  **paternal id**, the registration number of the character this one was cloned from
+  (optional; absent means no parent — never a zeros sentinel; may not equal `id`). Both
+  are LINEAGE, never authority: the host uses `id` to recognise the character (reinstall,
+  archive lookup, fork flagging); the desk's identity stays its minted `staff_id`, claimed
+  on `(source, handle)` — a fork keeping the id still gets its own card.
 - character: `persona` (path), `face` (image), `parameters`, `llm_spec`,
   `execution_mode`
 - surface: `skills` (names from the shared library), `kits` — **by name, never
   an id**
 - `requires`: `host` (the package format contract — the same number as `format_version`,
-  matched against the formats the host supports), `desk` (the minimum application
+  matched against the formats the host supports: 1.0 and 1.1), `desk` (the minimum application
   version, `">=0.5.0"` or a bare `"0.5.0"`), and any kit names the install must find
   (`kits`). A missing or mismatched host, a non-minimum desk requirement and a non-list
   `kits` are refused with a reason when the package is read.
@@ -240,6 +247,21 @@ Runtime state is never in that list.
 - **New-row installs** pass the package key as the workspace key through
   `DiskAgentRepository.create_agent` (a `workspace_key` in the create payload is honoured
   when free; every other caller still mints one from the name).
+- **The canonical source.** `open_source` records the canonical source: a git checkout's
+  origin URL (`canonical_source`: https, lowercase host and path, no `.git`) — else the
+  absolute path for a plain directory. The lockfile `source` and the staff claim both use
+  it, so a local clone and its GitHub URL name the SAME source (the desk folds case too).
+- **The lockfile `package` block** carries `key`, `name`, `id`, `parent_id`.
+- **The archive card** (`archive.json` inside each archived workspace): `id`, `parent_id`,
+  `handle`, `staff_id`, `source`, `archived_at`. A reinstall looks for its archive in this
+  order: the claimed staff record's own (`agent-archive/staff-<id>/`), then any archive
+  whose `archive.json` carries the package's `id` — a same-source match attaches; a
+  match from a different source is a FORK as far as the host can tell: logged and not
+  attached unless `--adopt-archive` is passed (flagged, never silent). The archive card is
+  removed from the workspace once reattached.
+- **Format 1.1 identity rules** (`parse_identity`): `id` is required in 1.1 (a 1.0 package
+  has none); ids are 6–64 chars of letters/digits/hyphens; a zeros-only placeholder is
+  refused; `parent_id` may not equal `id`. Mint with `mint_package_id()` (a UUID).
 
 **The personal space (D-P2, ruled 2026-12-23).** Uninstall archives the workspace
 keyed by `staff_id` — never trash — and a reinstall that re-claims the same staff

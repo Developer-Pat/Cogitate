@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import json
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ from sqlalchemy import select
 
 from app.core.config import Paths, get_settings
 from app.domain.agents import package_install as installer
+from app.domain.agents.package_format import mint_package_id
 from app.domain.agents.package_install import (
     ABSENT,
     CREATED,
@@ -41,6 +43,7 @@ from app.domain.agents.package_install import (
     uninstall_package,
     upgrade_package,
 )
+from app.domain.agents.shipped import read_package
 from app.domain.collections.models import Collection, CollectionItem
 from app.domain.tools.models import Tool
 from app.infrastructure.database.models import Agent, Provider, SystemFlag
@@ -195,14 +198,27 @@ def write_package(
     macros: dict[str, dict[str, Any]] | None = None,
     pinned_skills: dict[str, str] | None = None,
     face: str | None = None,
+    format_version: str = "1.1",
+    package_id: str | None = None,
+    parent_id: str | None = None,
 ) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "persona.md").write_text(persona, encoding="utf-8")
+    # a rewrite of the same folder (an upgrade) keeps the registration id it already has
+    if package_id is None:
+        existing_id: str | None = None
+        manifest_path = folder / "package.json"
+        if manifest_path.is_file():
+            try:
+                existing_id = json.loads(manifest_path.read_text()).get("id")
+            except (OSError, json.JSONDecodeError):
+                existing_id = None
+        package_id = existing_id or (mint_package_id() if format_version == "1.1" else None)
     manifest: dict[str, Any] = {
-        "format_version": "1.0",
+        "format_version": format_version,
         "requires": requires
         if requires is not None
-        else {"host": "1.0", "desk": ">=0.5.0", "kits": ["Test Desk Kit"]},
+        else {"host": format_version, "desk": ">=0.5.0", "kits": ["Test Desk Kit"]},
         "key": key,
         "name": name,
         "description": description,
@@ -223,6 +239,10 @@ def write_package(
         "execution_mode": "llm",
         "face": face,
     }
+    if package_id is not None:
+        manifest["id"] = package_id
+    if parent_id is not None:
+        manifest["parent_id"] = parent_id
     (folder / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
     if macros:
         (folder / "macros").mkdir(exist_ok=True)
@@ -726,3 +746,162 @@ async def test_upgrade_without_a_lockfile_is_refused(tmp_path, test_session, des
 
     assert outcome.status == REJECTED
     assert "package.lock.json" in outcome.detail
+
+
+# ---------------------------------------------------------------------------
+# Format 1.1 — the two ids (registration number + paternal id) and the canonical source
+# ---------------------------------------------------------------------------
+
+
+async def test_identity_rules_for_format_11(tmp_path):
+    """1.1 needs a registration id; a placeholder record cannot equal itself; 1.0 still reads."""
+    folder = write_package(tmp_path / "no-id")
+    manifest = json.loads((folder / "package.json").read_text())
+    manifest.pop("id")
+    (folder / "package.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="needs an id"):
+        read_package(folder, check_folder_name=False)
+
+    placeholder = write_package(tmp_path / "zero-id", package_id="000-000-000")
+    with pytest.raises(ValueError, match="placeholder"):
+        read_package(placeholder, check_folder_name=False)
+
+    same = write_package(tmp_path / "same-id", package_id="reg-self-0001", parent_id="reg-self-0001")
+    with pytest.raises(ValueError, match="not its own parent"):
+        read_package(same, check_folder_name=False)
+
+    valid = write_package(
+        tmp_path / "with-parent", package_id="reg-child-0001", parent_id="reg-parent-0001"
+    )
+    package = read_package(valid, check_folder_name=False)
+    assert (package.id, package.parent_id) == ("reg-child-0001", "reg-parent-0001")
+
+    # format 1.0 still reads — no registration id
+    legacy = write_package(tmp_path / "legacy", format_version="1.0")
+    old = read_package(legacy, check_folder_name=False)
+    assert (old.id, old.parent_id) == (None, None)
+
+
+def test_canonical_source_names_one_origin():
+    from app.domain.agents.package_install import canonical_source
+
+    for form in (
+        "git@github.com:Owner/Repo.git",
+        "https://github.com/Owner/Repo",
+        "https://github.com/owner/repo/",
+        "https://GitHub.com/OWNER/REPO.git",
+        "ssh://git@github.com/Owner/Repo.git",
+    ):
+        assert canonical_source(form) == "https://github.com/owner/repo", form
+
+
+async def test_install_records_ids_and_the_canonical_source(tmp_path, test_session, desk):
+    """The lockfile and the staff claim both name the same origin, not the local path."""
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+
+    repo = write_package(tmp_path / "repo", package_id="reg-probe-0001")
+    git = ["git", "-C", str(repo)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "config", "user.email", "probe@test"], check=True)
+    subprocess.run([*git, "config", "user.name", "Probe"], check=True)
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "v1"], check=True)
+    subprocess.run([*git, "remote", "add", "origin", "git@github.com:Developer-Pat/Probe-Pkg.git"], check=True)
+
+    outcome = await install_package(test_session, str(repo))
+
+    assert outcome.status == CREATED, outcome.detail
+    assert outcome.source == "https://github.com/developer-pat/probe-pkg"
+    assert desk.claims[0]["source"] == "https://github.com/developer-pat/probe-pkg"
+    lock = _read(_workspace("probe-reporter") / "package.lock.json")
+    assert lock["package"]["id"] == "reg-probe-0001"
+    assert lock["package"]["parent_id"] is None
+    assert lock["source"] == "https://github.com/developer-pat/probe-pkg"
+
+
+async def test_archive_carries_its_ids_and_a_reinstall_finds_it_by_registration_id(
+    tmp_path, test_session, desk
+):
+    """The desk record changed (e.g. the desk DB was reset): the archive is still found."""
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+    package = write_package(tmp_path / "pkg", package_id="reg-archive-0001")
+    first = await install_package(test_session, str(package))
+    assert (first.status, first.staff_id) == (CREATED, 41)
+
+    workspace = _workspace("probe-reporter")
+    (workspace / "state.json").write_text(
+        json.dumps({"facts": {"note": "career"}, "sources": []}), encoding="utf-8"
+    )
+    uninstalled = await uninstall_package(test_session, "probe-reporter")
+    assert uninstalled.status == UNINSTALLED, uninstalled.detail
+
+    archived = Path(str(uninstalled.archived_path))
+    meta = _read(archived / "archive.json")
+    assert meta["id"] == "reg-archive-0001"
+    assert meta["staff_id"] == 41
+    assert meta["handle"] == "probe-reporter"
+    assert meta["source"] == str(package)
+
+    desk.staff_id = 99  # a different desk record → no archive under staff-99
+    again = await install_package(test_session, str(package))
+
+    assert again.status == CREATED, again.detail
+    assert again.staff_id == 99
+    assert again.archive_attached and "registration id" in again.archive_attached
+    assert _read(workspace / "state.json") == {"facts": {"note": "career"}, "sources": []}
+    assert not archived.exists()
+
+
+async def test_a_matching_id_from_another_source_is_flagged_not_attached(
+    tmp_path, test_session, desk
+):
+    """Same registration number, different source = a fork: flagged, never auto-attached."""
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+    pkg_a = write_package(tmp_path / "pkg-a", package_id="reg-fork-0001")
+    assert (await install_package(test_session, str(pkg_a))).status == CREATED
+    workspace = _workspace("probe-reporter")
+    (workspace / "state.json").write_text(
+        json.dumps({"facts": {"note": "the original's career"}, "sources": []}), encoding="utf-8"
+    )
+    assert (await uninstall_package(test_session, "probe-reporter")).status == UNINSTALLED
+    original_archive = _paths().agent_archive_dir / "staff-41"
+    assert original_archive.is_dir()
+
+    pkg_b = tmp_path / "pkg-b"
+    shutil.copytree(pkg_a, pkg_b)
+    desk.staff_id = 43
+    outcome = await install_package(test_session, str(pkg_b))
+
+    assert outcome.status == CREATED, outcome.detail
+    assert outcome.staff_id == 43
+    assert outcome.archive_attached is None
+    assert _read(workspace / "state.json") == {"facts": {}, "sources": []}
+    assert original_archive.is_dir(), "the fork's install must leave the original archive alone"
+
+
+async def test_adopt_archive_attaches_a_fork_archive_when_asked(tmp_path, test_session, desk):
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+    pkg_a = write_package(tmp_path / "pkg-a", package_id="reg-fork-0002")
+    assert (await install_package(test_session, str(pkg_a))).status == CREATED
+    workspace = _workspace("probe-reporter")
+    (workspace / "state.json").write_text(
+        json.dumps({"facts": {"note": "adopted career"}, "sources": []}), encoding="utf-8"
+    )
+    assert (await uninstall_package(test_session, "probe-reporter")).status == UNINSTALLED
+
+    pkg_b = tmp_path / "pkg-b"
+    shutil.copytree(pkg_a, pkg_b)
+    desk.staff_id = 44
+    outcome = await install_package(test_session, str(pkg_b), adopt_archive=True)
+
+    assert outcome.status == CREATED, outcome.detail
+    assert outcome.archive_attached and "adopted from another source" in outcome.archive_attached
+    assert _read(workspace / "state.json") == {"facts": {"note": "adopted career"}, "sources": []}
