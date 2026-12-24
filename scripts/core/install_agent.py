@@ -46,7 +46,9 @@ from app.domain.agents.package_install import (  # noqa: E402
 async def run(args: argparse.Namespace) -> int:
     from app.core.dependencies import get_db
 
-    async for db in get_db():
+    sessions = get_db()
+    try:
+        db = await sessions.__anext__()
         if args.command == "install":
             outcome = await install_package(
                 db,
@@ -67,9 +69,12 @@ async def run(args: argparse.Namespace) -> int:
             outcome = await import_career(
                 db, args.bundle, key=args.key, force=args.force
             )
-        print(json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2))
-        return 0 if outcome.status != "rejected" else 1
-    return 1
+    finally:
+        # close the session generator cleanly — a bare early return leaves the
+        # AsyncSession's teardown pending at loop shutdown (stderr noise)
+        await sessions.aclose()
+    print(json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2))
+    return 0 if outcome.status != "rejected" else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
