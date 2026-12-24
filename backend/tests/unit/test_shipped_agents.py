@@ -1,7 +1,7 @@
-"""The shipped agents — the news desk's first two reporters.
+"""The shipped agent — Chester, the connection tester (Cogitate ships Chester only).
 
-The release needs an install to carry its agents, and a fresh clone carries none: `agents/`
-is per-install workspaces (gitignored), and the two folders on a developer's machine are
+The release needs an install to carry its agent, and a fresh clone carries none: `agents/`
+is per-install workspaces (gitignored), and the folders on a developer's machine are
 `_derived` snapshots of DB rows. So the source is a tracked PACKAGE and this is the seed
 that reads it.
 

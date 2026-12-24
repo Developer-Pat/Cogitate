@@ -82,6 +82,13 @@ downloaded package uses the same file, plus a `requires` block:
 **Never in a package:** an agent id, a service/provider/model, memory, state,
 filed news, tool definitions the system ships.
 
+**The `description` is about the character alone.** It must stay true whatever the roster
+does — never positional or relative ("the desk's second pair of eyes", "the newest
+reporter", a count, a mention of another character or of the team). Adding a reporter or
+removing Bob must not falsify Lois's description, and nothing outside the package can fix
+it when it does. The same sentence is the desk's roster bio and the catalog entry, so the
+package is its single home.
+
 A character's repo, one per character, named `cogitate-newshound-<key>`:
 
 ```

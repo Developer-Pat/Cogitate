@@ -334,8 +334,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     async with AsyncSessionLocal() as session:
         await verify_tool_invariants(session)
 
-    # THE SHIPPED AGENTS (Phase D, item 3): the news desk's first two reporters, seeded
-    # once per install from `backend/templates/agents/`. Placed HERE, not beside the other
+    # THE SHIPPED AGENT (Chester, D-P1): seeded once per install from
+    # `backend/templates/agents/`. Placed HERE, not beside the other
     # seeds: a kit is a tool-typed collection and its members are tool ROWS, which the
     # `auto_sync_tools` call above is what puts there. Idempotent, and it DEFERS (saying
     # why) on an install where nothing answers chat yet. Never blocks the boot.
