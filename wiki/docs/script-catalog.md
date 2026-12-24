@@ -16,7 +16,7 @@ is its documented `Usage:` line or the project default for that file type.
 Regenerate with `python3 scripts/dev/generate_script_catalog.py`; `--check`
 fails when the page is stale.
 
-**113 scripts** in 10 directories.
+**114 scripts** in 10 directories.
 
 ---
 
@@ -28,7 +28,7 @@ fails when the page is stale.
 | `scripts/` | Top-level verification helpers. | 2 |
 | `scripts/bench/` | THE BENCH: the fixed job set and its driver. | 1 |
 | `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 36 |
-| `scripts/dev/` | Developer tools: metrics, codemods, API limit probes. | 8 |
+| `scripts/dev/` | Developer tools: metrics, codemods, API limit probes. | 9 |
 | `scripts/diagnostics/` | Health checks, model probes, conflict detection. | 4 |
 | `scripts/maintenance/` | Migrations, cleanup, database recovery. | 9 |
 | `scripts/spikes/` | Throwaway experiments kept for the record. | 1 |
@@ -132,6 +132,7 @@ Developer tools: metrics, codemods, API limit probes.
 | [`capture_screenshots.py`](scripts/dev/capture_screenshots.py) | Capture screenshots of the running app, with every tooltip forced open if asked. | `uv run python scripts/dev/capture_screenshots.py` |
 | [`check-openrouter-limits.js`](scripts/dev/check-openrouter-limits.js) | (no module docstring) | `node scripts/dev/check-openrouter-limits.js` |
 | [`check_mermaid_fences.mjs`](scripts/dev/check_mermaid_fences.mjs) | (no module docstring) | `node scripts/dev/check_mermaid_fences.mjs` |
+| [`export_substack_diagrams.py`](scripts/dev/export_substack_diagrams.py) | Export a Substack article's mermaid figures to light-theme PNGs beside the article. | `uv run python scripts/dev/export_substack_diagrams.py` |
 | [`fix_ts6133.py`](scripts/dev/fix_ts6133.py) | Bulk-fix TS6133 (unused declarations) errors across the frontend. — Reads `npx tsc -b` output from stdin and applies mechanical fixes. | `uv run python scripts/dev/fix_ts6133.py` |
 | [`generate_env_example.py`](scripts/dev/generate_env_example.py) | Generate `.env.example` from the settings the app actually reads. | `uv run python scripts/dev/generate_env_example.py` |
 | [`generate_factsheet_metrics.py`](scripts/dev/generate_factsheet_metrics.py) | Cogitate Factsheet Metrics Generator — Collects current project metrics (file counts, LOC, largest files, tech stack, database info) and outputs a timestamped markdown report. | `uv run python scripts/dev/generate_factsheet_metrics.py` |
