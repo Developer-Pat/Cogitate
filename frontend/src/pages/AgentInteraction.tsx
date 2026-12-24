@@ -39,7 +39,8 @@ export default function Chat() {
       const stored = sessionStorage.getItem(TEAM_SELECTION_STORAGE_KEY)
       if (stored) {
         const parsed = JSON.parse(stored)
-        return parsed.teamId || null
+        // '' is the "All Agents" choice — a real selection that must survive a reload
+        return parsed.teamId ?? null
       }
     } catch {
       // Ignore parse errors
@@ -171,9 +172,9 @@ export default function Chat() {
     loadCollectionAgents()
   }, [selectedAgentListId])
 
-  // Persist team selection to localStorage
+  // Persist team selection to localStorage (only null is "no choice yet"; '' = All Agents)
   useEffect(() => {
-    if (selectedAgentListId) {
+    if (selectedAgentListId !== null) {
       sessionStorage.setItem(TEAM_SELECTION_STORAGE_KEY, JSON.stringify({ teamId: selectedAgentListId }))
     } else {
       sessionStorage.removeItem(TEAM_SELECTION_STORAGE_KEY)
