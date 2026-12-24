@@ -84,10 +84,12 @@ a state is announced.
 
 ## The third agent: Chester, the connection tester
 
-The shipped roster is three agents, seeded from tracked packages at
-`backend/templates/agents/<key>/` (`package.json` + `persona.md`): **Bob** and **Lois**, reporters, and
-**Chester**, who exists to answer the install's first question — *does chat work here?* — and to hand
-everything else to Exa.
+The shipped roster is one agent, seeded from a tracked package at
+`backend/templates/agents/chester/` (`package.json` + `persona.md`): **Chester**, who exists to answer
+the install's first question — *does chat work here?* — and to hand everything else to Exa. Bob and
+Lois are agent packages in their own repos (`cogitate-newshound-bob` / `-lois`), named by the desk's
+character catalog (`agents/index.json`, served at `GET /api/agents`); an existing install keeps the
+rows it already has.
 
 His contract, and why he is built the way he is:
 

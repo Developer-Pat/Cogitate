@@ -11,15 +11,20 @@ tags: [type/dev-notes, domain/design, domain/agents, status/active]
 
 # Packaging and Ownership — system, application, agent
 
-> **Status: partially built — the staff roster and the desk manifest are live in `cogitate-news`.**
+> **Status: partially built — the staff roster, the desk manifest and the agent package format are live.**
 > The desk app carries the `staff` table, `POST /api/staff` (claim, idempotent
 > on `(source, handle)`), `POST /api/staff/{id}/depart`, `GET /api/staff`, the
 > nullable `filings.staff_id` and the seeded cards for `bob`, `lois` and
 > `desk-check`. Its wiring (`desk.json`, served at `GET /api/manifest`) carries the
 > six tool descriptors, the News Desk kit and the desk macro topic, and the host
 > ships one generic provision command (`scripts/core/provision_app.py`) that reads a
-> manifest and installs it. The three-layer split is the ruled direction; the agent
-> package format (`requires`), the character repos and the installer do not exist.
+> manifest and installs it. The package format's `requires` block is validated by
+> `read_package` (`domain/agents/shipped.py`, `domain/agents/package_format.py`), the two
+> character repos `cogitate-newshound-bob` / `-lois` exist with the repo layout, Cogitate
+> ships Chester only (`backend/templates/agents/chester/`), and the desk carries its
+> character catalog (`agents/index.json`, served at `GET /api/agents`). The three-layer
+> split is the ruled direction; the installer (`install` / `uninstall` / `upgrade`, the
+> `package.lock.json`, the staff claim) does not exist yet.
 > The existing pieces it builds on are real: the shipped agent templates
 > (`backend/templates/agents/<key>/`), the release artifact
 > (`./cogitate.sh release`), and the desk app (`cogitate-news`).
@@ -68,8 +73,11 @@ downloaded package uses the same file, plus a `requires` block:
   `execution_mode`
 - surface: `skills` (names from the shared library), `kits` — **by name, never
   an id**
-- `requires`: `host` (Cogitate contract version), `desk` (application minimum),
-  and any kit names the install must find
+- `requires`: `host` (the package format contract — the same number as `format_version`,
+  matched against the formats the host supports), `desk` (the minimum application
+  version, `">=0.5.0"` or a bare `"0.5.0"`), and any kit names the install must find
+  (`kits`). A missing or mismatched host, a non-minimum desk requirement and a non-list
+  `kits` are refused with a reason when the package is read.
 
 **Never in a package:** an agent id, a service/provider/model, memory, state,
 filed news, tool definitions the system ships.

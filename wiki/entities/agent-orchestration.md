@@ -49,8 +49,9 @@ Domain: `AgentService` (`domain/agents/services.py`); API:
   dismissal acknowledges past failures until the next one. The
   sweep's `scripts/core/check_agent_health.py` uses the same logic,
   so UI badges match sweep findings.
-- **Shipped agents** — `backend/templates/agents/<key>/` holds the
-  tracked packages a fresh install seeds from (`shipped.py`);
+- **Shipped agents** — `backend/templates/agents/chester/` holds the
+  tracked package a fresh install seeds from (`shipped.py`, Chester only);
+  Bob and Lois are package repos named by the desk's catalog;
   `export_service.py` round-trips an agent as JSON.
 - **Selection** — `selection_service.py` (the ARM cards: depth,
   competence, spec, capability) is what the selection surface reads

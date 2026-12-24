@@ -1,4 +1,7 @@
-"""The SHIPPED AGENTS — the news desk's first two reporters.
+"""The SHIPPED AGENT — Chester, the connection tester (Cogitate ships Chester only).
+
+Bob and Lois are agent packages in their own repos (`cogitate-newshound-bob` / `-lois`),
+named by the desk's character catalog; the seed here reads the built-in template only.
 
 A shipped agent is a TRACKED PACKAGE at `backend/templates/agents/<key>/`:
 

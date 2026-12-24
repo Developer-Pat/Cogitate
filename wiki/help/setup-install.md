@@ -148,32 +148,37 @@ waiting for the turn timer.
 
 ## 5. What ships: the news desk
 
-Two reporters — **Bob** and **Lois** — arrive seeded. They are the news desk's first two agents and what an
-install carries out of the box: the character ships, the use is yours.
+One agent arrives seeded: **Chester**, the connection tester — what an install carries out of the box:
+the character ships, the use is yours.
 
-The source is tracked, one package per agent under `backend/templates/agents/<key>/` (`package.json` plus
+The source is tracked, one package under `backend/templates/agents/chester/` (`package.json` plus
 `persona.md`). The seed creates exactly this:
 
 | What | Detail |
 |---|---|
 | the agent | name, description, the persona as its system prompt, its skills and parameters |
 | the workspace | `agents/<key>/` — the derived `agent.json`, `persona.md`, an **empty** `state.json`, and the skills copied out of the shared library |
-| the toolkits | **Workspace** (files, notes, beats, facts), **Online Search** (duckduckgo, wikipedia, jina_reader) and **Cogitate Library** (the project's own docs and skills) — created by name, or reused when your install already has them |
+| the toolkits | named by the package — created by name, or reused when your install already has them |
 | the face | copied from the curated pool into the image store |
 
-**Their memory starts empty, and that is the design.** Facts, beats and sources form from your own use —
-nothing ships that pretends to know your town, your watch list or who you trust. Tell a reporter where you
-are and what to watch; the state and the beat sheets accumulate from there.
+**The memory starts empty, and that is the design.** Facts, beats and sources form from your own use —
+nothing ships that pretends to know your town, your watch list or who you trust.
 
-**No model is written into a package.** Each reporter takes its service from *this* installation's answer
+**No model is written into a package.** Each package takes its service from *this* installation's answer
 to "what answers chat" — your keys and your hardware decide it. On an install where nothing answers chat
-yet the agents **wait**: the seed reports `deferred` with the reason and tries again on the next start, and
-accepting a chat model in step 4 seeds them immediately, with no restart.
+yet the agent **waits**: the seed reports `deferred` with the reason and tries again on the next start, and
+accepting a chat model in step 4 seeds it immediately, with no restart.
 
-**What is not in the box.** The desk as a *team* — the journal, the shared role skills, the editor — is the
-next layer, not this release. Nothing schedules the reporters (any agent can be put behind a workflow
-instead). Exa, the system manager, ships inactive as described above. Two agents are seeds, not a
-newsroom.
+**The reporters are packages, not seeds.** Bob and Lois are their own repos (`cogitate-newshound-bob`,
+`cogitate-newshound-lois`): `package.json` with its `requires` block (host format 1.0, desk >=0.5.0, the
+News Desk kit), `persona.md`, `face.png`, default macro sets and skill copies. The desk's character
+catalog (`agents/index.json`, served at `GET /api/agents`) names them. An install that already has their
+rows keeps them.
+
+**What is not in the box.** The installer for agent packages is the next step, not this release. The desk
+as a *team* — the journal, the shared role skills, the editor — is the layer after that. Nothing schedules
+the reporters (any agent can be put behind a workflow instead). Exa, the system manager, ships inactive as
+described above. One agent is a seed, not a newsroom.
 
 
 ## Storage: SQLite now, and the seam for a server database
