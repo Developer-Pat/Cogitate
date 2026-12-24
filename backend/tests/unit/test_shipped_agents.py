@@ -509,6 +509,53 @@ def test_a_version_meets_a_minimum_requirement():
         version_satisfies("0.5.0", "~0.5.0")
 
 
+def test_a_character_repo_folder_names_the_package_without_matching_the_repo_name(tmp_path):
+    """A cloned `cogitate-newshound-<key>` repo is a package, but its folder is not the key."""
+    from app.domain.agents.shipped import read_package
+
+    folder = tmp_path / "cogitate-newshound-probe"
+    folder.mkdir()
+    (folder / "persona.md").write_text("You are Probe.", encoding="utf-8")
+    (folder / "face.png").write_bytes(_png_bytes())
+    (folder / "package.json").write_text(
+        json.dumps(
+            {
+                "format_version": "1.0",
+                "requires": {"host": "1.0", "desk": ">=0.5.0", "kits": ["News Desk"]},
+                "key": "probe",
+                "name": "Probe",
+                "description": "a repo character",
+                "persona": "persona.md",
+                "skills": [],
+                "kits": [],
+                "tags": ["news"],
+                "parameters": {},
+                "llm_spec": {},
+                "execution_mode": "llm",
+                "face": "face.png",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    package = read_package(folder, check_folder_name=False)
+    assert package.key == "probe"
+    assert package.face == "face.png"
+    assert package.requires.desk == ">=0.5.0"
+
+    with pytest.raises(ValueError, match="does not match its folder"):
+        read_package(folder)
+
+
+def test_a_package_whose_face_is_a_path_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "escaping-face", face="../nowhere.png")
+
+    with pytest.raises(ValueError, match="must be a plain file name"):
+        read_package(folder)
+
+
 def test_every_package_the_repo_ships_is_readable():
     """The tracked packages themselves — a malformed one must fail HERE, not on a new user's box.
 
@@ -525,7 +572,7 @@ def test_every_package_the_repo_ships_is_readable():
 
     assert folders, "the repository ships no agent packages"
     packages = {f.name: read_package(f) for f in folders}
-    assert {"bob", "lois", "chester"} <= set(packages), "the shipped roster lost an agent"
+    assert set(packages) == {"chester"}, "Cogitate ships Chester only (D-P1 — Bob and Lois are repos)"
     for key, package in packages.items():
         assert package.key == key
         if package.face:

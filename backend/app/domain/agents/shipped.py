@@ -138,12 +138,14 @@ def _paths() -> Paths:
     return Paths.from_settings(get_settings())
 
 
-def read_package(folder: Path) -> ShippedAgent:
+def read_package(folder: Path, *, check_folder_name: bool = True) -> ShippedAgent:
     """Read and validate one package folder. Raises ValueError with the reason.
 
     Validation is deliberately strict about the things that would otherwise write
-    something wrong quietly: the folder name IS the workspace key (two names for one
-    agent drift), and a package with no persona would create a character with no charter.
+    something wrong quietly: for a built-in template the folder name IS the workspace key
+    (two names for one agent drift; a cloned repo is named `cogitate-newshound-<key>` so
+    its caller passes `check_folder_name=False`), and a package with no persona would
+    create a character with no charter.
     """
     manifest = folder / "package.json"
     if not manifest.is_file():
@@ -165,7 +167,7 @@ def read_package(folder: Path) -> ShippedAgent:
     name = str(data.get("name") or "").strip()
     if not key or not name:
         raise ValueError("key and name are both required")
-    if key != folder.name:
+    if check_folder_name and key != folder.name:
         raise ValueError(f"key {key!r} does not match its folder {folder.name!r}")
 
     persona_file = folder / str(data.get("persona") or "persona.md")
@@ -194,6 +196,10 @@ def read_package(folder: Path) -> ShippedAgent:
             )
         )
 
+    face = str(data["face"]).strip() if data.get("face") else None
+    if face and ("/" in face or "\\" in face or face in (".", "..")):
+        raise ValueError(f"face {face!r} must be a plain file name, not a path")
+
     return ShippedAgent(
         key=key,
         name=name,
@@ -205,7 +211,7 @@ def read_package(folder: Path) -> ShippedAgent:
         parameters=dict(data.get("parameters") or {}),
         llm_spec=dict(data.get("llm_spec") or {}),
         execution_mode=str(data.get("execution_mode") or "llm"),
-        face=(str(data["face"]).strip() if data.get("face") else None),
+        face=face,
         requires=requires,
     )
 
