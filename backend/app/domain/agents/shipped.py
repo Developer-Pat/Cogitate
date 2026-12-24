@@ -48,6 +48,7 @@ from typing import Any, Optional
 from sqlalchemy import select
 
 from app.core.config import Paths, get_settings
+from app.domain.agents.package_format import Requires, parse_requires
 from app.domain.agents.workspace import scaffold
 from app.domain.collections.models import Collection, CollectionItem
 from app.domain.tools.models import Tool as ToolModel
@@ -99,6 +100,7 @@ class ShippedAgent:
     llm_spec: dict[str, Any]
     execution_mode: str
     face: Optional[str]
+    requires: Requires = Requires(host="1.0")
 
 
 @dataclass(frozen=True)
@@ -157,6 +159,8 @@ def read_package(folder: Path) -> ShippedAgent:
     if str(data.get("format_version") or "") != "1.0":
         raise ValueError(f"unsupported format_version {data.get('format_version')!r}")
 
+    requires = parse_requires(data.get("requires"), format_version="1.0")
+
     key = str(data.get("key") or "").strip()
     name = str(data.get("name") or "").strip()
     if not key or not name:
@@ -202,6 +206,7 @@ def read_package(folder: Path) -> ShippedAgent:
         llm_spec=dict(data.get("llm_spec") or {}),
         execution_mode=str(data.get("execution_mode") or "llm"),
         face=(str(data["face"]).strip() if data.get("face") else None),
+        requires=requires,
     )
 
 

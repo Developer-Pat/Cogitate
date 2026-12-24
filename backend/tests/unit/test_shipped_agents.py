@@ -85,6 +85,7 @@ def write_package(
         json.dumps(
             {
                 "format_version": "1.0",
+                "requires": {"host": "1.0"},
                 "key": key,
                 "name": name or key.title(),
                 "description": f"{key} on the desk",
@@ -428,6 +429,84 @@ async def test_the_record_follows_the_install_and_rewrites_only_on_a_change(seed
         )
     ).scalars().all()
     assert len(rows) == 1, "one row per package, not one per run"
+
+
+def _rewrite_requires(folder: Path, requires) -> None:
+    manifest = json.loads((folder / "package.json").read_text())
+    if requires is None:
+        manifest.pop("requires", None)
+    else:
+        manifest["requires"] = requires
+    (folder / "package.json").write_text(json.dumps(manifest))
+
+
+def test_a_package_without_a_requires_block_is_refused(seed_dir):
+    """`requires` is part of the format: the host contract must be stated, never assumed."""
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "no-requires")
+    _rewrite_requires(folder, None)
+
+    with pytest.raises(ValueError, match="requires"):
+        read_package(folder)
+
+
+def test_a_package_requiring_an_unsupported_host_format_is_refused(seed_dir):
+    """`host` is the package format contract — a host that cannot read it refuses up front."""
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "future-format")
+    _rewrite_requires(folder, {"host": "2.0"})
+
+    with pytest.raises(ValueError, match="not a format this host supports"):
+        read_package(folder)
+
+
+def test_requires_reads_the_desk_minimum_and_the_kit_names(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "desk-reporter")
+    _rewrite_requires(
+        folder,
+        {"host": "1.0", "desk": ">=0.5.0", "kits": ["News Desk", "Workspace"]},
+    )
+
+    package = read_package(folder)
+    assert package.requires.host == "1.0"
+    assert package.requires.desk == ">=0.5.0"
+    assert package.requires.kits == ("News Desk", "Workspace")
+
+
+def test_a_desk_requirement_that_is_not_a_minimum_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "bad-desk-req")
+    _rewrite_requires(folder, {"host": "1.0", "desk": "~0.5.0"})
+
+    with pytest.raises(ValueError, match="requires.desk"):
+        read_package(folder)
+
+
+def test_requires_kits_must_be_a_list_of_names(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "bad-kits-req")
+    _rewrite_requires(folder, {"host": "1.0", "kits": "News Desk"})
+
+    with pytest.raises(ValueError, match="requires.kits"):
+        read_package(folder)
+
+
+def test_a_version_meets_a_minimum_requirement():
+    from app.domain.agents.package_format import version_satisfies
+
+    assert version_satisfies("0.5.0", ">=0.5.0")
+    assert version_satisfies("0.5.0", "0.5.0"), "a bare version is a minimum"
+    assert version_satisfies("0.6.1", ">=0.5.0")
+    assert not version_satisfies("0.4.9", ">=0.5.0")
+    assert not version_satisfies("0.5.0", ">=0.5.1")
+    with pytest.raises(ValueError, match="minimum version requirement"):
+        version_satisfies("0.5.0", "~0.5.0")
 
 
 def test_every_package_the_repo_ships_is_readable():
