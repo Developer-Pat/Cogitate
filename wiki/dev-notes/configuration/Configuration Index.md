@@ -26,3 +26,6 @@ The configuration dev notes — database topology, the configuration surface, an
 - [[dev-notes/configuration/alembic-migrations|Alembic Migrations]]
 - [[dev-notes/configuration/model-matrix|The OpenRouter Model Matrix]] — what the agents were driven
   with on a clean-room install: ranked, with speed, tokens and cost
+- [[dev-notes/configuration/compat-endpoint-provider|The Compat-Endpoint Provider]] — proposed:
+  one OpenAI-compatible dialect for every local engine, capabilities declared on the row and
+  discovered by probe, name checks retired
