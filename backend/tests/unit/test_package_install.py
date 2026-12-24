@@ -456,7 +456,7 @@ async def test_install_adopts_an_existing_row_and_keeps_its_workspace_key(
     assert _read(legacy / "staff.json")["staff_id"] == 41
 
     # upgrade finds the row by the package key too (the key → row via name, case-folded)
-    assert (await installer._find_agent(test_session, "probe-reporter", "probe-reporter")) is not None
+    assert (await installer.find_agent(test_session, "probe-reporter", "probe-reporter")) is not None
 
 
 async def test_uninstall_archives_by_staff_id_departs_and_writes_the_marker(

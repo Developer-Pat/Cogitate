@@ -5,18 +5,24 @@ The contract is one JSON object on stdout:
     install(source) → {"key", "status": "created" | "present" | "rejected", "detail", …}
     uninstall(key)  → {"key", "status": "uninstalled" | "absent" | "rejected", "detail", …}
     upgrade(key)    → {"key", "status": "upgraded" | "present" | "rejected", "detail", …}
+    export(key)     → {"key", "status": "exported" | "rejected", "path", "files", …}
+    import(bundle)  → {"key", "status": "imported" | "rejected", "detail", …}
 
 `source` is a package directory (read in place) or a git URL (cloned to a temp dir; private
 repos use the machine's git credentials). `--ref` selects a tag, branch or commit; `--app`
 overrides the application address the install otherwise derives from the required kit's
-declarative tool endpoints. The installer itself lives in
-`app.domain.agents.package_install`.
+declarative tool endpoints. `export` / `import` move a character's CAREER (workspace state,
+beats, reports, own macros/skills, memory — not the package-owned files) as a `bundle.json` +
+files tarball. The installer itself lives in `app.domain.agents.package_install`; the career
+bundle in `app.domain.agents.career_bundle`.
 
 Usage:
     uv run python scripts/core/install_agent.py install ~/Projects/cogitate-newshound-bob
     uv run python scripts/core/install_agent.py install https://github.com/Developer-Pat/cogitate-newshound-bob --ref v1.0.0
     uv run python scripts/core/install_agent.py uninstall bob
     uv run python scripts/core/install_agent.py upgrade bob --ref v1.0.1
+    uv run python scripts/core/install_agent.py export bob --out ~/bob-career.tar.gz
+    uv run python scripts/core/install_agent.py import ~/bob-career.tar.gz [--key bob] [--force]
 """
 
 from __future__ import annotations
@@ -29,6 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
+from app.domain.agents.career_bundle import export_career, import_career  # noqa: E402
 from app.domain.agents.package_install import (  # noqa: E402
     install_package,
     uninstall_package,
@@ -50,12 +57,18 @@ async def run(args: argparse.Namespace) -> int:
             )
         elif args.command == "uninstall":
             outcome = await uninstall_package(db, args.key, app=args.app)
-        else:
+        elif args.command == "upgrade":
             outcome = await upgrade_package(
                 db, args.key, source=args.source, ref=args.ref, app=args.app
             )
+        elif args.command == "export":
+            outcome = await export_career(db, args.key, args.out)
+        else:  # import
+            outcome = await import_career(
+                db, args.bundle, key=args.key, force=args.force
+            )
         print(json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2))
-        return 0 if outcome.status not in ("rejected",) else 1
+        return 0 if outcome.status != "rejected" else 1
     return 1
 
 
@@ -83,6 +96,15 @@ def build_parser() -> argparse.ArgumentParser:
     upgrade.add_argument("--source", default=None, help="a new source (default: the lockfile's)")
     upgrade.add_argument("--ref", default=None, help="a tag, branch or commit")
     upgrade.add_argument("--app", default=None, help="the application's base URL (override)")
+
+    export = sub.add_parser("export", help="write a career bundle (tarball) for an installed package")
+    export.add_argument("key", help="the package key / handle (e.g. bob)")
+    export.add_argument("--out", required=True, help="the .tar.gz path to write")
+
+    restore = sub.add_parser("import", help="restore a career bundle into an installed agent")
+    restore.add_argument("bundle", help="a career bundle .tar.gz")
+    restore.add_argument("--key", default=None, help="the target agent's key (default: match by package id)")
+    restore.add_argument("--force", action="store_true", help="replace an existing career in the target workspace")
     return parser
 
 

@@ -287,6 +287,25 @@ clears); a descriptor without a folder keeps the legacy `agent_<id>:` namespace.
 An export/import career bundle (workspace + memory) makes the record portable and
 backup-able.
 
+**The career bundle (P5, built 2026-12-24).** `domain/agents/career_bundle.py` —
+`export_career(db, key, out_path)` / `import_career(db, bundle, *, key=None, force=False)`;
+CLI `install_agent.py export <key> --out <file>.tar.gz` and `import <file> [--key] [--force]`.
+The tar holds `bundle.json` (kind `career-bundle`, format 1.0: `package {key, id, parent_id}`,
+`handle`, `staff_id`, `source`, `exported_at`, `files [{path, sha256, size}]`) plus the
+workspace's career files at their relative paths.
+- **IN:** `state.json`, beats, reports, assignments, issues, `macro-selection.json`, own macro
+  sets / grown skills, any other file in the workspace, and `cognitive_memory.db` (a sqlite
+  backup snapshot).
+- **OUT:** the package-owned files (lockfile `owned_files`), `package.lock.json`, `staff.json`,
+  `archive.json`, the derived `agent.json`, sqlite sidecars.
+- **Import rules:** the target is the installed agent whose lockfile carries the manifest
+  package `id` (or an explicit `--key`; a key whose package id differs is refused); refuses
+  when the workspace already holds a career unless `--force` (state facts/sources, memory
+  rows, career dirs, `macro-selection.json`, own macros/grown skills); verifies every
+  checksum/size and refuses a member that escapes the workspace; restores the files and
+  replaces `cognitive_memory.db` (dropping stale `-wal`/`-shm`). Export requires a lockfile
+  (package-installed agents only).
+
 ## Which install system fits which layer
 
 The unit of packaging decides the installer:

@@ -668,7 +668,7 @@ def _lock_payload(
 # ---------------------------------------------------------------------------
 
 
-async def _find_agent(db, key: str, name: Optional[str] = None) -> Optional[Agent]:
+async def find_agent(db, key: str, name: Optional[str] = None) -> Optional[Agent]:
     """A live row that already IS this package — by workspace key, by its name, or its lockfile.
 
     The name match is case-folded: a row named `Lois` is the package whose handle is `lois`
@@ -787,7 +787,7 @@ async def _install(
     except ValueError as exc:
         return _reject(prepared.source, str(exc), package.key, package.name)
 
-    existing = await _find_agent(db, package.key, package.name)
+    existing = await find_agent(db, package.key, package.name)
     if existing is not None:
         workspace = _paths().agents_dir / (existing.workspace_key or package.key)
         lock = read_lockfile(workspace)
@@ -1079,7 +1079,7 @@ async def uninstall_package(
     if not key:
         return UninstallOutcome(key="", status=REJECTED, detail="uninstall key is empty")
 
-    agent = await _find_agent(db, key, key)
+    agent = await find_agent(db, key, key)
     marker = await db.get(SystemFlag, f"{UNINSTALLED_PREFIX}{key}")
     if agent is None:
         detail = "already uninstalled — no agent row" if marker is not None else f"no agent for {key!r}"
@@ -1147,7 +1147,7 @@ async def upgrade_package(
     if not key:
         return UpgradeOutcome(key="", status=REJECTED, detail="upgrade key is empty")
 
-    agent = await _find_agent(db, key, key)
+    agent = await find_agent(db, key, key)
     if agent is None:
         return UpgradeOutcome(key=key, status=REJECTED, detail=f"no agent for {key!r}")
     workspace_key = agent.workspace_key or key
