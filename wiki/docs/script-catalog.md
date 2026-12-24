@@ -3,7 +3,7 @@ title: Script Catalog
 type: atlas-docs
 path: scripts/ + backend/scripts/
 confidence: medium
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [type/docs, domain/docs]
 ---
 
@@ -16,7 +16,7 @@ is its documented `Usage:` line or the project default for that file type.
 Regenerate with `python3 scripts/dev/generate_script_catalog.py`; `--check`
 fails when the page is stale.
 
-**112 scripts** in 10 directories.
+**113 scripts** in 10 directories.
 
 ---
 
@@ -27,7 +27,7 @@ fails when the page is stale.
 | `scripts/analysis/` | Trace and log analysis, metric collection. | 11 |
 | `scripts/` | Top-level verification helpers. | 2 |
 | `scripts/bench/` | THE BENCH: the fixed job set and its driver. | 1 |
-| `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 35 |
+| `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 36 |
 | `scripts/dev/` | Developer tools: metrics, codemods, API limit probes. | 8 |
 | `scripts/diagnostics/` | Health checks, model probes, conflict detection. | 4 |
 | `scripts/maintenance/` | Migrations, cleanup, database recovery. | 9 |
@@ -103,6 +103,7 @@ Seeding, RAG ingestion, backup, export, sweep, docs.
 | [`gen_page_map.py`](scripts/core/gen_page_map.py) | Generate the page map from the frontend's own route table. — WHY THIS EXISTS The `open-page` tool's enum has to BE the app's real pages. | `uv run python scripts/core/gen_page_map.py` |
 | [`ingest_code_for_rag.py`](scripts/core/ingest_code_for_rag.py) | Ingest source code files into the Code RAG vector index. — Discovers source files in configured directories (``backend/``, ``frontend/src/``, ``scripts/``), chunks them with language-aware… | `uv run python scripts/core/ingest_code_for_rag.py` |
 | [`ingest_docs_for_rag.py`](scripts/core/ingest_docs_for_rag.py) | Ingest documentation files into the RAG vector index. — Discovers markdown files in configured documentation directories, chunks them with heading-aware splitting, computes embeddings via… | `uv run python scripts/core/ingest_docs_for_rag.py` |
+| [`install_agent.py`](scripts/core/install_agent.py) | Install, uninstall and upgrade agent packages — the host transaction, as a command. | `uv run python scripts/core/install_agent.py` |
 | [`load_tool_tests_macros.py`](scripts/core/load_tool_tests_macros.py) | Load Tool Tests 00 Macro Sets into Database — Creates 5 macro sets for tool testing under the "Tool Tests 00" meta topic. | `uv run python scripts/core/load_tool_tests_macros.py` |
 | [`make_clean_tar.py`](scripts/core/make_clean_tar.py) | Create a clean tar.gz snapshot of the Cogitate project. — Excludes regenerable/bloat content (venvs, node_modules, caches, logs, DBs, backups, env files, archives) so the archive is pure… | `python3 scripts/core/make_clean_tar.py Cockpit-source` |
 | [`migrate_file_agents_to_db.py`](scripts/core/migrate_file_agents_to_db.py) | Migration script: convert file-based agents to DB-backed agent packages. | `uv run python scripts/core/migrate_file_agents_to_db.py` |

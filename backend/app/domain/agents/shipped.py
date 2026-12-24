@@ -224,7 +224,7 @@ def read_package(folder: Path, *, check_folder_name: bool = True) -> ShippedAgen
 # ---------------------------------------------------------------------------
 
 
-async def _chat_service(db) -> tuple[Optional[tuple[str, str]], str]:
+async def resolve_chat_service(db) -> tuple[Optional[tuple[str, str]], str]:
     """The install's own answer to "what answers chat", plus the rung that answered.
 
     `(None, reason)` means nothing resolves — the caller DEFERS and reports the reason.
@@ -275,7 +275,7 @@ def _stored_entity_id(tool_id: str) -> str:
     return str(tool_id).replace("-", "")
 
 
-async def _ensure_kit(db, spec: KitSpec) -> tuple[Collection, list[str]]:
+async def ensure_kit(db, spec: KitSpec) -> tuple[Collection, list[str]]:
     """Find or create a kit BY NAME, fill in the tools it names, return the unresolved ones.
 
     Two rules here: a kit that already exists is REUSED (its name is the handle, so the
@@ -310,6 +310,23 @@ async def _ensure_kit(db, spec: KitSpec) -> tuple[Collection, list[str]]:
         .scalars()
         .all()
     }
+    # THE GRANT IS CHECKED SEPARATELY (live finding): a kit provisioned from an
+    # application's manifest carries its grants in `tool_collection_permissions` and may
+    # carry NO `collection_items` rows for them. Reading only the member list decided the
+    # grant was missing and re-inserted it — a UNIQUE (tool_id, collection_id) crash on the
+    # first live adoption. The two tables are written independently, so they are read so.
+    granted = {
+        _stored_entity_id(v)
+        for v in (
+            await db.execute(
+                select(ToolCollectionPermission.tool_id).where(
+                    ToolCollectionPermission.collection_id == kit.id
+                )
+            )
+        )
+        .scalars()
+        .all()
+    }
     unresolved: list[str] = []
     for tool_name in spec.tools:
         tool = (
@@ -319,31 +336,33 @@ async def _ensure_kit(db, spec: KitSpec) -> tuple[Collection, list[str]]:
             unresolved.append(tool_name)
             continue
         stored_id = _stored_entity_id(tool.id)
-        if stored_id in present:
-            continue
-        db.add(
-            CollectionItem(
-                id=str(uuid.uuid4()),
-                collection_id=kit.id,
-                entity_id=stored_id,
-                entity_type="tool",
-                entity_name=tool.name,
+        if stored_id not in present:
+            db.add(
+                CollectionItem(
+                    id=str(uuid.uuid4()),
+                    collection_id=kit.id,
+                    entity_id=stored_id,
+                    entity_type="tool",
+                    entity_name=tool.name,
+                )
             )
-        )
+            present.add(stored_id)
         # THE GRANT (2026-11-19): the chat path builds an agent's tool surface from
         # `tool_collection_permissions`, NOT from `collection_items`. A kit that only LISTS its
         # members grants nothing, and `_toolkit_slugs_for_agent` then takes its "owns kits" branch
         # and returns an EMPTY set — which is why the seeded reporters were offered zero tools
-        # while their three kits looked complete. Membership and grant are written together.
-        db.add(
-            ToolCollectionPermission(
-                id=str(uuid.uuid4()),
-                tool_id=stored_id,
-                collection_id=kit.id,
-                permission_level="execute",
+        # while their three kits looked complete. Membership and grant are written together
+        # (each only when its own row is absent).
+        if stored_id not in granted:
+            db.add(
+                ToolCollectionPermission(
+                    id=str(uuid.uuid4()),
+                    tool_id=stored_id,
+                    collection_id=kit.id,
+                    permission_level="execute",
+                )
             )
-        )
-        present.add(stored_id)
+            granted.add(stored_id)
     return kit, unresolved
 
 
@@ -403,7 +422,7 @@ async def _create(db, package: ShippedAgent, service: tuple[str, str]) -> Agent:
 
     kits = AgentKitService(db)
     for spec in package.kits:
-        kit, unresolved = await _ensure_kit(db, spec)
+        kit, unresolved = await ensure_kit(db, spec)
         if unresolved:
             logger.warning(
                 "shipped agent %s: kit %r names tools this install does not carry — %s",
@@ -464,7 +483,7 @@ async def seed_shipped_agents(db) -> list[SeedOutcome]:
             )
             continue
 
-        service, reason = await _chat_service(db)
+        service, reason = await resolve_chat_service(db)
         if service is None:
             # The sentence lives with the vocabulary it explains (capabilities.py) and is the same
             # one `NoProviderConfiguredError` states, so this surface and a refused turn agree.

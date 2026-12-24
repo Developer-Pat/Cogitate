@@ -5,13 +5,13 @@ category: design
 order: 6
 confidence: low
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [type/dev-notes, domain/design, domain/agents, status/active]
 ---
 
 # Packaging and Ownership — system, application, agent
 
-> **Status: partially built — the staff roster, the desk manifest and the agent package format are live.**
+> **Status: the staff roster, the desk manifest, the agent package format and the installer are live.**
 > The desk app carries the `staff` table, `POST /api/staff` (claim, idempotent
 > on `(source, handle)`), `POST /api/staff/{id}/depart`, `GET /api/staff`, the
 > nullable `filings.staff_id` and the seeded cards for `bob`, `lois` and
@@ -22,9 +22,12 @@ tags: [type/dev-notes, domain/design, domain/agents, status/active]
 > `read_package` (`domain/agents/shipped.py`, `domain/agents/package_format.py`), the two
 > character repos `cogitate-newshound-bob` / `-lois` exist with the repo layout, Cogitate
 > ships Chester only (`backend/templates/agents/chester/`), and the desk carries its
-> character catalog (`agents/index.json`, served at `GET /api/agents`). The three-layer
-> split is the ruled direction; the installer (`install` / `uninstall` / `upgrade`, the
-> `package.lock.json`, the staff claim) does not exist yet.
+> character catalog (`agents/index.json`, served at `GET /api/agents`). **The installer is
+> `domain/agents/package_install.py`** — install / uninstall / upgrade, `package.lock.json`,
+> the staff credential `staff.json`, the archive at `agent-archive/staff-<id>/` and the
+> `uninstalled:<key>` marker — driven by `scripts/core/install_agent.py` (one JSON object on
+> stdout, the contract Exa drives). Bob and Lois are adopted on the live install (their
+> existing rows; workspace keys `bob` and `reporter-probe`).
 > The existing pieces it builds on are real: the shipped agent templates
 > (`backend/templates/agents/<key>/`), the release artifact
 > (`./cogitate.sh release`), and the desk app (`cogitate-news`).
@@ -185,6 +188,58 @@ whoever wrote it.
 
 **Upgrade** replaces only the files `package.lock.json` lists as package-owned.
 Runtime state is never in that list.
+
+### The built contract — facts and pitfalls (do not re-derive)
+
+- **The code:** `domain/agents/package_install.py` (`install_package`,
+  `uninstall_package`, `upgrade_package`, each returning an outcome dataclass with
+  `.to_dict()`); the command is `scripts/core/install_agent.py`
+  (`install <source> [--ref] [--app]`, `uninstall <key>`, `upgrade <key> [--source] [--ref]`);
+  tests are `backend/tests/unit/test_package_install.py` (a fake desk on an httpx
+  `MockTransport` — `make_desk_client` is the seam).
+- **The application's address is derived, never stored in a package:** `requires.kits`
+  names the kit; the kit's declarative (HTTP) tool rows carry the origin
+  (`http://127.0.0.1:8787`). `--app <base URL>` overrides. Several origins or none (while
+  `requires.desk` is set) is a refusal naming the reason; the manifest at
+  `/api/manifest` is then read for `application.version` against `requires.desk`.
+- **Ordering matters for a clean refusal:** `requires.kits` → application address and
+  version → chat service (new rows only) → staff claim → row → workspace → lockfile.
+  A refused claim leaves nothing; a refused chat service leaves no card at the desk.
+- **Adoption is as-is.** An existing row found by workspace key or (case-folded) name —
+  or by the `package` key recorded in a lockfile — is adopted: its own configuration
+  (prompt, skills, sampling, budget) is NEVER rewritten; only a missing field is filled
+  from the package. The workspace key is kept (`Lois` → `reporter-probe`). The package-owned
+  workspace files are written and the lockfile records them.
+- **Package-owned files** in the workspace: `persona.md`, `macros/*.json` (all), and the
+  pinned `skills/**` the package ships. Runtime state (`state.json`, beats, grown skills,
+  reports) is never in `owned_files`. Upgrade deletes previously owned files the new
+  package no longer ships (containment-checked under the workspace).
+- **The lockfile** (`workspace/package.lock.json`): `package {key, name}`, `source`, `ref`,
+  `commit`, `sha256` (over the sorted relative path + bytes of the package folder, `.git/`
+  excluded), `workspace_key`, `owned_files`, `installed_at`, and `upgraded_at` after an
+  upgrade. The staff credential is separate (`workspace/staff.json`: `staff_id`, `handle`,
+  `name`, `source`, `application`, `base_url`, `claimed_at`) — it is what uninstall uses to
+  find the desk and the archive.
+- **Uninstall** archives `agents/<workspace_key>/` to `Paths.agent_archive_dir /
+  staff-<staff_id>/` (a free-name suffix if one exists — never clobbered), posts the
+  departure notice (best-effort), deletes the row through the repository's hard delete
+  (the purge inventory), writes `uninstalled:<key>` in `system_flags`. A reinstall that
+  re-claims the same `staff_id` copies the archive back BEFORE the package defaults are
+  reapplied, so runtime state wins over a fresh scaffold; the marker is cleared.
+  Cognitive memory keyed by the numeric agent id is NOT restored by a reinstall — P5 owns
+  the per-agent memory keying.
+- **⚠️ A manifest-provisioned kit may carry grants without member rows.** `ensure_kit`
+  (in `shipped.py`, shared by the seed and the installer) checks
+  `tool_collection_permissions` and `collection_items` SEPARATELY; reading only the member
+  list re-inserted an existing grant and crashed a live adoption on UNIQUE
+  `(tool_id, collection_id)`.
+- **⚠️ The seeded desk roster is not the package's card.** The desk's seeded `bob` / `lois`
+  cards have `source: "desk"`; a package claims with its own source (the repo path/URL), so
+  the first install creates its own staff card next to the seeded one (the design's
+  "different source, no hijack").
+- **New-row installs** pass the package key as the workspace key through
+  `DiskAgentRepository.create_agent` (a `workspace_key` in the create payload is honoured
+  when free; every other caller still mints one from the name).
 
 **The personal space (D-P2, ruled 2026-12-23).** Uninstall archives the workspace
 keyed by `staff_id` — never trash — and a reinstall that re-claims the same staff

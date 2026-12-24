@@ -94,6 +94,11 @@ class Paths:
     # gitignored and holds the user's own exports, which the Save/Load page lists.
     macro_packs_dir: Path = BASE_DIR / "macros"
     agent_images_dir: Path = BASE_DIR / "assets" / "agent-images"
+    #   THE UNINSTALL ARCHIVE — an agent package's workspace, moved here keyed by its
+    #   staff record (`staff-<id>/`) when the package is uninstalled. Never the trash:
+    #   the notes, sources, beats and macro sets are the reporter's career record
+    #   (D-P2); a reinstall that re-claims the same staff record reattaches it.
+    agent_archive_dir: Path = BASE_DIR / "agent-archive"
     notification_sounds_dir: Path = BASE_DIR / "data" / "notification-sounds"
     curated_sounds_dir: Path = BASE_DIR / "assets" / "notification-sounds"
     piper_dir: Path = BASE_DIR / "backend" / "data" / "piper"
