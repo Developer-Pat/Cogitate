@@ -348,6 +348,33 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     except Exception as exc:  # pragma: no cover - defensive boot guard
         logger.warning("shipped-agent seed failed: %s", exc)
 
+    # THE MEMORY KEYS (P5): a one-way rename of the shared store's legacy `agent_<id>:` rows to
+    # the agent's handle namespace (`agent:<handle>:`), so a reinstall that mints a new agent id
+    # still reads its memory. Idempotent; the per-agent DBs migrate when opened.
+    try:
+        from sqlalchemy import select as _select
+
+        from app.infrastructure.database.models import Agent as _AgentRow
+        from app.services.cognitive_pipeline.memory_manager import migrate_shared_memory_keys
+
+        async with AsyncSessionLocal() as _mem_keys_db:
+            _rows = (
+                await _mem_keys_db.execute(
+                    _select(_AgentRow.id, _AgentRow.workspace_key).where(
+                        _AgentRow.workspace_key.is_not(None)
+                    )
+                )
+            ).all()
+        _renamed = migrate_shared_memory_keys(
+            {int(_row[0]): str(_row[1]) for _row in _rows}
+        )
+        if _renamed:
+            logger.info(
+                "memory keys: renamed %d legacy shared-store row(s) to handle keys", _renamed
+            )
+    except Exception as exc:  # pragma: no cover - defensive boot guard
+        logger.warning("memory key migration failed: %s", exc)
+
 
     # Initialize workflow trigger scheduler
     try:

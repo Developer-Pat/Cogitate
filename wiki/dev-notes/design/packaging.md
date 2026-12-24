@@ -265,10 +265,27 @@ Runtime state is never in that list.
 
 **The personal space (D-P2, ruled 2026-12-23).** Uninstall archives the workspace
 keyed by `staff_id` — never trash — and a reinstall that re-claims the same staff
-record reattaches the archive. Cognitive memory is keyed by the staff record /
-handle, not the numeric agent id (the shared `data/cognitive_memory.db` prefixes
-its keys `agent_{id}:`, which a reinstall changes). An export/import career bundle
-(workspace + memory) makes the record portable and backup-able.
+record reattaches the archive.
+
+**Memory identity (P5, built 2026-12-24).** Memory is keyed by the agent's **handle**
+(`workspace_key`), never the numeric agent id (a reinstall mints a new id — 19 → 59 in the
+P6 cycle). The per-agent DB `agents/<handle>/cognitive_memory.db` lives inside the folder
+the archive carries, so its rows drop the agent identity entirely: `session:<sid>`, `facts`,
+`summary:<sid>`. The shared `data/cognitive_memory.db` uses
+`agent:<handle>:<sid|facts|summary:sid>`. `AgentDescriptor.folder` delivers the handle (every
+chat path sets it — `chat/router.py` ×3, `agent_chat/router.py`, the cognitive-memory router
+clears); a descriptor without a folder keeps the legacy `agent_<id>:` namespace.
+- **Migrations (one-way, idempotent):** a per-agent DB renames its `agent_<digits>:` rows when
+  opened (`KVStoreMemoryManager._init_db` → `_migrate_legacy_keys`: `facts` → `facts`,
+  `summary:*` → itself, else `session:<rest>`); the shared store renames `agent_<id>:` →
+  `agent:<handle>:` at boot (`migrate_shared_memory_keys` with the live `id → workspace_key`
+  map, called from the app lifespan). A target that already exists wins. `purge` deletes both
+  the handle namespace and the legacy id prefix from the shared store.
+- `clear_agent` in a per-agent DB clears the whole table (the file is the agent's); in the
+  shared store it clears only that handle's namespace.
+
+An export/import career bundle (workspace + memory) makes the record portable and
+backup-able.
 
 ## Which install system fits which layer
 

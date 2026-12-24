@@ -206,6 +206,7 @@ async def _build_agent_descriptor(
         fallback_enabled=bool(getattr(agent, "fallback_enabled", False)),
         preferred_providers=list(getattr(agent, "preferred_providers", None) or []),
         output_budget=budget,
+        folder=getattr(agent, "workspace_key", "") or "",
     )
 
 

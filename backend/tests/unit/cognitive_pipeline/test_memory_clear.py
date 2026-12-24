@@ -85,25 +85,35 @@ class TestClearMethods:
 
     @pytest.mark.asyncio
     async def test_clear_agent_isolation(self):
-        """clear_agent only clears the specified agent's memory."""
+        """clear_agent clears ONE agent's per-agent DB — another agent's DB is untouched.
+
+        P5: the per-agent DB lives inside the agent's own workspace folder (one agent per
+        DB), so isolation is the file itself — the keys inside carry no agent id.
+        """
+        import os
         import tempfile
-        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
-            db = f.name
+        paths = []
+        for _ in range(2):
+            with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
+                paths.append(f.name)
         try:
-            mgr = KVStoreMemoryManager(db_path=db)
+            db_a, db_b = paths
+            mgr_a = KVStoreMemoryManager(db_path=db_a)
+            mgr_b = KVStoreMemoryManager(db_path=db_b)
             from app.services.cognitive_pipeline.models import Context
             ctx = Context(user_message="Hello")
-            agent_a = AgentDescriptor(id=1, name="A")
-            agent_b = AgentDescriptor(id=2, name="B")
-            await mgr.remember(ctx, "Agent A data", agent_a, "s1")
-            await mgr.remember(ctx, "Agent B data", agent_b, "s1")
+            agent_a = AgentDescriptor(id=1, name="A", folder="a-handle")
+            agent_b = AgentDescriptor(id=2, name="B", folder="b-handle")
+            await mgr_a.remember(ctx, "Agent A data", agent_a, "s1")
+            await mgr_b.remember(ctx, "Agent B data", agent_b, "s1")
 
-            await mgr.clear_agent(agent_a)
-            a1 = await mgr.recall(agent_a, "s1")
-            b1 = await mgr.recall(agent_b, "s1")
+            await mgr_a.clear_agent(agent_a)
+            a1 = await mgr_a.recall(agent_a, "s1")
+            b1 = await mgr_b.recall(agent_b, "s1")
             assert len(a1) == 0
             assert len(b1) > 0
             assert "Agent B data" in str(b1)
         finally:
-            import os
-            if os.path.exists(db): os.unlink(db)
+            for path in paths:
+                if os.path.exists(path):
+                    os.unlink(path)

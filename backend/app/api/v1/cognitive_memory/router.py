@@ -7,9 +7,12 @@ import logging
 import os as _os
 import re as _re
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.dependencies import get_db
 from app.services.cognitive_pipeline.memory_manager import KVStoreMemoryManager
 from app.services.cognitive_pipeline.models import AgentDescriptor
 
@@ -50,17 +53,31 @@ def _get_manager() -> KVStoreMemoryManager:
     return KVStoreMemoryManager()
 
 
+async def _agent_handle(db: AsyncSession, agent_id: int) -> str:
+    """The agent's handle (workspace key) — the shared store's memory namespace."""
+    from app.infrastructure.database.models import Agent
+
+    value = (
+        await db.execute(select(Agent.workspace_key).where(Agent.id == agent_id))
+    ).scalars().first()
+    return str(value or "")
+
+
 @memory_router.delete("/session/{agent_id}/{session_id}")
-async def clear_session(agent_id: int, session_id: str):
+async def clear_session(
+    agent_id: int, session_id: str, db: AsyncSession = Depends(get_db)
+):
     """Clear memory for a single agent session."""
     manager = _get_manager()
-    agent = AgentDescriptor(id=agent_id, name="", system_prompt="")
+    agent = AgentDescriptor(
+        id=agent_id, name="", system_prompt="", folder=await _agent_handle(db, agent_id)
+    )
     await manager.clear_session(agent, session_id)
     return {"message": f"Session {session_id} cleared for agent {agent_id}"}
 
 
 @memory_router.delete("/agent/{agent_id}")
-async def clear_agent(agent_id: int):
+async def clear_agent(agent_id: int, db: AsyncSession = Depends(get_db)):
     """Clear ALL memory for an agent (all sessions).
 
     Also clears per-agent cognitive_memory.db if it exists
@@ -68,7 +85,9 @@ async def clear_agent(agent_id: int):
     """
     # 1. Clear shared memory
     manager = _get_manager()
-    agent = AgentDescriptor(id=agent_id, name="", system_prompt="")
+    agent = AgentDescriptor(
+        id=agent_id, name="", system_prompt="", folder=await _agent_handle(db, agent_id)
+    )
     await manager.clear_agent(agent)
 
     # 2. Also clear per-agent DB if it exists

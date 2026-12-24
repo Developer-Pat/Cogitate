@@ -9,6 +9,7 @@ with optional summarization when the window is exceeded.
 from __future__ import annotations
 
 import logging
+import re
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, cast
 
@@ -31,6 +32,32 @@ logger = logging.getLogger(__name__)
 # shape as `SUMMARY_CAPABILITY_KEY` in the conversation compactor), so a caller imports it rather
 # than retyping the string.
 MEMORY_CAPABILITY_KEY = "memory"
+
+# The legacy shared-store / per-agent key prefix: `agent_<digits>:<rest>`. Superseded by the
+# handle-keyed namespace (`agent:<handle>:`) and the handle-free per-agent keys — the
+# boot/open migration renames these rows.
+_LEGACY_AGENT_KEY = re.compile(r"^agent_(\d+):(.+)$")
+
+
+def memory_owner(agent: AgentDescriptor) -> Optional[str]:
+    """The agent's stable memory identity — its handle, carried on the descriptor as `folder`
+    (the workspace key).
+
+    NOT the numeric agent id: a reinstall mints a new agent id while the handle stays the same
+    for the character's whole life (the workspace folder and its archive carry it). None for a
+    caller that never set one — those keep the legacy `agent_<id>:` namespace.
+    """
+    folder = (getattr(agent, "folder", "") or "").strip()
+    return folder or None
+
+
+def memory_prefix(agent: AgentDescriptor) -> str:
+    """The SHARED store's key namespace for an agent: `agent:<handle>:` when the descriptor
+    carries its handle, else the legacy `agent_<id>:` (a caller with no folder)."""
+    owner = memory_owner(agent)
+    if owner:
+        return f"agent:{owner}:"
+    return f"agent_{agent.id}:"
 
 
 # ---------------------------------------------------------------------------
@@ -143,6 +170,16 @@ class MemoryManager(ABC):
         """Create the cognitive_memory table (KV-store only)."""
         raise NotImplementedError("_init_db is implemented by KVStoreMemoryManager")
 
+    def _facts_key(self, agent: AgentDescriptor) -> str:
+        """The facts row key — `facts` in a per-agent DB (the file is the agent's), the
+        handle-keyed namespace in the shared store (`agent:<handle>:facts`)."""
+        return "facts" if self._is_deep else f"{memory_prefix(agent)}facts"
+
+    def _summary_key(self, agent: AgentDescriptor, session_id: str | None) -> str:
+        """The summary row key — `summary:<sid>` per-agent, `agent:<handle>:summary:<sid>` shared."""
+        sid = session_id or "default"
+        return f"summary:{sid}" if self._is_deep else f"{memory_prefix(agent)}summary:{sid}"
+
     @abstractmethod
     async def remember(
         self,
@@ -195,7 +232,7 @@ class MemoryManager(ABC):
     ) -> list[str]:
         """Retrieve stored facts about the user."""
         import json as _json
-        facts_key = f"agent_{agent.id}:facts"
+        facts_key = self._facts_key(agent)
         conn = self._get_conn()
         try:
             cursor = conn.execute(
@@ -361,11 +398,55 @@ class KVStoreMemoryManager(MemoryManager):
                 ")"
             )
             conn.commit()
+            if self._is_deep:
+                self._migrate_legacy_keys(conn)
         finally:
             conn.close()
 
+    def _migrate_legacy_keys(self, conn) -> int:
+        """One-way: rename a PER-AGENT DB's `agent_<id>:` rows to the handle-free keys.
+
+        The per-agent DB belongs to ONE agent (it lives in the agent's workspace folder and
+        travels with its archive) — so the numeric id in the key is not just unstable across a
+        reinstall (the P5 defect), it is redundant. `agent_<id>:<rest>` → `session:<rest>`
+        (facts → `facts`; a summary keeps `summary:<rest>`). A target that already exists
+        wins — the legacy row is dropped. Idempotent; returns the rows rewritten.
+        """
+        rows = conn.execute("SELECT key FROM cognitive_memory").fetchall()
+        rewritten = 0
+        for row in rows:
+            match = _LEGACY_AGENT_KEY.match(row[0])
+            if not match:
+                continue
+            key, rest = row[0], match.group(2)
+            if rest == "facts":
+                target = "facts"
+            elif rest.startswith("summary:"):
+                target = rest
+            else:
+                target = f"session:{rest}"
+            exists = conn.execute(
+                "SELECT 1 FROM cognitive_memory WHERE key = ?", (target,)
+            ).fetchone()
+            if exists:
+                conn.execute("DELETE FROM cognitive_memory WHERE key = ?", (key,))
+            else:
+                conn.execute(
+                    "UPDATE cognitive_memory SET key = ? WHERE key = ?", (target, key)
+                )
+            rewritten += 1
+        if rewritten:
+            conn.commit()
+        return rewritten
+
     def _store_key(self, agent: AgentDescriptor, session_id: str | None) -> str:
-        return f"agent_{agent.id}:{session_id or 'default'}"
+        """The turn row key — `session:<sid>` in a per-agent DB (no agent identity needed: the
+        file is the agent's), `agent:<handle>:<sid>` in the shared store (the handle, never
+        the numeric id — a reinstall mints a new id)."""
+        sid = session_id or "default"
+        if self._is_deep:
+            return f"session:{sid}"
+        return f"{memory_prefix(agent)}{sid}"
 
     async def remember(
         self,
@@ -440,10 +521,7 @@ class KVStoreMemoryManager(MemoryManager):
                 if not summary:
                     summary = f"Conversation reached {turn_count} turns"
                 # Store the summary separately for cross-session recall
-                if self._is_deep:
-                    summary_key = f"summary:{session_id or 'default'}"
-                else:
-                    summary_key = f"agent_{agent.id}:summary:{session_id or 'default'}"
+                summary_key = self._summary_key(agent, session_id)
                 try:
                     import json as _json2
                     conn.execute(
@@ -508,7 +586,7 @@ class KVStoreMemoryManager(MemoryManager):
         if self._is_deep:
             pattern = "summary:%"
         else:
-            pattern = f"agent_{agent.id}:summary:%"
+            pattern = f"{memory_prefix(agent)}summary:%"
         conn = self._get_conn()
         try:
             cursor = conn.execute(
@@ -567,7 +645,7 @@ class KVStoreMemoryManager(MemoryManager):
                 return
             existing = await self.recall_facts(agent)
             merged = list(dict.fromkeys(existing + new_facts))
-            facts_key = f"agent_{agent.id}:facts"
+            facts_key = self._facts_key(agent)
             conn = self._get_conn()
             try:
                 conn.execute(
@@ -589,7 +667,7 @@ class KVStoreMemoryManager(MemoryManager):
     ) -> list[str]:
         """Retrieve stored facts about the user."""
         import json as _json
-        facts_key = f"agent_{agent.id}:facts"
+        facts_key = self._facts_key(agent)
         conn = self._get_conn()
         try:
             cursor = conn.execute(
@@ -616,10 +694,16 @@ class KVStoreMemoryManager(MemoryManager):
 
     async def clear_agent(self, agent: AgentDescriptor) -> None:
         """Delete ALL memory for an agent (all sessions)."""
-        pattern = f"agent_{agent.id}:%"
         conn = self._get_conn()
         try:
-            conn.execute("DELETE FROM cognitive_memory WHERE key LIKE ?", (pattern,))
+            if self._is_deep:
+                # the per-agent DB holds only this agent's rows
+                conn.execute("DELETE FROM cognitive_memory")
+            else:
+                conn.execute(
+                    "DELETE FROM cognitive_memory WHERE key LIKE ?",
+                    (f"{memory_prefix(agent)}%",),
+                )
             conn.commit()
         finally:
             conn.close()
@@ -645,6 +729,64 @@ class KVStoreMemoryManager(MemoryManager):
             return int(cursor.rowcount or 0)
         finally:
             conn.close()
+
+
+# ---------------------------------------------------------------------------
+# The shared-store migration (boot-time)
+# ---------------------------------------------------------------------------
+
+
+def migrate_shared_memory_keys(
+    agent_handles: Dict[int, str], db_path: Optional[str] = None
+) -> int:
+    """Rename legacy `agent_<id>:` rows in the SHARED memory store to `agent:<handle>:`.
+
+    A boot-time one-way rename: the shared store is keyed by the agent's handle (never its
+    numeric id, which a reinstall mints anew). Rows for an id with no handle, or an unknown
+    id, are left as they are; a target that already exists wins (the legacy row is dropped).
+    Idempotent; returns the number of rows renamed. The PER-AGENT DBs need no map —
+    `KVStoreMemoryManager._migrate_legacy_keys` renames their rows when opened.
+    """
+    import os as _os
+    import sqlite3
+
+    if db_path is None:
+        from app.core.config import Paths, get_settings
+
+        db_path = _os.path.join(
+            Paths.from_settings(get_settings()).data_dir, "cognitive_memory.db"
+        )
+    if not _os.path.exists(db_path):
+        return 0
+    conn = sqlite3.connect(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT key FROM cognitive_memory WHERE key LIKE 'agent_%'"
+        ).fetchall()
+        renamed = 0
+        for row in rows:
+            match = _LEGACY_AGENT_KEY.match(row[0])
+            if not match:
+                continue
+            handle = agent_handles.get(int(match.group(1)))
+            if not handle:
+                continue
+            target = f"agent:{handle}:{match.group(2)}"
+            exists = conn.execute(
+                "SELECT 1 FROM cognitive_memory WHERE key = ?", (target,)
+            ).fetchone()
+            if exists:
+                conn.execute("DELETE FROM cognitive_memory WHERE key = ?", (row[0],))
+            else:
+                conn.execute(
+                    "UPDATE cognitive_memory SET key = ? WHERE key = ?", (target, row[0])
+                )
+            renamed += 1
+        if renamed:
+            conn.commit()
+        return renamed
+    finally:
+        conn.close()
 
 
 # ---------------------------------------------------------------------------

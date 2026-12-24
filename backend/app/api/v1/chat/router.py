@@ -1840,6 +1840,7 @@ async def generate_stream(
                 id=context.agent_id,
                 name=context.agent_name,
                 description=getattr(context.agent, 'description', '') if hasattr(context.agent, 'description') else '',
+                folder=str(getattr(context.agent, 'workspace_key', '') or ''),
             )
             try:
                 summaries = await memory_manager.recall_summaries(
@@ -3017,6 +3018,8 @@ async def generate_stream(
                     name=context.agent_name,
 
                     description=getattr(context.agent, 'description', '') if hasattr(context.agent, 'description') else '',
+
+                    folder=str(getattr(context.agent, 'workspace_key', '') or ''),
 
                 )
 
