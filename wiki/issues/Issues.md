@@ -5,7 +5,7 @@ category: issues
 order: 1
 confidence: high
 created: 2026-10-10
-updated: 2026-12-19
+updated: 2026-12-25
 tags: [type/index, domain/issues]
 ---
 
@@ -117,6 +117,16 @@ the Site Index links this section, never its pages.
   proposes — the cap's size — is not on the list: it landed (`fab3f6b3`) and no fixture's fact sits past a
   6.4 K head window. Recommendation: **B, staged** — write the free `churn`-axis job, land detail levels, read
   one announced run of four jobs.
+
+- [[issues/packaging-followups-three-implicit-answers|The packaging follow-ups — three answers the install leaves implicit (the chat service, the character tag, the desk's source key)]] —
+  **OPEN — needs a ruling.** Three seams the packaging arc left open, all one choice — does the host write its
+  answer into the record, or does each record-holder derive it again? A new row's chat service comes from the
+  global `chat` capability (all five LLM capabilities point at `llama / Bonsai-27B-Q1_0` today, so both P6
+  reinstalls were restored by hand); the character repos carry **no tag** and the manifest has **no version**
+  key (both lockfiles `ref: null`); and the desk's `canonical_source` folds a path and a URL apart (the desk
+  lowercases only, the host resolves a local clone to its origin URL). Recommendation: **A · A · A** —
+  `install --provider/--model` validated against the provider's registered lists with a miss refused; annotated
+  `v1.0.0` tags pushed and the lockfiles re-pointed; the desk resolving a local git worktree to its origin URL.
 
 ## Resolved
 
