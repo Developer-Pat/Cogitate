@@ -1,7 +1,10 @@
 {
-  "format_version": "1.1",
+  "format_version": "1.2",
   "requires": {
-    "host": "1.1"
+    "host": "1.2",
+    "model": {
+      "tools": false
+    }
   },
   "id": "81c3b7cc-ae02-4caa-9137-a2f9308c6056",
   "key": "chester",
