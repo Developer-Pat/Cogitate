@@ -497,6 +497,116 @@ def test_requires_kits_must_be_a_list_of_names(seed_dir):
         read_package(folder)
 
 
+def _as_format(folder: Path, version: str, requires: dict, *, with_id: bool = True) -> None:
+    """Rewrite a test package to another format version (1.1/1.2 need a registration id)."""
+    manifest = json.loads((folder / "package.json").read_text())
+    manifest["format_version"] = version
+    manifest["requires"] = requires
+    if with_id:
+        manifest.setdefault("id", "test-registration-01")
+    else:
+        manifest.pop("id", None)
+    (folder / "package.json").write_text(json.dumps(manifest))
+
+
+def test_a_format_1_2_package_reads_its_model_requirement(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need")
+    _as_format(
+        folder,
+        "1.2",
+        {"host": "1.2", "model": {"tools": True, "context": 32000, "thinking": "none"}},
+    )
+
+    package = read_package(folder)
+    assert package.requires.host == "1.2"
+    assert package.requires.model is not None
+    assert package.requires.model.tools is True
+    assert package.requires.model.context == 32000
+    assert package.requires.model.thinking == "none"
+
+
+def test_a_format_1_2_package_without_a_model_requirement_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "no-model-need")
+    _as_format(folder, "1.2", {"host": "1.2"})
+
+    with pytest.raises(ValueError, match="needs a model requirement"):
+        read_package(folder)
+
+
+def test_a_model_requirement_in_an_older_format_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-1-1")
+    _as_format(folder, "1.1", {"host": "1.1", "model": {"tools": True}})
+
+    with pytest.raises(ValueError, match="needs format_version 1.2"):
+        read_package(folder)
+
+
+def test_a_model_requirement_refuses_an_unknown_field_by_name(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-unknown")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": True, "flavour": "reasoning"}})
+
+    with pytest.raises(ValueError, match="flavour"):
+        read_package(folder)
+
+
+def test_a_model_requirement_needs_tools_as_a_boolean(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-tools")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": "yes"}})
+
+    with pytest.raises(ValueError, match="requires.model.tools"):
+        read_package(folder)
+
+
+def test_a_model_requirement_without_tools_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-no-tools")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"context": 8000}})
+
+    with pytest.raises(ValueError, match="requires.model.tools is required"):
+        read_package(folder)
+
+
+def test_a_model_requirement_takes_a_thinking_ceiling_only_from_the_levels(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-thinking")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": True, "thinking": "sometimes"}})
+
+    with pytest.raises(ValueError, match="not a thinking level"):
+        read_package(folder)
+
+
+def test_a_model_requirement_context_is_a_positive_token_count(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-context")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": True, "context": 0}})
+
+    with pytest.raises(ValueError, match="positive token count"):
+        read_package(folder)
+
+
+def test_a_format_1_2_package_still_needs_a_registration_id(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-no-id")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": False}}, with_id=False)
+
+    with pytest.raises(ValueError, match="needs an id"):
+        read_package(folder)
+
+
 def test_a_version_meets_a_minimum_requirement():
     from app.domain.agents.package_format import version_satisfies
 
