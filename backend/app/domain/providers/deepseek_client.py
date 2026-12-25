@@ -29,21 +29,30 @@ def _catalog_per_token(quote: Optional[PriceQuote], field: str) -> float:
 # separately. This dict provides that enrichment — NO prices: DeepSeek publishes no pricing on
 # its API, so the price comes from the public price catalog (`price_catalog.lookup`), the one
 # source the user's pricing ruling named (2026-12-20).
+#
+# TWO IDS, ONE BLOCK: the live `/models` list names the flash model `deepseek-flash`; the earlier
+# catalogue (and several notes) name it `deepseek-v4-flash`. Only the second key existed once, so
+# `_transform_model`'s `function_calling` fallback answered false for the live id — the top setup
+# pick read as unable to call tools (measured 2026-12-25: `deepseek-flash` in `provider_model_cache`
+# carried `function_calling: false` while the model drives the reporters' tools).
+_DEEPSEEK_V4_FLASH: Dict[str, Any] = {
+    "display_name": "DeepSeek V4 Flash",
+    "description": "DeepSeek's flagship V4 model optimized for speed and efficiency. Supports both non-thinking and thinking modes.",
+    "context_length": 1_000_000,
+    "max_output": 384_000,
+    "architecture": "transformer",
+    "modality": "text->text",
+    "tokenizer": "Deepseek",
+    "function_calling": True,
+    "json_output": True,
+    "tool_calls": True,
+    "fim_completion": True,
+    "thinking_mode": True,
+}
+
 DEEPSEEK_MODEL_METADATA: Dict[str, Dict[str, Any]] = {
-    "deepseek-v4-flash": {
-        "display_name": "DeepSeek V4 Flash",
-        "description": "DeepSeek's flagship V4 model optimized for speed and efficiency. Supports both non-thinking and thinking modes.",
-        "context_length": 1_000_000,
-        "max_output": 384_000,
-        "architecture": "transformer",
-        "modality": "text->text",
-        "tokenizer": "Deepseek",
-        "function_calling": True,
-        "json_output": True,
-        "tool_calls": True,
-        "fim_completion": True,
-        "thinking_mode": True,
-    },
+    "deepseek-flash": _DEEPSEEK_V4_FLASH,
+    "deepseek-v4-flash": _DEEPSEEK_V4_FLASH,
     "deepseek-v4-pro": {
         "display_name": "DeepSeek V4 Pro",
         "description": "DeepSeek's premium V4 model with enhanced reasoning and higher quality outputs.",
