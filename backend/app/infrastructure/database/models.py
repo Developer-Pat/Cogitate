@@ -163,6 +163,15 @@ class Agent(Base):
         comment="The owned LLM capability contract (kind/thinking/location/min_context)",
     )
 
+    # THE POST'S VERDICT (AIP-4, 2026-12-25) — the last self-test verdict recorded for THIS
+    # agent: {"passed", "suite", "provider", "model", "failing_probe", "tested_at", …}. The
+    # shared cache lives in `model_self_tests` (one row per provider row + model + suite); this
+    # is the agent's own copy so the failing probe's text sits ON the row, not only a boolean.
+    self_test: Mapped[Optional[Dict]] = mapped_column(
+        JSON, nullable=True,
+        comment="The last self-test (POST) verdict recorded on this agent — the failing probe's text included",
+    )
+
     # THE PROVENANCE (2026-08-24, the agent-package Phase 2): the
     # package this agent was provisioned from. Lineage ONLY — the
     # agent owns its copies; the package never owns the agent.
@@ -2355,3 +2364,48 @@ class SetupPick(Base):
 
     def __repr__(self) -> str:
         return f"<SetupPick(key='{self.key}', {self.provider_name}/{self.model_id})>"
+
+
+class ModelSelfTest(Base):
+    """THE POST's CACHE — one self-test verdict per (provider row, model, suite version).
+
+    The verdict belongs to the (provider, model) PAIR, never the agent: N agents on one model
+    share one result. A hit is re-used until `--fresh` (or a suite-version bump) asks again.
+    The agent's own copy of the verdict it last saw lives on `agents.self_test`.
+    """
+
+    __tablename__ = "model_self_tests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    provider_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("providers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    model_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    # The probe suite's own version (e.g. "tools/1") — part of the key, so a changed probe
+    # never serves an old verdict.
+    suite: Mapped[str] = mapped_column(String(40), nullable=False)
+
+    passed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Every probe's {"name", "passed", "detail"} — the evidence, not only the boolean.
+    probes: Mapped[Optional[List[Dict]]] = mapped_column(JSON, nullable=True)
+    # The tool-schema prompt cost the probes measured (tokens), beside the pass/fail.
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # "probe-name — detail" of the first failing probe; NULL when nothing failed.
+    failing_probe: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # A hard error (provider unreachable, no tools to probe) — not a probe verdict.
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    tested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_model_self_tests_unique", "provider_id", "model_id", "suite", unique=True),
+    )
+
+    def __repr__(self) -> str:
+        return (
+            f"<ModelSelfTest(provider_id={self.provider_id}, model='{self.model_id}', "
+            f"suite='{self.suite}', passed={self.passed})>"
+        )

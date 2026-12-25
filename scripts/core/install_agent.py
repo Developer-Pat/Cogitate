@@ -7,6 +7,7 @@ The contract is one JSON object on stdout:
     upgrade(key)    → {"key", "status": "upgraded" | "present" | "rejected", "detail", …}
     export(key)     → {"key", "status": "exported" | "rejected", "path", "files", …}
     import(bundle)  → {"key", "status": "imported" | "rejected", "detail", …}
+    self-test(key)  → {"key", "status": "passed" | "failed" | "error", "probes", "failing_probe", …}
 
 `source` is a package directory (read in place) or a git URL (cloned to a temp dir; private
 repos use the machine's git credentials). `--ref` selects a tag, branch or commit; `--app`
@@ -23,6 +24,7 @@ Usage:
     uv run python scripts/core/install_agent.py upgrade bob --ref v1.0.1
     uv run python scripts/core/install_agent.py export bob --out ~/bob-career.tar.gz
     uv run python scripts/core/install_agent.py import ~/bob-career.tar.gz [--key bob] [--force]
+    uv run python scripts/core/install_agent.py self-test bob [--fresh]
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ from app.domain.agents.package_install import (  # noqa: E402
     uninstall_package,
     upgrade_package,
 )
+from app.domain.providers.model_self_test import self_test_agent  # noqa: E402
 
 
 async def announce(outcome) -> bool:
@@ -76,6 +79,10 @@ async def run(args: argparse.Namespace) -> int:
     sessions = get_db()
     try:
         db = await sessions.__anext__()
+        if args.command == "self-test":
+            verdict = await self_test_agent(db, args.key, fresh=args.fresh)
+            print(json.dumps(verdict.to_dict(), ensure_ascii=False, indent=2))
+            return 0 if verdict.passed else 1
         if args.command == "install":
             outcome = await install_package(
                 db,
@@ -153,6 +160,16 @@ def build_parser() -> argparse.ArgumentParser:
     restore.add_argument("bundle", help="a career bundle .tar.gz")
     restore.add_argument("--key", default=None, help="the target agent's key (default: match by package id)")
     restore.add_argument("--force", action="store_true", help="replace an existing career in the target workspace")
+
+    self_test = sub.add_parser(
+        "self-test", help="run the POST (self-test) for the agent's configured model"
+    )
+    self_test.add_argument("key", help="the agent key / handle (e.g. bob)")
+    self_test.add_argument(
+        "--fresh",
+        action="store_true",
+        help="ignore a cached verdict for this (provider, model, suite) and probe again",
+    )
     return parser
 
 

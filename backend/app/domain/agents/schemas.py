@@ -562,6 +562,9 @@ class AgentResponse(AgentBase):
     # `output_budget`: a read-out computed for the read, never stored on the row.
     # `None` when the caller did not ask for it or nothing has been recorded yet.
     tool_record: Optional[AgentToolRecord] = None
+    # THE POST'S VERDICT (AIP-4) — the last self-test recorded on the row (`self-test` CLI
+    # writes it): the failing probe's text included. A stored column, exposed read-only here.
+    self_test: Optional[Dict[str, Any]] = None
     # THE CEILING (D3) — the DERIVED bound every declaration is checked against,
     # served here so a UI bound can READ it instead of typing a second copy
     # (which is how the profile form came to refuse legal budgets above 8192).

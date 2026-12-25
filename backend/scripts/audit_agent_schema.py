@@ -23,6 +23,8 @@ SERVER_MANAGED = {
     "archived_path", "deleted_at", "health_dismissed_at", "is_builtin",
     # the toolkit: owned by the kit / package adoption flows (dedicated endpoints)
     "kit_id", "llm_spec", "package_id",
+    # the POST's verdict: written by the self-test (AIP-4), never a client
+    "self_test",
 }
 
 
