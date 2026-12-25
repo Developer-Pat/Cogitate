@@ -58,21 +58,24 @@ class FakeModel:
         call: bool = True,
         spurious: bool = False,
         readback: bool = True,
+        readback_empty: bool = False,
         right: bool = True,
     ) -> None:
         self.calls = 0
         self.call = call
         self.spurious = spurious
         self.readback = readback
+        self.readback_empty = readback_empty
         self.right = right
 
     async def __call__(self, messages, tools):
         self.calls += 1
-        last = messages[-1]
-        if last["role"] == "tool":
+        content = str(messages[-1].get("content") or "")
+        if "probe code" in content:
+            if self.readback_empty:
+                return ProbeAnswer(text="")
             text = "the probe code is acorn-42" if self.readback else "all done"
             return ProbeAnswer(text=text)
-        content = str(last.get("content") or "")
         if "named `" in content:
             name = "news_read" if self.right else "news_file"
             return ProbeAnswer(tool_calls=(ToolCall(name=name, arguments="{}", id="c2"),))
@@ -127,6 +130,13 @@ async def test_ignoring_the_tool_result_fails_the_readback_probe():
 
     probe = next(p for p in outcome.probes if p.name == "call_to_answer")
     assert probe.passed is False and "acorn-42" in probe.detail
+
+
+async def test_an_empty_answer_after_the_tool_result_is_named():
+    outcome = await run_tool_suite(SCHEMAS, FakeModel(readback_empty=True))
+
+    probe = next(p for p in outcome.probes if p.name == "call_to_answer")
+    assert probe.passed is False and "answered nothing" in probe.detail
 
 
 async def test_the_wrong_tool_fails_the_choice_probe():

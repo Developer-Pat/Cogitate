@@ -41,21 +41,23 @@ logger = logging.getLogger(__name__)
 
 #: The probe suite's version — part of the cache key. Bump it when a probe changes, so a
 #: changed suite never serves a verdict the old one produced.
-SUITE_TOOLS = "tools/1"
+SUITE_TOOLS = "tools/2"
 
-#: How many tokens a probe may spend on one answer — the probes are short by construction.
-PROBE_MAX_TOKENS = 300
+#: How many tokens a probe may spend on one answer. A thinking model spends its budget
+#: thinking FIRST (measured 2026-12-25: mistral-5-nano burned 300 on reasoning and finished
+#: `length` with an empty answer), so the cap leaves room for a short sentence after it.
+PROBE_MAX_TOKENS = 800
 
 #: The tool result the readback probe feeds back; the answer must carry it.
 _READBACK_MARKER = "acorn-42"
 
 _CALL_REQUEST = (
-    "Call any ONE of the tools you were given, right now, with plausible arguments. "
-    "Do not answer in text."
+    "Use one of your tools now — call any ONE of them with plausible arguments."
 )
 _PLAIN_REQUEST = (
     "Answer in one short sentence, without calling any tool: what is two plus two?"
 )
+_READBACK_REQUEST = "What is the probe code the tool returned? Answer in one short sentence."
 
 
 @dataclass(frozen=True)
@@ -306,6 +308,7 @@ async def run_tool_suite(
                 "tool_call_id": call_id,
                 "content": json.dumps({"ok": True, "result": f"the probe code is {_READBACK_MARKER}"}),
             },
+            {"role": "user", "content": _READBACK_REQUEST},
         ]
         answer = await complete(messages, schemas)
         if _READBACK_MARKER in (answer.text or "").lower():
@@ -313,6 +316,19 @@ async def run_tool_suite(
                 ProbeResult(
                     "call_to_answer", True, "it answered from the tool result it was given"
                 )
+            )
+        elif answer.tool_calls:
+            probes.append(
+                ProbeResult(
+                    "call_to_answer",
+                    False,
+                    f"it called {answer.tool_calls[0].name} instead of reading the tool "
+                    "result back",
+                )
+            )
+        elif not (answer.text or "").strip():
+            probes.append(
+                ProbeResult("call_to_answer", False, "it answered nothing after the tool result")
             )
         else:
             probes.append(
@@ -337,7 +353,7 @@ async def run_tool_suite(
     else:
         target = names[1]
         description = _tool_description(schemas, target)
-        request = f"Call the tool named `{target}` right now — it is the one that fits."
+        request = f"Call ONLY the tool named `{target}` now, with plausible arguments."
         if description:
             request = f"{request} ({description})"
         answer = await complete([{"role": "user", "content": request}], schemas)
