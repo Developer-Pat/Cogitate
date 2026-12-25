@@ -33,14 +33,41 @@ import json
 import sys
 from pathlib import Path
 
+import httpx
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from app.domain.agents.career_bundle import export_career, import_career  # noqa: E402
 from app.domain.agents.package_install import (  # noqa: E402
+    install_notice,
     install_package,
     uninstall_package,
     upgrade_package,
 )
+
+
+async def announce(outcome) -> bool:
+    """POST the install decision to the running backend's notify bus (best effort).
+
+    The CLI is a separate process, so its bus is not the app's: the announcement travels over
+    HTTP to `/api/v1/notifications/announce`. A backend that is not answering is reported on
+    stderr — never a silent fallback and never a failed install.
+    """
+    from app.core.config import backend_base_url
+
+    payload = install_notice(outcome)
+    if payload is None:
+        return False
+    url = f"{backend_base_url()}/api/v1/notifications/announce"
+    try:
+        async with httpx.AsyncClient(timeout=3.0) as client:
+            response = await client.post(url, json=payload)
+        if response.status_code == 200:
+            return True
+        print(f"notification not sent — {url} answered {response.status_code}", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001 — the install already succeeded
+        print(f"notification not sent — {url} unreachable ({exc})", file=sys.stderr)
+    return False
 
 
 async def run(args: argparse.Namespace) -> int:
@@ -56,6 +83,8 @@ async def run(args: argparse.Namespace) -> int:
                 ref=args.ref,
                 app=args.app,
                 adopt_archive=args.adopt_archive,
+                provider=args.provider,
+                model=args.model,
             )
         elif args.command == "uninstall":
             outcome = await uninstall_package(db, args.key, app=args.app)
@@ -74,6 +103,8 @@ async def run(args: argparse.Namespace) -> int:
         # AsyncSession's teardown pending at loop shutdown (stderr noise)
         await sessions.aclose()
     print(json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2))
+    if args.command == "install":
+        await announce(outcome)
     return 0 if outcome.status != "rejected" else 1
 
 
@@ -90,6 +121,18 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="attach an archive that carries this package's registration id but came from "
         "another source (a fork) — refused otherwise",
+    )
+    install.add_argument(
+        "--provider",
+        default=None,
+        help="override the new row's provider (with --model); checked against the provider's "
+        "registered models",
+    )
+    install.add_argument(
+        "--model",
+        default=None,
+        help="override the new row's model (with --provider); checked against the provider's "
+        "registered models",
     )
 
     uninstall = sub.add_parser("uninstall", help="uninstall a package by key (the handle)")

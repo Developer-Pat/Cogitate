@@ -46,7 +46,14 @@ from app.domain.agents.package_install import (
 from app.domain.agents.shipped import read_package
 from app.domain.collections.models import Collection, CollectionItem
 from app.domain.tools.models import Tool
-from app.infrastructure.database.models import Agent, Provider, SystemFlag
+from app.infrastructure.database.models import (
+    Agent,
+    CuratedModel,
+    Provider,
+    ProviderModelCache,
+    SetupPick,
+    SystemFlag,
+)
 
 
 def _paths() -> Paths:
@@ -213,7 +220,9 @@ def write_package(
                 existing_id = json.loads(manifest_path.read_text()).get("id")
             except (OSError, json.JSONDecodeError):
                 existing_id = None
-        package_id = existing_id or (mint_package_id() if format_version == "1.1" else None)
+        package_id = existing_id or (
+            mint_package_id() if format_version in ("1.1", "1.2") else None
+        )
     manifest: dict[str, Any] = {
         "format_version": format_version,
         "requires": requires
@@ -905,3 +914,214 @@ async def test_adopt_archive_attaches_a_fork_archive_when_asked(tmp_path, test_s
     assert outcome.status == CREATED, outcome.detail
     assert outcome.archive_attached and "adopted from another source" in outcome.archive_attached
     assert _read(workspace / "state.json") == {"facts": {"note": "adopted career"}, "sources": []}
+
+
+# ---------------------------------------------------------------------------
+# AIP-3 — the install chooses the model: the package's need, or an override
+# ---------------------------------------------------------------------------
+
+
+async def _clear_model_offers(session) -> None:
+    """No setup offer, cached model or curated model survives — the match reads all of them."""
+    from sqlalchemy import delete
+
+    for model in (SetupPick, ProviderModelCache, CuratedModel):
+        await session.execute(delete(model))
+    await session.flush()
+
+
+async def _seed_offer(
+    session,
+    *,
+    provider_name: str = "llama",
+    provider_type: str = "llama",
+    base_url: str = "http://127.0.0.1:8080/v1",
+    model_id: str = "Bonsai-27B-Q1_0",
+    key: str = "probe-offer",
+    sort_order: int = 10,
+) -> Provider:
+    """A local-class provider row (keyless → dialable) and one offer naming a model."""
+    row = Provider(
+        name=provider_name,
+        provider_type=provider_type,
+        base_url=base_url,
+        is_active=True,
+        config={},
+    )
+    session.add(row)
+    await session.flush()
+    session.add(
+        SetupPick(
+            key=key,
+            label=key,
+            provider_name=provider_name,
+            provider_type=provider_type,
+            model_id=model_id,
+            tier="strong",
+            needs_kind="local",
+            sort_order=sort_order,
+            is_active=True,
+        )
+    )
+    await session.flush()
+    return row
+
+
+_MODEL_NEED = {
+    "host": "1.2",
+    "desk": ">=0.5.0",
+    "kits": ["Test Desk Kit"],
+    "model": {"tools": True, "thinking": "none"},
+}
+
+
+async def test_a_1_2_package_gets_the_offer_that_meets_its_model_need(
+    tmp_path, test_session, desk
+):
+    await _clear_providers(test_session)
+    await _clear_model_offers(test_session)
+    await _seed_offer(test_session)
+    await _seed_wiring(test_session)
+    package = write_package(
+        tmp_path / "probe-reporter", format_version="1.2", requires=_MODEL_NEED
+    )
+
+    outcome = await install_package(test_session, str(package))
+
+    assert outcome.status == CREATED, outcome.detail
+    assert outcome.service == {
+        "provider": "llama",
+        "model": "Bonsai-27B-Q1_0",
+        "source": "matched",
+    }
+    row = (
+        await test_session.execute(select(Agent).where(Agent.name == "Probe Reporter"))
+    ).scalars().first()
+    assert row is not None
+    assert (row.provider, row.model) == ("llama", "Bonsai-27B-Q1_0")
+
+
+async def test_an_install_override_is_checked_against_the_providers_models(
+    tmp_path, test_session, desk
+):
+    await _clear_providers(test_session)
+    await _clear_model_offers(test_session)
+    llama = await _seed_offer(test_session)
+    await _seed_wiring(test_session)
+    test_session.add(
+        ProviderModelCache(
+            provider_id=llama.id,
+            model_id="/x/llama-models/Bonsai-27B-Q1_0.gguf",
+            name="Bonsai-27B-Q1_0.gguf",
+        )
+    )
+    await test_session.commit()
+    package = write_package(tmp_path / "probe-reporter")  # 1.1 — the override still applies
+
+    outcome = await install_package(
+        test_session, str(package), provider="llama", model="Bonsai-27B-Q1_0"
+    )
+
+    assert outcome.status == CREATED, outcome.detail
+    assert outcome.service == {
+        "provider": "llama",
+        "model": "Bonsai-27B-Q1_0",
+        "source": "override",
+    }
+
+
+async def test_a_bad_override_refuses_before_anything_is_claimed(
+    tmp_path, test_session, desk
+):
+    await _clear_providers(test_session)
+    await _clear_model_offers(test_session)
+    llama = await _seed_offer(test_session)
+    await _seed_wiring(test_session)
+    test_session.add(
+        ProviderModelCache(provider_id=llama.id, model_id="Bonsai-27B-Q1_0.gguf", name="x")
+    )
+    await test_session.commit()
+    package = write_package(tmp_path / "probe-reporter")
+
+    outcome = await install_package(
+        test_session, str(package), provider="llama", model="not-a-model"
+    )
+
+    assert outcome.status == REJECTED
+    assert "not in llama's registered list" in outcome.detail
+    assert desk.claims == [], "a refused override leaves no card at the desk"
+    row = (
+        await test_session.execute(select(Agent).where(Agent.name == "Probe Reporter"))
+    ).scalars().first()
+    assert row is None
+
+
+async def test_a_model_need_no_offer_meets_refuses_before_anything_is_claimed(
+    tmp_path, test_session, desk
+):
+    await _clear_providers(test_session)
+    await _clear_model_offers(test_session)
+    llama = await _seed_offer(test_session)
+    await _seed_wiring(test_session)
+    # the provider's own listing says tool calling is not supported → the offer fails the need
+    test_session.add(
+        ProviderModelCache(
+            provider_id=llama.id,
+            model_id="Bonsai-27B-Q1_0",
+            name="Bonsai-27B-Q1_0",
+            function_calling=False,
+        )
+    )
+    await test_session.commit()
+    package = write_package(
+        tmp_path / "probe-reporter", format_version="1.2", requires=_MODEL_NEED
+    )
+
+    outcome = await install_package(test_session, str(package))
+
+    assert outcome.status == REJECTED
+    assert "no model meets the package's model need" in outcome.detail
+    assert "tool calling" in outcome.detail
+    assert desk.claims == []
+
+
+def test_the_install_notice_names_the_decision_and_the_alternatives():
+    from app.domain.agents.package_install import InstallOutcome, install_notice
+
+    outcome = InstallOutcome(
+        key="bob",
+        status=CREATED,
+        detail="",
+        name="Bob",
+        service={"provider": "deepseek", "model": "deepseek-flash", "source": "matched"},
+        alternatives=[{"provider": "openrouter", "model": "deepseek/deepseek-v4-flash"}],
+    )
+
+    notice = install_notice(outcome)
+
+    assert notice is not None
+    assert notice["type"] == "success"
+    assert notice["kind"] == "agent-install"
+    assert "Bob installed" in notice["title"]
+    assert "deepseek / deepseek-flash" in notice["message"]
+    assert "matched the package's model need" in notice["message"]
+    assert "also qualifying: openrouter / deepseek/deepseek-v4-flash" in notice["message"]
+
+
+def test_a_rejected_install_notice_is_a_warning_with_the_reason():
+    from app.domain.agents.package_install import InstallOutcome, install_notice
+
+    notice = install_notice(
+        InstallOutcome(key="bob", status=REJECTED, detail="no model meets …", name="Bob")
+    )
+
+    assert notice is not None
+    assert notice["type"] == "warning"
+    assert "Install refused" in notice["title"]
+    assert "no model meets" in notice["message"]
+
+
+def test_a_present_package_has_no_install_notice():
+    from app.domain.agents.package_install import InstallOutcome, install_notice
+
+    assert install_notice(InstallOutcome(key="bob", status=PRESENT, detail="")) is None

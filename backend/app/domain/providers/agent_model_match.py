@@ -37,6 +37,7 @@ from app.domain.providers.cache_service import _supported_parameters
 from app.domain.providers.model_window import resolve_model_thinking, resolve_model_window
 from app.domain.providers.readiness import _is_dialable
 from app.infrastructure.database.models import (
+    CuratedModel,
     Provider,
     ProviderModelCache,
     SetupPick,
@@ -45,7 +46,11 @@ from app.infrastructure.database.models import (
 
 @dataclass(frozen=True)
 class OfferVerdict:
-    """One offer in the walk: whether it was chosen, and why not when it was not."""
+    """One offer in the walk.
+
+    `chosen` is the picked offer; `reason` is why an offer was EXCLUDED — an offer with
+    `chosen=False` and an empty `reason` qualifies and is one of the alternatives.
+    """
 
     key: str
     provider: str
@@ -57,10 +62,12 @@ class OfferVerdict:
 
 @dataclass(frozen=True)
 class ModelMatch:
-    """The answer: `(provider, model)` or None, the offers in order, and the reason when None."""
+    """The answer: `(provider, model)` or None, the qualifying alternatives, the offers in order,
+    and the reason when nothing matches."""
 
     service: Optional[tuple[str, str]]
-    offers: tuple[OfferVerdict, ...]
+    alternatives: tuple[tuple[str, str], ...] = ()
+    offers: tuple[OfferVerdict, ...] = ()
     reason: str = ""
 
 
@@ -198,25 +205,99 @@ async def match_agent_model(db: AsyncSession, requirement: ModelRequirement) -> 
     }
 
     verdicts: list[OfferVerdict] = []
+    chosen: Optional[tuple[str, str]] = None
+    alternatives: list[tuple[str, str]] = []
     for pick in picks:
         provider = providers.get(pick.provider_name)
         exclusion = await _exclusion(db, pick, provider, requirement)
         if exclusion is None and provider is not None and pick.model_id:
+            pair = (provider.name, pick.model_id)
             verdicts.append(
                 OfferVerdict(
                     key=pick.key,
                     provider=pick.provider_name,
                     model=pick.model_id,
                     tier=pick.tier,
-                    chosen=True,
+                    chosen=chosen is None,
                 )
             )
-            return ModelMatch(service=(provider.name, pick.model_id), offers=tuple(verdicts))
+            if chosen is None:
+                chosen = pair
+            else:
+                alternatives.append(pair)
+            continue
         verdicts.append(_excluded(pick, exclusion or "the offer names no provider row or model"))
 
-    reasons = "; ".join(f"{v.key}: {v.reason}" for v in verdicts)
+    if chosen is None:
+        reasons = "; ".join(f"{v.key}: {v.reason}" for v in verdicts)
+        return ModelMatch(
+            service=None,
+            alternatives=(),
+            offers=tuple(verdicts),
+            reason=f"no offer meets the requirement ({reasons})",
+        )
     return ModelMatch(
-        service=None,
-        offers=tuple(verdicts),
-        reason=f"no offer meets the requirement ({reasons})",
+        service=chosen, alternatives=tuple(alternatives), offers=tuple(verdicts)
     )
+
+
+def _norm_model(value: str) -> str:
+    """A model name for comparison: lowercased; a FILE path reduced to its stem without `.gguf`.
+
+    `$HOME/llama-models/Bonsai-27B-Q1_0.gguf`, `Bonsai-27B-Q1_0.gguf` and `Bonsai-27B-Q1_0` are
+    one model; `deepseek/deepseek-v4-flash` (an OpenRouter slug, not a file) keeps its slash.
+    """
+    text = (value or "").strip().lower()
+    if text.endswith(".gguf") or text.startswith("/"):
+        text = text.rsplit("/", 1)[-1]
+    if text.endswith(".gguf"):
+        text = text[: -len(".gguf")]
+    return text
+
+
+async def service_override(
+    db: AsyncSession, provider_name: Optional[str], model_id: Optional[str]
+) -> tuple[Optional[tuple[str, str]], str]:
+    """Validate an explicit `--provider/--model` choice against the provider's registered lists.
+
+    Both must be given together. The provider row must exist, be active, and have REGISTERED
+    models (`provider_model_cache` ∪ `curated_models`); the model is compared on `_norm_model`.
+    Returns `((provider, model), "")` — the caller's spelling kept — or `(None, reason)`.
+    """
+    name = (provider_name or "").strip()
+    model = (model_id or "").strip()
+    if not name or not model:
+        return None, "--provider and --model are required together"
+    provider = (
+        await db.execute(select(Provider).where(Provider.name == name).limit(1))
+    ).scalar_one_or_none()
+    if provider is None:
+        return None, f"no provider row named {name!r}"
+    if not provider.is_active:
+        return None, f"the provider row {name!r} is inactive"
+
+    cached = (
+        await db.execute(
+            select(ProviderModelCache.model_id).where(
+                ProviderModelCache.provider_id == provider.id
+            )
+        )
+    ).scalars().all()
+    curated = (
+        await db.execute(
+            select(CuratedModel.model_id).where(
+                CuratedModel.provider_id == provider.id,
+                CuratedModel.is_active.is_(True),
+            )
+        )
+    ).scalars().all()
+    known = {_norm_model(str(m)) for m in list(cached) + list(curated) if m}
+    if not known:
+        return None, f"{name} has no registered models yet — sync its model list first"
+    if _norm_model(model) not in known:
+        sample = ", ".join(sorted(known)[:6])
+        return None, (
+            f"model {model!r} is not in {name}'s registered list "
+            f"({sample}{'…' if len(known) > 6 else ''})"
+        )
+    return (provider.name, model), ""

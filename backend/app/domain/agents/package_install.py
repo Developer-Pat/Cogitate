@@ -58,7 +58,7 @@ import httpx
 from sqlalchemy import func, select
 
 from app.core.config import Paths, get_settings
-from app.domain.agents.package_format import Requires, version_satisfies
+from app.domain.agents.package_format import ModelRequirement, Requires, version_satisfies
 from app.domain.agents.repository import get_agent_repository
 from app.domain.agents.shipped import (
     ShippedAgent,
@@ -67,6 +67,7 @@ from app.domain.agents.shipped import (
     resolve_chat_service,
 )
 from app.domain.collections.models import Collection, CollectionItem
+from app.domain.providers.agent_model_match import match_agent_model, service_override
 from app.domain.tools.models import Tool as ToolModel
 from app.infrastructure.database.models import Agent, SystemFlag
 
@@ -124,9 +125,51 @@ class InstallOutcome:
     sha256: str = ""
     lockfile: Optional[str] = None
     archive_attached: Optional[str] = None
+    # The chat service a NEW row got: {provider, model, source} where source is "matched"
+    # (the package's `requires.model` need), "override" (`--provider/--model`) or "capability"
+    # (the legacy `chat` capability answer for a pre-1.2 package). None on an adopted row —
+    # adoption is as-is. `alternatives` are the other offers that also qualified for the need.
+    service: Optional[dict[str, str]] = None
+    alternatives: list[dict[str, str]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def install_notice(outcome: InstallOutcome) -> Optional[dict[str, Any]]:
+    """The install's DECISION as a notification payload for the app's message center.
+
+    None when there is nothing to announce (an already-installed package). The caller publishes
+    it — the CLI POSTs it to `/api/v1/notifications/announce`, which puts it on the notify bus.
+    Pure on purpose: what the user is told is tested without a socket.
+    """
+    if outcome.status == CREATED:
+        service = outcome.service or {}
+        why = {
+            "matched": "matched the package's model need",
+            "override": "set by --provider/--model",
+            "capability": "the chat capability's answer",
+        }.get(str(service.get("source") or ""), "chosen")
+        alternatives = ", ".join(
+            f"{a['provider']} / {a['model']}" for a in outcome.alternatives[:4]
+        )
+        message = f"model: {service.get('provider')} / {service.get('model')} — {why}"
+        if alternatives:
+            message += f" · also qualifying: {alternatives}"
+        return {
+            "title": f"{outcome.name or outcome.key or 'Agent'} installed",
+            "message": message,
+            "type": "success",
+            "kind": "agent-install",
+        }
+    if outcome.status == REJECTED:
+        return {
+            "title": f"Install refused — {outcome.name or outcome.key or 'package'}",
+            "message": outcome.detail,
+            "type": "warning",
+            "kind": "agent-install",
+        }
+    return None
 
 
 @dataclass
@@ -755,14 +798,29 @@ async def install_package(
     ref: Optional[str] = None,
     app: Optional[str] = None,
     adopt_archive: bool = False,
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
 ) -> InstallOutcome:
-    """Install an agent package from `source` — created / present / rejected."""
+    """Install an agent package from `source` — created / present / rejected.
+
+    `provider`/`model` are the explicit `--provider/--model` override (both together), checked
+    against the provider's registered lists. Without them a package that declares
+    `requires.model` (format 1.2) gets the first offer that meets the need; a pre-1.2 package
+    keeps the legacy `chat` capability answer.
+    """
     try:
         prepared = open_source(source, ref)
     except ValueError as exc:
         return InstallOutcome(key="", status=REJECTED, detail=str(exc), source=source)
     try:
-        return await _install(db, prepared, app=app, adopt_archive=adopt_archive)
+        return await _install(
+            db,
+            prepared,
+            app=app,
+            adopt_archive=adopt_archive,
+            provider=provider,
+            model=model,
+        )
     finally:
         prepared.close()
 
@@ -773,8 +831,67 @@ def _reject(source: str, detail: str, key: str = "", name: str = "") -> InstallO
     )
 
 
+@dataclass
+class _ServiceChoice:
+    """The chat service decision for a NEW row — see `_choose_service`."""
+
+    service: Optional[tuple[str, str]] = None
+    source: str = ""
+    alternatives: list[dict[str, str]] = field(default_factory=list)
+    refusal: str = ""
+
+
+async def _choose_service(
+    db,
+    requirement: Optional[ModelRequirement],
+    provider: Optional[str],
+    model: Optional[str],
+) -> _ServiceChoice:
+    """The chat service for a new row.
+
+    Order: the explicit `--provider/--model` override (validated against the provider's
+    registered lists), else the package's declared model need (`requires.model`, matched over
+    the install's offers), else the legacy `chat` capability answer. A failure is returned as
+    `refusal` so the caller rejects before anything is claimed.
+    """
+    if provider or model:
+        override, reason = await service_override(db, provider, model)
+        if override is None:
+            return _ServiceChoice(refusal=f"model override: {reason}")
+        return _ServiceChoice(service=override, source="override")
+
+    if requirement is not None:
+        match = await match_agent_model(db, requirement)
+        if match.service is None:
+            return _ServiceChoice(
+                refusal=f"no model meets the package's model need — {match.reason}"
+            )
+        return _ServiceChoice(
+            service=match.service,
+            source="matched",
+            alternatives=[{"provider": p, "model": m} for p, m in match.alternatives],
+        )
+
+    service, reason = await resolve_chat_service(db)
+    if service is None:
+        try:
+            from app.domain.providers.capabilities import unresolved_statement
+
+            statement = unresolved_statement("chat", reason)
+        except Exception:  # noqa: BLE001 — the reason itself is still reportable
+            statement = f"no chat service resolves ({reason})"
+        return _ServiceChoice(refusal=f"no chat service: {statement}")
+    return _ServiceChoice(service=service, source="capability")
+
+
 async def _install(
-    db, prepared: PackageSource, *, app: Optional[str], adopt_archive: bool = False
+    db,
+    prepared: PackageSource,
+    *,
+    app: Optional[str],
+    adopt_archive: bool = False,
+    provider: Optional[str] = None,
+    model: Optional[str] = None,
 ) -> InstallOutcome:
     try:
         package = read_package(prepared.folder, check_folder_name=False)
@@ -812,19 +929,13 @@ async def _install(
 
     # New install: a chat service must resolve before anything is claimed or written (the
     # install's own answer, never invented) — a refused install leaves no card at the desk.
-    service: Optional[tuple[str, str]] = None
+    # Order: the --provider/--model override, the package's declared model need (format 1.2),
+    # then the legacy `chat` capability answer (pre-1.2 packages).
+    choice = _ServiceChoice()
     if existing is None:
-        service, reason = await resolve_chat_service(db)
-        if service is None:
-            try:
-                from app.domain.providers.capabilities import unresolved_statement
-
-                statement = unresolved_statement("chat", reason)
-            except Exception:  # noqa: BLE001 — the reason itself is still reportable
-                statement = f"no chat service resolves ({reason})"
-            return _reject(
-                prepared.source, f"no chat service: {statement}", package.key, package.name
-            )
+        choice = await _choose_service(db, package.requires.model, provider, model)
+        if choice.service is None:
+            return _reject(prepared.source, choice.refusal, package.key, package.name)
 
     # Claim the staff card BEFORE any row or file is written: a refused claim leaves nothing.
     card: Optional[dict[str, Any]] = None
@@ -868,15 +979,15 @@ async def _install(
                 await db.flush()
                 await db.refresh(agent)
         else:
-            if service is None:  # refused above — narrowed for the type checker
+            if choice.service is None:  # refused above — narrowed for the type checker
                 return _reject(prepared.source, "no chat service", package.key, package.name)
-            provider, model = service
+            row_provider, row_model = choice.service
             agent = await get_agent_repository(db).create_agent(
                 {
                     "name": package.name,
                     "description": package.description,
-                    "provider": provider,
-                    "model": model,
+                    "provider": row_provider,
+                    "model": row_model,
                     "system_prompt": package.persona,
                     "skills": list(package.skills),
                     "tags": list(package.tags),
@@ -986,6 +1097,16 @@ async def _install(
         sha256=digest,
         lockfile=str(workspace / LOCK_FILE),
         archive_attached=archive_attached,
+        service=(
+            {
+                "provider": choice.service[0],
+                "model": choice.service[1],
+                "source": choice.source,
+            }
+            if choice.service is not None
+            else None
+        ),
+        alternatives=choice.alternatives,
     )
 
 

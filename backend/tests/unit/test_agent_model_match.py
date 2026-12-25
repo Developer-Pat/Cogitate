@@ -20,7 +20,7 @@ from sqlalchemy import delete
 
 from app.domain.agents.package_format import ModelRequirement
 from app.domain.providers import readiness
-from app.domain.providers.agent_model_match import match_agent_model
+from app.domain.providers.agent_model_match import match_agent_model, service_override
 from app.infrastructure.database.models import (
     CuratedModel,
     Provider,
@@ -136,7 +136,11 @@ async def test_the_first_offer_that_meets_the_need_is_chosen(test_session, keyed
     assert match.service == ("deepseek", "deepseek-flash")
     assert match.offers[0].key == "deepseek-flash"
     assert match.offers[0].chosen is True
-    assert len(match.offers) == 1, "the walk stops at the first match"
+    assert match.alternatives == (("openrouter", "deepseek/deepseek-v4-flash"),), (
+        "a later offer that also qualifies is an alternative, not a second choice"
+    )
+    assert match.offers[1].chosen is False and match.offers[1].reason == ""
+    assert match.offers[2].key == "llama-local" and "no provider row" in match.offers[2].reason
 
 
 async def test_a_fact_that_fails_the_need_excludes_the_offer(test_session, keyed):
@@ -288,6 +292,65 @@ async def test_no_offers_at_all_is_a_reason_not_a_guess(test_session, keyed):
     assert match.service is None
     assert match.offers == ()
     assert "no setup offers" in match.reason
+
+
+async def test_an_override_needs_both_flags(test_session, keyed):
+    await _bare(test_session)
+    await _two_offers(test_session)
+
+    service, reason = await service_override(test_session, "deepseek", None)
+
+    assert service is None
+    assert "required together" in reason
+
+
+async def test_an_override_names_a_provider_row_that_exists(test_session, keyed):
+    await _bare(test_session)
+    await _two_offers(test_session)
+
+    service, reason = await service_override(test_session, "nope", "x")
+
+    assert service is None
+    assert "no provider row" in reason
+
+
+async def test_an_override_needs_a_registered_model(test_session, keyed):
+    await _bare(test_session)
+    deepseek, _ = await _two_offers(test_session)
+    test_session.add(_cache(deepseek.id, "deepseek-flash", function_calling=True))
+    await test_session.commit()
+
+    service, reason = await service_override(test_session, "deepseek", "deepseek-typo")
+    assert service is None
+    assert "not in deepseek's registered list" in reason
+
+    service, reason = await service_override(test_session, "deepseek", "deepseek-flash")
+    assert service == ("deepseek", "deepseek-flash")
+    assert reason == ""
+
+
+async def test_an_override_with_no_registered_models_says_to_sync(test_session, keyed):
+    await _bare(test_session)
+    await _two_offers(test_session)
+
+    service, reason = await service_override(test_session, "deepseek", "deepseek-flash")
+
+    assert service is None
+    assert "no registered models" in reason
+
+
+async def test_an_override_compares_a_gguf_path_by_its_stem(test_session, keyed):
+    await _bare(test_session)
+    llama = _provider("llama", "llama", "http://127.0.0.1:8080/v1")
+    test_session.add(llama)
+    await test_session.flush()
+    test_session.add(_cache(llama.id, "/models/Bonsai-27B-Q1_0.gguf"))
+    await test_session.commit()
+
+    service, reason = await service_override(test_session, "llama", "Bonsai-27B-Q1_0")
+
+    assert service == ("llama", "Bonsai-27B-Q1_0")
+    assert reason == ""
 
 
 def test_the_deepseek_metadata_knows_the_live_flash_id():
