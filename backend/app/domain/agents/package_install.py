@@ -1297,6 +1297,33 @@ async def upgrade_package(
         prepared.close()
 
 
+def _record_provenance(
+    workspace: Path, lock: dict[str, Any], prepared: PackageSource
+) -> list[str]:
+    """Write the resolved source/ref/commit into a lockfile whose digest is unchanged.
+
+    The lockfile records WHERE the installed files came from; when the content is
+    identical only those fields can be new. A field is written only when the resolved
+    value is present and differs from the recorded one, so a repeat run rewrites
+    nothing. Returns the field names written (empty when there was nothing to record).
+    """
+    resolved = {
+        "source": prepared.source,
+        "ref": prepared.ref,
+        "commit": prepared.commit,
+    }
+    changed = {
+        name: value
+        for name, value in resolved.items()
+        if value and lock.get(name) != value
+    }
+    if not changed:
+        return []
+    lock.update(changed)
+    _write_json(workspace / LOCK_FILE, lock)
+    return sorted(changed)
+
+
 async def _upgrade(
     db,
     agent: Agent,
@@ -1315,15 +1342,24 @@ async def _upgrade(
 
     digest = package_digest(prepared.folder)
     if digest == lock.get("sha256"):
+        # The FILES are already installed — only the record of where they came from can
+        # move. A tag cut after the install (the character repos carried none: `ref: null`)
+        # or a `--source` naming the same bytes leaves the digest unchanged, so the ref
+        # the operator asked for is written here rather than lost with no upgrade.
+        already = str(lock.get("ref") or lock.get("commit") or digest)[:12]
+        recorded = _record_provenance(workspace, lock, prepared)
+        detail = f"already at {already}"
+        if recorded:
+            detail = f"{detail} — recorded {', '.join(recorded)}"
         return UpgradeOutcome(
             key=key,
             status=PRESENT,
-            detail=f"already at {str(lock.get('ref') or lock.get('commit') or digest)[:12]}",
+            detail=detail,
             agent_id=agent.id,
             workspace_key=agent.workspace_key or "",
             source=prepared.source,
-            ref=prepared.ref,
-            commit=prepared.commit,
+            ref=lock.get("ref"),
+            commit=lock.get("commit"),
             sha256=digest,
         )
 
