@@ -5,8 +5,8 @@ subtopic: Setup
 order: 0
 confidence: high
 created: 2026-11-18
-updated: 2026-11-28
-verified: 2026-11-28
+updated: 2026-12-25
+verified: 2026-12-25
 tags: [domain/help]
 ---
 
@@ -164,21 +164,35 @@ The source is tracked, one package under `backend/templates/agents/chester/` (`p
 **The memory starts empty, and that is the design.** Facts, beats and sources form from your own use —
 nothing ships that pretends to know your town, your watch list or who you trust.
 
-**No model is written into a package.** Each package takes its service from *this* installation's answer
-to "what answers chat" — your keys and your hardware decide it. On an install where nothing answers chat
-yet the agent **waits**: the seed reports `deferred` with the reason and tries again on the next start, and
+**No model is written into a package — the package declares what it needs.** A package carries a
+**model need** (`requires.model`, package format 1.2): whether it needs tool calling, a minimum context
+window, and the most thinking it tolerates (a chat or news agent wants thinking off). The install
+**matches** that need against the offers this installation can dial — the setup picks in their order,
+skipping a provider with no key that is not a local server — and takes the first offer that meets it;
+`--provider` / `--model` on the install command override the match with a model from that provider's
+registered list. When nothing meets the need the install is refused with the reason, before anything is
+written. Either way the choice is announced in the app: an install notice in the Message Center (a
+toast in an open tab), a warning when it refused. On an install where nothing answers chat yet the
+agent **waits**: the seed reports `deferred` with the reason and tries again on the next start, and
 accepting a chat model in step 4 seeds it immediately, with no restart.
 
 **The reporters are packages, not seeds.** Bob and Lois are their own repos (`cogitate-newshound-bob`,
-`cogitate-newshound-lois`): `package.json` with its `requires` block (host format 1.0, desk >=0.5.0, the
-News Desk kit), `persona.md`, `face.png`, default macro sets and skill copies. The desk's character
-catalog (`agents/index.json`, served at `GET /api/agents`) names them. An install that already has their
-rows keeps them.
+`cogitate-newshound-lois`): `package.json` with its `requires` block (host format 1.2, desk >=0.5.0, the
+News Desk kit, and the model need — tool calling on, a 32k context minimum, thinking off), `persona.md`,
+`face.png`, default macro sets and skill copies. The desk's character catalog (`agents/index.json`,
+served at `GET /api/agents`) names them. An install that already has their rows keeps them.
 
-**What is not in the box.** The installer for agent packages is the next step, not this release. The desk
-as a *team* — the journal, the shared role skills, the editor — is the layer after that. Nothing schedules
-the reporters (any agent can be put behind a workflow instead). Exa, the system manager, ships inactive as
-described above. One agent is a seed, not a newsroom.
+**Installing and checking a package.** `scripts/core/install_agent.py install <source>` installs a
+package from a directory or a git URL (`uninstall <key>` archives the workspace; `upgrade <key>`
+replaces only the package-owned files). `self-test <key>` runs the **agent self-test**: four small probe
+requests against the model the agent is configured with, using the agent's own tool surface, with the
+verdict recorded on the agent (`--fresh` ignores a cached verdict — one verdict is shared by every agent
+on a model).
+
+**What is not in the box.** The desk as a *team* — the journal, the shared role skills, the editor — is
+not wired by the installer. Nothing schedules the reporters (any agent can be put behind a workflow
+instead). Exa, the system manager, ships inactive as described above. One agent is a seed, not a
+newsroom.
 
 
 ## Storage: SQLite now, and the seam for a server database
