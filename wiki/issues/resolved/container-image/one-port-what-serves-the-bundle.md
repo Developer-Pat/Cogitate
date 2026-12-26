@@ -5,13 +5,13 @@ category: issues
 order: 7
 confidence: high
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-25
 tags: [type/issue, domain/packaging, domain/frontend]
 ---
 
 # One port — the bundle is served by vite preview through serve, or by nginx in front
 
-**Status**: **RULED — A (2026-12-18).** `./cogitate.sh serve` is the ENTRYPOINT: `vite preview`
+**Status**: **LANDED — `7daac1a`** *(ruled 2026-12-18: A)*. `./cogitate.sh serve` is the ENTRYPOINT: `vite preview`
 serves the bundle on the one port, proxying `/api` and `/static` to uvicorn. nginx stays a
 fallback only if image size becomes the binding constraint.
 **Found**: 2026-12-18, measuring the serving seam (`cogitate.sh serve`), the Vite proxy config, the

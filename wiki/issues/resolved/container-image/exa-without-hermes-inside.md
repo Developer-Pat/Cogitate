@@ -5,13 +5,13 @@ category: issues
 order: 10
 confidence: high
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-25
 tags: [type/issue, domain/external-agent, domain/packaging]
 ---
 
 # Exa without Hermes inside the image — a stdio bridge, and the two things that do not follow it
 
-**Status**: **RULED — A, staged** *(2026-12-18: "we are going to leave hermes outside for now … first
+**Status**: **LANDED — stage 1: `7daac1a`, `283f470`, `0b96e34`** *(ruled 2026-12-18: A, staged — "we are going to leave hermes outside for now … first
 we need to get it set up then wire it together … simplify the wiring and document it properly so a
 user with Hermes installed can figure it out")*. Hermes stays out of the image; the image carries
 none of it, and the wiring is **documentation** for a user who brings an ACP runtime. Stage 2 (the
@@ -28,7 +28,7 @@ container looks like. Line numbers below are re-measured this session.
 ## The short version
 
 Exa is a **local stdio subprocess**: the client spawns the configured command — default `hermes acp`,
-shlex-split — and speaks ACP over its stdin/stdout. A core image has no Hermes ([[issues/container-image-the-map|the map]]),
+shlex-split — and speaks ACP over its stdin/stdout. A core image has no Hermes ([[issues/resolved/container-image/container-image-the-map|the map]]),
 so Exa stays inactive and its activation door already says *'hermes' is not on PATH* with the install
 command as the fix. Pointing it at a Hermes install **elsewhere** is the `command` field: any stdio
 relay works — `ssh user@host hermes acp`, or `docker exec -i <hermes-container> hermes acp` against

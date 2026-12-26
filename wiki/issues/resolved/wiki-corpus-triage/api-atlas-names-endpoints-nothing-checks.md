@@ -5,16 +5,17 @@ category: issues
 order: 4
 confidence: high
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-25
 tags: [type/issue, domain/api-atlas]
 ---
 
 # The API atlas names 439 endpoints and nothing checks one of them — four rows point at a router that does not exist
 
-**Status**: **RULED — A, staged; stages 1 and 3 LANDED (2026-11-30, `dcbafd6` `0859c4c`), stage 2 is
-B4's batch.** The differ is `scripts/core/check_api_atlas.py` (a sweep check, with a test); the four
-dead rows are gone; the generator is retired. The completeness pass has a work list now — the differ's
-own omission report, 20 pages / 305 routes. *(The user's words: "D4, again option A again.")*
+**Status**: **LANDED — `0859c4c`, `dcbafd6` (stages 1 and 3) + the completeness pass (stage 2)** *(ruled
+2026-11-30: A, staged — the user's words: "D4, again option A again.")*. The differ is
+`scripts/core/check_api_atlas.py` (a sweep check, with a test); the four dead rows are gone; the generator
+is retired. The completeness pass is done: the differ now reports **0** omitted routes — 550 rows over 43
+pages against 562 live routes (235 exact, 315 via mount, 0 suffix-only, 0 false).
 **Found**: 2026-11-30, measuring the API atlas's tables against the routes the app actually mounts, on
 opening D4. Every count below was **measured** today against the imported app and the tree.
 **Where**: `wiki/atlas/api/**` (46 pages), `backend/app/api/v1/router.py` (the mounts),
@@ -162,3 +163,6 @@ The triage roadmap (untracked) — B4, and the first half is **landed**:
 - **B4 carries the rest:** the differ reports **20 pages omitting 305 live routes** (providers 54,
   agents 46, workflows 36, tools 32, macros 29, cognitive 23, logs 19, agent-chat 19, …). That list is
   the batch's work list, and the check keeps it honest as the routers move.
+- **Landed — the completeness pass (B4):** the omission list went from **20 pages / 305 routes** to
+  **0** — 550 rows over 43 pages against 562 live routes (235 exact, 315 via mount, 0 suffix-only, 0
+  false); the last row added was the settings page's `GET /api/v1/settings/limits`.

@@ -5,15 +5,15 @@ category: issues
 order: 6
 confidence: high
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-25
 tags: [type/issue, domain/packaging, domain/lifecycle]
 ---
 
 # A container image for a new user to try — the map of the pieces, and the boundary it draws
 
-**Status**: **RULED — A (2026-12-18).** The image is core-only: Hermes, the `edge-tts` CLI and the
+**Status**: **LANDED — `7daac1a`, `046ec5c`, `283f470`** *(ruled 2026-12-18: A)*. The image is core-only: Hermes, the `edge-tts` CLI and the
 whisper bridge all stay **outside**, reached through the seams the app already has; the tarball
-install is the reference. In the repository; Hermes outside ([[issues/exa-without-hermes-inside|page 5]]);
+install is the reference. In the repository; Hermes outside ([[issues/resolved/container-image/exa-without-hermes-inside|page 5]]);
 **`edge-tts` left out** — "same as the tarball does for now … a post-install configuration".
 **Found**: 2026-12-18, measuring the tree, the `serve` seam, the state-path locator, and the three
 external runtime seams. Every line number below was re-measured this session.
@@ -28,10 +28,10 @@ external runtime seams. Every line number below was re-measured this session.
 The **map** for the container-image arc — five pages, one decision each:
 
 - **this page** — the boundary: what the image carries and what it points at.
-- [[issues/one-port-what-serves-the-bundle]] — `serve` (vite preview) vs nginx behind one port.
-- [[issues/where-the-container-keeps-its-state]] — one `/state` volume, and the re-rooting trap.
-- [[issues/what-the-image-pins-and-how-it-publishes]] — base image, lockfiles, tag → GHCR.
-- [[issues/exa-without-hermes-inside]] — the stdio bridge, and the two things that do not follow it.
+- [[issues/resolved/container-image/one-port-what-serves-the-bundle]] — `serve` (vite preview) vs nginx behind one port.
+- [[issues/resolved/container-image/where-the-container-keeps-its-state]] — one `/state` volume, and the re-rooting trap.
+- [[issues/resolved/container-image/what-the-image-pins-and-how-it-publishes]] — base image, lockfiles, tag → GHCR.
+- [[issues/resolved/container-image/exa-without-hermes-inside]] — the stdio bridge, and the two things that do not follow it.
 
 ## The short version
 
@@ -167,7 +167,7 @@ flowchart TB
 **1. Core image; the three runtimes stay outside, reached through their existing seams (recommended)**
 - **a.** **Hermes out** — settled; Exa ships included and inactive, and its activation door already
   says "'hermes' is not on PATH" with the install command as the fix (`activation.py:342-354`).
-  Pointing it at a runtime elsewhere is [[issues/exa-without-hermes-inside|its own page]].
+  Pointing it at a runtime elsewhere is [[issues/resolved/container-image/exa-without-hermes-inside|its own page]].
 - **b.** **`edge-tts` CLI left out** — TTS ships off (`tts/config.py:52`), so a fresh image never
   calls out; turning it on without the CLI gives the same "voice unavailable" a desktop install
   without `edge-tts` gives (the installer never adds it either).
@@ -199,7 +199,7 @@ to parity with the tarball install and to the lockfile; **C** stays declined.
 
 - **Core yes, Exa no — and Hermes stays outside the image** (the pick of 2026-12-17; restated
   2026-12-18: "we are going to leave hermes outside for now"). Exa needs an ACP runtime the user
-  brings; the wiring is documentation, not image content — [[issues/exa-without-hermes-inside|page 5]].
+  brings; the wiring is documentation, not image content — [[issues/resolved/container-image/exa-without-hermes-inside|page 5]].
 - **In this repository** — the user's ruling (2026-12-18): Dockerfile, `.dockerignore`, the
   entrypoint and the publish workflow live in Cogitate; not a fork, not a separate packaging repo.
 - **Local models never bake in** — point providers at the host; GPU documented, not required.
