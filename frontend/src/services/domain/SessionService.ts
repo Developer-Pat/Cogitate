@@ -45,7 +45,7 @@ export class SessionService {
       return sessions
     } catch (error) {
       frontendLoggingService.error('SessionService', 'Failed to load sessions', error)
-      throw new Error('Failed to load sessions')
+      throw new Error('Failed to load sessions', { cause: error })
     }
   }
 
@@ -68,7 +68,7 @@ export class SessionService {
       return session
     } catch (error) {
       frontendLoggingService.error('SessionService', 'Failed to load session', error)
-      throw new Error(`Failed to load session: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      throw new Error(`Failed to load session: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error })
     }
   }
 
@@ -114,7 +114,7 @@ export class SessionService {
       return session
     } catch (error) {
       frontendLoggingService.error('SessionService', 'Failed to create session', error)
-      throw new Error(`Failed to create session: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      throw new Error(`Failed to create session: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error })
     }
   }
 
@@ -146,7 +146,7 @@ export class SessionService {
       return true
     } catch (error) {
       frontendLoggingService.error('SessionService', 'Failed to delete session', error)
-      throw new Error(`Failed to delete session: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      throw new Error(`Failed to delete session: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error })
     }
   }
 
@@ -174,7 +174,7 @@ export class SessionService {
       } as ConversationSession
     } catch (error) {
       frontendLoggingService.error('SessionService', 'Failed to update session title', error)
-      throw new Error(`Failed to update session title: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      throw new Error(`Failed to update session title: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error })
     }
   }
 
@@ -203,7 +203,7 @@ export class SessionService {
       return sessions
     } catch (error) {
       frontendLoggingService.error('SessionService', 'Failed to reload sessions', error)
-      throw new Error(`Failed to reload sessions: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      throw new Error(`Failed to reload sessions: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error })
     }
   }
 

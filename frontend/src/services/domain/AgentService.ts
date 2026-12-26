@@ -62,7 +62,7 @@ export class AgentService {
       return agents
     } catch (error) {
       frontendLoggingService.error('AgentService', 'Failed to load profiles', error)
-      throw new Error('Failed to load agent profiles')
+      throw new Error('Failed to load agent profiles', { cause: error })
     }
   }
 

@@ -36,7 +36,7 @@ export default function Logs() {
   const handleTimePresetChange = (preset: string) => {
     setTimePreset(preset)
     const now = new Date()
-    let from = ''
+    let from: string
     
     switch (preset) {
       case '1h':

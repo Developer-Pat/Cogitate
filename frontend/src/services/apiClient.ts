@@ -442,7 +442,7 @@ class EnhancedApiClient {
       clearTimeout(timeoutId);
 
       if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new Error('Streaming request aborted');
+        throw new Error('Streaming request aborted', { cause: error });
       }
 
       throw error;

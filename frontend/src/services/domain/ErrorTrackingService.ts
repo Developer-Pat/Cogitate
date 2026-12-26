@@ -229,7 +229,7 @@ export class ErrorTrackingService {
     } catch (error) {
       frontendLoggingService.error('ErrorTrackingService', `Failed to resolve error ${errorId}`, error)
       const message = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail || `Failed to resolve error ${errorId}`
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -254,7 +254,7 @@ export class ErrorTrackingService {
     } catch (error) {
       frontendLoggingService.error('ErrorTrackingService', `Failed to ignore error ${errorId}`, error)
       const message = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail || `Failed to ignore error ${errorId}`
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -287,7 +287,7 @@ export class ErrorTrackingService {
     } catch (error) {
       frontendLoggingService.error('ErrorTrackingService', 'Failed to report error', error)
       const message = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to report error'
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -337,7 +337,7 @@ export class ErrorTrackingService {
     } catch (error) {
       frontendLoggingService.error('ErrorTrackingService', 'Failed to clear resolved errors', error)
       const message = (error as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Failed to clear resolved errors'
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 

@@ -397,13 +397,9 @@ export const createAgentSlice: StateCreator<
       }
 
       // Update sessions list
-      let updatedSessions = state.sessions
-      if (sessionFoundInList) {
-        updatedSessions = state.sessions.map(s => s.id === sessionId ? updatedSession : s)
-      } else {
-        // Session was only in activeSession, prepend to list
-        updatedSessions = [updatedSession, ...state.sessions]
-      }
+      const updatedSessions = sessionFoundInList
+        ? state.sessions.map(s => s.id === sessionId ? updatedSession : s)
+        : [updatedSession, ...state.sessions]
 
       // Use the SAME object reference for activeSession to avoid sync issues
       const updatedActiveSession = state.activeSession?.id === sessionId

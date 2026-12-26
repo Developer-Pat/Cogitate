@@ -534,7 +534,7 @@ export class ProfileService {
     } catch (error) {
       frontendLoggingService.error('ProfileService', 'Failed to create profile', error)
       const message = (error as ApiErrorResponse)?.response?.data?.detail || 'Failed to create profile'
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -594,7 +594,7 @@ export class ProfileService {
     } catch (error) {
       frontendLoggingService.error('ProfileService', `Failed to update profile ${profileId}`, error)
       const message = (error as ApiErrorResponse)?.response?.data?.detail || `Failed to update profile ${profileId}`
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -688,7 +688,7 @@ export class ProfileService {
         (error as ApiErrorResponse)?.response?.data?.detail ||
         (error instanceof Error ? error.message : '') ||
         `Failed to delete profile ${profileId}`
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -703,7 +703,7 @@ export class ProfileService {
       return (resp?.data as Record<string, unknown>) ?? null
     } catch (error) {
       const message = (error as ApiErrorResponse)?.response?.data?.detail || `Failed to reset memory for profile ${profileId}`
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -731,7 +731,7 @@ export class ProfileService {
         (error as ApiErrorResponse)?.response?.data?.detail ||
         (error instanceof Error ? error.message : '') ||
         `Failed to permanently delete profile ${profileId}`
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -803,7 +803,7 @@ export class ProfileService {
     } catch (error) {
       frontendLoggingService.error('ProfileService', `Failed to upload image for profile ${profileId}`, error)
       const message = (error as ApiErrorResponse)?.response?.data?.detail || (error instanceof Error ? error.message : 'Failed to upload image')
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -869,7 +869,7 @@ export class ProfileService {
       frontendLoggingService.error('ProfileService', `Failed to duplicate agent ${agentId}`, error)
       const errorObj = error as { response?: { data?: { detail?: string } } } | undefined
       const message = errorObj?.response?.data?.detail ?? `Failed to duplicate agent ${agentId}`
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 

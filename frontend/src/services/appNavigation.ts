@@ -1015,7 +1015,7 @@ export async function searchAll(terms: string): Promise<SearchResults> {
   }
 
   // 2. the wiki
-  let wiki: PageEntry[] = []
+  let wiki: PageEntry[]
   try {
     const hits = await searchWiki(terms, '')
     wiki = hits.slice(0, 10).map((h) => ({
