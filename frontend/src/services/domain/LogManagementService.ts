@@ -340,7 +340,7 @@ export class LogManagementService {
     } catch (error) {
       frontendLoggingService.error('LogManagementService', 'Failed to clear frontend logs', error)
       const message = (error as ApiErrorResponse)?.response?.data?.detail || 'Failed to clear frontend logs'
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 
@@ -364,7 +364,7 @@ export class LogManagementService {
     } catch (error) {
       frontendLoggingService.error('LogManagementService', 'Failed to clear all logs', error)
       const message = (error as ApiErrorResponse)?.response?.data?.detail || 'Failed to clear all logs'
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     }
   }
 

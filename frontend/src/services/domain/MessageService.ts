@@ -167,7 +167,7 @@ export class MessageService {
       })
     } catch (error) {
       frontendLoggingService.error('MessageService', 'Failed to delete message', error)
-      throw new Error(`Failed to delete message: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      throw new Error(`Failed to delete message: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error })
     }
   }
 

@@ -66,7 +66,7 @@ export function openReusing(path: string): void {
     window.open(path, name)
     return
   }
-  let occupied = true
+  let occupied: boolean
   try {
     occupied = existing.location.href !== 'about:blank'
   } catch {
