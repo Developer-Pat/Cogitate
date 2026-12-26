@@ -72,37 +72,37 @@ registered slug. `update-state`, `update-sources`, `update-beat` are
 registered here and are the surface the agents subsystem's own docs
 describe.)
 
-## Agent wiring — the tooling paradigm
+## Agent wiring — the grant rule
 
-**THE PARADIGM**: the canonical rule (the study's "keyed tools need
-grants; read tools just work") is the runtime:
+**THE GRANT RULE**: an agent's surface is the tools GRANTED to the kits
+it OWNS — or, owning none, the DEFAULT TOOLKIT's grants. The kits layer
+is the one grant door; there is NO tier default:
 
-- **GRAS tools** (read-only tier) are the default surface — the
-  registry is the surface, no assignment row needed; an agent_tools
-  row with `is_enabled=0` EXCLUDES one. **"To EVERY agent by default"
-  is not the rule**: the KITS layer (below) overrides the default.
-- **Keyed tools** (write/admin: restart-backend, the write family)
-  need the enabled link AND the grant (`agent_tool_grants`, the
-  fix-mode mechanism) — enforced at execution.
-- **DB-only external tools** (create_tool, never in the registry)
-  are listed only when explicitly enabled — no regression for
-  custom tools.
+- **GRAS tools** (read-only tier) — a GRAS tool nobody granted is NOT
+  offered and NOT executed. "Safe" is not a grant.
+- **Keyed tools** (write/admin: restart-backend, the write family) —
+  granted through a kit like any other, AND the per-tool grant
+  (`agent_tool_grants`, the fix-mode mechanism) is enforced at execution.
+- **THE DEFAULT TOOLKIT** — the built-in tool-typed collection
+  (`agent_kits/defaults.py`, seeded EMPTY at boot). An agent that owns
+  NO kit reads its surface from here: zero tools in a fresh install
+  until someone grants the default toolkit tools.
+- **agent_tools** rows survive only as an explicit exclusion (an
+  `is_enabled=0` row removes one tool from the surface) and the legacy
+  per-agent link (an enabled row still passes the execution gate).
 - The chat context builder uses the SAME selection
-  (get_enabled_tools_for_agent) — the LLM surface and the
-  enforcement cannot diverge.
-- **agent_tools** is the exception list (exclusions) + the
-  keyed-entry gate — not the primary access control.
+  (get_enabled_tools_for_agent) — the LLM surface and the enforcement
+  cannot diverge.
 - The tier is DECLARED on the tool (access_tier: gras|keyed) or
-  derived from the capability; the registry definition is the
-  tier surface (the DB row can lag).
-- **THE KITS LAYER overrides the default** — an agent OWNS its
-  kits: the `agent_kits` JOIN rows (many-to-many) ∪ the singular
-  `agents.kit_id` slot (the back-compat read). The surface = the
-  UNION of all owned kits' granted tools
-  (`tool_collection_permissions`), deduped — see
-  `execution_service.py::_toolkit_slugs_for_agent`. Owns NO kit →
-  the default GRAS surface; owns kits → the kits ARE the surface
-  (a deliberately tool-less kit = no tools).
+  derived from the capability; the registry definition is the tier
+  surface (the DB row can lag).
+- **THE KITS LAYER** — an agent OWNS its kits: the `agent_kits` JOIN
+  rows (many-to-many) ∪ the singular `agents.kit_id` slot (the
+  back-compat read). The surface = the UNION of all owned kits' granted
+  tools (`tool_collection_permissions`), deduped — see
+  `execution_service.py::_toolkit_slugs_for_agent`. Owns NO kit → the
+  default toolkit's grants (zero tools); owns kits → the kits ARE the
+  surface (a deliberately tool-less kit = no tools).
 
 Tool cache: _get_cached_tools/_set_cached_tools + invalidate on
 changes (AgentService).

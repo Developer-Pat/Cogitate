@@ -3,7 +3,7 @@
  *
  * If no provider has a working key AND no chat history exists, the app
  * lands on the Setup page's EXPRESS tab instead of the Dashboard. The
- * tab is named in the redirect so a stranger does not have to find it
+ * tab is named in the redirect so a new user does not have to find it
  * among the tabs. Checked once per browser (localStorage flag) so it
  * doesn't re-fire on every navigation. Once any key works or any chat
  * exists, the redirect never fires again.

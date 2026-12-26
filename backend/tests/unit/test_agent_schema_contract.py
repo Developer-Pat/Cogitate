@@ -35,6 +35,7 @@ SERVER_MANAGED = {
     "cognitive_profile_name", "cognitive_profile_depth",  # readouts
     "archived_path", "deleted_at", "health_dismissed_at", "is_builtin",
     "kit_id", "llm_spec", "package_id",
+    "self_test",         # the POST's verdict: written by the self-test (AIP-4)
 }
 
 # Names the frontend still PUTs that the backend does not declare. They

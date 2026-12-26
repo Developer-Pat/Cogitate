@@ -131,7 +131,7 @@ class ExternalAgentConfig(BaseModel):
     max_tool_calls_per_turn: int = Field(
         # 2026-09-08 (the layer-3 teeth): the runaway-turn
         # class — silent 50+-call turns crash and hang (the 09-08 crash +
-        # the exercise hang). The hermes's own guardrails are failure-based;
+        # the exercise hang). The runtime's own guardrails are failure-based;
         # the successful rabbit-hole needs the COUNT. The router counts the
         # tool calls per turn and HALTS at this cap via the same two-stage
         # path as Stop, reporting 'tool_call_limit'. 0 = unlimited.

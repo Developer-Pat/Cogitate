@@ -4,7 +4,7 @@ type: atlas-devnote
 category: api
 order: 3
 confidence: high
-updated: 2026-11-30
+updated: 2026-12-20
 verified: 2026-11-30
 tags: [type/dev-notes, domain/api]
 ---
@@ -27,4 +27,5 @@ inventory.
   (`rss-monitor` + market-watch templates and their triggers).
 - `scripts/bench/run_bench.py` — THE BENCH: issues the fixed job set through the app's own chat
   endpoint and judges the turn's own numbers. Real paid turns, so it announces the cost and needs
-  `--go`; `--list` and `--check-fixtures` are free.
+  `--go`; `--list`, `--check-fixtures` and `--measure-band` are free. The instrument's own page:
+  [[dev-notes/the-bench|THE BENCH]].

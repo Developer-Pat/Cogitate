@@ -6,7 +6,7 @@
 
 import React, { useState } from 'react';
 import useTheme from '@/hooks/useTheme';
-import type { ThemeMode } from '@/types/settings';
+import type { ThemeMode, ChatAutoScroll } from '@/types/settings';
 import { ToggleSwitch } from '../ToggleSwitch';
 
 interface ThemeSelectorProps {
@@ -30,6 +30,9 @@ interface ThemeSelectorProps {
    * note in types/settings.ts). */
   keepCommandBoxOpen?: boolean;
   onKeepCommandBoxOpenChange?: (value: boolean) => void;
+  /** The chat's auto-scroll mode (2026-12-21): onDemand / always / off. */
+  chatAutoScroll?: ChatAutoScroll;
+  onChatAutoScrollChange?: (value: ChatAutoScroll) => void;
 }
 
 interface ThemeCategory {
@@ -110,6 +113,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
   onLoudnessChange,
   keepCommandBoxOpen,
   onKeepCommandBoxOpenChange,
+  chatAutoScroll,
+  onChatAutoScrollChange,
 }) => {
   const { theme, setTheme } = useTheme();
 
@@ -224,6 +229,27 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
                     />
                   </label>
                   <p className="text-xs opacity-60 -mt-1 pl-1">After a navigation the box stays up, ready for the next command</p>
+                </div>
+              )}
+
+              {/* Chat Auto-Scroll (2026-12-21, the user's ask — the view jumped to the
+                  end while an answer streamed). On demand = follow while you are at the
+                  bottom; Follow always = pin to the bottom; Off = never move the view. */}
+              {chatAutoScroll !== undefined && onChatAutoScrollChange && (
+                <div className="form-control">
+                  <label className="label" title="Whether the chat view follows new content as it arrives">
+                    <span className="label-text font-medium">Chat Auto-Scroll</span>
+                    <select
+                      className="select select-bordered select-sm w-44"
+                      value={chatAutoScroll}
+                      onChange={(e) => onChatAutoScrollChange(e.target.value as ChatAutoScroll)}
+                    >
+                      <option value="onDemand">On demand</option>
+                      <option value="always">Follow always</option>
+                      <option value="off">Off</option>
+                    </select>
+                  </label>
+                  <p className="text-xs opacity-60 -mt-1 pl-1">On demand follows only after you scroll to the bottom; a new message resets it</p>
                 </div>
               )}
 

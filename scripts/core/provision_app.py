@@ -1,0 +1,564 @@
+"""Provision an application's wiring from its manifest — tools, kit and macro topics.
+
+A companion application declares its wiring in a manifest (`desk.json`, served at
+`GET /api/manifest`): the tool descriptors Cogitate installs as declarative HTTP tool
+rows, the kit that grants them, and the macro topics the application supplies. This
+script reads a manifest from a URL or a file and installs it, idempotently:
+
+- the tool rows — type `http`, method POST, endpoint = base URL + `path` — upserted
+  by slug;
+- the kit (a tool-typed collection) with the tools as members AND granted to the kit
+  in `tool_collection_permissions` (a kit that only lists members grants nothing —
+  the surface reads the permission rows), plus any shipped tools the manifest names
+  in `kit.builtin_tools`;
+- the macro topics — each entry becomes one meta topic with its sub-topic sets mapped
+  A1.. in order (create-if-missing: a re-run never overwrites the user's edits);
+- the kit on the agents named in `--agents` (agent name or workspace key).
+
+It knows no application by name: every name, path and prompt comes from the manifest.
+
+Usage:
+    uv run python scripts/core/provision_app.py --app http://127.0.0.1:8787 --agents bob,reporter-probe
+    uv run python scripts/core/provision_app.py --manifest path/to/desk.json --base-url http://127.0.0.1:8787
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import sys
+import uuid
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+import httpx
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.agent_kits.service import AgentKitService
+from app.domain.collections.models import Collection, CollectionItem
+from app.domain.tools.capabilities import GRAS, is_keyed, is_valid_capability, tier_for
+from app.domain.tools.models import Tool
+from app.domain.tools.tool_permission_models import ToolCollectionPermission
+from app.infrastructure.database.models import Agent, MacroSet, MetaTopic
+
+MANIFEST_FORMAT_VERSION = "1.0"
+DEFAULT_TOOL_TIMEOUT_MS = 30_000
+SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+
+
+class ManifestError(ValueError):
+    """A manifest the host refuses — validated before anything is written."""
+
+
+def _require_text(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ManifestError(f"{where} must be a non-empty string")
+    return value
+
+
+def validate_manifest(manifest: Any) -> None:
+    """Refuse a manifest the host cannot install; raise ManifestError with the reason."""
+    if not isinstance(manifest, dict):
+        raise ManifestError("the manifest must be a JSON object")
+    version = manifest.get("format_version")
+    if version != MANIFEST_FORMAT_VERSION:
+        raise ManifestError(
+            f"format_version {version!r} is not supported (this host reads "
+            f"{MANIFEST_FORMAT_VERSION!r})"
+        )
+
+    kit = manifest.get("kit")
+    if not isinstance(kit, dict):
+        raise ManifestError("the manifest must carry a kit (`kit`)")
+    _require_text(kit.get("name"), "kit.name")
+    builtin = kit.get("builtin_tools", [])
+    if not isinstance(builtin, list) or not all(
+        isinstance(slug, str) and slug.strip() for slug in builtin
+    ):
+        raise ManifestError("kit.builtin_tools must be a list of tool slugs")
+
+    tools = manifest.get("tools")
+    if not isinstance(tools, list) or not tools:
+        raise ManifestError("the manifest must carry at least one tool (`tools`)")
+    seen: set[str] = set()
+    for index, tool in enumerate(tools):
+        where = f"tools[{index}]"
+        if not isinstance(tool, dict):
+            raise ManifestError(f"{where} must be an object")
+        slug = _require_text(tool.get("slug"), f"{where}.slug")
+        if not SLUG_PATTERN.match(slug):
+            raise ManifestError(f"{where}.slug {slug!r} is not a lowercase slug")
+        if slug in seen:
+            raise ManifestError(f"{where}.slug {slug!r} is declared twice")
+        seen.add(slug)
+        _require_text(tool.get("name"), f"{where}.name")
+        _require_text(tool.get("description"), f"{where}.description")
+        capability = tool.get("capability")
+        if not is_valid_capability(capability):
+            raise ManifestError(
+                f"{where}.capability {capability!r} is not a known capability"
+            )
+        if is_keyed(capability) or tier_for(capability) != GRAS:
+            raise ManifestError(
+                f"{where}.capability {capability!r} is keyed — an installed tool may "
+                "not reach the keyed tier (the declarative trust rule)"
+            )
+        method = str(tool.get("method", "POST")).upper()
+        if method != "POST":
+            raise ManifestError(
+                f"{where}.method {method!r} is not supported — the declarative tier "
+                "POSTs a JSON body"
+            )
+        path = _require_text(tool.get("path"), f"{where}.path")
+        if not path.startswith("/"):
+            raise ManifestError(f"{where}.path {path!r} must start with '/'")
+        tags = tool.get("tags", [])
+        if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+            raise ManifestError(f"{where}.tags must be a list of strings")
+        schema = tool.get("arguments_schema")
+        if not isinstance(schema, dict) or schema.get("type") != "object":
+            raise ManifestError(f"{where}.arguments_schema must be an object schema")
+        properties = schema.get("properties")
+        if not isinstance(properties, dict):
+            raise ManifestError(f"{where}.arguments_schema needs `properties`")
+        required = schema.get("required", [])
+        if not isinstance(required, list) or not set(required) <= set(properties):
+            raise ManifestError(
+                f"{where}.arguments_schema `required` must name declared properties"
+            )
+        timeout = tool.get("timeout_ms", DEFAULT_TOOL_TIMEOUT_MS)
+        if not isinstance(timeout, int) or isinstance(timeout, bool) or timeout <= 0:
+            raise ManifestError(f"{where}.timeout_ms must be a positive integer")
+
+    topics = manifest.get("macro_topics", [])
+    if not isinstance(topics, list):
+        raise ManifestError("macro_topics must be a list")
+    for index, topic in enumerate(topics):
+        where = f"macro_topics[{index}]"
+        if not isinstance(topic, dict):
+            raise ManifestError(f"{where} must be an object")
+        _require_text(topic.get("name"), f"{where}.name")
+        _require_text(topic.get("description"), f"{where}.description")
+        _require_text(topic.get("namespace", "agent"), f"{where}.namespace")
+        subtopics = topic.get("subtopics")
+        if not isinstance(subtopics, list) or not subtopics:
+            raise ManifestError(f"{where}.subtopics must be a non-empty list")
+        for sub_index, subtopic in enumerate(subtopics):
+            sub_where = f"{where}.subtopics[{sub_index}]"
+            if not isinstance(subtopic, dict):
+                raise ManifestError(f"{sub_where} must be an object")
+            _require_text(subtopic.get("topic"), f"{sub_where}.topic")
+            _require_text(subtopic.get("name"), f"{sub_where}.name")
+            _require_text(subtopic.get("description"), f"{sub_where}.description")
+            prompts = subtopic.get("prompts")
+            if not isinstance(prompts, list) or not 1 <= len(prompts) <= 5:
+                raise ManifestError(
+                    f"{sub_where}.prompts must be a list of 1..5 prompts"
+                )
+            if not all(isinstance(prompt, str) and prompt.strip() for prompt in prompts):
+                raise ManifestError(f"{sub_where}.prompts must be non-empty strings")
+
+
+def service_base_url(
+    manifest: dict[str, Any],
+    *,
+    explicit: str | None = None,
+    manifest_url: str | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> str:
+    """The base URL the tool endpoints are built on, in precedence order.
+
+    explicit (`--base-url`) -> the origin the manifest was fetched from -> the env
+    var the manifest names (`service.base_url_env`) -> `service.base_url` ->
+    `http://127.0.0.1:<service.default_port>`.
+    """
+    env = os.environ if environ is None else environ
+    if explicit:
+        return explicit.rstrip("/")
+    if manifest_url:
+        parsed = urlparse(manifest_url)
+        return f"{parsed.scheme}://{parsed.netloc}"
+    service = manifest.get("service") or {}
+    env_name = service.get("base_url_env")
+    if isinstance(env_name, str) and env.get(env_name):
+        return env[env_name].rstrip("/")
+    declared = service.get("base_url")
+    if isinstance(declared, str) and declared.strip():
+        return declared.rstrip("/")
+    port = service.get("default_port")
+    if not isinstance(port, int) or isinstance(port, bool):
+        raise ManifestError(
+            "no base URL: pass --base-url, or have the manifest name "
+            "service.default_port or service.base_url_env"
+        )
+    return f"http://127.0.0.1:{port}"
+
+
+def load_manifest(source: str) -> tuple[dict[str, Any], str | None]:
+    """Read a manifest from an http(s) URL or a local file path.
+
+    Returns the manifest and, when it was fetched over HTTP, its URL.
+    """
+    url: str | None
+    if source.startswith(("http://", "https://")):
+        response = httpx.get(source, timeout=10.0)
+        response.raise_for_status()
+        payload = response.json()
+        url = source
+    else:
+        payload = json.loads(Path(source).read_text(encoding="utf-8"))
+        url = None
+    if not isinstance(payload, dict):
+        raise ManifestError(f"the manifest at {source} is not a JSON object")
+    return payload, url
+
+
+def _stored_entity_id(tool_id: str) -> str:
+    """The form `tools.id` is stored in: 32 hex characters, no dashes."""
+    return str(tool_id).replace("-", "")
+
+
+async def _ensure_tool(db: AsyncSession, spec: dict[str, Any], base_url: str) -> Tool:
+    tool = (
+        await db.execute(select(Tool).where(Tool.slug == spec["slug"]))
+    ).scalars().first()
+    fields = {
+        "name": spec["name"],
+        "description": spec["description"],
+        "type": "http",
+        "endpoint": base_url + spec["path"],
+        "arguments_schema": spec["arguments_schema"],
+        "capability": spec["capability"],
+        "timeout_ms": spec.get("timeout_ms", DEFAULT_TOOL_TIMEOUT_MS),
+        "requires_auth": False,
+        "tags": spec.get("tags", []),
+        "is_active": True,
+    }
+    if tool is None:
+        tool = Tool(
+            id=uuid.uuid4().hex,
+            slug=spec["slug"],
+            version="1.0.0",
+            is_builtin=False,
+            config_schema={},
+            **fields,
+        )
+        db.add(tool)
+    else:
+        for key, value in fields.items():
+            setattr(tool, key, value)
+    await db.flush()
+    return tool
+
+
+async def _ensure_kit(db: AsyncSession, spec: dict[str, Any]) -> Collection:
+    kit = (
+        await db.execute(
+            select(Collection).where(
+                Collection.name == spec["name"], Collection.entity_type == "tool"
+            )
+        )
+    ).scalars().first()
+    description = spec.get("description", "")
+    if kit is None:
+        kit = Collection(
+            id=str(uuid.uuid4()),
+            user_key="default",
+            name=spec["name"],
+            description=description,
+            entity_type="tool",
+        )
+        db.add(kit)
+        await db.flush()
+    elif description and kit.description != description:
+        kit.description = description
+        await db.flush()
+    return kit
+
+
+async def _ensure_member_and_grant(db: AsyncSession, kit: Collection, tool: Tool) -> bool:
+    """The kit's member row AND its grant. Returns True when either was created."""
+    created = False
+    stored_id = _stored_entity_id(tool.id)
+    item = (
+        await db.execute(
+            select(CollectionItem).where(
+                CollectionItem.collection_id == kit.id,
+                CollectionItem.entity_type == "tool",
+                CollectionItem.entity_id == stored_id,
+            )
+        )
+    ).scalars().first()
+    if item is None:
+        db.add(
+            CollectionItem(
+                id=str(uuid.uuid4()),
+                collection_id=kit.id,
+                entity_id=stored_id,
+                entity_type="tool",
+                entity_name=tool.name,
+            )
+        )
+        created = True
+    perm = (
+        await db.execute(
+            select(ToolCollectionPermission).where(
+                ToolCollectionPermission.collection_id == kit.id,
+                ToolCollectionPermission.tool_id == stored_id,
+            )
+        )
+    ).scalars().first()
+    if perm is None:
+        db.add(
+            ToolCollectionPermission(
+                id=uuid.uuid4().hex,
+                tool_id=stored_id,
+                collection_id=kit.id,
+                permission_level="execute",
+            )
+        )
+        created = True
+    if created:
+        await db.flush()
+    return created
+
+
+async def _resolve_agent(db: AsyncSession, key: str) -> Agent | None:
+    needle = key.strip().lower()
+    if not needle:
+        return None
+    return (
+        await db.execute(
+            select(Agent).where(
+                (func.lower(Agent.workspace_key) == needle)
+                | (func.lower(Agent.name) == needle)
+            )
+        )
+    ).scalars().first()
+
+
+async def _ensure_builtin_grant(
+    db: AsyncSession, kit: Collection, slug: str
+) -> tuple[bool, bool]:
+    """Grant a BUILTIN tool to the kit. Returns (found, created).
+
+    A builtin's tool row is written by the app's startup sync (auto_sync_tools), not
+    by this script — `found=False` means the app has not synced the registry yet.
+    """
+    tool = (
+        await db.execute(select(Tool).where(Tool.slug == slug))
+    ).scalars().first()
+    if tool is None:
+        return False, False
+    created = await _ensure_member_and_grant(db, kit, tool)
+    return True, created
+
+
+async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[str, Any]:
+    """Install one manifest macro topic and its sub-topic sets. Create-if-missing."""
+    subtopics = spec["subtopics"]
+    mappings = json.dumps(
+        [
+            {"topic": subtopic["topic"], "slot_start": f"A{index + 1}"}
+            for index, subtopic in enumerate(subtopics)
+        ]
+    )
+    namespace = spec.get("namespace", "agent")
+    meta = (
+        await db.execute(
+            select(MetaTopic).where(
+                MetaTopic.user_key == "default",
+                MetaTopic.name == spec["name"],
+            )
+        )
+    ).scalars().first()
+    meta_created = False
+    if meta is None:
+        meta = MetaTopic(
+            user_key="default",
+            namespace=namespace,
+            name=spec["name"],
+            description=spec["description"],
+            topic_mappings=mappings,
+            is_active=True,
+        )
+        db.add(meta)
+        await db.flush()
+        meta_created = True
+
+    created: list[str] = []
+    present: list[str] = []
+    for index, subtopic in enumerate(subtopics):
+        existing = (
+            await db.execute(
+                select(MacroSet).where(
+                    MacroSet.user_key == "default",
+                    MacroSet.topic == subtopic["topic"],
+                    MacroSet.name == subtopic["name"],
+                )
+            )
+        ).scalars().first()
+        if existing is not None:
+            present.append(subtopic["topic"])
+            continue
+        prompts = subtopic["prompts"]
+        slots: list[str | None] = prompts + [None] * (5 - len(prompts))
+        db.add(
+            MacroSet(
+                user_key="default",
+                namespace=namespace,
+                topic=subtopic["topic"],
+                name=subtopic["name"],
+                description=subtopic["description"],
+                is_active=True,
+                sort_order=index,
+                **{f"f{i + 1}_macro": prompt for i, prompt in enumerate(slots)},
+            )
+        )
+        await db.flush()
+        created.append(subtopic["topic"])
+
+    return {
+        "meta_topic": spec["name"],
+        "meta_topic_created": meta_created,
+        "sets_created": created,
+        "sets_present": present,
+    }
+
+
+async def provision_manifest(
+    db: AsyncSession,
+    manifest: dict[str, Any],
+    *,
+    base_url: str,
+    agents: list[str] | None = None,
+) -> dict[str, Any]:
+    """Install a manifest's wiring — tools, kit, macro topics, kit attachment.
+
+    Idempotent: rows are updated in place and missing rows are created. Validates
+    first (a refused manifest writes nothing); flushes, and leaves the commit to
+    the caller.
+    """
+    validate_manifest(manifest)
+    base = base_url.rstrip("/")
+    tools = [await _ensure_tool(db, spec, base) for spec in manifest["tools"]]
+    kit = await _ensure_kit(db, manifest["kit"])
+    created_members = 0
+    for tool in tools:
+        if await _ensure_member_and_grant(db, kit, tool):
+            created_members += 1
+    builtin_tools: list[str] = []
+    builtin_missing: list[str] = []
+    for slug in manifest["kit"].get("builtin_tools", []):
+        found, created = await _ensure_builtin_grant(db, kit, slug)
+        if not found:
+            builtin_missing.append(slug)
+            continue
+        builtin_tools.append(slug)
+        if created:
+            created_members += 1
+    macros = [
+        await _ensure_macro_topic(db, topic)
+        for topic in manifest.get("macro_topics", [])
+    ]
+    attached: list[str] = []
+    already: list[str] = []
+    unresolved: list[str] = []
+    for key in agents or []:
+        agent = await _resolve_agent(db, key)
+        if agent is None:
+            unresolved.append(key)
+            continue
+        if await AgentKitService(db).attach(agent.id, kit.id):
+            attached.append(f"{agent.name} ({agent.id})")
+        else:
+            already.append(f"{agent.name} ({agent.id})")
+    application = manifest.get("application") or {}
+    return {
+        "application": application.get("name") or application.get("key") or "application",
+        "kit": kit.name,
+        "kit_id": kit.id,
+        "tools": [tool.slug for tool in tools] + builtin_tools,
+        "builtin_missing": builtin_missing,
+        "members_created": created_members,
+        "macros": macros,
+        "attached": attached,
+        "already": already,
+        "unresolved": unresolved,
+        "base_url": base,
+    }
+
+
+async def main(argv: list[str] | None = None) -> int:
+    from app.core.dependencies import get_db
+
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--app",
+        help="an application's base URL — its manifest is read from /api/manifest",
+    )
+    source.add_argument(
+        "--manifest",
+        help="a manifest: a JSON file path or an http(s) URL",
+    )
+    parser.add_argument(
+        "--base-url",
+        default=None,
+        help="the base URL tool endpoints are built on (default: the manifest's origin "
+        "or its service declaration)",
+    )
+    parser.add_argument(
+        "--agents",
+        default="",
+        help="Comma-separated agent names or workspace keys to attach the kit to",
+    )
+    args = parser.parse_args(argv)
+
+    source_url = (
+        args.app.rstrip("/") + "/api/manifest" if args.app else args.manifest
+    )
+    manifest, manifest_url = load_manifest(source_url)
+    validate_manifest(manifest)
+    base = service_base_url(manifest, explicit=args.base_url, manifest_url=manifest_url)
+    keys = [part.strip() for part in args.agents.split(",") if part.strip()]
+
+    async for db in get_db():
+        result = await provision_manifest(db, manifest, base_url=base, agents=keys)
+        await db.commit()
+        print(f"application: {result['application']}")
+        print(f"kit: {result['kit']} ({result['kit_id']}) at {result['base_url']}")
+        print(f"tools: {', '.join(result['tools'])}")
+        print(f"kit memberships/grants created: {result['members_created']}")
+        for macros in result["macros"]:
+            print(
+                f"macros: meta topic '{macros['meta_topic']}' "
+                f"{'created' if macros['meta_topic_created'] else 'present'}; "
+                f"sets created: {macros['sets_created']}; "
+                f"present: {macros['sets_present']}"
+            )
+        for name in result["attached"]:
+            print(f"  attached: {name}")
+        for name in result["already"]:
+            print(f"  already attached: {name}")
+        for key in result["unresolved"]:
+            print(f"  ⚠ unresolved agent: {key}")
+        for slug in result["builtin_missing"]:
+            print(
+                f"  ⚠ builtin tool row missing: {slug} — start the app once "
+                "(auto_sync_tools) and re-run to grant it"
+            )
+        return 1 if result["unresolved"] else 0
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

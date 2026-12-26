@@ -3,6 +3,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary'
 import { HelpButton } from '../components/help'
 import ResponseStream from '../components/features/agentInteraction/ResponseStream'
 import ChatInterface from '../components/features/agentInteraction/ChatInterface'
+import { useChatLayout } from '../components/features/agentInteraction/useChatLayout'
 import SessionManager from '../components/features/agentInteraction/SessionManager'
 import CognitiveTraceDebugOverlay from '../components/features/agentInteraction/CognitiveTraceDebugOverlay'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -10,7 +11,7 @@ import { uuidv4 } from '../utils/uuid'
 import { useTracePanel } from '../hooks/useTracePanel'
 import { useMessageStore, selectUnreadCount } from '../stores/messageStore'
 import { useNotificationStore } from '../stores/notificationStore'
-import { getExternalAgentConfig, getExternalAgentStatus, activateExa, updateExaModel, modelAskFrom } from '../services/externalAgentService'
+import { getExternalAgentConfig, getExternalAgentStatus, activateExa, deactivateExa, updateExaModel, modelAskFrom } from '../services/externalAgentService'
 import ExaModelAskDialog, { type ExaModelOffer } from '../components/features/exa/ExaModelAskDialog'
 import { SessionService } from '../services/domain/SessionService'
 import { SessionSource } from '../services/sessionSyncService'
@@ -95,6 +96,7 @@ export default function ExaChat() {
   // holds the source='exa' sessions (the agent page's are filtered
   // out server-side).
   const [exaSidebarOpen, setExaSidebarOpen] = useState(false)
+  const exaLayout = useChatLayout(exaSidebarOpen, setExaSidebarOpen)
   const [exaSessions, setExaSessions] = useState<ConversationSession[]>([])
   const [isLoadingExaSessions, setIsLoadingExaSessions] = useState(false)
   // THE SESSION LIST LOADER: refresh the panel's list from the
@@ -450,6 +452,12 @@ export default function ExaChat() {
   // per attempt, every second, because `onopen` also reset the backoff.
   const exaInactiveRef = useRef(false)
   const inactiveNotifiedRef = useRef(false)
+  // THE RUNTIME GATE (2026-12-19): `unrunnable` is the same kind of STATE as
+  // `inactive` — Exa is switched on, but the box cannot run its runtime (the
+  // backend's probe said so and closed without spawning). Latched so the
+  // reconnect never turns it into a spawn-retry loop; the reason is shown once
+  // as the state band, not toasted per attempt.
+  const exaUnrunnableRef = useRef(false)
   // the connect closure, so activation can reopen the socket by hand
   const connectRef = useRef<(() => void) | null>(null)
   // THE AUTO-VOICE (2026-08-30, the _25 P2 build; 2026-09-04, the
@@ -542,11 +550,21 @@ export default function ExaChat() {
             message: msg.message || 'Activate it on the Exa page when you want it to answer.',
           })
         }
+      } else if (msg.type === 'status' && msg.status === 'unrunnable') {
+        // THE RUNTIME GATE (2026-12-19): Exa is active, but the box cannot run
+        // its runtime — the backend probed, refused to spawn, and closed. A STATE:
+        // show the reason (the band below) and latch the socket so the reconnect
+        // in onclose cannot retry a spawn that the probe says is impossible.
+        exaUnrunnableRef.current = true
+        setExaBlockedReason(msg.message || 'The runtime Exa needs is not on this machine.')
+        setExaBusy(false)
       } else if (msg.type === 'status' && msg.status === 'ready') {
         // a live Exa is answering: the blips are over, so the blip-detection
         // resets here rather than on every socket open
         exaInactiveRef.current = false
         inactiveNotifiedRef.current = false
+        exaUnrunnableRef.current = false
+        setExaBlockedReason(null)
         reconnectAttemptRef.current = 0
         setExaConnected(true)
       } else if (msg.type === 'message' && msg.text) {
@@ -725,7 +743,11 @@ export default function ExaChat() {
         // catch-up + the bubble-persistence make the recovery whole.
         // NOT after an `inactive` answer: the gate refuses every attempt,
         // so a reconnect only repeats the sentence (2026-11-19).
-        if (shouldReconnectOnClose({ disposed, inactive: exaInactiveRef.current })) {
+        if (shouldReconnectOnClose({
+          disposed,
+          inactive: exaInactiveRef.current,
+          unrunnable: exaUnrunnableRef.current,
+        })) {
           const delay = backoffDelay(reconnectAttemptRef.current)
           reconnectAttemptRef.current += 1
           reconnectTimerRef.current = setTimeout(connect, delay)
@@ -865,6 +887,7 @@ export default function ExaChat() {
   const reconnectNow = useCallback(() => {
     exaInactiveRef.current = false
     inactiveNotifiedRef.current = false
+    exaUnrunnableRef.current = false
     reconnectAttemptRef.current = 0
     if (wsRef.current && wsRef.current.readyState <= WebSocket.OPEN) wsRef.current.close()
     connectRef.current?.()
@@ -876,7 +899,11 @@ export default function ExaChat() {
       const res = await activateExa()
       setExaActive(res.enabled)
       setExaBlockedReason(res.blocked_reason ?? null)
-      if (res.enabled) reconnectNow()
+      exaUnrunnableRef.current = false
+      // THE RUNTIME GATE (2026-12-19): only a RUNNABLE runtime gets a socket. An active
+      // Exa on a box the probe says cannot run it stays closed — the state band carries
+      // the reason; opening the socket would only get `unrunnable` back.
+      if (res.enabled && res.runnable) reconnectNow()
       // THE ANSWER'S SECOND FACT (2026-11-22): "activated" and "able to answer" are different, and
       // on a home with no model the difference is total. Ask the one question activation cannot
       // decide, with this install's model already named.
@@ -911,6 +938,32 @@ export default function ExaChat() {
       setActivating(false)
     }
   }, [reconnectNow])
+
+  // THE TOGGLE'S OFF HALF (2026-12-19): the same decision the Exa Config page's card
+  // makes, offered where the readiness verdict sends the user. Deactivating ENDS any
+  // live session (the backend closes the client), so the page drops its socket and
+  // latches — the inactive state a reconnect would get anyway, said once.
+  const deactivate = useCallback(async () => {
+    setActivating(true)
+    try {
+      const res = await deactivateExa()
+      setExaActive(res.enabled)
+      setExaBlockedReason(res.blocked_reason ?? null)
+      exaInactiveRef.current = true
+      exaUnrunnableRef.current = false
+      setExaBusy(false)
+      wsRef.current?.close()
+      useNotificationStore.getState().addNotification({
+        type: 'success',
+        title: 'Exa deactivated',
+        message: 'It is switched off — nothing runs until you activate it.',
+      })
+    } catch (err) {
+      useNotificationStore.getState().addNotification({ type: 'error', title: 'Exa', message: String(err) })
+    } finally {
+      setActivating(false)
+    }
+  }, [])
 
   // THE ASK'S ACCEPT: the same write the integrations page's Model card makes, so the two doors can
   // never disagree about what "use this model" means.
@@ -977,13 +1030,36 @@ export default function ExaChat() {
                       ? 'working…'
                       : exaConnected
                         ? 'the system agent'
-                        : 'offline'}
+                        : exaActive && exaBlockedReason
+                          ? 'cannot run here'
+                          : 'offline'}
                 </div>
               </div>
             </div>
 
             {/* Header Buttons */}
             <div className="flex gap-2 items-center">
+              {/* THE ACTIVATION TOGGLE (2026-12-19): one button on the PAGE — Activate ↔
+                  Deactivate — so the way back off is not stranded on the Exa Config page.
+                  The state is the label; the tip carries what the switch does. */}
+              <div
+                className="tooltip tooltip-bottom"
+                data-tip={
+                  exaActive
+                    ? 'Switch Exa off — any live session ends'
+                    : 'Turn Exa on. It needs an agent runtime and a model to answer.'
+                }
+              >
+                <button
+                  type="button"
+                  onClick={exaActive ? deactivate : activate}
+                  disabled={activating}
+                  className="pill-button pill-button--normal"
+                  aria-label={exaActive ? 'Deactivate Exa' : 'Activate Exa'}
+                >
+                  {activating ? '…' : exaActive ? 'Deactivate Exa' : 'Activate Exa'}
+                </button>
+              </div>
               {/* THE AUTO-SPEAK OFF-SWITCH (2026-09-08, the user's
                   ask): AUTO-reads off while the bubble play buttons
                   still speak on demand. The tooltip rides the label
@@ -1099,27 +1175,26 @@ export default function ExaChat() {
           )}
 
           {/* THE INACTIVE STATE (2026-11-18): Exa ships switched off, so the
-              chat says so and offers the one decision that changes it —
-              instead of an input box that fails on send. */}
+              chat says so — the header toggle is the one decision that
+              changes it (the band's own button was removed 2026-12-19: one
+              Activate ↔ Deactivate control on the page, not two). */}
           {exaActive === false && (
             <div className="flex-shrink-0 px-6 py-3 border-b border-base-300 bg-base-200/60">
-              <div className="flex items-start gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-base-content">Exa is not active</div>
-                  <div className="text-xs text-readout mt-0.5">
-                    It is included but switched off — nothing runs until you turn it on.
-                    {exaBlockedReason ? ` ${exaBlockedReason}` : ''}
-                  </div>
-                </div>
-                <div
-                  className="tooltip tooltip-bottom"
-                  data-tip="Turn Exa on. It needs an agent runtime and a model to answer."
-                >
-                  <button className="btn btn-primary btn-sm" onClick={activate} disabled={activating}>
-                    {activating ? '…' : 'Activate Exa'}
-                  </button>
-                </div>
+              <div className="text-sm font-medium text-base-content">Exa is not active</div>
+              <div className="text-xs text-readout mt-0.5">
+                It is included but switched off — nothing runs until you turn it on.
+                {exaBlockedReason ? ` ${exaBlockedReason}` : ''}
               </div>
+            </div>
+          )}
+
+          {/* THE RUNTIME GATE (2026-12-19): Exa is switched ON, but the box cannot run
+              its runtime — the probe's own sentence, shown as a state. Nothing spawns
+              and nothing retries; the header toggle still offers Deactivate. */}
+          {exaActive && exaBlockedReason && !exaConnected && (
+            <div className="flex-shrink-0 px-6 py-3 border-b border-base-300 bg-base-200/60">
+              <div className="text-sm font-medium text-base-content">Exa cannot run here yet</div>
+              <div className="text-xs text-readout mt-0.5">{exaBlockedReason}</div>
             </div>
           )}
 
@@ -1129,6 +1204,7 @@ export default function ExaChat() {
               messages={exaMessages}
               isStreaming={exaBusy}
               cognitiveState={busCognitiveState}
+              hasSession={!!currentExaSession}
             />
           </div>
 
@@ -1159,15 +1235,20 @@ export default function ExaChat() {
               placeholder={
                 exaActive === false
                   ? 'Exa is not active — activate it to chat'
-                  : !exaConnected
-                    ? 'Connecting to Exa...'
-                    : 'Message Exa...'
+                  : exaActive && exaBlockedReason && !exaConnected
+                    ? 'Exa cannot run here — its runtime is missing'
+                    : !exaConnected
+                      ? 'Connecting to Exa...'
+                      : 'Message Exa...'
               }
               agentId="exa"
               exaConnected={exaConnected}
               onExaAction={exaSend}
               exaPromptHistory={promptHistory}
               onToggleRightPanel={() => setExaSidebarOpen((open) => !open)}
+              onToggleBothPanels={exaLayout.toggleBothPanels}
+              fullScreen={exaLayout.fullScreen}
+              onToggleFullScreen={exaLayout.toggleFullScreen}
             />
           </div>
 

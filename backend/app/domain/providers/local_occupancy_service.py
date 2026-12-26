@@ -39,21 +39,31 @@ async def get_local_occupancy(providers: List[Dict[str, Any]]) -> Dict[str, Any]
 
     Returns:
         {
-          "daemons": [{provider_id, name, provider_type, base_url, state, loaded_models[]}],
+          "daemons": [{provider_id, name, display_name, provider_type, kind, base_url, state,
+                       loaded_models[], available_models[], default_model}],
           "running": [names],   # the daemons that answer
           "generated_at": iso
         }
+
+    `loaded_models` is what the daemon holds NOW; `available_models` is what it can run
+    (`catalogue_models` — ollama's pulled catalogue, llama.cpp router's whole list, a single-model
+    llama's one entry). `default_model` is the row's own `config.default_model` (the install's
+    model once adopted), and `kind` is the local door's vocabulary for the row (`ollama` or
+    `llama`) — the row's provider_type can be `openai`, which the adopt endpoint does not accept.
     """
     # 1. reachability pass
     reachable: Dict[str, bool] = {}
     loaded: Dict[str, List[str]] = {}
+    available: Dict[str, List[str]] = {}
     for provider in providers:
         name = provider.get("name", "")
         reachable[name] = await is_reachable(provider)
         if reachable[name]:
             loaded[name] = await served_models(provider)
+            available[name] = await catalogue_models(provider)
         else:
             loaded[name] = []
+            available[name] = []
 
     any_running = any(reachable.values())
 
@@ -68,14 +78,20 @@ async def get_local_occupancy(providers: List[Dict[str, Any]]) -> Dict[str, Any]
             state = "down-by-occupancy"
         else:
             state = "down"
+        config = provider.get("config")
         daemons.append({
             "provider_id": provider.get("id"),
             "name": name,
             "display_name": provider.get("display_name") or name,
             "provider_type": provider.get("provider_type"),
+            "kind": _adopt_kind(provider.get("provider_type") or ""),
             "base_url": provider.get("base_url"),
             "state": state,
             "loaded_models": loaded[name],
+            "available_models": available[name],
+            "default_model": (
+                str(config.get("default_model") or "") if isinstance(config, Mapping) else ""
+            ),
         })
 
     from datetime import datetime, timezone
@@ -84,6 +100,16 @@ async def get_local_occupancy(providers: List[Dict[str, Any]]) -> Dict[str, Any]
         "running": [d["name"] for d in daemons if d["state"] == "healthy"],
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def _adopt_kind(provider_type: str) -> str:
+    """The local-door kind for a row: `ollama` or `llama`.
+
+    The adopt endpoint (`POST /providers/local/adopt`) speaks server KINDS (`ollama`, `llama`) and
+    refuses anything else, while a llama.cpp row is often stored with provider_type `openai`. The
+    row is matched by ADDRESS on adopt, so the kind is only what the endpoint accepts.
+    """
+    return "ollama" if provider_type == "ollama" else "llama"
 
 
 # ── THE FIRST-RUN DISCOVERY (2026-12-09) ────────────────────────────────────────────────────────

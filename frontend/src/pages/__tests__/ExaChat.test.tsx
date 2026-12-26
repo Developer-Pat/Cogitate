@@ -65,6 +65,9 @@ vi.mock('../../services/externalAgentService', async (importOriginal) => {
     activateExa: vi.fn().mockResolvedValue({
       enabled: true, runnable: true, needs_model: false, blocked_reason: null,
     }),
+    deactivateExa: vi.fn().mockResolvedValue({
+      enabled: false, runnable: false, blocked_reason: null,
+    }),
     updateExaModel: vi.fn(),
   };
 });
@@ -108,7 +111,7 @@ vi.mock('../../components/help', () => ({
 }));
 
 import ExaChat from '../ExaChat';
-import { activateExa } from '../../services/externalAgentService';
+import { activateExa, deactivateExa } from '../../services/externalAgentService';
 import { useNotificationStore } from '../../stores/notificationStore';
 
 const notes = (title: string) =>
@@ -251,5 +254,46 @@ describe('ExaChat — the inactive gate at the wiring', () => {
 
     expect(sentenceCount('Exa is not active')).toBe(2);
     expect(FakeWebSocket.instances).toHaveLength(2);
+  });
+
+  it('an unrunnable answer is a state: the reason shows and the socket stops for good', async () => {
+    // THE RUNTIME GATE (2026-12-19): on a box with no runtime the server probes, answers
+    // `unrunnable` and closes — the page must show the reason and must NOT reconnect into the
+    // spawn-retry loop the express-3 measurement saw (13 attempts in ~80 s).
+    const ws = await mount();
+
+    await act(async () => {
+      ws.serverOpen();
+      ws.serverEmit({ type: 'status', status: 'unrunnable', message: "'hermes' is not on PATH — nothing answers to it here." });
+    });
+    await act(async () => { ws.serverClose(); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+
+    expect(screen.getByText('Exa cannot run here yet')).toBeTruthy();
+    expect(screen.getByText(/nothing answers to it here/)).toBeTruthy();
+    expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it('the header toggle switches Exa off in place — one button, no other page', async () => {
+    const ws = await mount();
+    await act(async () => {
+      ws.serverOpen();
+      ws.serverEmit({ type: 'status', status: 'ready' });
+    });
+
+    const toggle = await screen.findByText('Deactivate Exa');
+    await act(async () => {
+      (deactivateExa as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+        enabled: false, runnable: false, blocked_reason: null,
+      });
+      toggle.click();
+      await Promise.resolve();
+    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+
+    expect(deactivateExa).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Exa is not active')).toBeTruthy();
+    expect(screen.getByText('Activate Exa')).toBeTruthy();
+    expect(FakeWebSocket.instances).toHaveLength(1);
   });
 });

@@ -24,6 +24,12 @@ interface MacroKeyboardProps {
   // renders its ACP trio (commands doc + ACP + history) right after
   // the A selector — passed in, spaced by the caller.
   afterAKeys?: React.ReactNode
+  // THE M-KEY INDEX, CONTROLLED (Track D, 2026-12-22): the chat passes the store's
+  // selectedMappingIndex/selectMappingIndex so a server selection ("select" a personal
+  // set -> Personal + that set's index) lands the keyboard on the right set. Omitted
+  // = the component keeps its own local index (the previous behaviour).
+  selectedMappingIndex?: number
+  selectMappingIndex?: (index: number) => void
 }
 
 
@@ -39,6 +45,16 @@ function mappingTopic(m: unknown): string {
   return ''
 }
 
+/** The label the user sees for a mapping — the `label` when the topic is namespaced
+ * (the Personal meta topic: topic `personal:<key>:<topic>`, label the set's name). */
+function mappingLabel(m: unknown): string {
+  if (m && typeof m === 'object' && 'label' in m) {
+    const label = (m as { label?: unknown }).label
+    if (typeof label === 'string' && label.trim() !== '') return label
+  }
+  return mappingTopic(m)
+}
+
 
 export default function MacroKeyboard({
   onMacroSelect,
@@ -50,16 +66,24 @@ export default function MacroKeyboard({
   macros = [],
   aKeysMetaTopicId = null,
   afterAKeys,
+  selectedMappingIndex,
+  selectMappingIndex,
 }: MacroKeyboardProps) {
-  const [topicMappingIndex, setTopicMappingIndex] = useState(0)
-  // Reset topic mapping index when meta-topic changes
+  const [localMappingIndex, setLocalMappingIndex] = useState(0)
+  const topicMappingIndex = selectedMappingIndex ?? localMappingIndex
+  const setTopicMappingIndex = (index: number) => {
+    if (selectMappingIndex) selectMappingIndex(index)
+    else setLocalMappingIndex(index)
+  }
+  // Reset topic mapping index when meta-topic changes (local mode; the store resets its
+  // own index on selectMetaTopic when the chat controls it)
   const prevMetaTopicIdRef = useRef(selectedMetaTopicId)
   useEffect(() => {
     if (prevMetaTopicIdRef.current !== selectedMetaTopicId) {
-      setTopicMappingIndex(0)
+      if (!selectMappingIndex) setLocalMappingIndex(0)
       prevMetaTopicIdRef.current = selectedMetaTopicId
     }
-  }, [selectedMetaTopicId])
+  }, [selectedMetaTopicId, selectMappingIndex])
 
   const selectedTopic = selectedMetaTopicId
     ? metaTopics.find((mt) => mt.id === selectedMetaTopicId) ?? null
@@ -156,7 +180,7 @@ export default function MacroKeyboard({
             const mappings = selectedTopic?.topic_mappings?.length ? selectedTopic.topic_mappings : metaTopics.filter(mt => mt.namespace === 'agent')
             const mapping = mappings[i] || null
             const topicName = mapping
-              ? mappingTopic(mapping)
+              ? mappingLabel(mapping)
               : ''
             const isActive = mapping && (selectedTopic?.topic_mappings?.length
               ? topicMappingIndex === i
@@ -400,7 +424,7 @@ export default function MacroKeyboard({
             const mappings = selectedTopic?.topic_mappings?.length ? selectedTopic.topic_mappings : metaTopics.filter(mt => mt.namespace === 'agent')
             const mapping = mappings[i] || null
             const topicName = mapping
-              ? mappingTopic(mapping)
+              ? mappingLabel(mapping)
               : ''
             const isActive = mapping && (selectedTopic?.topic_mappings?.length
               ? topicMappingIndex === i

@@ -887,13 +887,14 @@ change will read to it as "nothing happened" (correctly — see
 [[dev-notes/agents/agent-cloning|Agent Cloning]] for the same
 premise-checking behaviour).
 
-## An agent that owns a kit has GRAS SUPPRESSED — the kit IS the surface
+## The kit IS the surface — a tool nobody granted is not offered (no GRAS default)
 
-A tool with a GRAS capability (e.g. `file-read`) is default-on for an
-agent — **unless the agent owns a kit**. When it does, the GRAS default
-is suppressed entirely and the surface is exactly the union of the owned
-kits' granted tools (`tool_collection_permissions`). An agent owning an
-empty kit gets NO tools, deliberately.
+The surface is exactly the union of the owned kits' granted tools
+(`tool_collection_permissions`). An agent owning NO kit reads the
+**Default Toolkit**'s grants, which ships EMPTY — so a fresh agent has
+zero tools. There is no tier default: a GRAS tool nobody granted is
+neither offered to the LLM nor executed, and an agent owning an empty
+kit gets NO tools, deliberately.
 
 So registering a new tool, giving it a GRAS capability and restarting is
 **not enough**. It also has to be granted to the kit the agent owns, or

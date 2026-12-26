@@ -25,11 +25,12 @@ the suite; it is opt-in, it announces its cost, and `--go` is the user's consent
                                             filled one anyway, the row says so rather than
                                             passing a contaminated state off as a fresh one
     message                                 the turn as the user would send it
-    budget                                  the ceilings: tokens_in, provider_calls,
-                                            fetched_chars, capped_chars — set generously above
-                                            the first baseline run, because they are ALARMS
-                                            (the job's shape changed), not fine gates (the
-                                            per-job delta against the baseline reads drift)
+    budget                                  the ceilings: the gates (rounds, schemas_max,
+                                            system_max, capped_chars_per_fetch, capped_chars)
+                                            and the ALARM (tokens_in_alarm) — see budget_verdict;
+                                            set them from --measure-band, generously, because
+                                            the gates catch a SHAPE change and tokens_in swings
+                                            with the agent's own route
     check                                   the mechanical pass: type, needles, min_answer_chars
 
 **What the checks are, and are not.** A needle is a fact only the job's own sources carry (a
@@ -55,13 +56,14 @@ answered a report's prompt like a scan would pass the facts and make depth look 
   fetches    `Jina Reader: fetched '<url>' (N chars`
   the answer the SSE stream itself
 
-**Two sources the driver refuses, with the measurements that condemn them:**
+**Two sources the driver does not read:**
 
-* **`usage_logs`** — one row per turn, but carrying ONE call's prompt tokens: session 224's row
-  says 3,371 against the turn's real 86,568, and session 213's single-call turns match exactly
-  while its multi-call turns are off by up to 40x (4,998 against 380,561). Off by an order of
-  magnitude with nothing to say so.
-* **`data/pipeline_traces.db`** — per STAGE, not per call, and its `input_tokens` reads 0.
+* **`usage_logs`** — one row per turn carrying the turn's SUMMED tokens (the chat router hands
+  the turn account's totals to `finalize_response`; the app's estimates when the provider
+  reported nothing). No per-call breakdown and no prompt composition: the reading is the log's
+  own `TURN ACCOUNT` (per turn) and `STREAM COMPLETED` (per call) lines.
+* **`data/pipeline_traces.db`** — one `cognitive_traces` row per session/message: a stage-keyed
+  trace dict and a metrics blob, not a per-call record.
 
 **One caveat this driver enforces rather than assumes:** a provider that reports no usage leaves
 the per-call numbers at `None`. `None` is not zero, and a job whose calls all read `None` is
@@ -257,11 +259,11 @@ def read_notebook(path: Path) -> Dict[str, Any]:
 MATCH_PREFIX = 60
 """How many characters of the goal and the message must agree when the goal is not a clean prefix.
 
-The app keeps a turn's goal as the message TRUNCATED — and, measured on the bench's own fixtures,
-NOT always a literal prefix: at ~300 characters a long URL is abbreviated inside the goal
-(`…ebraska http…` against the message's full `https://en.wikipedia.org/…`), so a startswith test
-fails for exactly the jobs with all their sources spelled out. The opening of both strings is
-immune to that: still job-specific, well inside any truncation.
+The app keeps a turn's goal as the message truncated to `GOAL_LIMIT` (300) characters plus `…`
+(`AssignmentStore.open`), so for any message longer than that the stored goal ends in the
+ellipsis and a startswith test fails — exactly the jobs with all their sources spelled out.
+The opening of both strings is immune to the ellipsis: still job-specific, well inside any
+truncation.
 """
 
 

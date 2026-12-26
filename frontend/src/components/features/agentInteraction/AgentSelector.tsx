@@ -4,6 +4,7 @@ import type { Agent, AgentSelectorProps } from '@/types/agentInteraction'
 
 import { getShortAgentName, formatAgentNameForContext } from '@/utils/agentNameUtils'
 import { AvatarWithFallback } from './AvatarWithFallback'
+import InstanceBadge from '@/components/ui/InstanceBadge'
 
 export default function AgentSelector({
   agents,
@@ -118,25 +119,30 @@ export default function AgentSelector({
     }
     const imgUrl = agent.profileImageUrl || lastGoodAvatarsRef.current[agent.id] || ''
 
-    if (!imgUrl) {
+    const avatar = !imgUrl ? (
       // Fallback: show initials in a colored circle
-      return (
-        <div
-          className={`${sizeClass} rounded-full bg-primary/20 text-primary flex items-center justify-center font-semibold`}
-        >
-          {getAgentInitials(agent.name)}
-        </div>
-      )
-    }
-
-    // Show image with fallback
-    return (
+      <div
+        className={`${sizeClass} rounded-full bg-primary/20 text-primary flex items-center justify-center font-semibold`}
+      >
+        {getAgentInitials(agent.name)}
+      </div>
+    ) : (
+      // Show image with fallback
       <AvatarWithFallback
         src={imgUrl}
         alt={agent.name}
         initials={getAgentInitials(agent.name)}
         size={sizeClass}
       />
+    )
+
+    // The instance number rides the avatar (`Bob-2` → 2) so two instances of one
+    // character read apart without reading the name.
+    return (
+      <span className="relative inline-flex shrink-0">
+        {avatar}
+        <InstanceBadge name={agent.name} size={size === 'sm' ? 'xs' : 'sm'} />
+      </span>
     )
   }
 

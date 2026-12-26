@@ -3,8 +3,8 @@ title: ThemeSelector
 type: atlas-component
 path: frontend/src/components/ui/settings/ThemeSelector.tsx
 confidence: high
-updated: 2026-12-05
-verified: 2026-12-05
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [type/component, domain/atlas-ui]
 ---
 # ThemeSelector
@@ -13,7 +13,7 @@ tags: [type/component, domain/atlas-ui]
 
 ## Purpose
 
-Theme selection UI rendered in the Settings → Appearance tab. Presents the app's DaisyUI themes as a categorized, visually-previewed picker (31 themes grouped into **Dark 🌙**, **Light ☀️**, **Vibrant 🎨** collapsible categories) driven by radio inputs. Also includes a collapsible **Theme Enhancements** panel (open by default) with a font-size slider and the controlled setting toggles — Compact Mode, Ghost Chat Bubbles, Quiet Mode, Keep the Command Box Open, Show Animations — plus four local-only switches: Enable Animations, Reduced Motion, High Contrast and Auto Theme.
+Theme selection UI rendered in the Settings → Appearance tab. Presents the app's DaisyUI themes as a categorized, visually-previewed picker (31 themes grouped into **Dark 🌙**, **Light ☀️**, **Vibrant 🎨** collapsible categories) driven by radio inputs. Also includes a collapsible **Theme Enhancements** panel (open by default) with a font-size slider, the controlled setting toggles — Compact Mode, Ghost Chat Bubbles, Quiet Mode, Keep the Command Box Open, Show Animations — and the Chat Auto-Scroll select (On demand / Follow always / Off) plus four local-only switches: Enable Animations, Reduced Motion, High Contrast and Auto Theme.
 
 Theme application is **not** routed through a settings store: selecting a theme calls `setTheme` from the `useTheme` hook, which persists to `localStorage` (key `cogitate-theme`) and applies the theme directly to `document.documentElement` (class list + `data-theme` attribute). See [Theme Application](#theme-application) below.
 
@@ -32,6 +32,8 @@ interface ThemeSelectorProps {
   onShowAnimationsChange?: (value: boolean) => void
   chatBubbleGhost?: boolean
   onChatBubbleGhostChange?: (value: boolean) => void
+  chatAutoScroll?: ChatAutoScroll   // 'onDemand' | 'always' | 'off'
+  onChatAutoScrollChange?: (value: ChatAutoScroll) => void
   loudness?: 'normal' | 'quiet'          // Quiet Mode: 'quiet' demotes solid fills to outlines app-wide
   onLoudnessChange?: (value: 'normal' | 'quiet') => void
   keepCommandBoxOpen?: boolean           // the Ask-Exa box survives a navigation, cursor still in its input

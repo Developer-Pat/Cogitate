@@ -32,6 +32,7 @@ from typing import Optional
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.providers import price_catalog
 from app.domain.providers.cache_service import ProviderModelCacheService
 from app.domain.providers.deepseek_client import DeepseekClient
 from app.domain.providers.services import ProviderService
@@ -274,17 +275,26 @@ class TestTheWritersStorePerToken:
     """
 
     def test_deepseek_stores_per_token(self) -> None:
+        """The price comes from the public catalog (no literals) and is stored PER TOKEN.
+
+        The expectation is DERIVED from the catalog, not pinned to a number: the map's own values
+        change with an upgrade, the unit contract must not.
+        """
+        quote = price_catalog.lookup("deepseek", "deepseek-v4-pro")
+        assert quote is not None, "the public map no longer prices deepseek-v4-pro"
         model = DeepseekClient("test-key")._transform_model({"id": "deepseek-v4-pro"})
 
-        # DEEPSEEK_MODEL_METADATA: $0.435 / 1M prompt, $0.87 / 1M completion.
-        assert model["pricing_prompt"] == pytest.approx(4.35e-07)
-        assert model["pricing_completion"] == pytest.approx(8.7e-07)
+        assert model["pricing_prompt"] == pytest.approx(quote.prompt_per_1k / 1000)
+        assert model["pricing_completion"] == pytest.approx(quote.completion_per_1k / 1000)
+        assert model["pricing_prompt"] > 0 and model["pricing_completion"] > 0
 
     @pytest.mark.anyio
     async def test_a_deepseek_catalog_row_prices_a_turn_at_the_published_rate(
         self, test_session: AsyncSession
     ) -> None:
-        """$0.435 / 1M through the real reader: 1000 prompt tokens cost $0.000435, not $0.435."""
+        """Through the real reader: 1000 prompt tokens cost exactly one per-1K unit of the rate."""
+        quote = price_catalog.lookup("deepseek", "deepseek-v4-pro")
+        assert quote is not None, "the public map no longer prices deepseek-v4-pro"
         name = _unique("deepseek-unit")
         provider = await _provider(test_session, name)
         row = DeepseekClient("test-key")._transform_model({"id": "deepseek-v4-pro"})
@@ -303,5 +313,5 @@ class TestTheWritersStorePerToken:
             "deepseek", "deepseek/deepseek-v4-pro", 1000, 0, pricing=pricing
         )
 
-        assert cost == pytest.approx(0.000435)
-        assert cost != pytest.approx(0.435)
+        assert cost == pytest.approx(round(quote.prompt_per_1k, 6))
+        assert cost != pytest.approx(quote.prompt_per_1k * 1000)

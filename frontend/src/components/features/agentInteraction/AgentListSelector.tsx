@@ -31,17 +31,16 @@ export default function AgentListSelector({
     loadTeams()
   }, [])
 
-  // Auto-select default team when teams are loaded
+  // Auto-select the DEFAULT team when teams are loaded — ONLY a team actually named
+  // "Default". There is deliberately no fallback to teams[0]: the chat filters the
+  // agent list by the selected team, so pinning it to whichever team sorted first hid
+  // every agent outside that team, with no way back — the "All Agents" option is the
+  // '' sentinel, and any falsy check re-selected a team right after it was chosen.
+  // Unchosen is null; '' is a choice ("All Agents") and must stick.
   useEffect(() => {
-    if (!loading && teams.length > 0 && !selectedListId) {
-      // Try to find a team named "Default" first
-      const defaultTeam = teams.find(c => c.name.toLowerCase() === 'default')
-      if (defaultTeam) {
-        onSelectList(defaultTeam.id)
-      } else if (teams[0]) {
-        onSelectList(teams[0].id)
-      }
-    }
+    if (loading || selectedListId !== null) return
+    const defaultTeam = teams.find(c => c.name.toLowerCase() === 'default')
+    if (defaultTeam) onSelectList(defaultTeam.id)
   }, [teams, loading, selectedListId, onSelectList])
 
   // Close dropdown when clicking outside

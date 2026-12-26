@@ -103,6 +103,7 @@ export function CognitiveHubProvider({ children }: CognitiveHubProviderProps) {
               capabilities: [],
               parameters: response.data.parameters || {},
               isAvailable: response.data.is_active ?? true,
+              profileImageUrl: response.data.profile_image_url ?? undefined,
               // Freshness metadata
               loadedFrom: 'backend' as const,
               lastRefreshed: new Date().toISOString(),
@@ -153,6 +154,7 @@ export function CognitiveHubProvider({ children }: CognitiveHubProviderProps) {
               capabilities: [],
               parameters: a.parameters || {},
               isAvailable: a.is_active ?? true,
+              profileImageUrl: a.profile_image_url ?? undefined,
               // Freshness metadata
               loadedFrom: 'backend' as const,
               lastRefreshed: new Date().toISOString(),
@@ -196,6 +198,7 @@ export function CognitiveHubProvider({ children }: CognitiveHubProviderProps) {
               id: IdService.toFrontend(sessionData.id as string),
               title: sessionTitle,
               agentId: IdService.toFrontend(sessionData.agent_id as string),
+              source: sessionData.source as string | undefined,
               messages: ((sessionData.messages as unknown as Record<string, unknown>[]) || []).map((msg: Record<string, unknown>) => {
                 const m = msg as Record<string, unknown>
                 return {

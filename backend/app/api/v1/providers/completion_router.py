@@ -87,7 +87,13 @@ async def complete(
         provider = request_data.get("provider")
         temperature = request_data.get("temperature", 0.7)
         max_tokens = request_data.get("max_tokens", 2000)
-        top_p = request_data.get("top_p", 0.9)
+        # NO INVENTED top_p. It used to default to 0.9; a driver whose reasoning is mandatory
+        # refuses any top_p other than 1.0 (OpenRouter provider code 3051: "top_p is controlled by
+        # reasoning_effort for this model; omit it or use 1.0"), so a caller relying on the
+        # default got a hard 400. Omitted means not sent — the provider's own default applies
+        # (the agent/chat paths already send sampling only when the agent or runtime config
+        # declares it).
+        top_p = request_data.get("top_p")
         stream = request_data.get("stream", False)
         fallback_enabled = request_data.get("fallback_enabled", True)
 

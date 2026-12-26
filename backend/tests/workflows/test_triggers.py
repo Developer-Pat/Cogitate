@@ -129,6 +129,22 @@ class TestTriggerSchemas:
         
         assert "5 parts" in str(exc_info.value)
 
+    def test_schedule_config_refuses_a_five_part_cron_the_scheduler_cannot_arm(self):
+        """Five parts is not enough: the scheduler builds a CronTrigger from the same fields,
+        so an out-of-range value is refused at the schema (422 at the API) instead of being
+        stored and silently never armed."""
+        with pytest.raises(ValueError) as exc_info:
+            ScheduleConfig(cron="99 99 31 13 9")
+
+        assert "armable" in str(exc_info.value)
+
+    def test_schedule_config_refuses_an_unknown_timezone(self):
+        """Same rule: a timezone the scheduler cannot resolve would fail at arm time."""
+        with pytest.raises(ValueError) as exc_info:
+            ScheduleConfig(cron="0 9 * * *", timezone="Mars/Olympus")
+
+        assert "armable" in str(exc_info.value)
+
     def test_database_trigger_config_valid(self):
         """Test valid database trigger configuration."""
         config = DatabaseTriggerConfig(
@@ -638,6 +654,36 @@ class TestScheduler:
             job_info = scheduler.get_job_info("pause-job")
             assert job_info["paused"] is False
             
+        finally:
+            scheduler.shutdown(wait=False)
+
+    @pytest.mark.asyncio
+    async def test_re_adding_a_job_replaces_the_armed_schedule(self, scheduler):
+        """The update path's re-arm relies on this: add_job on a STARTED scheduler replaces the
+        existing job in place (one job, the new cron, still armed)."""
+        scheduler.start()
+
+        try:
+            scheduler.add_job(
+                trigger_id="rearm-job",
+                workflow_id="test-workflow",
+                cron_expression="0 4 1 1 *",
+                timezone="UTC",
+                enabled=True,
+            )
+            scheduler.add_job(
+                trigger_id="rearm-job",
+                workflow_id="test-workflow",
+                cron_expression="30 4 1 1 *",
+                timezone="UTC",
+                enabled=True,
+            )
+
+            jobs = scheduler.get_all_jobs()
+            assert [j["trigger_id"] for j in jobs] == ["rearm-job"], jobs
+            assert "minute='30'" in jobs[0]["trigger"], jobs[0]
+            assert jobs[0]["paused"] is False
+
         finally:
             scheduler.shutdown(wait=False)
 

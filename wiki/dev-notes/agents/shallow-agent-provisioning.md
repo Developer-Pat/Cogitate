@@ -87,11 +87,11 @@ once: a notebook that cannot be parsed is a LOUD refusal (`AssignmentUnreadable`
 an empty read that would arm the next write to erase it, and an id is validated strictly —
 it arrives from a model and becomes a FILENAME inside the agent's folder.
 
-**The grant, not the tier, is what reaches a kitted agent.** `file-write` / `file-read` are
-GRAS, so an unkitted agent gets the notebook by default — but a kit IS the surface, so a
-kitted agent (Bob and Lois own `Workspace` + `Online Search`) sees a tool only once it is
-granted to one of its kits. The four slugs are granted to `Workspace` (`read` level, beside
-`update-state`).
+**The grant, not the tier, is what reaches a kitted agent.** A kit IS the surface: a
+kitted agent (Bob and Lois own `Workspace` + `Online Search`) sees a tool only once
+it is granted to one of its kits (and an agent owning no kit reads the Default
+Toolkit, which ships empty — there is no GRAS default). The four slugs are granted
+to `Workspace` (`read` level, beside `update-state`).
 
 **The notebook fills itself.** The four tools are the agent's way to keep a record; they are
 not what makes the record exist. The first live run had all four on the surface and used

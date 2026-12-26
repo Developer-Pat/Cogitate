@@ -189,26 +189,32 @@ async def _agent_lists(db: AsyncSession, agent_id: int) -> dict[str, int]:
 
 
 async def _shared_memory_keys(db: AsyncSession, agent_id: int) -> dict[str, int]:
-    """The SHARED KV memory store's keys for this agent (`agent_<id>:<session>`).
+    """The SHARED KV memory store's keys for this agent — handle-keyed AND legacy id-keyed.
 
-    A second store beside the per-agent `cognitive_memory.db` the repository
-    removes — and one whose keys survive a delete unless something looks.
-
-    A SIDECAR STORE, so the two honest limits: it is read with raw sqlite3 (the
-    house pattern for a store outside the migration chain) and its absence is
-    not a failure — an installation that never used it has no file.
+    Two key shapes are deleted: the handle namespace (`agent:<workspace_key>:`, what the memory
+    manager writes now — keyed by the agent's stable handle) and the legacy numeric-id prefix
+    (`agent_<id>:`, rows a pre-P5 store may still hold).
     """
     from app.core.config import Paths, get_settings
+    from app.infrastructure.database.models import Agent
 
     path: Path = Paths.from_settings(get_settings()).data_dir / "cognitive_memory.db"
     if not path.exists():
         return {"memory_keys": 0}
+    handle = (
+        await db.execute(sa_select(Agent.workspace_key).where(Agent.id == agent_id))
+    ).scalars().first()
+    patterns = [f"agent_{agent_id}:%"]
+    if handle:
+        patterns.append(f"agent:{handle}:%")
     con = sqlite3.connect(str(path))
     try:
-        cur = con.execute(
-            "DELETE FROM cognitive_memory WHERE key LIKE ?", (f"agent_{agent_id}:%",)
-        )
-        removed = int(cur.rowcount or 0)
+        removed = 0
+        for pattern in patterns:
+            cur = con.execute(
+                "DELETE FROM cognitive_memory WHERE key LIKE ?", (pattern,)
+            )
+            removed += int(cur.rowcount or 0)
         con.commit()
     finally:
         con.close()

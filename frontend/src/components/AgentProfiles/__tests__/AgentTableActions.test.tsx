@@ -54,19 +54,20 @@ describe('AgentTableActions — the row menu deletes', () => {
     const dialog = screen.getByRole('dialog', { name: 'Delete Probe Agent' })
     expect(dialog.textContent).toContain('2 tool link(s)')
     expect(dialog.textContent).toContain('Workspace folder')
-    expect(dialog.textContent).toContain('can be restored later')
+    expect(dialog.textContent).toContain('recoverable')
+    expect(dialog.textContent).toContain('Delete permanently')
   })
 
   it('deletes the row through the page handler on confirm', async () => {
     const { onDelete } = renderMenu()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Profile' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
 
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith('42'))
     expect(onDelete).toHaveBeenCalledTimes(1)
     // The report replaces the question — the same acknowledgement the detail pane shows.
-    await waitFor(() => expect(screen.getByText('Profile deleted')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Profile archived')).toBeTruthy())
     expect(screen.getByText(/probe-agent-20260816_000000/)).toBeTruthy()
   })
 

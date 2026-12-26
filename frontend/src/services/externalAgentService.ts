@@ -1,5 +1,5 @@
 /**
- * External agent (Hermes/OpenClaw) integration service.
+ * External ACP agent integration service.
  *
  * Talks to the Exa Agent backend (/api/v1/external-agent):
  * config (command/cwd), live status, restart.

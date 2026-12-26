@@ -3,8 +3,8 @@ title: occupancyService
 type: atlas-service
 path: frontend/src/services/domains/providers/occupancyService.ts
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-20
+verified: 2026-12-20
 tags: [type/service, domain/atlas-ui]
 ---
 # occupancyService
@@ -30,9 +30,12 @@ interface LocalDaemon {
   name: string                 // the daemon's own name (ollama, llama.cpp, …)
   display_name: string
   provider_type: string
+  kind: 'ollama' | 'llama'     // the adopt door's vocabulary for the row
   base_url: string | null
   state: LocalDaemonState
-  loaded_models: string[]      // what the daemon reports as loaded, not what was requested
+  loaded_models: string[]      // what the daemon holds now (llama router: loaded/loading entries)
+  available_models: string[]   // what it can run: ollama's pulled catalogue, llama router's list
+  default_model: string        // the row's config.default_model (the install's model once adopted)
 }
 
 interface LocalOccupancy {

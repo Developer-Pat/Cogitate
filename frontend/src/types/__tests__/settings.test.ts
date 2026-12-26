@@ -20,4 +20,8 @@ describe('the settings contract', () => {
     // explicit. P1 of the box redesign.
     expect(defaultSettings.appearance.keepCommandBoxOpen).toBe(false);
   });
+
+  it('the chat auto-scroll defaults to on demand — what the chat did before the setting', () => {
+    expect(defaultSettings.appearance.chatAutoScroll).toBe('onDemand');
+  });
 });

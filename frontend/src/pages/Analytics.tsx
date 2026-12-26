@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { apiClient } from '../services/apiClient'
 import { useNotificationStore } from '../stores/notificationStore'
@@ -51,18 +51,42 @@ interface UsageStats {
   }>
 }
 
+interface RateTier {
+  prompt_per_1k: number
+  completion_per_1k: number
+}
+
+interface ModelRate extends RateTier {
+  off_peak: RateTier | null
+  source: string | null
+  // Which source the rate came from: the provider's own catalogue, or the public price map.
+  origin?: 'public_catalog' | 'provider_catalog' | null
+}
+
+interface PriceCatalogInfo {
+  source: string | null
+  url: string | null
+  loaded_at: string | null
+  source_revision: string | null
+  fallback_reason?: string | null
+  disclaimer: string
+}
+
 interface CostBreakdown {
   period: string
   days: number
   total_cost_usd: number
   projected_monthly_cost_usd: number
   cost_by_model: Array<{
+    provider: string
     model: string
+    rate: ModelRate | null
     cost_usd: number
     tokens: number
     requests: number
     avg_cost_per_1k_tokens: number
   }>
+  price_catalog?: PriceCatalogInfo
 }
 
 interface PerformanceMetrics {
@@ -127,6 +151,9 @@ export default function Analytics() {
   const [usageStats, setUsageStats] = useState<UsageStats | null>(null)
   const [costBreakdown, setCostBreakdown] = useState<CostBreakdown | null>(null)
   const [performance, setPerformance] = useState<PerformanceMetrics | null>(null)
+  const [pricesBusy, setPricesBusy] = useState(false)
+  // ONE warning toast per distinct set of unpriced models — not one per render/load.
+  const unknownRateWarned = useRef<string>('')
 
   useEffect(() => {
     loadAnalytics()
@@ -143,8 +170,21 @@ export default function Analytics() {
       ])
 
       setUsageStats(usageRes.data as UsageStats | null)
-      setCostBreakdown(costsRes.data as CostBreakdown | null)
+      const costData = costsRes.data as CostBreakdown | null
+      setCostBreakdown(costData)
       setPerformance(perfRes.data as PerformanceMetrics | null)
+
+      // A model the public catalog does not price is said once, not shown as $0.
+      const unknownModels = (costData?.cost_by_model || []).filter((m) => !m.rate).map((m) => m.model)
+      const signature = unknownModels.join('|')
+      if (unknownModels.length > 0 && signature !== unknownRateWarned.current) {
+        unknownRateWarned.current = signature
+        addNotification({
+          type: 'warning',
+          title: 'Price unknown',
+          message: `No published price for ${unknownModels[0]}${unknownModels.length > 1 ? ` (+${unknownModels.length - 1} more)` : ''} — its listed rate shows as unknown.`
+        })
+      }
     } catch (error: unknown) {
       frontendLoggingService.error('Analytics', 'Failed to load analytics', error as Error)
       addNotification({
@@ -163,6 +203,54 @@ export default function Analytics() {
 
   const formatCurrency = (num: number) => {
     return `$${num.toFixed(4)}`
+  }
+
+  // A per-1K rate can be tiny (0.0000525): three significant digits, no trailing zeros.
+  const formatRateValue = (value: number) => {
+    if (!value) return '$0'
+    return `$${Number(value.toPrecision(3))}`
+  }
+
+  const catalogSourceLabel = (info: PriceCatalogInfo) => {
+    if (info.fallback_reason) return `bundled map (refresh failed: ${info.fallback_reason})`
+    return info.source === 'remote' ? 'fetched from the public map' : 'bundled with the installed package'
+  }
+
+  const formatLoadedAt = (iso: string | null) => {
+    if (!iso) return 'unknown'
+    const date = new Date(iso)
+    return Number.isNaN(date.getTime()) ? iso : date.toLocaleString()
+  }
+
+  const handleUpdatePrices = async () => {
+    setPricesBusy(true)
+    try {
+      const res = await apiClient.post('/api/v1/analytics/prices/refresh')
+      const data = res.data as { refreshed: boolean; model_count: number | null; reason: string | null }
+      if (data.refreshed) {
+        addNotification({
+          type: 'success',
+          title: 'Prices updated',
+          message: `The price catalog was refreshed${data.model_count ? ` (${data.model_count} models)` : ''}.`
+        })
+        await loadAnalytics()
+      } else {
+        addNotification({
+          type: 'warning',
+          title: 'Prices not updated',
+          message: data.reason || 'The price catalog could not be refreshed.'
+        })
+      }
+    } catch (error: unknown) {
+      frontendLoggingService.error('Analytics', 'Failed to refresh prices', error as Error)
+      addNotification({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to refresh prices'
+      })
+    } finally {
+      setPricesBusy(false)
+    }
   }
 
   const formatTokens = (num: number) => {
@@ -417,7 +505,18 @@ export default function Analytics() {
                 {/* Cost Breakdown Chart */}
                 <div className="card bg-base-100 shadow-[var(--card-shadow)] rounded-[var(--card-radius)]">
                   <div className="card-body p-[var(--card-padding)]">
-                    <h2 className="card-title mb-4">Cost Breakdown by Model</h2>
+                    <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+                      <h2 className="card-title">Cost Breakdown by Model</h2>
+                      <div className="tooltip tooltip-left" data-tip="Fetch the latest public price map (LiteLLM)">
+                        <button
+                          className="btn btn-sm btn-outline rounded-[var(--button-radius)]"
+                          onClick={handleUpdatePrices}
+                          disabled={pricesBusy}
+                        >
+                          {pricesBusy ? <span className="loading loading-spinner loading-xs"></span> : 'Update prices'}
+                        </button>
+                      </div>
+                    </div>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                       <ResponsiveContainer width="100%" height={300}>
                         <PieChart>
@@ -700,17 +799,44 @@ export default function Analytics() {
                         <th className="text-right">Tokens</th>
                         <th className="text-right">Cost</th>
                         <th className="text-right">Cost per 1K tokens</th>
+                        <th className="text-right">
+                          <div className="tooltip tooltip-left" data-tip="Listed catalog rate per 1K tokens — prompt / completion; the off-peak tier where the vendor discounts by time of day">
+                            <span className="cursor-default">Listed rate (per 1K)</span>
+                          </div>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {costBreakdown.cost_by_model.map((model, idx) => (
                         <tr key={idx}>
-                          <td className="font-medium">{model.model}</td>
+                          <td className="font-medium">
+                            {model.model}
+                            {model.provider && <div className="text-xs text-readout">{model.provider}</div>}
+                          </td>
                           <td className="text-right">{formatNumber(model.requests)}</td>
                           <td className="text-right">{formatNumber(model.tokens)}</td>
                           <td className="text-right">{formatCurrency(model.cost_usd)}</td>
                           <td className="text-right text-sm text-readout">
                             ${model.avg_cost_per_1k_tokens.toFixed(4)}
+                          </td>
+                          <td className="text-right text-sm whitespace-nowrap">
+                            {model.rate ? (
+                              <>
+                                <div
+                                  className="font-medium"
+                                  title={model.rate.origin === 'provider_catalog' ? 'Provider catalogue price' : 'Public price map (LiteLLM)'}
+                                >
+                                  {formatRateValue(model.rate.prompt_per_1k)} in · {formatRateValue(model.rate.completion_per_1k)} out
+                                </div>
+                                {model.rate.off_peak && (
+                                  <div className="text-xs text-readout">
+                                    off-peak {formatRateValue(model.rate.off_peak.prompt_per_1k)} in · {formatRateValue(model.rate.off_peak.completion_per_1k)} out
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-readout">unknown</span>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -725,6 +851,17 @@ export default function Analytics() {
                       </tr>
                     </tfoot>
                   </table>
+                </div>
+                <div className="mt-3 text-xs text-readout space-y-1">
+                  <p>
+                    {costBreakdown.price_catalog?.disclaimer ||
+                      'Prices are best-effort estimates from a public catalog. They can change at any time and may be out of date, and they do not include promotional discounts.'}
+                  </p>
+                  {costBreakdown.price_catalog && (
+                    <p>
+                      Source: {catalogSourceLabel(costBreakdown.price_catalog)} · loaded {formatLoadedAt(costBreakdown.price_catalog.loaded_at)}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

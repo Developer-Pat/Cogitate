@@ -4,8 +4,8 @@ type: atlas-devnote
 category: tracing
 order: 3
 confidence: high
-updated: 2026-11-30
-verified: 2026-11-30
+updated: 2026-12-20
+verified: 2026-12-20
 tags: [type/dev-notes, domain/tracing]
 ---
 
@@ -18,6 +18,18 @@ tags: [type/dev-notes, domain/tracing]
   `tool_output`).
 - `ErrorAnalysis` (the debugging page) aggregates stream and trace errors for diagnosis;
   `TraceAnalysis` shows the failed trace itself.
+
+## The usage record of a failed turn
+
+- A refused provider call writes one `usage_logs` row: the failure row (`success=false`, 0 tokens,
+  cost 0) from `handle_streaming_error` / `handle_no_content` / `handle_empty_response`.
+- The failure statement the user reads (`build_failure_statement`, `failure_sentence`, the
+  nothing-to-show sentence) is an app-composed notice, saved as the chat message and not billed:
+  `finalize_response` skips the success row when the answer is the app's own sentence and the
+  turn reported no provider tokens (`answer_is_notice` from the router, or `nothing_said`).
+- A turn that DID spend earlier (reported tokens in the turn account, e.g. tool rounds before the
+  failed call) still writes its row with those totals; a provider that answered without reporting
+  usage still gets the estimate fallback.
 
 ## Error taxonomy
 

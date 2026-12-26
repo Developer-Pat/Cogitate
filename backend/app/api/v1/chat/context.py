@@ -18,6 +18,7 @@ from app.infrastructure.database.models import Agent, ChatSession, Provider, Run
 from app.domain.runtime_config.sampling import merge_sampling
 from app.domain.chat.services import ChatService
 from app.domain.tools.services import AgentToolService
+from app.domain.tools.llm_schema import provider_tool_schemas
 from app.services.cognitive_pipeline.reasoning_support import (
     history_message,
 )
@@ -208,6 +209,9 @@ async def prepare_chat_context(
         llm_tools.append(tool_def)
         tool = raw_by_slug.get(slug)
         tool_map[slug] = str(getattr(tool, "id", ""))
+    # The app-internal metadata (`x-cogitate-tool`) never leaves the app: strict provider
+    # validators (Mistral 5 via OpenRouter) refuse unknown keys on a tool entry with a 422.
+    llm_tools = provider_tool_schemas(llm_tools)
 
     # Log tools available
     if llm_tools:
@@ -535,6 +539,29 @@ async def prepare_chat_context(
 # OpenAI-compatible APIs (like Groq) which reject them as unsupported.
 
 
+def append_builder_block(
+    request_kwargs: Dict[str, Any],
+    base_system_prompt: str,
+    built_system_prompt: str,
+) -> None:
+    """Merge what a context builder APPENDED to the system prompt into the request.
+
+    The request's messages are assembled (`prepare_chat_context`, `build_llm_request`)
+    before the profile's context builder runs; the builder returns the same system
+    prompt plus its own additions (the ``skill_aware`` builder's ``[Skills]`` block).
+    Only the added suffix is merged, and only when the leading message is the very
+    system message both sides started from — otherwise nothing is touched.
+    """
+    if not built_system_prompt or built_system_prompt == base_system_prompt:
+        return
+    if not built_system_prompt.startswith(base_system_prompt):
+        return
+    messages = request_kwargs.get("messages") or []
+    if not messages or messages[0].get("role") != "system":
+        return
+    messages[0]["content"] += built_system_prompt[len(base_system_prompt):]
+
+
 def build_llm_request(
     context: ChatContext,
     stream: bool = True,
@@ -593,9 +620,9 @@ def build_llm_request(
             request_kwargs["extra_headers"] = headers
         headers["Authorization"] = f"Bearer {context.api_key}"
 
-    # Add tools if available
+    # Add tools if available — provider-facing copy (no app-internal metadata)
     if context.llm_tools:
-        request_kwargs["tools"] = context.llm_tools
+        request_kwargs["tools"] = provider_tool_schemas(context.llm_tools)
         request_kwargs["tool_choice"] = "auto"
 
     # Add parameters

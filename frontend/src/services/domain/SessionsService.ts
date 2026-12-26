@@ -126,6 +126,12 @@ export class SessionsService {
         id: backend.id,
         title: backend.title,
         agentId: backend.agent_id,
+        // THE SOURCE (2026-12-19, the Exa leak — the guard comment's own named
+        // gap): this map LISTS its fields and omitted `source`, so an Exa row
+        // landed in the shared hub store UNTAGGED — and the SessionManager guard,
+        // which hides only a row that positively says 'exa', let it show in the
+        // Agent Chat panel. Carry the tag through so the guard can do its job.
+        source: backend.source,
         messages: (backend.messages || []).map(msg => ({
           id: msg.id,
           role: msg.role as 'user' | 'assistant' | 'system',

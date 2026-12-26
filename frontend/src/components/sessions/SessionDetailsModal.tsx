@@ -5,6 +5,7 @@ import { AgentService } from '@/services/domain/AgentService';
 import { frontendLoggingService } from '@/services/frontendLoggingService';
 import type { ConversationSession, ConversationMessage } from '@/types/agentInteraction';
 import Modal from '@/components/ui/Modal'
+import InstanceBadge from '@/components/ui/InstanceBadge'
 
 interface AgentInfo {
   id: string | number;
@@ -152,15 +153,21 @@ export const SessionDetailsModal: React.FC<SessionDetailsModalProps> = ({
               {/* Agent Avatar and Name */}
               <div className="flex items-center gap-2 bg-base-200 px-3 py-1.5 rounded-lg">
                 {getAgent(session.agentId)?.profile_image_url ? (
-                  <img
-                    src={getAgent(session.agentId)?.profile_image_url}
-                    alt={getAgentName(session.agentId)}
-                    className="w-6 h-6 rounded-full object-cover"
-                  />
+                  <span className="relative inline-flex">
+                    <img
+                      src={getAgent(session.agentId)?.profile_image_url}
+                      alt={getAgentName(session.agentId)}
+                      className="w-6 h-6 rounded-full object-cover"
+                    />
+                    <InstanceBadge name={getAgentName(session.agentId)} size="xs" />
+                  </span>
                 ) : (
-                  <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-primary-content text-xs font-bold">
-                    {getAgentName(session.agentId).charAt(0)}
-                  </div>
+                  <span className="relative inline-flex">
+                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center text-primary-content text-xs font-bold">
+                      {getAgentName(session.agentId).charAt(0)}
+                    </div>
+                    <InstanceBadge name={getAgentName(session.agentId)} size="xs" />
+                  </span>
                 )}
                 <span className="font-medium">{getAgentName(session.agentId)}</span>
               </div>

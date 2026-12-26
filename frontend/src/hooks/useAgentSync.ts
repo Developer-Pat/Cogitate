@@ -85,7 +85,7 @@ async function refreshHubAgent(agentId: number): Promise<void> {
     const res = await apiClient.get<{
       id: number; name: string; model: string; provider?: string;
       description?: string; parameters?: Record<string, unknown>;
-      is_active?: boolean;
+      is_active?: boolean; profile_image_url?: string | null;
     }>(`/api/v1/agents/${agentId}`)
     if (!res.data) return
     const d = res.data
@@ -98,6 +98,7 @@ async function refreshHubAgent(agentId: number): Promise<void> {
       capabilities: [],
       parameters: d.parameters || {},
       isAvailable: d.is_active ?? true,
+      profileImageUrl: d.profile_image_url ?? undefined,
       loadedFrom: 'backend' as const,
       lastRefreshed: new Date().toISOString(),
       isStale: false,

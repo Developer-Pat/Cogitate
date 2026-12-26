@@ -133,7 +133,7 @@ convention, which is exactly why it was written down — the app passes the valu
 flowchart TB
   subgraph A["OPTION A — curated, and say so"]
     direction LR
-    A1["fix the tracing name<br/>drop the 6 dead names"] --> A2["header states the promise:<br/>keys a stranger may need;<br/>the rest default in config.py"] --> A3["no gate — it drifts again"]
+    A1["fix the tracing name<br/>drop the 6 dead names"] --> A2["header states the promise:<br/>keys a new user may need;<br/>the rest default in config.py"] --> A3["no gate — it drifts again"]
   end
   A ~~~ B
   subgraph B["OPTION B — complete, by hand"]
@@ -180,7 +180,7 @@ flowchart TB
 %%{init: {"theme":"base","flowchart":{"subGraphTitleMargin":{"top":12,"bottom":12}},"themeVariables":{"background":"#111726","primaryColor":"#26324a","primaryTextColor":"#ffffff","primaryBorderColor":"#7aa2f7","lineColor":"#93a1c0","textColor":"#e8ecf4","mainBkg":"#26324a","nodeBorder":"#7aa2f7","clusterBkg":"#1f242e","clusterBorder":"#5a6a8a","edgeLabelBackground":"#1f242e","labelBackground":"#1f242e","labelTextColor":"#e8ecf4"}}}%%
 flowchart LR
   Q["where does the generated<br/>content live?"] --> W1["ONE HOME — it becomes<br/>.env.example itself"]
-  W1 --> R1["50 keys in the file a stranger copies:<br/>honest by construction,<br/>one surface to gate"]
+  W1 --> R1["50 keys in the file a new user copies:<br/>honest by construction,<br/>one surface to gate"]
   Q --> W2["TWO HOMES — a curated file<br/>+ a generated wiki reference"]
   W2 --> R2["the curated file can still name<br/>a key nothing reads, and the gate<br/>on the reference will not see it"]
   classDef bad fill:#3d1f1f,stroke:#c05050,color:#ffd0d0

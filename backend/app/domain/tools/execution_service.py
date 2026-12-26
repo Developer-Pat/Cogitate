@@ -263,84 +263,41 @@ class ToolExecutionService:
         start_time = time.time()
 
         try:
-            # 1. Validate the tool is available to the agent
-            # THE PARADIGM COMPLETION (2026-08-19): GRAS tools are
-            # available BY DEFAULT (minus explicit exclusions); keyed
-            # tools need the enabled link (the grant check follows).
-            # The system-manager path (agent_id None) keeps its
-            # tool-collection permissions path.
+            # 1. Validate the tool is available to the agent — THE GRANT RULE:
+            # an agent's surface is the tools granted to the kits it OWNS, or
+            # (owning none) the DEFAULT TOOLKIT's grants — ZERO tools in a fresh
+            # install. There is NO tier default: a GRAS tool nobody granted is
+            # neither offered nor run (the grant-default ruling). An agent_tools
+            # row still decides one tool outright: is_enabled=1 grants it,
+            # is_enabled=0 excludes it. The system-manager path (agent_id None)
+            # keeps its tool-collection permissions path.
             agent_tool = None  # Initialize for system manager (agent_id is None) path
             if agent_id is not None:
-                from app.domain.tools.capabilities import tier_for as _tier_for
-                # THE TIER comes from the REGISTRY definition first (the
-                # paradigm surface — the DB row may lag or be absent for
-                # builtins in tests); the DB row is the fallback.
-                reg_tool = self.tool_registry.get(tool_slug)
-                if reg_tool is not None:
-                    capability = getattr(reg_tool, "capability", None)
-                    meta = getattr(reg_tool, "metadata", {}) or {}
-                    tier_override = meta.get("access_tier")
-                else:
-                    tool_probe = await self.tool_service.get_tool_by_slug(tool_slug)
-                    if tool_probe is None:
-                        error_msg = f"Tool '{tool_slug}' not found in database"
-                        logger.warning(f"⚠️  {error_msg}")
-                        return ToolExecutionResult(
-                            success=False,
-                            tool_slug=tool_slug,
-                            tool_name=tool_slug,
-                            error=error_msg,
-                            error_type="ToolNotFound",
-                        )
-                    capability = getattr(tool_probe, "capability", None)
-                    tier_override = getattr(tool_probe, "access_tier", None)
-                # the declared access_tier is used DIRECTLY (gras/keyed);
-                # else derive from the capability
-                if tier_override in ("gras", "keyed"):
-                    tier = tier_override
-                else:
-                    tier = _tier_for(capability)
-                # THE KIT IS THE TOOL SURFACE (2026-09-10). Visibility —
-                # the tool list sent to the LLM — comes from the agent's
-                # KITS (get_enabled_tools_for_agent), but this permission
-                # check read the legacy agent_tools table instead. On a
-                # kit-provisioned agent that table is EMPTY, so every
-                # keyed tool was OFFERED and then refused ("not enabled
-                # for this agent"); the LLM believed it had a tool, was
-                # told it did not, and replied empty. The kit is the one
-                # home — consult it. The agent_tools row survives only as
-                # an explicit exclusion.
                 agent_tool = await self.agent_tool_service.get_agent_tool_by_slug(
                     str(agent_id), tool_slug
                 )
+                if agent_tool is not None and not agent_tool.is_enabled:
+                    error_msg = f"Tool '{tool_slug}' is excluded for this agent"
+                    logger.warning(f"⚠️  {error_msg}")
+                    return ToolExecutionResult(
+                        success=False,
+                        tool_slug=tool_slug,
+                        tool_name=tool_slug,
+                        error=error_msg,
+                        error_type="ToolExcluded",
+                    )
                 kit_slugs = await self._toolkit_slugs_for_agent(str(agent_id))
-                in_kit = kit_slugs is not None and tool_slug in kit_slugs
-                if tier == "gras":
-                    # default-on: blocked ONLY by an explicit exclusion
-                    # (an agent_tools row with is_enabled=0)
-                    if agent_tool is not None and not agent_tool.is_enabled:
-                        error_msg = f"Tool '{tool_slug}' is excluded for this agent"
-                        logger.warning(f"⚠️  {error_msg}")
-                        return ToolExecutionResult(
-                            success=False,
-                            tool_slug=tool_slug,
-                            tool_name=tool_slug,
-                            error=error_msg,
-                            error_type="ToolExcluded",
-                        )
-                else:
-                    # keyed: the kit membership (or a legacy enabled link)
-                    # is the entry gate (the grant check follows at step 2.5)
-                    if not (in_kit or (agent_tool is not None and agent_tool.is_enabled)):
-                        error_msg = f"Tool '{tool_slug}' is not enabled for this agent"
-                        logger.warning(f"⚠️  {error_msg}")
-                        return ToolExecutionResult(
-                            success=False,
-                            tool_slug=tool_slug,
-                            tool_name=tool_slug,
-                            error=error_msg,
-                            error_type="ToolNotEnabled",
-                        )
+                in_kit = tool_slug in kit_slugs
+                if not (in_kit or (agent_tool is not None and agent_tool.is_enabled)):
+                    error_msg = f"Tool '{tool_slug}' is not enabled for this agent"
+                    logger.warning(f"⚠️  {error_msg}")
+                    return ToolExecutionResult(
+                        success=False,
+                        tool_slug=tool_slug,
+                        tool_name=tool_slug,
+                        error=error_msg,
+                        error_type="ToolNotEnabled",
+                    )
 
             # 2. Get tool definition from database
             tool_def = await self.tool_service.get_tool_by_slug(tool_slug)
@@ -593,118 +550,66 @@ class ToolExecutionService:
     ) -> List[Dict[str, Any]]:
         """Get the agent's available tools in LLM-ready format.
 
-        THE PARADIGM COMPLETION (2026-08-19, the user's call): the
-        manual agent_tools grid was the unfinished half of the
-        tooling rewrite. The canonical rule (study 11 / Phase C):
-        - GRAS tools (read-only tier) are available to every agent
-          BY DEFAULT — no assignment row needed. An explicit
-          agent_tools row with is_enabled=0 EXCLUDES one.
-        - KEYED tools need an assignment row (is_enabled=1) — and
-          the grant, enforced at execution.
+        THE GRANT RULE (the grant-default ruling): the agent's surface is the
+        tools granted to the kits it OWNS — or, owning none, the DEFAULT
+        TOOLKIT's grants (zero tools in a fresh install). No tier default: a
+        GRAS tool nobody granted is NOT offered; the kit (or the default
+        toolkit) is the whole surface.
         """
-        from app.domain.tools.capabilities import tier_for
-        # the agent's explicit links: enabled (keyed grants) + the
-        # disabled ones (GRAS exclusions)
-        agent_tools = await self.agent_tool_service.list_agent_tools(str(agent_id))
-        enabled_slugs = {
-            at.tool.slug for at in agent_tools
-            if at.tool and at.is_enabled
-        }
-        excluded_slugs = {
-            at.tool.slug for at in agent_tools
-            if at.tool and not at.is_enabled
-        }
-
-        # THE TOOLKIT POLICY (2026-08-24, the proposal's core rule):
-        # the agent OWNS a kit — agents.kit_id references a TOOL-typed
-        # collection (entity_type='tool'). The OWNED kit IS the
-        # surface — the GRAS default is SUPPRESSED. The surface = the
-        # tools granted to the owned kit (tool_collection_permissions).
-        # An agent owning an EMPTY kit gets NO tools (a shallow bot
-        # with nothing to hallucinate). Agents without a kit keep the
-        # current default.
-        kit_slugs: set[str] | None = None
+        # THE GRANTED SURFACE: the owned kits' grants (or the DEFAULT TOOLKIT's
+        # when none is owned — zero tools in a fresh install). A failed lookup
+        # falls back to ZERO tools — never to a tier default.
         try:
-            kit_slugs = await self._toolkit_slugs_for_agent(str(agent_id))
+            surface = await self._toolkit_slugs_for_agent(str(agent_id))
         except Exception as _e:
-            logger.warning(f"Toolkit policy lookup failed (falling back to the default): {_e}")
-            kit_slugs = None
+            logger.warning(f"Toolkit policy lookup failed (falling back to zero tools): {_e}")
+            surface = set()
+        # an explicit EXCLUSION — an agent_tools row with is_enabled=0 — removes
+        # the tool from the surface (the gate refuses it; the list must agree)
+        try:
+            links = await self.agent_tool_service.list_agent_tools(str(agent_id))
+            surface -= {at.tool.slug for at in links if at.tool and not at.is_enabled}
+        except Exception as _e:
+            logger.warning(f"agent_tools exclusion lookup failed: {_e}")
 
         tool_definitions = []
         seen = set()
 
-        if kit_slugs is not None:
-            # THE KIT IS THE SURFACE: ONLY the kit's granted tools —
-            # no GRAS default, no agent_tools links. An EMPTY kit =
-            # zero tools (the shallow-bot fix: nothing to
-            # hallucinate). The kit's tools come from the registry
-            # (matched by slug).
-            for tool in self.tool_registry.list_tools():
-                slug = getattr(tool, "slug", None)
-                if not slug or slug not in kit_slugs:
-                    continue
-                tool_def = self._convert_tool_to_llm_format(tool)
-                tool_definitions.append(tool_def)
-                seen.add(slug)
-            return tool_definitions
-
-        # 1. the REGISTRY surface: GRAS tools default-on (minus
-        #    exclusions); keyed tools need the enabled link
+        # the REGISTRY members of the surface (matched by slug)
         for tool in self.tool_registry.list_tools():
             slug = getattr(tool, "slug", None)
-            if not slug:
+            if not slug or slug not in surface:
                 continue
-            capability = getattr(tool, "capability", None)
-            # the tier override lives in metadata (access_tier) — its
-            # VALUE is 'gras'/'keyed' directly (not a capability to
-            # look up); else derive from the capability
-            meta = getattr(tool, "metadata", {}) or {}
-            tier_override = meta.get("access_tier")
-            if tier_override in ("gras", "keyed"):
-                tier = tier_override
-            else:
-                tier = tier_for(capability)
-            if tier == "gras":
-                # default-on, minus the explicit exclusions
-                if slug in excluded_slugs:
-                    continue
-            else:
-                # keyed: requires the enabled link
-                if slug not in enabled_slugs:
-                    continue
             tool_def = self._convert_tool_to_llm_format(tool)
             tool_definitions.append(tool_def)
             seen.add(slug)
 
-        # 2. the DB-only surface (custom/external tools — created via
-        #    create_tool, never in the registry): they are listed only
-        #    when explicitly enabled for the agent (no tier default)
-        for at in agent_tools:
-            if not at.tool or not at.is_enabled:
+        # THE DB-ONLY MEMBERS: a kit may grant a DECLARATIVE (or external) tool
+        # that lives only in the `tools` table — the registry carries code
+        # handlers, so the loop above cannot see it. The execution path resolves
+        # a non-registry slug from the DB; the list must agree.
+        for slug in sorted(surface - seen):
+            db_tool = await self.tool_service.get_tool_by_slug(slug)
+            if db_tool is None:
                 continue
-            slug = at.tool.slug
-            if slug in seen:
-                continue
-            tool_def = self._convert_tool_to_llm_format(at.tool)
-            tool_definitions.append(tool_def)
-
+            tool_definitions.append(self._convert_tool_to_llm_format(db_tool))
+            seen.add(slug)
         return tool_definitions
 
-    async def _toolkit_slugs_for_agent(self, agent_id: str) -> set[str] | None:
-        """The agent's toolkit surface, or None if no kit is owned.
+    async def _toolkit_slugs_for_agent(self, agent_id: str) -> set[str]:
+        """The agent's toolkit surface — the tool slugs it may use.
 
-        THE POLICY (2026-08-24, the user's ownership correction;
-        2026-09-04, the _35 build P2 — THE UNION): the agent OWNS
-        its kits — the agent_kits JOIN rows (plural, many-to-many)
-        ∪ the singular agents.kit_id slot (the back-compat read —
-        covers mid-run adoptions written before the boot sync). NOT
-        a membership: 'the agent owns the kit, the kit should not
-        own the agent'. The surface = the UNION of all owned kits'
-        granted tools (tool_collection_permissions), deduped.
-        Returns None when the agent owns NO kit (the caller keeps
-        the default surface); returns the (possibly EMPTY) slug set
-        when the agent owns kits (the kits ARE the surface — any
-        kit suppresses the GRAS default; all-empty kits = no tools).
+        THE POLICY (the ownership correction; 2026-09-04, the union): the
+        agent OWNS its kits — the agent_kits JOIN rows (plural, many-to-many) ∪
+        the singular agents.kit_id slot (the back-compat read — covers mid-run
+        adoptions written before the boot sync). NOT a membership: 'the agent
+        owns the kit, the kit should not own the agent'. The surface = the
+        UNION of all owned kits' granted tools (tool_collection_permissions),
+        deduped.
+
+        THE GRANT DEFAULT: an agent that owns NO kit gets the DEFAULT TOOLKIT's
+        grants — ZERO tools in a fresh install. Always returns a set (possibly
+        empty); never None — there is no tier default behind the kit surface.
         """
         from app.infrastructure.database.models import Agent
         from app.domain.agent_kits.model import AgentKit
@@ -726,7 +631,14 @@ class ToolExecutionService:
         if slot_id:
             kit_ids.add(slot_id)
         if not kit_ids:
-            return None
+            # THE DEFAULT TOOLKIT: an agent that owns no kit gets the default
+            # toolkit's grants — zero tools in a fresh install. No row seeded =
+            # still zero, never a tier default.
+            from app.domain.agent_kits.defaults import default_kit_id
+            default_id = await default_kit_id(self.db)
+            if default_id is None:
+                return set()
+            kit_ids.add(default_id)
 
         # the kits' granted tools (tool_collection_permissions)
         perm_rows = await self.db.execute(

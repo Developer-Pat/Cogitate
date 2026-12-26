@@ -17,6 +17,7 @@ import { CreateCollectionModal } from '@/components/features/collections/CreateC
 import { EditCollectionModal } from '@/components/features/collections/EditCollectionModal'
 import { DeleteConfirmationModal } from '@/components/features/collections/DeleteConfirmationModal'
 import { collectionsService } from '../services/domain/CollectionsService'
+import { useNotificationStore } from '../stores/notificationStore'
 
 type SortOption = 'name' | 'itemCount' | 'createdAt' | 'updatedAt'
 
@@ -117,7 +118,10 @@ export default function TeamsManagement() {
       await loadCollections()
       setShowCreateModal(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create collective')
+      useNotificationStore.getState().addError(
+        'Failed to Create',
+        err instanceof Error ? err.message : 'Failed to create collective'
+      )
     }
   }
 
@@ -131,7 +135,10 @@ export default function TeamsManagement() {
       await loadCollections()
       setEditingCollection(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update collective')
+      useNotificationStore.getState().addError(
+        'Failed to Update',
+        err instanceof Error ? err.message : 'Failed to update collective'
+      )
     }
   }
 
@@ -145,7 +152,10 @@ export default function TeamsManagement() {
       await loadCollections()
       setDeletingCollection(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete collective')
+      useNotificationStore.getState().addError(
+        'Failed to Delete',
+        err instanceof Error ? err.message : 'Failed to delete collective'
+      )
     }
   }
 

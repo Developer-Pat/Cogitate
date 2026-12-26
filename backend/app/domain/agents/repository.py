@@ -127,7 +127,7 @@ class DiskAgentRepository(AgentRepository):
         from app.infrastructure.database.models import Agent as AgentModel
         from sqlalchemy import select
 
-        # stable, unique workspace key (folder-safe, rename-proof)
+        # the stable key: unique against every provisioned agent
         existing = set(
             (await self.db.execute(
                 select(AgentModel.workspace_key).where(
@@ -135,7 +135,6 @@ class DiskAgentRepository(AgentRepository):
                 )
             )).scalars().all()
         )
-        key = make_workspace_key(str(data.get("name", "agent")), existing)
 
         # THE FACE (2026-09-10): agents are characters — a new one gets its
         # own face rather than arriving blank. The template apply has its
@@ -153,6 +152,15 @@ class DiskAgentRepository(AgentRepository):
             except Exception as e:  # noqa: BLE001 — a face must not block a create
                 import logging
                 logging.getLogger(__name__).warning("face allocation skipped: %s", e)
+
+        # THE KEY: a package install names its workspace key (the handle — `bob`); every
+        # other caller mints one from the name. A requested key is honoured only when it is
+        # free — a taken key falls back to the minted one.
+        requested = str(data.get("workspace_key") or "").strip()
+        if requested and requested not in existing:
+            key = requested
+        else:
+            key = make_workspace_key(str(data.get("name", "agent")), existing)
 
         agent = await self._svc.create(AgentCreate(**data))
         try:

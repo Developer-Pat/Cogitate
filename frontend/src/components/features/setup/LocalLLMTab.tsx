@@ -1,7 +1,7 @@
 /**
  * LocalLLMTab — the first-run local door, as a RESULT rather than instructions.
  *
- * What this replaces: the tab used to print `curl … | sh` and stop. A stranger with a server
+ * What this replaces: the tab used to print `curl … | sh` and stop. A new user with a server
  * already running had to leave Setup, find the Provider Dashboard, add a row by hand and pick a
  * model from a list the app had not shown them.
  *

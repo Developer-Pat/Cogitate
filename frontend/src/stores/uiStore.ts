@@ -36,6 +36,10 @@ interface UIStore {
 
   // Actions
   toggleSidebar: () => void
+  /** THE EXPLICIT WRITE (2026-12-21): the chat layout's "Toggle both panels" and
+   * "Full screen" need to collapse or open the rail as a decided state, not a flip —
+   * the toggle cannot say "both closed" from "one closed". */
+  setSidebarCollapsed: (collapsed: boolean) => void
   setTheaterMode: (active: boolean) => void
   toggleNavSearch: () => void
   /**
@@ -81,6 +85,7 @@ export const useUIStore = create<UIStore>()(
         const after = get().sidebarCollapsed
         console.log('[uiStore] toggleSidebar after set, after:', after)
       },
+      setSidebarCollapsed: (sidebarCollapsed: boolean) => set({ sidebarCollapsed }),
       setTheaterMode: (theaterModeActive: boolean) => set({ theaterModeActive }),
       /**
        * The expander's one control. No console.log companion to

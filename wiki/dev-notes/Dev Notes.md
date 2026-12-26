@@ -3,7 +3,7 @@ title: Dev Notes
 type: atlas-index
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-15
+updated: 2026-12-20
 tags: [type/index, domain/dev-notes]
 ---
 
@@ -83,9 +83,12 @@ is decided over time.
   toolkit + skillset + the LLM capability contract, advisory metadata a
   provisioner reads
 - [[dev-notes/exa-commands|Exa Commands]] — quick reference for the Exa page:
-  Exa, Hermes, and the commands it takes
+  Exa, the ACP agent, and the commands it takes
 - [[dev-notes/scripts-core-sweep|The Scripts-Core Sweep]] — the code-quality
   sweep beside the runtime sweep: what it scans and how it runs
+- [[dev-notes/the-bench|THE BENCH]] — the fixed job set and its driver:
+  the contract, how to read a row per call, the gates against the measured
+  band, the pitfalls
 
 ## Conventions
 

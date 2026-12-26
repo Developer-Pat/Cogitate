@@ -6,7 +6,7 @@ enabling event-driven execution via webhooks, schedules, or database events.
 """
 
 import logging
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Literal, List, Optional, Dict, Any
 from datetime import datetime
 
@@ -76,6 +76,33 @@ class ScheduleConfig(BaseModel):
         if len(parts) != 5:
             raise ValueError("Cron expression must have 5 parts: minute hour day month weekday")
         return v
+
+    @model_validator(mode="after")
+    def validate_armable(self):
+        """The schedule must be one the scheduler can ARM, not only five fields wide.
+
+        `TriggerScheduler.add_job` builds an APScheduler `CronTrigger` from exactly `cron` and
+        `timezone`. A five-part expression with an out-of-range field (`99 99 31 13 9`) or an
+        unknown timezone passed the five-part rule, then `add_job` logged `Failed to add
+        scheduled job` and returned `False` — the row was stored and its read-back confirmed as
+        a schedule that never fires. The same construction runs HERE, at the write path, so a
+        stored schedule is one that can be armed.
+        """
+        from apscheduler.triggers.cron import CronTrigger  # type: ignore[import-untyped]
+
+        minute, hour, day, month, day_of_week = self.cron.strip().split()
+        try:
+            CronTrigger(
+                minute=minute,
+                hour=hour,
+                day=day,
+                month=month,
+                day_of_week=day_of_week,
+                timezone=self.timezone,
+            )
+        except Exception as exc:
+            raise ValueError(f"schedule is not armable: {exc}") from exc
+        return self
 
     model_config = ConfigDict(json_schema_extra={ "example": { "cron": "0 9 * * *", "timezone": "UTC", "enabled": True } })
 

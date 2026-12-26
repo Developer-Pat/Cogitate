@@ -10,7 +10,7 @@
 # runs — on one port, 5173. State lives in one named volume at /state, seeded
 # and wired by docker/entrypoint.sh.
 #
-# What is NOT here, on purpose (wiki/issues/container-image-the-map.md):
+# What is NOT here, on purpose (wiki/issues/resolved/container-image/container-image-the-map.md):
 # Hermes (Exa's ACP runtime), the edge-tts CLI, the whisper bridge. Each is
 # reached through the seam the app already has; see README "Run it in a
 # container".

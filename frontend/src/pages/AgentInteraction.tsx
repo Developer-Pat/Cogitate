@@ -1,16 +1,17 @@
 
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { ErrorBoundary } from '../components/ErrorBoundary'
-import { usePageTitle } from '../hooks/usePageTitle'
 
 import AgentSelector from '../components/features/agentInteraction/AgentSelector'
 import { useMessageStore, selectUnreadCount } from '../stores/messageStore'
+import { useNotificationStore } from '../stores/notificationStore'
 import { usePromptHistoryStore } from '../stores/promptHistoryStore'
 import { frontendLoggingService } from '../services/frontendLoggingService'
 import { navigateTo } from '../services/crossTab/navigationService'
 import AgentListSelector from '../components/features/agentInteraction/AgentListSelector'
 import ResponseStream from '../components/features/agentInteraction/ResponseStream'
 import ChatInterface from '../components/features/agentInteraction/ChatInterface'
+import { useChatLayout } from '../components/features/agentInteraction/useChatLayout'
 import { ExaPromptFlyout } from '../components/features/agentInteraction/ExaPromptFlyout'
 import { HelpButton } from '../components/help'
 import SessionManager from '../components/features/agentInteraction/SessionManager'
@@ -20,6 +21,7 @@ import { useTracePanel } from '../hooks/useTracePanel'
 
 
 import { collectionsService } from '../services/domain/CollectionsService'
+import { startNewSession } from '../utils/newSessionFeedback'
 
 
 
@@ -27,9 +29,8 @@ const TEAM_SELECTION_STORAGE_KEY = 'team-selection-store'
 const AGENT_SELECTION_STORAGE_KEY = 'agent-selection-store'
 
 export default function Chat() {
-  usePageTitle('Agent Chat', 'Interact with AI agents using streaming responses')
-
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const layout = useChatLayout(sidebarOpen, setSidebarOpen)
 
   
   // Restore persisted team selection
@@ -38,7 +39,8 @@ export default function Chat() {
       const stored = sessionStorage.getItem(TEAM_SELECTION_STORAGE_KEY)
       if (stored) {
         const parsed = JSON.parse(stored)
-        return parsed.teamId || null
+        // '' is the "All Agents" choice — a real selection that must survive a reload
+        return parsed.teamId ?? null
       }
     } catch {
       // Ignore parse errors
@@ -87,6 +89,29 @@ export default function Chat() {
   } = useAgentInteraction()
 
   const { selectedAgent, currentSession, isStreaming, isReloadingSessions } = state
+
+  // THE TAB NAMES THE ACTIVE AGENT (2026-12-22, the user's format): just "Agent Bob" —
+  // no page prefix and no " | Cogitate™" suffix (the favicon is the brand). With no
+  // agent selected the tab reads "Agent Chat". Set directly, not via usePageTitle,
+  // because that hook always appends the suffix.
+  useEffect(() => {
+    const previousTitle = document.title
+    document.title = selectedAgent ? `Agent ${selectedAgent.name}` : 'Agent Chat'
+    return () => {
+      document.title = previousTitle
+    }
+  }, [selectedAgent?.name])
+
+  // THE COMPOSER'S NEW SLOT: the Toss button with no active session is a second
+  // New button — the sidebar New button's same guard, create and toast.
+  const addNotification = useNotificationStore((s) => s.addNotification)
+  const handleNewSession = useCallback(() => {
+    startNewSession(() => { createNewSession() }, addNotification, {
+      variant: 'agent',
+      hasAgent: !!selectedAgent,
+      agentName: selectedAgent?.name,
+    })
+  }, [createNewSession, addNotification, selectedAgent])
 
   // THE UI PUMP (Step 3): the cognitive state comes from the BUS
   // (useTracePanel — chat:* events) instead of the stream parsing.
@@ -147,9 +172,9 @@ export default function Chat() {
     loadCollectionAgents()
   }, [selectedAgentListId])
 
-  // Persist team selection to localStorage
+  // Persist team selection to localStorage (only null is "no choice yet"; '' = All Agents)
   useEffect(() => {
-    if (selectedAgentListId) {
+    if (selectedAgentListId !== null) {
       sessionStorage.setItem(TEAM_SELECTION_STORAGE_KEY, JSON.stringify({ teamId: selectedAgentListId }))
     } else {
       sessionStorage.removeItem(TEAM_SELECTION_STORAGE_KEY)
@@ -301,6 +326,7 @@ export default function Chat() {
               messages={messages}
               isStreaming={isStreaming}
               cognitiveState={busCognitiveState}
+              hasSession={!!currentSession}
             />
           </div>
 
@@ -321,6 +347,8 @@ export default function Chat() {
               onStopStreaming={stopStreaming}
               onDeselectSession={handleDeselectSession}
               onTossSession={handleTossSession}
+              hasActiveSession={!!currentSession}
+              onNewSession={handleNewSession}
               placeholder={
                 !selectedAgent
                   ? "Select an agent to start chatting..."
@@ -329,6 +357,9 @@ export default function Chat() {
                   : `Message ${selectedAgent.name}...`
               }
               onToggleRightPanel={() => setSidebarOpen(!sidebarOpen)}
+              onToggleBothPanels={layout.toggleBothPanels}
+              fullScreen={layout.fullScreen}
+              onToggleFullScreen={layout.toggleFullScreen}
               agentId={selectedAgent?.id}
               pendingPrompt={pendingPrompt}
               onPendingPromptConsumed={() => setPendingPrompt(null)}

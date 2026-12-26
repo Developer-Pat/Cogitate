@@ -50,7 +50,7 @@ does not quote anything. The pages under this topic say which is which.
 
 - **Exa** (the system agent) over HTTP: the same two capabilities are exposed as routes
   (`/api/v1/rag/search`, `/api/v1/knowledge/graph`) because a tool registered in the internal registry
-  is unreachable from its Hermes session.
+  is unreachable from its session.
 - **The app's own agents** through the tool registry — one capability, two consumers. The provisioning
   script that assigns them is `scripts/core/provision_expertise_tools.py`: `graph-query`,
   `search-knowledge`, `verify-backend-health`, `verify-trigger-config`, `set-trigger-schedule`, with

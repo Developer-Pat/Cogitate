@@ -22,7 +22,7 @@ def _make_agent(name: str = "bob") -> Agent:
     )
 
 
-def _make_kit(name: str = "Search Kit", kind: str = "tool") -> Collection:
+def _make_kit(name: str = "Probe Search Kit", kind: str = "tool") -> Collection:
     return Collection(
         id="kit-" + name.lower().replace(" ", "-"),
         user_key="default",
@@ -90,7 +90,7 @@ async def test_detach_removes_the_row(test_session):
 async def test_both_directions_answerable(test_session):
     bob = _make_agent("bob")
     ada = _make_agent("ada")
-    search = _make_kit("Search Kit")
+    search = _make_kit("Probe Search Kit")
     workspace = _make_kit("Workspace Kit")
     test_session.add_all([bob, ada, search, workspace])
     await test_session.flush()
@@ -111,7 +111,7 @@ async def test_slot_migration_creates_rows_idempotently(test_session):
     """THE MIGRATION DISCRIMINATOR: an agent with the singular
     kit_id set gains a JOIN row; a second sync creates nothing."""
     bob = _make_agent("bob")
-    search = _make_kit("Search Kit")
+    search = _make_kit("Probe Search Kit")
     test_session.add_all([bob, search])
     await test_session.flush()
     bob.kit_id = search.id  # the old singular slot

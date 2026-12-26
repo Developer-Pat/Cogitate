@@ -5,7 +5,7 @@ category: issues
 order: 1
 confidence: high
 created: 2026-10-10
-updated: 2026-12-19
+updated: 2026-12-25
 tags: [type/index, domain/issues]
 ---
 
@@ -42,53 +42,6 @@ the Site Index links this section, never its pages.
 
 ## In flight
 
-- [[issues/container-image-the-map|A container image for a new user to try — the map of the pieces, and the boundary it draws]] —
-  **RULED — A** *(2026-12-18: "same as the tarball does for now we can leave that for a post-install configuration")*.
-  The family's front door: this map plus four decision pages. The app is two processes over SQLite files in its own
-  tree; three reaches are not code — Hermes (Exa's `hermes acp`), the `edge-tts` CLI (keyless TTS, off by default), the
-  whisper bridge (system `python3`) — and GitHub serves CI, tags `v0.1.1..v0.1.5` and a release tarball + `.sha256` from
-  `./cogitate.sh release`, with **no image build**; the tree's only Dockerfile is stale (`backend/Dockerfile`:
-  python:3.12, `EXPOSE 5555`, `CMD python main.py` — prints hello). **The image is core-only** — the three runtimes
-  stay outside through their seams; `edge-tts` left out (post-install configuration), Hermes out, LLM endpoints on the
-  host.
-
-- [[issues/one-port-what-serves-the-bundle|One port — the bundle is served by vite preview through serve, or by nginx in front]] —
-  **RULED — A** *(2026-12-18)*. `./cogitate.sh serve` runs uvicorn `:8000` + `npx vite preview --strictPort` on
-  `:5173` (proxying `/api` with ws + `/static`) — the seam the systemd unit already runs — carrying Node 22 and
-  **740 M** of `node_modules` (vite and both config plugins are devDependencies imported at config load) against
-  **40 M** of `dist`. `serve` is the ENTRYPOINT; nginx (B) and uvicorn-serves-dist (C) are not built.
-
-- [[issues/where-the-container-keeps-its-state|Where the container keeps its state — one volume, a symlink farm, and the re-rooting trap in DATABASE_URL]] —
-  **RULED — A** *(2026-12-18)*. State is two root DBs (`cogitate.db`, `checkpoints.db`, each with `-wal`/`-shm`),
-  six state directories and `.env`. SQLite follows a symlinked database and writes `-wal`/`-shm` beside the target
-  (**measured**); `DATABASE_URL` is **not** a state seam — `Paths.from_settings` re-roots **29** fields including
-  **10** tracked trees (**measured**). One `/state` volume, seeded and wired by the entrypoint.
-
-- [[issues/what-the-image-pins-and-how-it-publishes|What the image pins, and how a tag becomes an image — the GitHub interface, round two]] —
-  **RULED — A (a–d)** *(2026-12-18; sequencing: first image on the next normal release tag)*. The pins already in
-  the tree: Python 3.14 via `.python-version` and uv, `uv.lock` frozen, Node 22 and `package-lock.json` (`npm ci`);
-  added: a base-image digest and a tag-equals-version check. `node:22-slim` by digest with uv's Python; multi-stage
-  build; a tag-push workflow pushing `ghcr.io/developer-pat/cogitate:<version>` + `:latest`; the stale
-  `backend/Dockerfile` removed. The gate before `:latest` moves: local exercise → Docker-only clean-room run →
-  tag-triggered CI build + smoke + anonymous pull-back.
-
-- [[issues/exa-without-hermes-inside|Exa without Hermes inside the image — a stdio bridge, and the two things that do not follow it]] —
-  **RULED — A, staged** *(2026-12-18: "we are going to leave hermes outside for now … simplify the wiring and document it
-  properly so a user with Hermes installed can figure it out")*. Exa spawns an ACP agent over stdio from the `command` field
-  (the protocol is Zed's ACP — Hermes is the reference adapter); a host install beside a host Hermes is zero wiring, a
-  container's Exa stays inactive until a runtime is supplied through the command field. **Deferred:** the sibling Hermes
-  container + compose. **Rejected:** `docker exec` install (lost on container replace), volume install (fragile across
-  upgrades), baked flavour (two products, one version), an own agent harness (a full runtime; ACP keeps the door open).
-  Stage 1 is the documentation; the probe honesty fix (`probe_runnable` checks only the first token) waits until a relay is
-  adopted.
-
-- [[issues/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
-  **RULED — A, staged; differ + generator LANDED, completeness in B4** *(2026-11-30)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
-  **179** exact, **256** mount-unverified (router-relative), **4** name no route — the whole
-  `/api/v1/messages` family, a router that does not exist. `gen_api_atlas.py` writes `wiki/api-atlas/`
-  (absent), and the gate checks a page's `path:` file, never a claim. Recommendation: **A, staged** — build
-  the mount-aware differ from `app.openapi()`, fix what it names, then repair or retire the generator. *D4.*
-
 - [[issues/cold-tail-stopping-rule|The cold tail is 388 pages, and 36 of them have no reader]] — **RULED — A** *(2026-11-30)*.
   Of **456** pages with a code pointer: **5** at 11+ commits, **36** at 3–10, **388** at 1–2, **27** at 0.
   **36** of the tail have no inbound wikilink, and **73** pointers name a directory (so 416/456 "stale by git"
@@ -118,6 +71,17 @@ the Site Index links this section, never its pages.
   6.4 K head window. Recommendation: **B, staged** — write the free `churn`-axis job, land detail levels, read
   one announced run of four jobs.
 
+- [[issues/packaging-followups-three-implicit-answers|The packaging follow-ups — three answers the install leaves implicit (the chat service, the character tag, the desk's source key)]] —
+  **OPEN in part — Seam 1 LANDED (`fe1274d` … `ffbafbb`); Seams 2 and 3 need a ruling.** Three seams the
+  packaging arc left open, all one choice — does the host write its answer into the record, or does each
+  record-holder derive it again? **Seam 1 (the install's chat service) is ruled and built:** a package
+  declares its model need (`requires.model`, format 1.2), the install matches it to this installation's
+  offers with `--provider/--model` overriding it and a miss refused before any claim, and the POST
+  (`self-test <key>`) proves the matched model — the contract is `wiki/dev-notes/design/packaging.md`.
+  **Seam 2 is open:** the character repos carry **no tag** and the manifest has **no version** key (both
+  lockfiles `ref: null`). **Seam 3 is open:** the desk's `canonical_source` folds a path and a URL apart
+  (the desk lowercases only, the host resolves a local clone to its origin URL).
+
 ## Resolved
 
 - [[issues/resolved/message-center/message-center-browser-local|The Message Center is one browser's queue, not the record — a months-old toast queue re-announces, and Clear all is one unconfirmed press]] —
@@ -126,6 +90,50 @@ the Site Index links this section, never its pages.
   no messages table; the durable record is `logs`, `workflow_execution_history`, the products. The copy now
   says "this browser", Clear all and Delete selected confirm, the "record" wording is gone, a toast-queue
   entry older than 7 days is dropped on write and on read, and the StrictMode double poll emits once.
+
+- [[issues/resolved/container-image/container-image-the-map|A container image for a new user to try — the map of the pieces, and the boundary it draws]] —
+  **LANDED — `7daac1a`, `046ec5c`, `283f470`** *(ruled 2026-12-18: A; "same as the tarball does for now we can leave that for a post-install configuration")*.
+  The family's front door: this map plus four decision pages. The app is two processes over SQLite files in its own
+  tree; three reaches are not code — Hermes (Exa's `hermes acp`), the `edge-tts` CLI (keyless TTS, off by default), the
+  whisper bridge (system `python3`) — and GitHub serves CI, tags `v0.1.1..v0.1.5` and a release tarball + `.sha256` from
+  `./cogitate.sh release`, with **no image build**; the tree's only Dockerfile is stale (`backend/Dockerfile`:
+  python:3.12, `EXPOSE 5555`, `CMD python main.py` — prints hello). **The image is core-only** — the three runtimes
+  stay outside through their seams; `edge-tts` left out (post-install configuration), Hermes out, LLM endpoints on the
+  host.
+
+
+- [[issues/resolved/container-image/one-port-what-serves-the-bundle|One port — the bundle is served by vite preview through serve, or by nginx in front]] —
+  **LANDED — `7daac1a`** *(ruled 2026-12-18: A)*. `./cogitate.sh serve` runs uvicorn `:8000` + `npx vite preview --strictPort` on
+  `:5173` (proxying `/api` with ws + `/static`) — the seam the systemd unit already runs — carrying Node 22 and
+  **740 M** of `node_modules` (vite and both config plugins are devDependencies imported at config load) against
+  **40 M** of `dist`. `serve` is the ENTRYPOINT; nginx (B) and uvicorn-serves-dist (C) are not built.
+
+
+- [[issues/resolved/container-image/where-the-container-keeps-its-state|Where the container keeps its state — one volume, a symlink farm, and the re-rooting trap in DATABASE_URL]] —
+  **LANDED — `7daac1a`** *(ruled 2026-12-18: A)*. State is two root DBs (`cogitate.db`, `checkpoints.db`, each with `-wal`/`-shm`),
+  six state directories and `.env`. SQLite follows a symlinked database and writes `-wal`/`-shm` beside the target
+  (**measured**); `DATABASE_URL` is **not** a state seam — `Paths.from_settings` re-roots **29** fields including
+  **10** tracked trees (**measured**). One `/state` volume, seeded and wired by the entrypoint.
+
+
+- [[issues/resolved/container-image/what-the-image-pins-and-how-it-publishes|What the image pins, and how a tag becomes an image — the GitHub interface, round two]] —
+  **LANDED — `7daac1a`, `046ec5c`, released 0.1.6 (`9a0677e`)** *(ruled 2026-12-18: A, a–d; first image on the next normal release tag)*. The pins already in
+  the tree: Python 3.14 via `.python-version` and uv, `uv.lock` frozen, Node 22 and `package-lock.json` (`npm ci`);
+  added: a base-image digest and a tag-equals-version check. `node:22-slim` by digest with uv's Python; multi-stage
+  build; a tag-push workflow pushing `ghcr.io/developer-pat/cogitate:<version>` + `:latest`; the stale
+  `backend/Dockerfile` removed. The gate before `:latest` moves: local exercise → Docker-only clean-room run →
+  tag-triggered CI build + smoke + anonymous pull-back.
+
+
+- [[issues/resolved/container-image/exa-without-hermes-inside|Exa without Hermes inside the image — a stdio bridge, and the two things that do not follow it]] —
+  **LANDED — stage 1: `7daac1a`, `283f470`, `0b96e34`** *(ruled 2026-12-18: A, staged — "we are going to leave hermes outside for now … simplify the wiring and document it
+  properly so a user with Hermes installed can figure it out")*. Exa spawns an ACP agent over stdio from the `command` field
+  (the protocol is Zed's ACP — Hermes is the reference adapter); a host install beside a host Hermes is zero wiring, a
+  container's Exa stays inactive until a runtime is supplied through the command field. **Deferred:** the sibling Hermes
+  container + compose. **Rejected:** `docker exec` install (lost on container replace), volume install (fragile across
+  upgrades), baked flavour (two products, one version), an own agent harness (a full runtime; ACP keeps the door open).
+  Stage 1 is the documentation; the probe honesty fix (`probe_runnable` checks only the first token) waits until a relay is
+  adopted.
 
 - [[issues/resolved/chat-reliability/chat-reliability-one-probe|Chat reliability — the failures are the models, and only a failed turn says which model works]] —
   **LANDED — `e9f3a25`** *(ruled 2026-12-18, C: no check is built, the wording only)*. The readiness copy
@@ -182,6 +190,13 @@ the Site Index links this section, never its pages.
   + `verified:` from the inventory check (39 did), a leaf takes one read (12 verified, real corrections on
   most — dead routes, a nonexistent column, a silent fallback that is loud, two modules that never existed);
   the 10 incomplete indexes are `medium` until B5 regenerates their lists. Frontmatter stubs **61 → 0**.
+
+- [[issues/resolved/wiki-corpus-triage/api-atlas-names-endpoints-nothing-checks|The API atlas names 439 endpoints and nothing checks one of them]] —
+  **LANDED — stages 1 and 3 (`0859c4c`, `dcbafd6`) + the completeness pass** *(ruled 2026-11-30, A staged)*. **439** endpoint rows over 42 pages against **518** live `/api/v1` routes:
+  **179** exact, **256** mount-unverified (router-relative), **4** name no route — the whole
+  `/api/v1/messages` family, a router that does not exist. `gen_api_atlas.py` writes `wiki/api-atlas/`
+  (absent), and the gate checks a page's `path:` file, never a claim. Recommendation: **A, staged** — build
+  the mount-aware differ from `app.openapi()`, fix what it names, then repair or retire the generator. *D4.*
 
 - [[issues/resolved/ci-gate/seven-ways-the-ci-gate-lied|Seven ways the CI gate lied — the green tick, the cancelled check, and the test that measured the developer]] —
   **CLOSED — five of the seven landed; two banked** *(an IRR: the report over one arc's CI failures, not one

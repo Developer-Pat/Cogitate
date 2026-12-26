@@ -25,9 +25,17 @@ export function backoffDelay(attempt: number, capMs = 30000): number {
  * `disposed` — the component unmounted (or the effect re-ran).
  * `inactive` — the server's last word was `inactive`; it will say the same
  * again, so a reconnect is pure noise.
+ * `unrunnable` — the server's last word was `unrunnable` (Exa is active but the
+ * box cannot run its runtime: the probe says so). The same state a reconnect
+ * would get again — and the retry it caused was measured as a spawn every few
+ * seconds for ~80 s on a box without the runtime.
  */
-export function shouldReconnectOnClose(facts: { disposed: boolean; inactive: boolean }): boolean {
-  return !facts.disposed && !facts.inactive
+export function shouldReconnectOnClose(facts: {
+  disposed: boolean
+  inactive: boolean
+  unrunnable?: boolean
+}): boolean {
+  return !facts.disposed && !facts.inactive && !facts.unrunnable
 }
 
 /**

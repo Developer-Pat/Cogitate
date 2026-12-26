@@ -139,6 +139,11 @@ data/
 # Local-only development content (not for publication)
 local/
 
+# The untracked project design site (`web/projects/<project>/`), served at
+# /api/v1/web and rendered at /web/* — internal working pages, never committed.
+# ANCHORED, so the pattern does not swallow a source directory named `web`.
+/web/
+
 # The external agent's private Hermes home (per-install state —
 # provisioned by scripts/core/provision_exa_home.py)
 .hermes/

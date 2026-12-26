@@ -6,16 +6,16 @@ category: api-atlas
 order: 1
 confidence: medium
 verified: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-20
 tags: [type/api, domain/providers, status/active]
 ---
 
 # Providers — API
 
-> Routers: `backend/app/api/v1/providers/` — 9 modules
-> (router, completion_router, config_router, capabilities_router,
-> management_router, models_router, occupancy_router, scheduler_router,
-> usage_router).
+> Routers: `backend/app/api/v1/providers/` — 10 modules
+> (router, completion_router, config_router, availability_router,
+> capabilities_router, management_router, models_router,
+> occupancy_router, scheduler_router, usage_router).
 > Status: **ACTIVE** — core facility, used by Setup page, Profile
 > provider tab, model browsing, default-provider selection.
 
@@ -29,14 +29,16 @@ discovery + caching** (browse live catalogs → `provider_model_cache`),
 fallback chain), **usage tracking** (per-provider/per-model logs →
 usage_logs), **sync scheduling** (periodic model-cache refresh),
 **capabilities** (which service answers each capability, as an
-ordered chain), and **local occupancy** (the local daemons' state and
+ordered chain), **the availability sweep** (the ladder per agent from
+connectivity to a runnable agent, in one call), and **local occupancy** (the local daemons' state and
 the models they hold).
 
 Backing services (`backend/app/domain/providers/`):
 config_service, completion_service, curated_models_service,
 model_browser_service, discovery_service, cache_service,
 usage_tracker, scheduler, rate_limiter, llm_factory,
-env_key_store, per-provider clients/browsers (openrouter,
+env_key_store, availability, refusal, readiness, availability_sweep,
+per-provider clients/browsers (openrouter,
 deepseek, ollama, ollama_cloud, groq).
 
 ## Endpoints
@@ -133,11 +135,17 @@ deepseek, ollama, ollama_cloud, groq).
 | `GET` | `/capabilities/{key}` | One capability's resolution |
 | `PUT` | `/capabilities/{key}` | Replace a capability's ordered chain — the edit path |
 
+### Availability sweep (`availability_router` — `/api/v1/providers/availability`)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/availability` | The availability ladder per agent in ONE call — provider state → model state → runnable verdict, each with its reason. Free by default (provider listings only; no inference call); `?probe=true` adds one live one-token completion per distinct `(provider, model)` (paid). Response only — nothing persisted. |
+
 ### Local occupancy (`occupancy_router` — `/api/v1/providers/local`)
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/local/occupancy` | The local daemons' states (healthy / down-by-occupancy / down) and the loaded models — over the provider ROWS |
+| `GET` | `/local/occupancy` | The local daemons' states (healthy / down-by-occupancy / down), `loaded_models` (router mode: the `loaded`/`loading` entries of `/v1/models`), `available_models` (the catalogue — ollama `/api/tags` / llama.cpp router's whole list), `default_model` and `kind` — over the provider ROWS |
 | `GET` | `/local/discover` | The first-run read: this machine's local defaults dialled (row or no row), what each serves, and the row already at that address. `base_url=` adds a typed address (the LAN case) |
 | `POST` | `/local/adopt` | Make one local server's model the install's model — the row, every enabled `llm` chain, the default, the shipped agents |
 

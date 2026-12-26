@@ -34,7 +34,7 @@ def _make_kit(db, name: str, kind: str = "tool") -> Collection:
 @pytest.mark.asyncio
 async def test_list_agent_kits_returns_the_join(test_session, client):
     bob = _make_agent(test_session, 19, "Bob")
-    search = _make_kit(test_session, "Search Kit")
+    search = _make_kit(test_session, "Probe Search Kit")
     workspace = _make_kit(test_session, "Workspace Kit")
     test_session.add_all([bob, search, workspace])
     await test_session.flush()
@@ -49,20 +49,20 @@ async def test_list_agent_kits_returns_the_join(test_session, client):
     data = resp.json()
     assert data["agent_id"] == 19
     names = {k["name"] for k in data["kits"]}
-    assert names == {"Search Kit", "Workspace Kit"}
+    assert names == {"Probe Search Kit", "Workspace Kit"}
 
 
 @pytest.mark.asyncio
 async def test_attach_kit_endpoint(test_session, client):
     bob = _make_agent(test_session, 19, "Bob")
-    search = _make_kit(test_session, "Search Kit")
+    search = _make_kit(test_session, "Probe Search Kit")
     test_session.add_all([bob, search])
     await test_session.commit()
 
     resp = await client.post("/api/v1/agents/19/kits", json={"kit_id": search.id})
     assert resp.status_code == 201
     names = {k["name"] for k in resp.json()["kits"]}
-    assert names == {"Search Kit"}
+    assert names == {"Probe Search Kit"}
 
     # idempotent repeat -> the kit still listed once
     resp2 = await client.post("/api/v1/agents/19/kits", json={"kit_id": search.id})
@@ -72,7 +72,7 @@ async def test_attach_kit_endpoint(test_session, client):
 
 @pytest.mark.asyncio
 async def test_attach_unknown_agent_404(test_session, client):
-    search = _make_kit(test_session, "Search Kit")
+    search = _make_kit(test_session, "Probe Search Kit")
     test_session.add(search)
     await test_session.commit()
 
@@ -83,7 +83,7 @@ async def test_attach_unknown_agent_404(test_session, client):
 @pytest.mark.asyncio
 async def test_attach_rejects_non_tool_collection(test_session, client):
     bob = _make_agent(test_session, 19, "Bob")
-    team = _make_kit(test_session, "QA Team", kind="agent")
+    team = _make_kit(test_session, "Probe Agent Team", kind="agent")
     test_session.add_all([bob, team])
     await test_session.commit()
 
@@ -97,7 +97,7 @@ async def test_attach_rejects_non_tool_collection(test_session, client):
 @pytest.mark.asyncio
 async def test_detach_kit_endpoint(test_session, client):
     bob = _make_agent(test_session, 19, "Bob")
-    search = _make_kit(test_session, "Search Kit")
+    search = _make_kit(test_session, "Probe Search Kit")
     test_session.add_all([bob, search])
     await test_session.flush()
     test_session.add(AgentKit(agent_id=19, kit_id=search.id))
@@ -113,7 +113,7 @@ async def test_detach_kit_endpoint(test_session, client):
 async def test_agent_owners_endpoint(test_session, client):
     bob = _make_agent(test_session, 19, "Bob")
     ada = _make_agent(test_session, 21, "Ada")
-    search = _make_kit(test_session, "Search Kit")
+    search = _make_kit(test_session, "Probe Search Kit")
     test_session.add_all([bob, ada, search])
     await test_session.flush()
     test_session.add_all([
@@ -131,7 +131,7 @@ async def test_agent_owners_endpoint(test_session, client):
 
 @pytest.mark.asyncio
 async def test_agent_owners_rejects_non_tool(test_session, client):
-    team = _make_kit(test_session, "QA Team", kind="agent")
+    team = _make_kit(test_session, "Probe Agent Team", kind="agent")
     test_session.add(team)
     await test_session.commit()
 

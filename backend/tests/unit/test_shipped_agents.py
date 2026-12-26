@@ -1,7 +1,7 @@
-"""The shipped agents — the news desk's first two reporters.
+"""The shipped agent — Chester, the connection tester (Cogitate ships Chester only).
 
-The release needs an install to carry its agents, and a fresh clone carries none: `agents/`
-is per-install workspaces (gitignored), and the two folders on a developer's machine are
+The release needs an install to carry its agent, and a fresh clone carries none: `agents/`
+is per-install workspaces (gitignored), and the folders on a developer's machine are
 `_derived` snapshots of DB rows. So the source is a tracked PACKAGE and this is the seed
 that reads it.
 
@@ -25,7 +25,7 @@ from sqlalchemy import select
 
 from app.core.config import Paths, get_settings
 from app.domain.agent_kits.model import AgentKit
-from app.domain.collections.models import CollectionItem
+from app.domain.collections.models import Collection, CollectionItem
 from app.domain.agents.shipped import (
     CREATED,
     DEFERRED,
@@ -85,6 +85,7 @@ def write_package(
         json.dumps(
             {
                 "format_version": "1.0",
+                "requires": {"host": "1.0"},
                 "key": key,
                 "name": name or key.title(),
                 "description": f"{key} on the desk",
@@ -155,11 +156,13 @@ async def test_a_package_is_seeded_once_with_the_installs_chat_answer(seed_dir, 
     await _clear_providers(test_session)
     await _default_row(test_session, model="scratch-model:7b")
 
-    # a tool the kit names, and a curated face to copy
+    # a tool the kit names, and a curated face to copy — a PROBE of its own: the
+    # catalog reloaded between tests already carries `datetime`, so the tool this
+    # package resolves by name must be one nothing else claims.
     test_session.add(
         Tool(
-            name="DateTime",
-            slug="datetime",
+            name="Probe Clock",
+            slug="probe-clock",
             description="the clock",
             provider="System",
             type="builtin",
@@ -176,7 +179,7 @@ async def test_a_package_is_seeded_once_with_the_installs_chat_answer(seed_dir, 
         name="Test Reporter",
         persona="You are Test Reporter, a scout.",
         skills=["basic-search"],
-        kits=[{"name": "Workspace", "description": "the desk", "tools": ["DateTime", "No Such Tool"]}],
+        kits=[{"name": "Probe Workspace", "description": "the desk", "tools": ["Probe Clock", "No Such Tool"]}],
         face="face-test.png",
     )
 
@@ -285,7 +288,7 @@ async def test_a_kit_member_joins_to_the_tool_row_it_names(seed_dir, test_sessio
     await _clear_providers(test_session)
     await _default_row(test_session, model="scratch-model:7b")
     test_session.add(
-        Tool(name="DateTime", slug="datetime", description="the clock", provider="System", type="builtin")
+        Tool(name="Probe Clock", slug="probe-clock", description="the clock", provider="System", type="builtin")
     )
     await test_session.flush()
 
@@ -293,22 +296,30 @@ async def test_a_kit_member_joins_to_the_tool_row_it_names(seed_dir, test_sessio
         seed_dir,
         "join-check",
         name="Join Check",
-        kits=[{"name": "Workspace", "description": "the desk", "tools": ["DateTime"]}],
+        kits=[{"name": "Probe Workspace", "description": "the desk", "tools": ["Probe Clock"]}],
     )
     await seed_shipped_agents(test_session)
 
+    kit = (
+        await test_session.execute(
+            select(Collection).where(
+                Collection.name == "Probe Workspace", Collection.entity_type == "tool"
+            )
+        )
+    ).scalars().one()
     joined = (
         await test_session.execute(
             select(CollectionItem)
             .join(Tool, Tool.id == CollectionItem.entity_id)
             .where(CollectionItem.entity_type == "tool")
+            .where(CollectionItem.collection_id == kit.id)
         )
     ).scalars().all()
     assert len(joined) == 1, (
         "the kit member must join to its tool row — an id in a form the tools table does not "
         "store resolves to nothing, and the agent is offered zero tools"
     )
-    assert joined[0].entity_name == "DateTime"
+    assert joined[0].entity_name == "Probe Clock"
 
     # THE GRANT — the half that actually broke the chat path: the surface is built from
     # `tool_collection_permissions`, so a kit that only LISTS its members grants nothing and
@@ -316,13 +327,19 @@ async def test_a_kit_member_joins_to_the_tool_row_it_names(seed_dir, test_sessio
     from app.domain.tools.execution_service import ToolExecutionService
     from app.domain.tools.tool_permission_models import ToolCollectionPermission
 
-    grants = (await test_session.execute(select(ToolCollectionPermission))).scalars().all()
+    grants = (
+        await test_session.execute(
+            select(ToolCollectionPermission).where(
+                ToolCollectionPermission.collection_id == kit.id
+            )
+        )
+    ).scalars().all()
     assert len(grants) == 1, "membership without a grant is a kit that grants nothing"
     assert grants[0].tool_id == joined[0].entity_id
 
     agent = (await test_session.execute(select(Agent))).scalars().one()
     slugs = await ToolExecutionService(test_session)._toolkit_slugs_for_agent(str(agent.id))
-    assert slugs == {"datetime"}, (
+    assert slugs == {"probe-clock"}, (
         "the agent's surface must resolve to the kit's granted tools — an empty set means "
         "tools_offered=0 and the model invents a textual <tool_call>"
     )
@@ -346,7 +363,7 @@ async def test_a_package_that_owns_an_empty_kit_offers_no_tools(seed_dir, test_s
         "tester",
         name="Tester",
         skills=[],
-        kits=[{"name": "Shallow Agent Kit", "tools": []}],
+        kits=[{"name": "Probe Shallow Kit", "tools": []}],
     )
 
     outcomes = await seed_shipped_agents(test_session)
@@ -414,8 +431,243 @@ async def test_the_record_follows_the_install_and_rewrites_only_on_a_change(seed
     assert len(rows) == 1, "one row per package, not one per run"
 
 
+def _rewrite_requires(folder: Path, requires) -> None:
+    manifest = json.loads((folder / "package.json").read_text())
+    if requires is None:
+        manifest.pop("requires", None)
+    else:
+        manifest["requires"] = requires
+    (folder / "package.json").write_text(json.dumps(manifest))
+
+
+def test_a_package_without_a_requires_block_is_refused(seed_dir):
+    """`requires` is part of the format: the host contract must be stated, never assumed."""
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "no-requires")
+    _rewrite_requires(folder, None)
+
+    with pytest.raises(ValueError, match="requires"):
+        read_package(folder)
+
+
+def test_a_package_requiring_an_unsupported_host_format_is_refused(seed_dir):
+    """`host` is the package format contract — a host that cannot read it refuses up front."""
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "future-format")
+    _rewrite_requires(folder, {"host": "2.0"})
+
+    with pytest.raises(ValueError, match="not a format this host supports"):
+        read_package(folder)
+
+
+def test_requires_reads_the_desk_minimum_and_the_kit_names(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "desk-reporter")
+    _rewrite_requires(
+        folder,
+        {"host": "1.0", "desk": ">=0.5.0", "kits": ["News Desk", "Workspace"]},
+    )
+
+    package = read_package(folder)
+    assert package.requires.host == "1.0"
+    assert package.requires.desk == ">=0.5.0"
+    assert package.requires.kits == ("News Desk", "Workspace")
+
+
+def test_a_desk_requirement_that_is_not_a_minimum_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "bad-desk-req")
+    _rewrite_requires(folder, {"host": "1.0", "desk": "~0.5.0"})
+
+    with pytest.raises(ValueError, match="requires.desk"):
+        read_package(folder)
+
+
+def test_requires_kits_must_be_a_list_of_names(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "bad-kits-req")
+    _rewrite_requires(folder, {"host": "1.0", "kits": "News Desk"})
+
+    with pytest.raises(ValueError, match="requires.kits"):
+        read_package(folder)
+
+
+def _as_format(folder: Path, version: str, requires: dict, *, with_id: bool = True) -> None:
+    """Rewrite a test package to another format version (1.1/1.2 need a registration id)."""
+    manifest = json.loads((folder / "package.json").read_text())
+    manifest["format_version"] = version
+    manifest["requires"] = requires
+    if with_id:
+        manifest.setdefault("id", "test-registration-01")
+    else:
+        manifest.pop("id", None)
+    (folder / "package.json").write_text(json.dumps(manifest))
+
+
+def test_a_format_1_2_package_reads_its_model_requirement(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need")
+    _as_format(
+        folder,
+        "1.2",
+        {"host": "1.2", "model": {"tools": True, "context": 32000, "thinking": "none"}},
+    )
+
+    package = read_package(folder)
+    assert package.requires.host == "1.2"
+    assert package.requires.model is not None
+    assert package.requires.model.tools is True
+    assert package.requires.model.context == 32000
+    assert package.requires.model.thinking == "none"
+
+
+def test_a_format_1_2_package_without_a_model_requirement_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "no-model-need")
+    _as_format(folder, "1.2", {"host": "1.2"})
+
+    with pytest.raises(ValueError, match="needs a model requirement"):
+        read_package(folder)
+
+
+def test_a_model_requirement_in_an_older_format_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-1-1")
+    _as_format(folder, "1.1", {"host": "1.1", "model": {"tools": True}})
+
+    with pytest.raises(ValueError, match="needs format_version 1.2"):
+        read_package(folder)
+
+
+def test_a_model_requirement_refuses_an_unknown_field_by_name(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-unknown")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": True, "flavour": "reasoning"}})
+
+    with pytest.raises(ValueError, match="flavour"):
+        read_package(folder)
+
+
+def test_a_model_requirement_needs_tools_as_a_boolean(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-tools")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": "yes"}})
+
+    with pytest.raises(ValueError, match="requires.model.tools"):
+        read_package(folder)
+
+
+def test_a_model_requirement_without_tools_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-no-tools")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"context": 8000}})
+
+    with pytest.raises(ValueError, match="requires.model.tools is required"):
+        read_package(folder)
+
+
+def test_a_model_requirement_takes_a_thinking_ceiling_only_from_the_levels(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-thinking")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": True, "thinking": "sometimes"}})
+
+    with pytest.raises(ValueError, match="not a thinking level"):
+        read_package(folder)
+
+
+def test_a_model_requirement_context_is_a_positive_token_count(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-context")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": True, "context": 0}})
+
+    with pytest.raises(ValueError, match="positive token count"):
+        read_package(folder)
+
+
+def test_a_format_1_2_package_still_needs_a_registration_id(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "model-need-no-id")
+    _as_format(folder, "1.2", {"host": "1.2", "model": {"tools": False}}, with_id=False)
+
+    with pytest.raises(ValueError, match="needs an id"):
+        read_package(folder)
+
+
+def test_a_version_meets_a_minimum_requirement():
+    from app.domain.agents.package_format import version_satisfies
+
+    assert version_satisfies("0.5.0", ">=0.5.0")
+    assert version_satisfies("0.5.0", "0.5.0"), "a bare version is a minimum"
+    assert version_satisfies("0.6.1", ">=0.5.0")
+    assert not version_satisfies("0.4.9", ">=0.5.0")
+    assert not version_satisfies("0.5.0", ">=0.5.1")
+    with pytest.raises(ValueError, match="minimum version requirement"):
+        version_satisfies("0.5.0", "~0.5.0")
+
+
+def test_a_character_repo_folder_names_the_package_without_matching_the_repo_name(tmp_path):
+    """A cloned `cogitate-newshound-<key>` repo is a package, but its folder is not the key."""
+    from app.domain.agents.shipped import read_package
+
+    folder = tmp_path / "cogitate-newshound-probe"
+    folder.mkdir()
+    (folder / "persona.md").write_text("You are Probe.", encoding="utf-8")
+    (folder / "face.png").write_bytes(_png_bytes())
+    (folder / "package.json").write_text(
+        json.dumps(
+            {
+                "format_version": "1.0",
+                "requires": {"host": "1.0", "desk": ">=0.5.0", "kits": ["News Desk"]},
+                "key": "probe",
+                "name": "Probe",
+                "description": "a repo character",
+                "persona": "persona.md",
+                "skills": [],
+                "kits": [],
+                "tags": ["news"],
+                "parameters": {},
+                "llm_spec": {},
+                "execution_mode": "llm",
+                "face": "face.png",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    package = read_package(folder, check_folder_name=False)
+    assert package.key == "probe"
+    assert package.face == "face.png"
+    assert package.requires.desk == ">=0.5.0"
+
+    with pytest.raises(ValueError, match="does not match its folder"):
+        read_package(folder)
+
+
+def test_a_package_whose_face_is_a_path_is_refused(seed_dir):
+    from app.domain.agents.shipped import read_package
+
+    folder = write_package(seed_dir, "escaping-face", face="../nowhere.png")
+
+    with pytest.raises(ValueError, match="must be a plain file name"):
+        read_package(folder)
+
+
 def test_every_package_the_repo_ships_is_readable():
-    """The tracked packages themselves — a malformed one must fail HERE, not on a stranger's box.
+    """The tracked packages themselves — a malformed one must fail HERE, not on a new user's box.
 
     The tests above build packages in the test installation, so nothing else reads the folders
     this repository actually carries. A persona with a typo in its JSON, a key that disagrees with
@@ -430,7 +682,7 @@ def test_every_package_the_repo_ships_is_readable():
 
     assert folders, "the repository ships no agent packages"
     packages = {f.name: read_package(f) for f in folders}
-    assert {"bob", "lois", "chester"} <= set(packages), "the shipped roster lost an agent"
+    assert set(packages) == {"chester"}, "Cogitate ships Chester only (D-P1 — Bob and Lois are repos)"
     for key, package in packages.items():
         assert package.key == key
         if package.face:

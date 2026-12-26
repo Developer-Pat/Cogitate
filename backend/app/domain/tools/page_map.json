@@ -20,7 +20,7 @@
       "kind": "route",
       "path": "/agent-integration",
       "title": "Exa Config",
-      "description": "Configure Exa — the external consulting agent (Hermes/OpenClaw) connection"
+      "description": "Configure Exa — the external consulting agent (ACP) connection"
     },
     {
       "kind": "route",

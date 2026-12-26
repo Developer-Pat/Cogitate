@@ -12,7 +12,7 @@ tags: [type/note, domain/agents, status/active, feature/external-agent]
 
 **Path**: `backend/app/domain/external_agent/`
 
-The thin ACP client backing the Agent Panel — anti-reimplementation by construction: Cogitate manages a subprocess and relays text; the external agent (Hermes/OpenClaw) does all its own thinking, tools, and memory.
+The thin ACP client backing the Agent Panel — anti-reimplementation by construction: Cogitate manages a subprocess and relays text; the external agent (ACP) does all its own thinking, tools, and memory.
 
 ## Files
 
@@ -105,10 +105,10 @@ caught three real bugs that backend-only testing missed — the dialog
 review ritual (read the capture, trace what Exa did, check the
 stop/queue interaction) is worth repeating:
 
-- **Double-send race → the Hermes queue**: `send()` and
+- **Double-send race → the agent's queue**: `send()` and
   `confirmPending()` both guarded on the React `busy` STATE, which
   updates asynchronously — two sends in the same tick both read
-  `busy=false` and both fired, so Hermes queued the second ("Queued
+  `busy=false` and both fired, so the agent queued the second ("Queued
   for the next turn. (1 queued)") and auto-ran it after Stop. Fixed
   with a SYNCHRONOUS `busyRef` (set before the WS write) + a typed
   prompt / Diagnose supersedes any pending hand-off. Rule: never
@@ -185,7 +185,7 @@ pattern):
 
 **The panel directive** points Exa at the TYPED HTTP API (its
 proven capability — the Cogitate registry is NOT injectable into
-Exa's Hermes session). Prompts are advisory; gates + verification
+Exa's session). Prompts are advisory; gates + verification
 are real. See [[dev-notes/agents/system-audit-arc|the audit arc]]
 for the full claimed/verified story.
 

@@ -3,15 +3,15 @@ title: TopicFlyoutButton
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/TopicFlyoutButton.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-06
+updated: 2026-12-22
+verified: 2026-12-22
 tags: [type/component, domain/atlas-ui]
 ---
 
 # TopicFlyoutButton
 
 **Path**: `frontend/src/components/features/agentInteraction/TopicFlyoutButton.tsx`
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-22
 
 ## Purpose
 
@@ -30,6 +30,7 @@ interface TopicFlyoutButtonProps {
   namespace?: string;
   bank?: 'f' | 'a';
   iconOnly?: boolean;
+  dbOnly?: boolean;
 }
 ```
 
@@ -45,6 +46,9 @@ All props are optional:
 - `iconOnly` (default `false`) — the keyboard-attached tiny glyph form
   (no label text); the tooltip + aria-label carry the state readout
   ("F topic: X" / "A source: Y").
+- `dbOnly` (default `false`) — hide the synthesized meta topics (negative ids — the
+  agent's composed **Personal** bank, Track D). The Macros management page passes it
+  (it edits DB rows only); the chat's selectors keep showing Personal.
 
 ## Dependencies
 

@@ -125,7 +125,7 @@ class TestKVStoreMemoryPersistence:
         conn = sqlite3.connect(temp_db)
         conn.execute(
             "INSERT OR REPLACE INTO cognitive_memory (key, value, created_at, updated_at) VALUES (?, ?, ?, ?)",
-            ("agent_99:facts", json.dumps(["User likes concise", "Python 3.12"]), ts, ts),
+            ("facts", json.dumps(["User likes concise", "Python 3.12"]), ts, ts),
         )
         conn.commit()
         conn.close()

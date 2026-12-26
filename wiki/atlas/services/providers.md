@@ -34,6 +34,7 @@ keys, model discovery, caching, completion, usage, quota.
 | `EncryptionService` | (legacy) encrypted key storage — see issues.md bug |
 | `OllamaService` | Ollama-specific business logic |
 | Clients | `OpenRouterClient`, `DeepseekClient`, `GroqClient` |
+| `price_catalog` (module) | The public price map read: `lookup` / `rate_at` / `rate_card` / `price_for_call` (tier-at-call-time) / `catalog_info` / `refresh` — DeepSeek's prices come from here, no literals |
 
 ## Dependencies (mermaid)
 

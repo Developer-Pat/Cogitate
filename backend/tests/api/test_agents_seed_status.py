@@ -27,6 +27,7 @@ def _write_package(root: Path, key: str, name: str) -> None:
         json.dumps(
             {
                 "format_version": "1.0",
+                "requires": {"host": "1.0"},
                 "key": key,
                 "name": name,
                 "description": f"{key} on the wire",

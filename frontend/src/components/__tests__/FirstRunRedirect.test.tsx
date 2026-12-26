@@ -2,7 +2,7 @@
  * FirstRunRedirect — a fresh install lands on the Setup page's EXPRESS tab.
  *
  * The tab is part of the target: landed on bare `/setup` the page opens on Overview and a
- * stranger has to find the Express tab among six tabs (measured on the v0.1.5 express clone).
+ * new user has to find the Express tab among six tabs (measured on the v0.1.5 express clone).
  * Once a key works or any chat exists, the redirect must never fire.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'

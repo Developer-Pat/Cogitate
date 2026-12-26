@@ -125,12 +125,13 @@ class ScheduleTriggerConfig(BaseModel):
 
 
 def _validate_schedule_config(config: dict) -> None:
-    """The five-part cron rule, at the WRITE path (comp 107).
+    """The schedule rule, at the WRITE path (comp 107).
 
-    `ScheduleConfig` (app/domain/workflows/schemas/trigger_config.py) carries the validator and had no
-    production importer: a malformed cron was stored, only the scheduler's arm-time check refused it,
-    and the panel's read-back confirmed the row as verified. This runs the same rule on create and
-    update, so curl and Exa cannot insert what the modal's own check would catch.
+    `ScheduleConfig` (app/domain/workflows/schemas/trigger_config.py) carries the rule: five cron
+    fields AND the schedule must be one the scheduler can arm (the same APScheduler `CronTrigger`
+    construction `TriggerScheduler.add_job` does — an out-of-range field and an unknown timezone
+    are a 422 here, not a silent arm-time refusal). This runs the rule on create and update, so
+    curl and Exa cannot insert what the modal's own check would catch.
     """
     from app.domain.workflows.schemas.trigger_config import ScheduleConfig
 
@@ -339,7 +340,12 @@ async def update_trigger(trigger_id: str, request: TriggerUpdateRequest):
         raise HTTPException(status_code=404, detail="Trigger not found")
     effective_type = request.trigger_type or existing.trigger_type
     if effective_type == "schedule" and request.config is not None:
-        _validate_schedule_config(request.config)
+        # THE MERGED CONFIG IS WHAT LANDS: `TriggerService.update_trigger` merges a partial
+        # config onto the stored one (a PUT can change one key and keep the rest), so the rule
+        # runs on the MERGED dict — validating the partial alone refused a legal
+        # `{"enabled": false}` / `{"timezone": ...}` write with "cron: Field required".
+        stored = existing.config if isinstance(existing.config, dict) else {}
+        _validate_schedule_config({**stored, **request.config})
 
     from app.domain.workflows.schemas.trigger_config import WorkflowTriggerUpdate
 
@@ -356,6 +362,31 @@ async def update_trigger(trigger_id: str, request: TriggerUpdateRequest):
 
     if not trigger:
         raise HTTPException(status_code=404, detail="Trigger not found")
+
+    # THE EDIT TAKES EFFECT (2026-12-20): the scheduler is armed at boot, create and activate —
+    # never here, so a PUT that changed a cron, timezone, `enabled`, `is_active`, workflow or type
+    # was STORED and read back as ✔ VERIFIED while the running job kept the old schedule (until a
+    # restart or a deactivate/activate). Re-arm the one trigger the edit touched: `add_job` is the
+    # same call create/activate make (`replace_existing=True` reschedules; `enabled: false` pauses
+    # it), a deactivated row's job is paused (as `deactivate` does), and a trigger that is no longer
+    # a schedule has its job removed.
+    if any(v is not None for v in (
+        request.workflow_id, request.trigger_type, request.config, request.is_active,
+    )):
+        scheduler = get_scheduler()
+        if effective_type == "schedule":
+            if trigger.is_active:
+                scheduler.add_job(
+                    trigger_id=trigger.id,
+                    workflow_id=trigger.workflow_id,
+                    cron_expression=trigger.config.get("cron", ""),
+                    timezone=trigger.config.get("timezone", "UTC"),
+                    enabled=trigger.config.get("enabled", True),
+                )
+            elif scheduler.get_job_info(trigger.id) is not None:
+                scheduler.pause_job(trigger.id)
+        elif existing.trigger_type == "schedule" and scheduler.get_job_info(trigger.id) is not None:
+            scheduler.remove_job(trigger.id)
 
     return TriggerInfo(
         id=trigger.id,

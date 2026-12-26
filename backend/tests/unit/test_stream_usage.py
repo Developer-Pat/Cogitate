@@ -241,3 +241,68 @@ class TestTheLineCarriesTheCallTokens:
 
         assert extra["prompt_tokens"] is None
         assert extra["completion_tokens"] is None
+
+
+class TestTheUsageRowCarriesTheTurnsTotals:
+    """The finalize builds a fresh StreamResult; it must carry the turn's account totals.
+
+    The per-call usage is read and summed in the turn account (TurnState) — but the finalize
+    used to get a result with no token counts, see 0/0 and fall back to character estimates.
+    A 6-call tool-loop turn that billed 96,438 in / 5,135 out logged 3,808 / 632 (cost
+    under-counted ~20x). Pin the handover: the finalize's StreamResult carries the account.
+    """
+
+    @pytest.mark.anyio
+    async def test_the_usage_row_carries_the_turns_reported_totals(self, test_session, monkeypatch):
+        import json
+
+        from app.api.v1.chat import router as mod
+        from app.api.v1.chat.schemas import StreamResult
+        from app.domain.chat.services import ChatService
+        from app.infrastructure.database.models import Agent
+
+        agent = Agent(
+            name="Usage Agent", provider="deepseek", model="deepseek-v4-flash",
+            system_prompt="You are a test agent.", is_active=True,
+        )
+        test_session.add(agent)
+        await test_session.commit()
+        await test_session.refresh(agent)
+
+        async def fake_stream(request_kwargs, context, logger_service, start_time, service,
+                              result_holder, path="", supersedes=False):
+            # two provider calls of the turn reported usage: a tool-loop call, then the answer pass
+            mod._account_usage(context, service, prompt="", content="", usage=(7054, 185))
+            mod._account_usage(context, service, prompt="", content="", usage=(41476, 3058))
+            result_holder["result"] = StreamResult(
+                chunk_count=4, accumulated_content="A complete answer.",
+                tool_calls=[], has_content=True, finish_reason="stop",
+            )
+            result_holder["empty_completion"] = False
+            return
+            yield  # pragma: no cover — makes this an async generator
+
+        monkeypatch.setattr(mod, "_stream_llm_response", fake_stream)
+
+        logged: dict = {}
+
+        async def capture(self, **kwargs):
+            logged.update(kwargs)
+
+        monkeypatch.setattr(ChatService, "_log_usage", capture)
+
+        request = SimpleNamespace(
+            agent_id=agent.id, message="Check the news.", session_id=None,
+            attachment_ids=None, generate_title=False,
+        )
+        service = ChatService(test_session)
+        frames = [chunk async for chunk in mod.generate_stream(request, service)]
+
+        assert logged["prompt_tokens"] == 7054 + 41476
+        assert logged["completion_tokens"] == 185 + 3058
+        assert logged["total_tokens"] == (7054 + 41476) + (185 + 3058)
+        assert logged["success"] is True
+
+        done_frames = [f for f in frames if '"done": true' in f]
+        payload = json.loads(done_frames[-1].split("data: ", 1)[1].strip())
+        assert payload["metadata"]["tokenCount"] == 185 + 3058

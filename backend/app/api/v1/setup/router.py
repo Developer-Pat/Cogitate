@@ -6,7 +6,7 @@ probes a model or activates anything. See `domain/providers/readiness.py` for th
 and for why a BLOCKED item must not ask the user to act yet.
 
 `GET /api/v1/setup/express` and `POST /api/v1/setup/express/{key}/apply` are the express picks:
-a packaged list of models (the one strong choice a stranger should be asked to make) and the one
+a packaged list of models (the one strong choice a new user should be asked to make) and the one
 press that adopts one. Both are thin — the write lives in `domain/providers/express_setup.py`
 and goes through the same chain path the CLI does, so the page and `setup_models.py` cannot drift.
 """
@@ -24,7 +24,7 @@ router = APIRouter(prefix="/setup", tags=["setup"])
 
 
 class ExpressApplyBody(BaseModel):
-    """The key a stranger pastes in the same press — optional, because it may already be set."""
+    """The key a new user pastes in the same press — optional, because it may already be set."""
 
     api_key: str | None = None
 
@@ -52,7 +52,7 @@ async def apply_express_pick(
 ) -> dict:
     """Adopt one pick: its provider row, every llm capability, the default, the agents.
 
-    `api_key` is OPTIONAL and is the whole point of express setup: a stranger pastes the key in
+    `api_key` is OPTIONAL and is the whole point of express setup: a new user pastes the key in
     the same press, and `.env` (the one secrets store) takes it before the pick is applied — so
     "one model, one key" is literally one control, not a trip to another tab.
     """

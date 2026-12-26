@@ -1,4 +1,4 @@
-"""External agent (Hermes/OpenClaw) domain — thin ACP client.
+"""External ACP agent domain — thin ACP client.
 
 Business logic lives in services.py (AcpClient subprocess lifecycle,
 protocol, event streaming). The API router (app/api/v1/...)

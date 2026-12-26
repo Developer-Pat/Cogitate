@@ -67,8 +67,13 @@ export default function Macros() {
   const [showDeleteFlyout, setShowDeleteFlyout] = useState<number | null>(null)
   const [showAddPicker, setShowAddPicker] = useState<boolean>(false)
   const [confirmDeleteMetaTopic, setConfirmDeleteMetaTopic] = useState<number | null>(null)
-  const selectedMetaTopicId = useSystemMacrosStore((s: any) => s.selectedMetaTopicId) // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
-  const metaTopics = useSystemMacrosStore((s: any) => s.metaTopics) // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
+  const rawSelectedMetaTopicId = useSystemMacrosStore((s: any) => s.selectedMetaTopicId) // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
+  const allMetaTopics = useSystemMacrosStore((s: any) => s.metaTopics) // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
+  // THE DB MANAGER VIEW (Track D): the chat also composes the agent's Personal meta topic
+  // (id -1, synthesized from agents/<key>/macros/) into the store; this page edits DB
+  // rows only — a row does not exist for it, so hide it here.
+  const selectedMetaTopicId = rawSelectedMetaTopicId && rawSelectedMetaTopicId > 0 ? rawSelectedMetaTopicId : null
+  const metaTopics = allMetaTopics.filter((mt: any) => mt.id > 0) // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
   const macroSets = useSystemMacrosStore((s: any) => s.macroSets) // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
   // THE A-KEY SOURCE STATE (2026-09-03, the akeys Phase 3): the
   // meta-topic feeding the A1-A5 flyouts (the chat input's bank).
@@ -465,7 +470,7 @@ export default function Macros() {
           <div className="card bg-base-200 shadow-sm">
             <div className="card-body p-3">
               <div className="flex items-center gap-1 mb-3 flex-wrap">
-                <TopicFlyoutButton size="sm" label="Select Meta" />
+                <TopicFlyoutButton size="sm" label="Select Meta" dbOnly />
                 {/* The three-dot action menu (the usual UI hack) */}
                 <div className="dropdown dropdown-end">
                   <div className="tooltip tooltip-top" data-tip="More actions">

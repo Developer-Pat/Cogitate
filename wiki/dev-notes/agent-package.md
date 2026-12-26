@@ -50,9 +50,10 @@ curated_models (the registry — the matcher's axes)
 
 ## The rules (hard-won)
 
-1. **The toolkit policy**: an agent owning a kit gets ONLY the
-   kit's granted tools — the GRAS default is SUPPRESSED. An EMPTY
-   kit = ZERO tools (the shallow-bot fix: nothing to hallucinate).
+1. **The toolkit policy**: an agent's surface is ONLY the granted
+   tools of the kits it owns — or, owning none, the Default Toolkit's
+   grants (zero tools in a fresh install). No tier default exists. An
+   EMPTY kit = ZERO tools (the shallow-bot fix: nothing to hallucinate).
 2. **Ownership**: adopt COPIES the package's fields into the
    agent's OWN columns — never a live read. The package delete
    does NOT strip the agent (tested).

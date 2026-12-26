@@ -3,14 +3,14 @@ title: ResponseStream
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/ResponseStream.tsx
 confidence: high
-updated: 2026-12-06
-verified: 2026-12-06
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [type/component, domain/atlas-ui]
 ---
 # ResponseStream
 
 **Path**: `frontend/src/components/features/agentInteraction/ResponseStream.tsx`
-**Last Updated**: 2026-12-06
+**Last Updated**: 2026-12-21
 
 ## Purpose
 
@@ -18,12 +18,12 @@ The message **list**: the scrolling container, the auto-scroll, the mermaid pass
 
 What it owns:
 
-- **Auto-scroll** — follows the bottom while `autoScroll` is true; the scroll handler turns it off once the reader is more than 50 px above the bottom, and back on when they return.
+- **Auto-scroll** — the mode comes from Settings → Appearance (`appearance.chatAutoScroll`): `onDemand` (default) never chases the streaming tail by itself — a newly appended message jumps the view to it while the reader is at the bottom (that jump does not arm the follow), and the tail is followed only once the reader scrolls to the bottom or presses the **Latest** chip; the arm resets on the next turn (a new user message). `always` pins to the bottom even when scrolled away; `off` never moves the view. The **Latest** chip (bottom-centre, outside the scroll box) shows while the reader is away from the bottom and jumps + arms on press.
 - **The TTS subscription** — one subscription for the whole page, handed to every bubble as `speakState` + `activeKey`; unmount cancels the queue (no zombie voices).
 - **The mermaid pass** — after streaming stops and on message change, `mermaid.run()` over any unrendered `.mermaid` blocks, 100 ms after paint.
 - **The fold-hover expand** — delegated at the container: hovering a collapsed `.report-fold`'s summary for 1500 ms opens it; the timer is cleared on leave, on unmount, and re-armed only for a different fold.
 - **The cognitiveState hand-off** — passed to the **last** bubble only, so every other bubble's props stay referentially stable while a stream repaints the state.
-- **The empty state** — "No active session. Press the New button (upper right) or select a session from the session panel to get started."
+- **The empty state** — two copies, picked by `hasSession`: with no session open, "No active session. Press the New button (upper right) or select a session from the session panel to get started."; with a session open but no messages yet, "No messages yet — send a message to get started." Both pages pass `hasSession` (agent: `!!currentSession`; Exa: `!!currentExaSession`).
 
 Streaming markdown is rendered block-wise inside `MessageBubble` (`streamingMarkdown.ts` splits; each finished block is memoized). The splitter is conservative — loose lists, nested lists and any document carrying a reference definition are left whole — and only the streaming branch splits, so final output is unchanged. Design: [[dev-notes/frontend/streaming-render|Streaming Render]].
 
@@ -44,6 +44,8 @@ is left alone: it carries an answer.
 export interface ResponseStreamProps {
   messages: ConversationMessage[]
   isStreaming: boolean
+  /** A session is open — picks the empty-state copy (no session vs no messages yet). */
+  hasSession?: boolean
   /** Chat authorization: the Approve/Deny card's resolution. */
   onExaApproval?: (requestId: string, optionId: string) => void
   /** Accepted by the type; MessageBubble renders the delete control. */
@@ -51,17 +53,17 @@ export interface ResponseStreamProps {
 }
 
 // the component adds two
-const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = false, cognitiveState }: ...)
+const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = false, cognitiveState, hasSession = false }: ...)
 ```
 
 ## Dependencies
 
 | Dependency | Type | Purpose |
 |---|---|---|
-| `react` (`useState`, `useEffect`, `useRef`, `memo`) | Hooks | autoScroll + speak state, the mermaid effects, the hover timer and the memo comparator |
+| `react` (`useState`, `useEffect`, `useRef`, `memo`) | Hooks | atBottom + speak state, the mermaid effects, the hover timer and the memo comparator |
 | `mermaid` | Library | `mermaid.initialize({ startOnLoad: false, theme: 'dark' })`, then `run()` after streaming |
 | `ttsService` | Service | `state`, `subscribe`, `activeKey`, `cancel()` — the page-wide speak controls |
-| `useSettingsStore` | Store | `general.showPipelineIndicators` and `appearance.chatBubbleGhost`, both handed to the bubbles |
+| `useSettingsStore` | Store | `general.showPipelineIndicators`, `appearance.chatBubbleGhost` (handed to the bubbles) and `appearance.chatAutoScroll` (the auto-scroll mode) |
 | `frontendLoggingService` | Service | Trails both mermaid passes |
 | `MessageBubble` (`./MessageBubble`) | Child | Every row; receives the message, the flags and (last row only) the cognitive state |
 | `CognitiveState` | Type | `services/domain/StreamingService` — the prop's shape |
@@ -83,7 +85,9 @@ const ResponseStream = ({ messages, isStreaming, onExaApproval, theaterMode = fa
 
 | State | Type | Purpose |
 |---|---|---|
-| `autoScroll` | `boolean` | Follow the bottom; false once the reader scrolls up past 50 px |
+| `atBottom` | `boolean` | Whether the reader is at the bottom (within 50 px); drives the Latest chip and the append jump |
+| `following` | `boolean` | `onDemand`'s arm — true once the reader scrolled to the bottom this turn; reset by a new user message |
+| `suppressArmRef` | ref | Swallows the one at-bottom scroll event an unarmed append jump fires, so a jump never arms the follow |
 | `speakState` | `ttsService.state` | Mirrored from the service's subscription |
 | `messagesEndRef` | ref | The scroll sentinel; scrolls its nearest `.overflow-y-auto` ancestor |
 | `foldHoverTimer` / `hoveredFoldRef` | refs | The 1500 ms hover-expand, one timer for the list |

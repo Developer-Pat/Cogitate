@@ -133,7 +133,7 @@ describe('DefaultProviderConfig — a stored model the catalogue does not list',
 // (free)"). That string used to be this select's value, so the row's `config.default_model` held
 // a sentence no handler can dial — measured on the first genuine install: chat answered from the
 // previous model while the page showed the new pick. 13 of those 476 are free AND tool-capable,
-// and they are the rows a stranger at Setup needs to find.
+// and they are the rows a new user at Setup needs to find.
 describe('DefaultProviderConfig — the slug, and the facets', () => {
   const onProviderChange = vi.fn()
   const onModelChange = vi.fn()

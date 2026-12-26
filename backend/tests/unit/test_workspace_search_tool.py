@@ -143,7 +143,7 @@ def test_shape_matches_what_the_registry_needs():
 
     assert tool.slug == "search"
     assert tool.needs_workspace is True, "no workspace injection -> no sandbox"
-    assert tool.capability == "file-read", "file-read is GRAS: default-on for agents"
+    assert tool.capability == "file-read", "file-read is GRAS: no per-tool grant needed"
     assert tool.arguments_schema["properties"], "a schema with no properties is useless"
     assert "required" in tool.arguments_schema
     # every documented parameter must be declared, or the model guesses

@@ -106,7 +106,7 @@ describe('The delete dialog (BOM disclosure)', () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
-  it('confirming deletes + shows the result report (the archive)', async () => {
+  it('confirming Archive deletes + shows the result report (what still exists)', async () => {
     const onDelete = vi.fn().mockResolvedValue(report);
     render(
       <MemoryRouter><ProfileDetail
@@ -120,19 +120,77 @@ describe('The delete dialog (BOM disclosure)', () => {
     );
 
     fireEvent.click(screen.getByText('Delete Profile'));
-    // the dialog's confirm — the page also carries a "Delete Profile" button
+    // the dialog's archive outcome — the page also carries a "Delete Profile" button
     const title = await screen.findByText('Delete Probe Agent?');
     const shell = title.closest('dialog') as HTMLDialogElement;
-    const confirm = [...shell.querySelectorAll('button')].find(
-      b => b.textContent?.includes('Delete Profile')
+    const archive = [...shell.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Archive'
     );
-    fireEvent.click(confirm!);
+    fireEvent.click(archive!);
 
     await waitFor(() => expect(onDelete).toHaveBeenCalledWith('42'));
 
-    // the result report: the archive path is shown
-    expect(await screen.findByText('Profile deleted')).toBeTruthy();
+    // the result report: what was removed and where it still exists
+    expect(await screen.findByText('Profile archived')).toBeTruthy();
     expect(screen.getByText(/Removed: 2 tool link\(s\), 1 collection\(s\)/)).toBeTruthy();
-    expect(screen.getByText(/Archived at:/)).toBeTruthy();
+    expect(screen.getByText(/Still exists — recoverable from the Archived list/)).toBeTruthy();
+  });
+
+  it('the dialog offers BOTH outcomes — Archive and Delete permanently', async () => {
+    const onDelete = vi.fn().mockResolvedValue(report);
+    render(
+      <MemoryRouter><ProfileDetail
+        profile={profile as never}
+        action="edit"
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={onDelete}
+        isSaving={false}
+      /></MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByText('Delete Profile'));
+    const title = await screen.findByText('Delete Probe Agent?');
+    const shell = title.closest('dialog') as HTMLDialogElement;
+    const labels = [...shell.querySelectorAll('button')].map(b => b.textContent?.trim());
+    expect(labels).toContain('Archive');
+    expect(labels).toContain('Delete permanently');
+    expect(labels).toContain('Cancel');
+  });
+
+  it('Delete permanently scrubs the profile in one confirming press and reports nothing remains', async () => {
+    const { profileService } = await import('@/services/domain/ProfileService');
+    const hardDelete = vi.spyOn(profileService, 'hardDeleteProfile').mockResolvedValue({
+      deleted: true,
+      agent_id: 42,
+      agent_name: 'Probe Agent',
+      bom: { tool_links: 2, grants: 0, collections: 1, chat_sessions: 0 },
+      archived_path: null,
+    });
+    const onDelete = vi.fn().mockResolvedValue(report);
+    render(
+      <MemoryRouter><ProfileDetail
+        profile={profile as never}
+        action="edit"
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+        onDelete={onDelete}
+        isSaving={false}
+      /></MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByText('Delete Profile'));
+    const title = await screen.findByText('Delete Probe Agent?');
+    const shell = title.closest('dialog') as HTMLDialogElement;
+    const permanent = [...shell.querySelectorAll('button')].find(
+      b => b.textContent?.trim() === 'Delete permanently'
+    );
+    fireEvent.click(permanent!);
+
+    await waitFor(() => expect(hardDelete).toHaveBeenCalledWith('42'));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(await screen.findByText('Profile deleted permanently')).toBeTruthy();
+    expect(screen.getByText(/Nothing remains/)).toBeTruthy();
+    hardDelete.mockRestore();
   });
 });

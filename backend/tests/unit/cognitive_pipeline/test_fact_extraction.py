@@ -62,7 +62,7 @@ class TestFactExtraction:
 
     @pytest.mark.asyncio
     async def test_extract_facts_stores_and_recalls(self, manager, agent, monkeypatch):
-        """Mocked LLM returns facts; they persist under agent_99:facts."""
+        """Mocked LLM returns facts; they persist under the per-agent `facts` key."""
         async def fake_acompletion(**kwargs):
             return SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(
@@ -80,7 +80,7 @@ class TestFactExtraction:
         # Stored in DB under the canonical key
         conn = sqlite3.connect(manager._db_path)
         row = conn.execute(
-            "SELECT value FROM cognitive_memory WHERE key = ?", ("agent_99:facts",)
+            "SELECT value FROM cognitive_memory WHERE key = ?", ("facts",)
         ).fetchone()
         conn.close()
         assert row is not None, "facts row should exist after extract_facts"
@@ -99,7 +99,7 @@ class TestFactExtraction:
         conn = sqlite3.connect(manager._db_path)
         conn.execute(
             "INSERT OR REPLACE INTO cognitive_memory (key, value, created_at, updated_at) VALUES (?, ?, ?, ?)",
-            ("agent_99:facts", json.dumps(["Existing fact"]), ts, ts),
+            ("facts", json.dumps(["Existing fact"]), ts, ts),
         )
         conn.commit()
         conn.close()
@@ -116,7 +116,7 @@ class TestFactExtraction:
 
         conn = sqlite3.connect(manager._db_path)
         row = conn.execute(
-            "SELECT value FROM cognitive_memory WHERE key = ?", ("agent_99:facts",)
+            "SELECT value FROM cognitive_memory WHERE key = ?", ("facts",)
         ).fetchone()
         conn.close()
         facts = json.loads(row[0])

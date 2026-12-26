@@ -3,7 +3,7 @@
 What these tests defend:
 
 - an offer's model id PARSES as a litellm model string, so a typo fails the
-  suite instead of a stranger's first chat (the offers cannot rot);
+  suite instead of a new user's first chat (the offers cannot rot);
 - a CHAT model is never offered for embeddings — the ruling's sharpest point is
   that "whatever is the default" must not stand in for a known capability, so
   the guarantee is structural (no entry) as well as probed (`_can_embed`);

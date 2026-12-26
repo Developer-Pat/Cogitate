@@ -39,6 +39,7 @@ colorable — the pruning picture):
 - [[atlas/api/routers/messaging|Messaging]] — the event bus + the SSE stream (the pub-sub transport; the Boss-Batching pipeline is one consumer)
 - [[atlas/api/routers/testing|Testing]] — the user-testing page: the derived catalog, the runs on disk, the live event stream, and one run started/stopped/retired under the runner's lock
 - [[atlas/api/routers/trash|Trash]] — the shelf registry's one surface: every shelf listed, read, restored, purged and emptied
+- [[atlas/api/routers/web|Web]] — the untracked project design site (`/api/v1/web`, the wiki's reader on the gitignored `web/`)
 ## Services map
 
 Each domain has a service page in [[atlas/services|Services]] with

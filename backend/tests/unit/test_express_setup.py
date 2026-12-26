@@ -87,7 +87,7 @@ class TestPackagedPicks:
         assert not bad, "openrouter picks must be `vendor/model` slugs:\n" + "\n".join(bad)
 
     def test_the_local_picks_name_a_server_and_no_model(self) -> None:
-        """The first-run door: two local rows a stranger can press, both honest about the model."""
+        """The first-run door: two local rows a new user can press, both honest about the model."""
         local = [p for p in packaged_picks() if p["needs_kind"] == "local"]
 
         assert {p["key"] for p in local} == {"ollama-local", "llama-local"}

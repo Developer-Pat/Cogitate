@@ -3,8 +3,8 @@ title: LocalProviders
 type: atlas-page
 path: frontend/src/pages/LocalProviders.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-20
+verified: 2026-12-20
 tags: [type/page, domain/atlas-ui]
 ---
 
@@ -31,13 +31,17 @@ Occupancy leads because the live state is why the page exists; daemon management
 
 ## Occupancy — the read side
 
-`fetchLocalOccupancy()` → `GET /api/v1/providers/local/occupancy`, answering `{daemons[], running[], generated_at}`. Each daemon carries `state`:
+`fetchLocalOccupancy()` → `GET /api/v1/providers/local/occupancy`, answering `{daemons[], running[], generated_at}`. Each daemon carries `state`, `loaded_models` (what it holds now), `available_models` (what it can run — ollama's pulled catalogue, a llama.cpp router server's whole list), `default_model` (the row's own `config.default_model`, the install's model once adopted) and `kind` (the adopt door's vocabulary: `ollama` or `llama`). Each state:
 
-- `healthy` → a `Serving` badge on the card, with the **loaded models** under the name;
+- `healthy` → a `Serving` badge on the card and the daemon's **model list**: one row per `available_models` entry, with a `loaded` badge (when the daemon holds it) and an `install` badge (when it is the row's `default_model`), and a `Use` button. A healthy server with no models says "This server lists no models yet.";
 - `down-by-occupancy` → `Swapped out`, a **choice, not an alert** — the title names who holds the GPU;
 - `down` → `Stopped`.
 
 The idle line (`No local daemon is running`) renders **only** when nothing runs: when a daemon serves, its own card carries the state, so no headline duplicates the grid. `Refresh` re-runs the probe; an occupancy read that fails says so in place rather than showing an empty grid.
+
+## Choosing a model — the adopt press
+
+`Use` on a model row opens the house [[atlas/ui/components/ui/Modal|Modal]] shell at `--dialog-width-md` stating what the press writes — the model becomes the install's model for chat, every enabled capability, the default provider and the shipped agents — and, when another model is loaded, the one-slot tradeoff (it unloads when the chosen model is first used; the daemon loads it on its first request). Confirming calls `adoptLocalModel({ provider_type: daemon.kind, base_url, model })` (`POST /api/v1/providers/local/adopt` — the one adopt path, which matches the row by address), toasts the outcome, then re-reads the occupancy and the provider list. A refusal is an error notification and the confirm stays open. Nothing on the daemon is started or stopped from this page — the existing `Start` / `Start instead` swap handoff is unchanged for a daemon that is not serving.
 
 ## Daemons — the live probe
 
@@ -60,11 +64,12 @@ One card per local provider, auto-probed when the tab opens (the probes are loca
 | `useProviderConfig().testProvider(id)` | `POST /api/v1/providers/config/{id}/test` | the one health check, per card |
 | `useProviderConfig().createProvider/updateProvider` | `POST` / `PUT /api/v1/providers/config[...]` | through the config modal |
 | `fetchLocalOccupancy()` | `GET /api/v1/providers/local/occupancy` | the occupancy read |
+| `adoptLocalModel({provider_type, base_url, model})` | `POST /api/v1/providers/local/adopt` | the model choice's confirm (the one adopt path) |
 | `queueSwapRequest(...)` | none — `localStorage` | the handoff to the Exa chat |
 
 ## State management
 
-Local `useState` plus the `useProviderConfig` hook: `activeTab`, `occupancy` (+ loading/error), `probeResults` (per provider id), `probingIds`, the modal's `showConfigModal`/`modalMode`/`editingProvider`, and `swapTarget`. No store — the swap handoff is the only cross-surface communication and it goes through storage, not state.
+Local `useState` plus the `useProviderConfig` hook: `activeTab`, `occupancy` (+ loading/error), `probeResults` (per provider id), `probingIds`, the modal's `showConfigModal`/`modalMode`/`editingProvider`, `swapTarget`, `adoptTarget` and `adopting`. No store — the swap handoff is the only cross-surface communication and it goes through storage, not state.
 
 ## Related pages
 

@@ -6,7 +6,7 @@ Two callers share the policy, so they cannot drift:
   install has never had the set, and without it the Image Management page and the agent
   profile picker offer nothing of the shipped images. The only files that used to arrive
   were the two faces `agents.shipped._ensure_face` copies as a side effect of seeding Bob
-  and Lois — which is why a stranger's install showed 2 of 15.
+  and Lois — which is why a new user's install showed 2 of 15.
 - **`POST /images/restore-curated`** — the user's recovery press, after deleting curated
   images on purpose.
 

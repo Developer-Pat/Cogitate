@@ -35,9 +35,11 @@ tool-typed collections an agent OWNS).
     slot + the union policy reads both.
   - THE SURFACE (the union policy): an agent's
     tool surface = the UNION of all owned kits' granted tools
-    (tool_collection_permissions), deduped. ANY kit suppresses
-    the GRAS default + the agent_tools links; no kits = the
-    default surface; all-empty kits = no tools (the shallow bot).
+    (tool_collection_permissions), deduped. The kit (or, owning none,
+    the Default Toolkit) is the whole surface — there is no tier
+    default and no agent_tools links; no kits = the default toolkit's
+    grants (zero tools in a fresh install); all-empty kits = no tools
+    (the shallow bot).
   - The kits: Search Kit (7 read/search tools) + Workspace Kit
     (the write/state surface: file-manager, update-sources,
     update-state, file-info, datetime — seeded by

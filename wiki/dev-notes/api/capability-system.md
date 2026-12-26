@@ -4,7 +4,7 @@ category: dev-notes
 subtopic: API
 confidence: high
 created: 2026-10-05
-updated: 2026-10-05
+updated: 2026-12-20
 tags: [type/dev-note, domain/api]
 ---
 
@@ -116,6 +116,9 @@ what a write must send back:
   `unconfigured` | `unknown`, with the reason and when it was read. `available: null` means *never
   checked* — deliberately not `false`, so a surface can say "not checked yet" instead of calling an
   unprobed service broken.
+- **Can this agent run now?** — `GET /api/v1/providers/availability` composes the readiness
+  predicate above with the model check into the per-agent ladder (provider state → model state →
+  runnable verdict). See [[dev-notes/api/availability-sweep|The Availability Sweep]].
 
 ### Change a capability's chain
 
@@ -196,8 +199,9 @@ Three rules the code depends on:
 | the resolver, the ladder, the walk, the constants | `backend/app/domain/providers/capabilities.py` |
 | the read-out and edit endpoints | `backend/app/api/v1/providers/capabilities_router.py` |
 | the configuration rows | `capabilities` + `capability_services` tables |
-| the availability read | `backend/app/domain/providers/availability.py` |
-| the refusal statement | `backend/app/domain/providers/refusal.py` |
+| the availability read + the model verdict | `backend/app/domain/providers/availability.py` |
+| the refusal statement + `chat_readiness` | `backend/app/domain/providers/refusal.py` |
+| the availability sweep (the ladder per agent) | `backend/app/domain/providers/availability_sweep.py` + `api/v1/providers/availability_router.py` |
 | the page | `/providers/capabilities` |
 | the tests | `backend/tests/unit/providers/test_capability_resolver.py`, `test_attempt_chain.py`, `test_refusal.py`, `backend/tests/api/v1/test_capabilities_api.py`, `test_capabilities_write_api.py` |
 
@@ -212,6 +216,7 @@ Three rules the code depends on:
 
 ## Related
 
+- [[dev-notes/api/availability-sweep|The Availability Sweep]] — the ladder per agent, the opt-in live probe
 - [[dev-notes/api/title-capability|The Title Capability]] — one consumer, end to end
 - [[dev-notes/configuration/adding-a-provider|Adding a Provider]] — the rows a service resolves to
 - [[dev-notes/configuration/configuration-surface|The Configuration Surface]] — where settings live

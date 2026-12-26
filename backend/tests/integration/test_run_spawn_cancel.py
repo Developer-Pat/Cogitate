@@ -40,7 +40,7 @@ def _run_processes(run_id: str) -> list[str]:
     their own pytest subprocesses between the two snapshots, so the net reported
     THEIR processes as this run's orphans. Measured in `--group all`: it failed on
     another test's subprocess AND on the shared-db guard's probe fixture — a net
-    wide enough to catch strangers catches the suite itself.
+    wide enough to catch other processes catches the suite itself.
 
     The runner puts `--run-id <id>` into the argv it spawns (see `build_command`),
     so the run's own id is the precise token for "a process belonging to this run".

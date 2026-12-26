@@ -11,6 +11,7 @@ import { useDomainSync } from '../hooks/useDomainSync'
 import { useNavigate } from 'react-router-dom'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { collectionsService } from '../services/domain/CollectionsService'
+import { useNotificationStore } from '../stores/notificationStore'
 import type { Collection, CollectionCreate, CollectionUpdate, CollectionEntityType } from '../types/collections'
 import type { EntityType } from '@/mocks/collectionsData'
 import { CollectionsHeader } from '@/components/features/collections/CollectionsHeader'
@@ -145,7 +146,10 @@ export default function CollectionsManagement() {
       await loadCollections()
       setShowCreateModal(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create collection')
+      useNotificationStore.getState().addError(
+        'Failed to Create',
+        err instanceof Error ? err.message : 'Failed to create collection'
+      )
     }
   }
 
@@ -159,7 +163,10 @@ export default function CollectionsManagement() {
       await loadCollections()
       setEditingCollection(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update collection')
+      useNotificationStore.getState().addError(
+        'Failed to Update',
+        err instanceof Error ? err.message : 'Failed to update collection'
+      )
     }
   }
 
@@ -173,7 +180,10 @@ export default function CollectionsManagement() {
       await loadCollections()
       setDeletingCollection(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete collection')
+      useNotificationStore.getState().addError(
+        'Failed to Delete',
+        err instanceof Error ? err.message : 'Failed to delete collection'
+      )
     }
   }
 

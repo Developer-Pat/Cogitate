@@ -4,7 +4,7 @@ import MacroKeyboard from './MacroKeyboard'
 import LoadingIndicator from './LoadingIndicator'
 import AttachmentPreview from './AttachmentPreview'
 import { BadgeButton } from '@/components/ui/BadgeButton'
-import { Paperclip, PanelLeft, PanelRight, PanelsLeftRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
+import { Paperclip, PanelLeft, PanelRight, PanelsLeftRight, ChevronsDownUp, ChevronsUpDown, Columns2, Maximize2, Minimize2 } from 'lucide-react'
 import { attachmentService } from '@/services/domain/AttachmentService'
 import { useSystemMacrosStore } from '@/stores/macroSetsStore'
 import { useNotificationStore } from '@/stores/notificationStore'
@@ -17,6 +17,12 @@ interface ChatInterfaceProps {
   placeholder?: string
   onStopStreaming?: () => void
   onToggleRightPanel?: () => void
+  /** THE LAYOUT PAIR (2026-12-21, the user's ask): "Toggle both panels" and
+   * "Full screen" — the page owns both panel states (the right panel is page-local,
+   * the rail is in uiStore), so it hands the actions in; the flyout renders them. */
+  onToggleBothPanels?: () => void
+  fullScreen?: boolean
+  onToggleFullScreen?: () => void
   // THE DESELECT + TOSS CONTROLS (2026-09-11, the user's ask): the
   // agent-chat passes both; the Exa chat passes neither, so the pair
   // stays hidden there.
@@ -26,6 +32,12 @@ interface ChatInterfaceProps {
   onDeselectSession?: () => void
   onTossSession?: () => void
   agentId?: string
+  /** THE TOSS ⇄ NEW SLOT: with an active session the button is Toss (red, deletes
+   *  the session and starts a fresh one with the same agent). With NO active
+   *  session it becomes a second New button — blue, the Toss button's own size —
+   *  calling onNewSession (the sidebar New button's action). */
+  hasActiveSession?: boolean
+  onNewSession?: () => void
   // THE EXA-ONLY (2026-08-28, the user's ask): the ACP-actions +
   // the prompt-history live in the INPUT toolbar (just left of the
   // right-panel toggle!) — the agent-chat doesn't pass them → the
@@ -49,12 +61,17 @@ function ChatInterface({
   placeholder = "Type your message...",
   onStopStreaming,
   onToggleRightPanel,
+  onToggleBothPanels,
+  fullScreen = false,
+  onToggleFullScreen,
   // DEPRECATED(2026-09-15): not destructured — the Deselect button moved to
   // SessionManager's header. It stays in the interface above so the page's existing
   // pass-through remains legal, and to keep the removal greppable.
   // onDeselectSession,
   onTossSession,
   agentId,
+  hasActiveSession = true,
+  onNewSession,
   exaConnected,
   onExaAction,
   exaPromptHistory,
@@ -69,7 +86,7 @@ function ChatInterface({
   // click expands all back.
   const [responsesCollapsed, setResponsesCollapsed] = useState(false)
 
-  const { metaTopics, selectedMetaTopicId, selectMetaTopic, macroSets: macros, aKeysMetaTopicId, setSurface, loadMetaTopics, isLoadingMetaTopics, loadAllMacros } = useSystemMacrosStore()
+  const { metaTopics, selectedMetaTopicId, selectMetaTopic, macroSets: macros, aKeysMetaTopicId, setSurface, loadMetaTopics, isLoadingMetaTopics, loadAllMacros, setAgentId, selectedMappingIndex, selectMappingIndex } = useSystemMacrosStore()
 
   // THE SURFACE (2026-09-03, the akeys Phase 5a): this ChatInterface
   // renders for BOTH the agent chat and the Exa page. Which surface
@@ -79,6 +96,13 @@ function ChatInterface({
   useEffect(() => {
     setSurface(surface)
   }, [surface, setSurface])
+
+  // THE AGENT'S OWN FOLDER (Track D, 2026-12-22): on the agent surface the store carries
+  // the selected agent's id so the macro API composes that agent's personal sets + prefers
+  // its selection. Exa (no agent row) clears it.
+  useEffect(() => {
+    setAgentId(surface === 'agent' && agentId ? String(agentId) : null)
+  }, [surface, agentId, setAgentId])
 
   // Auto-select first agent topic on mount and load macros
   useEffect(() => {
@@ -285,7 +309,7 @@ function ChatInterface({
                               {[
                                 // THE CURATED SET (2026-08-30, the
                                 // user's 6-commands question): the
-                                // hermes registry has dozens — this
+                                // agent's registry has dozens — this
                                 // is the useful window; the /new
                                 // (the session reset) + the /memory
                                 // subcommands are now here too.
@@ -375,11 +399,13 @@ function ChatInterface({
 
             {/* Input Container with buttons inside */}
             <div className="border border-[var(--chat-input-border)] rounded-2xl px-3 py-2 bg-[var(--chat-input-bg)]">
-              {/* Message Input */}
+              {/* Message Input. px-1, not p-0: at zero padding the textarea's own clip
+                  edge sits at the text origin and the first glyph's left stem is cut —
+                  an 'h' reads as an 'n'. The wrapper's px-3 is outside the clip. */}
               <div className="form-control mb-1">
                 <textarea
                   ref={textareaRef}
-                  className="textarea w-full resize-none min-h-[50px] max-h-[200px] rounded-xl border-0 focus:outline-none focus:ring-0 p-0 text-[var(--chat-input-text)] bg-transparent"
+                  className="textarea w-full resize-none min-h-[50px] max-h-[200px] rounded-xl border-0 focus:outline-none focus:ring-0 px-1 py-0 text-[var(--chat-input-text)] bg-transparent"
                   placeholder={placeholder}
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
@@ -404,6 +430,8 @@ function ChatInterface({
                       macros={macros}
                       aKeysMetaTopicId={aKeysMetaTopicId}
                       afterAKeys={agentId === 'exa' && onExaAction ? exaToolbar : null}
+                      selectedMappingIndex={selectedMappingIndex}
+                      selectMappingIndex={selectMappingIndex}
                     />
                   </div>
                   <div className="flex flex-col items-end gap-1">
@@ -515,8 +543,13 @@ function ChatInterface({
                         agent. No confirm and no toast: the new blank session is
                         its own confirmation, and the hook logs what was tossed.
                         Disabled mid-stream — tossing a live turn would race the
-                        in-flight write. */}
-                    {onTossSession && (
+                        in-flight write.
+
+                        THE TOSS ⇄ NEW SLOT: with NO active session the button
+                        becomes a second New button — the same geometry, blue
+                        (text-primary, where Toss is text-error) — and calls
+                        onNewSession (the sidebar New button's own action). */}
+                    {onTossSession && (hasActiveSession || !onNewSession ? (
                       <div className="tooltip tooltip-top" data-tip="Toss — delete this session and start a new one with the same agent">
                         <button
                           type="button"
@@ -528,7 +561,19 @@ function ChatInterface({
                           Toss
                         </button>
                       </div>
-                    )}
+                    ) : (
+                      <div className="tooltip tooltip-top" data-tip="Create new session">
+                        <button
+                          type="button"
+                          onClick={() => onNewSession()}
+                          disabled={isStreaming}
+                          aria-label="Create new session"
+                          className="px-2 py-1 text-xs font-semibold rounded-lg transition-colors bg-base-200 text-primary hover:bg-base-300"
+                        >
+                          New
+                        </button>
+                      </div>
+                    ))}
                     {/* THE COLLAPSE-RESPONSES BUTTON (2026-09-01, the user's
                         user's ask — the input widget, LEFT of the
                         right-panel toggle): collapses every response
@@ -642,6 +687,37 @@ function ChatInterface({
                             Toggle navigation
                           </button>
                         </li>
+                        {/* THE PAIR (2026-12-21, the user's ask): one toggle for both
+                            panels — hides both when both are visible, shows both
+                            otherwise. */}
+                        <li>
+                          <button
+                            type="button"
+                            disabled={!onToggleBothPanels}
+                            className="flex items-center gap-2 text-sm disabled:opacity-40"
+                            onClick={(e) => { e.stopPropagation(); onToggleBothPanels?.() }}
+                          >
+                            <Columns2 className="w-4 h-4" />
+                            Toggle both panels
+                          </button>
+                        </li>
+                        {/* FULL SCREEN: both panels away + the browser's own full
+                            screen mode; leaving it restores the panels. */}
+                        <li>
+                          <button
+                            type="button"
+                            disabled={!onToggleFullScreen}
+                            className="flex items-center gap-2 text-sm disabled:opacity-40"
+                            onClick={(e) => { e.stopPropagation(); onToggleFullScreen?.() }}
+                          >
+                            {fullScreen ? (
+                              <Minimize2 className="w-4 h-4" />
+                            ) : (
+                              <Maximize2 className="w-4 h-4" />
+                            )}
+                            {fullScreen ? 'Exit full screen' : 'Full screen'}
+                          </button>
+                        </li>
                       </ul>
                     </div>
                   </div>
@@ -702,17 +778,27 @@ export default memo(ChatInterface, (prevProps, nextProps) => {
   const disabledSame = prevProps.disabled === nextProps.disabled
   const placeholderSame = prevProps.placeholder === nextProps.placeholder
   const agentIdSame = prevProps.agentId === nextProps.agentId
+  const hasActiveSessionSame = prevProps.hasActiveSession === nextProps.hasActiveSession
+  const onNewSessionSame = prevProps.onNewSession === nextProps.onNewSession
   const onSendMessageSame = prevProps.onSendMessage === nextProps.onSendMessage
   const onStopStreamingSame = prevProps.onStopStreaming === nextProps.onStopStreaming
   const onToggleRightPanelSame = prevProps.onToggleRightPanel === nextProps.onToggleRightPanel
+  const onToggleBothPanelsSame = prevProps.onToggleBothPanels === nextProps.onToggleBothPanels
+  const fullScreenSame = prevProps.fullScreen === nextProps.fullScreen
+  const onToggleFullScreenSame = prevProps.onToggleFullScreen === nextProps.onToggleFullScreen
 
   return (
     isStreamingSame &&
     disabledSame &&
     placeholderSame &&
     agentIdSame &&
+    hasActiveSessionSame &&
+    onNewSessionSame &&
     onSendMessageSame &&
     onStopStreamingSame &&
-    onToggleRightPanelSame
+    onToggleRightPanelSame &&
+    onToggleBothPanelsSame &&
+    fullScreenSame &&
+    onToggleFullScreenSame
   )
 })

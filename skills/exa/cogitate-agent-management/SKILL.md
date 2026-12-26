@@ -1,6 +1,6 @@
 ---
 name: cogitate-agent-management
-description: "The agent lifecycle playbook — create, verify, reassign, remove, restore. Read when the user asks to add/remove an agent, assign or change an agent's model/provider, or cycle agents through the pool. Names are unique; agents are characters; the llama row wants the full gguf path; team-join is required for chat visibility; verify by chat-testing on the assigned model."
+description: "The agent lifecycle playbook — create, verify, reassign, remove, restore. Read when the user asks to add/remove an agent, assign or change an agent's model/provider, or cycle agents through the pool. Names are unique; agents are characters; the llama row wants the model name the router lists; team-join is required for chat visibility; verify by chat-testing on the assigned model."
 version: 1.0.0
 author: Cogitate Team
 tags: [cogitate, agents, lifecycle, configuration]
@@ -27,10 +27,10 @@ verified live).
 - POST /agents requires {name, provider, model} (+ optional
   description, system_prompt, image).
 - **Model strings are provider-specific**: the llama (local)
-  provider uses the FULL gguf path (e.g.
-  <llama-model-dir>/<model>.gguf — no short alias);
-  ollama uses short names (e.g. codellama:latest); the cloud
-  providers use their catalog ids.
+  provider is a llama.cpp ROUTER — use the model NAME that
+  `GET 127.0.0.1:8080/v1/models` lists (e.g. Bonsai-27B-Q1_0, no
+  .gguf, no path); ollama uses short names (e.g. codellama:latest);
+  the cloud providers use their catalog ids.
 - Defaults arrive sane (temperature 0.7, max_tokens 2000, top_p
   0.9, delegation on) — no need to set them unless the role needs
   different values.

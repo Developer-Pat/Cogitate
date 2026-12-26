@@ -353,6 +353,173 @@ describe('the per-update markdown parse count (the streaming arc, Phase A)', () 
   })
 })
 
+// ── THE CHAT AUTO-SCROLL MODE (2026-12-21) ─────────────────────────────────
+// Settings → Appearance picks the mode: 'always' pins, 'off' never moves the view,
+// and 'onDemand' follows the live tail ONLY after the reader asks (scrolled to the
+// bottom or pressed Latest) — a stream never chases by itself, and the arm resets
+// on the next turn (a new user message). The scroll container is a plain div;
+// its geometry is defined on the element (jsdom reports 0 for both).
+describe('the chat auto-scroll mode', () => {
+  const msg = (content: string, id: string, role: 'user' | 'assistant' = 'assistant') => ({
+    id,
+    role,
+    content,
+    timestamp: new Date('2026-12-21T12:00:00Z'),
+  })
+
+  const withMode = (mode: 'onDemand' | 'always' | 'off') => {
+    vi.mocked(useSettingsStore).mockImplementation((selector) =>
+      selector({
+        settings: { general: { showPipelineIndicators: false }, appearance: { chatAutoScroll: mode } },
+      } as never),
+    )
+  }
+
+  const scrollable = (container: HTMLElement) => {
+    const scroller = container.querySelector('.overflow-y-auto') as HTMLElement
+    Object.defineProperty(scroller, 'scrollHeight', { value: 800, configurable: true })
+    Object.defineProperty(scroller, 'clientHeight', { value: 200, configurable: true })
+    return scroller
+  }
+
+  const setHeight = (scroller: HTMLElement, value: number) => {
+    Object.defineProperty(scroller, 'scrollHeight', { value, configurable: true })
+  }
+
+  afterEach(() => {
+    vi.mocked(useSettingsStore).mockReset()
+    vi.mocked(useSettingsStore).mockImplementation((s) =>
+      s({ settings: { general: { showPipelineIndicators: false } } } as never),
+    )
+  })
+
+  it("'off' never moves the view", () => {
+    withMode('off')
+    const first = msg('First.', 'm1')
+    const { container, rerender } = render(<ResponseStream messages={[first]} isStreaming={false} />)
+    const scroller = scrollable(container)
+    scroller.scrollTop = 123
+    rerender(<ResponseStream messages={[first, msg('Second.', 'm2')]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(123)
+  })
+
+  it("'always' pins to the bottom on every new message, even when scrolled away", () => {
+    withMode('always')
+    const first = msg('First.', 'm1')
+    const { container, rerender } = render(<ResponseStream messages={[first]} isStreaming={false} />)
+    const scroller = scrollable(container)
+    scroller.scrollTop = 0
+    rerender(<ResponseStream messages={[first, msg('Second.', 'm2')]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(800)
+  })
+
+  it("'onDemand': a new message jumps to it while at the bottom, and the jump does not arm the follow", () => {
+    withMode('onDemand')
+    const first = msg('First.', 'm1')
+    const { container, rerender } = render(<ResponseStream messages={[first]} isStreaming={false} />)
+    const scroller = scrollable(container)
+    scroller.scrollTop = 0
+
+    const second = msg('Second.', 'm2')
+    rerender(<ResponseStream messages={[first, second]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(800) // jumped to the new message
+
+    // the jump's own at-bottom scroll event is not the reader asking to follow
+    fireEvent.scroll(scroller)
+
+    // the answer streams: the text grows in place — the view stays where it is
+    setHeight(scroller, 1200)
+    rerender(
+      <ResponseStream messages={[first, { ...second, content: 'Second. More text.' }]} isStreaming={true} />,
+    )
+    expect(scroller.scrollTop).toBe(800)
+  })
+
+  it("'onDemand': scrolling to the bottom arms the follow; scrolling away stops it", () => {
+    withMode('onDemand')
+    const first = msg('First.', 'm1')
+    const second = msg('Second.', 'm2')
+    const { container, rerender } = render(<ResponseStream messages={[first, second]} isStreaming={true} />)
+    const scroller = scrollable(container)
+
+    // the reader scrolls up to read from the start: the next chunk leaves the view alone
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller)
+    setHeight(scroller, 900)
+    rerender(<ResponseStream messages={[first, { ...second, content: 'Second. More' }]} isStreaming={true} />)
+    expect(scroller.scrollTop).toBe(0)
+
+    // the reader scrolls to the bottom: that asks to follow the live tail
+    scroller.scrollTop = 700 // 900 - 700 = 200 <= 200 + 50 -> at the bottom
+    fireEvent.scroll(scroller)
+    setHeight(scroller, 1000)
+    rerender(<ResponseStream messages={[first, { ...second, content: 'Second. More again' }]} isStreaming={true} />)
+    expect(scroller.scrollTop).toBe(1000)
+
+    // scrolling away stops it again
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller)
+    setHeight(scroller, 1100)
+    rerender(<ResponseStream messages={[first, { ...second, content: 'Second. More again and more' }]} isStreaming={true} />)
+    expect(scroller.scrollTop).toBe(0)
+  })
+
+  it("'onDemand': the next turn resets the arm — a new user message starts its answer unfollowed", () => {
+    withMode('onDemand')
+    const first = msg('First.', 'm1')
+    const second = msg('Second.', 'm2')
+    const { container, rerender } = render(<ResponseStream messages={[first, second]} isStreaming={false} />)
+    const scroller = scrollable(container)
+
+    // the reader arms the follow this turn
+    scroller.scrollTop = 600
+    fireEvent.scroll(scroller)
+    setHeight(scroller, 900)
+    rerender(<ResponseStream messages={[first, { ...second, content: 'Second. More' }]} isStreaming={true} />)
+    expect(scroller.scrollTop).toBe(900)
+
+    // THE NEXT TURN: the user sends a message — the view jumps to it (at the bottom)
+    const userTurn = msg('Next question', 'm3', 'user')
+    setHeight(scroller, 1100)
+    rerender(<ResponseStream messages={[first, second, userTurn]} isStreaming={false} />)
+    expect(scroller.scrollTop).toBe(1100)
+
+    // its answer is appended and streams: the arm was reset, so the view does not chase
+    const answer = msg('Answer.', 'm4')
+    setHeight(scroller, 1300)
+    rerender(<ResponseStream messages={[first, second, userTurn, answer]} isStreaming={true} />)
+    expect(scroller.scrollTop).toBe(1300)
+    setHeight(scroller, 1500)
+    rerender(
+      <ResponseStream
+        messages={[first, second, userTurn, { ...answer, content: 'Answer. More' }]}
+        isStreaming={true}
+      />,
+    )
+    expect(scroller.scrollTop).toBe(1300)
+  })
+
+  it('the Latest chip appears when scrolled away, and jumping to it arms the follow', () => {
+    withMode('onDemand')
+    const first = msg('First.', 'm1')
+    const second = msg('Second.', 'm2')
+    const { container, rerender } = render(<ResponseStream messages={[first, second]} isStreaming={true} />)
+    const scroller = scrollable(container)
+
+    expect(screen.queryByRole('button', { name: 'Jump to the newest content' })).toBeNull()
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller) // the reader scrolls up: away from the bottom
+
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to the newest content' }))
+    expect(scroller.scrollTop).toBe(800)
+
+    // and it armed the follow: the next streaming chunk is followed
+    setHeight(scroller, 1000)
+    rerender(<ResponseStream messages={[first, { ...second, content: 'Second. More' }]} isStreaming={true} />)
+    expect(scroller.scrollTop).toBe(1000)
+  })
+})
+
 // ── THE EMPTY STATE ─────────────────────────────────────────────────────────
 describe('the empty state — no session open', () => {
   beforeEach(() => {
@@ -370,5 +537,12 @@ describe('the empty state — no session open', () => {
         'No active session. Press the New button (upper right) or select a session from the session panel to get started.',
       ),
     ).toBeTruthy()
+  })
+
+  it('a fresh session with no messages says so instead of "No active session"', () => {
+    render(<ResponseStream messages={[]} isStreaming={false} hasSession />)
+
+    expect(screen.getByText('No messages yet — send a message to get started.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('No active session')
   })
 })

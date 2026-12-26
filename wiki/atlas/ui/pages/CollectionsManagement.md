@@ -3,15 +3,15 @@ title: Collections Management
 type: atlas-page
 path: frontend/src/pages/CollectionsManagement.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [type/page, domain/atlas-ui]
 ---
 # Collections Management
 
 **Component**: `frontend/src/pages/CollectionsManagement.tsx`
 **Route**: `/collections` (`frontend/src/config/routes.ts`, title "Collections", `requiresAuth: true`)
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-21
 
 ## Purpose
 
@@ -27,7 +27,8 @@ The hub for entity collections — tools, providers, macro sets, templates. Pick
 - **Grid/list toggle** — `CollectionsHeader` sets the view, `CollectionsSection` applies the layout classes.
 - **Active-filter badges** — type and search with one-click clearing, plus a "No results" indicator.
 - **Empty state** — `EmptyState` with a contextual create CTA.
-- **Loading spinner and error alert with Retry** — Retry re-invokes `loadCollections`.
+- **Loading spinner and error alert with Retry** — Retry re-invokes `loadCollections`; the alert covers a load failure only.
+- **Mutation failures are toasts** — create / update / delete failures raise a notification with the server's own sentence (a duplicate name is a 409: `A collection named "<name>" already exists.`) and the modal stays open to correct the input.
 - **Navigation** — opening a collection goes to `/collections/{id}`.
 
 ## Components Used
@@ -61,11 +62,11 @@ The hub for entity collections — tools, providers, macro sets, templates. Pick
 4. **Edit** — `updateCollection(id, updates)` → `PUT /api/v1/collections/{id}` → reload → close.
 5. **Delete** — `deleteCollection(id)` → `DELETE /api/v1/collections/{id}` → reload → close.
 6. **Open** — navigate to `/collections/{collectionId}`.
-7. Mutation failures surface as the page's inline error alert, not a modal error.
+7. Mutation failures (create / update / delete) raise a toaster notification carrying the server's sentence and keep the modal open; the page's `error` alert covers a load failure only.
 
 ## State
 
-No Zustand/Redux reads. Local `useState` only: collections, loading, error, view mode, filters, sort, modal targets. `CollectionsService` keeps an in-memory list cache with a two-minute TTL for unfiltered listings; create, update and delete invalidate it. All HTTP goes through `apiClient`; the service logs through `frontendLoggingService`.
+Local `useState` only: collections, loading, error (load failures), view mode, filters, sort, modal targets. Mutation failures go through the notification store (`useNotificationStore.getState().addError`) — a call, not a subscription. `CollectionsService` keeps an in-memory list cache with a two-minute TTL for unfiltered listings; create, update and delete invalidate it. All HTTP goes through `apiClient`; the service logs through `frontendLoggingService`.
 
 ## API Endpoints Called
 

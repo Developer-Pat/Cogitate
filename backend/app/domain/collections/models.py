@@ -84,7 +84,8 @@ class Collection(Base):
     # Indexes
     __table_args__ = (
         Index('ix_collections_user_entity_type', 'user_key', 'entity_type'),
-        Index('ix_collections_name_user', 'user_key', 'name'),
+        # One collection per name per user: duplicates make the pickers ambiguous (see 0005).
+        Index('ix_collections_name_user', 'user_key', 'name', unique=True),
     )
 
     def __repr__(self) -> str:

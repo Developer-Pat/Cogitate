@@ -145,7 +145,7 @@ async def search_rag(
     """Search the RAG knowledge index.
 
     THE EXPERTISE WIRING (2026-08-22): the search-knowledge handler was
-    registered in the internal tool registry (unreachable by Exa's Hermes
+    registered in the internal tool registry (unreachable by Exa's
     session). This exposes the same capability over HTTP: embed the query,
     ANN-search the doc_chunks index, return the verified hits.
 

@@ -5,13 +5,13 @@ category: issues
 order: 9
 confidence: high
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-25
 tags: [type/issue, domain/packaging, domain/repository]
 ---
 
 # What the image pins, and how a tag becomes an image — the GitHub interface, round two
 
-**Status**: **RULED — A (a–d) (2026-12-18).** `node:22-slim` pinned by digest with uv installing
+**Status**: **LANDED — `7daac1a` (Dockerfile), `046ec5c` (workflow), shipped on release 0.1.6 (`9a0677e`)** *(ruled 2026-12-18: A, a–d)*. `node:22-slim` pinned by digest with uv installing
 Python 3.14; a two-stage build (`npm ci` + `npm run build` → `uv sync --frozen`); the tag-triggered
 workflow builds, smoke-checks `/api/v1/health`, then pushes `ghcr.io/developer-pat/cogitate:<version>`
 + `:latest` with `GITHUB_TOKEN`; the tag must equal the `pyproject.toml` version. Sequencing:

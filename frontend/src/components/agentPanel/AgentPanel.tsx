@@ -1,5 +1,5 @@
 /**
- * AgentPanel — external agent (Hermes/OpenClaw) side panel.
+ * AgentPanel — external ACP agent side panel.
  *
  * Help-style right-drawer (same pattern as HelpModal: fixed overlay,
  * slides in from the right, does NOT shrink the layout). Own chat
@@ -283,7 +283,7 @@ export function AgentPanel() {
   // SYNCHRONOUS in-flight guard (2026-08-13, Exa_dialog_04): React
   // state updates are async — two sends in the same tick (a pending
   // hand-off Send + a typed prompt Send) both read busy=false and
-  // both fire, so Hermes queues one ("Queued for the next turn").
+  // both fire, so the agent queues one ("Queued for the next turn").
   // The ref is set BEFORE the WS write, so the second send sees it.
   const busyRef = useRef(false);
   // single choke point for clearing the busy state (state + ref)
@@ -510,6 +510,16 @@ export function AgentPanel() {
             if (!inactiveNotifiedRef.current) {
               inactiveNotifiedRef.current = true;
               addError('Exa', String(msg.message || 'Exa is not active — activate it on the Exa page.'));
+            }
+            clearBusy();
+          } else if (msg.type === 'status' && msg.status === 'unrunnable') {
+            // THE RUNTIME GATE (2026-12-19): Exa is active, but this box cannot run its
+            // runtime — the probe's own sentence, said ONCE; latch the socket like
+            // `inactive` so the reconnect cannot retry a spawn the probe says is impossible.
+            inactiveRef.current = true;
+            if (!inactiveNotifiedRef.current) {
+              inactiveNotifiedRef.current = true;
+              addError('Exa', String(msg.message || 'Exa cannot run here — its runtime is missing.'));
             }
             clearBusy();
           } else if (msg.type === 'status' && msg.status === 'error') {

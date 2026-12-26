@@ -9,6 +9,7 @@ import type { ConversationSession } from '@/types/agentInteraction'
 import SessionList from './SessionList'
 import PromptHistoryList from './PromptHistoryList'
 import { BadgeButton } from '@/components/ui/BadgeButton'
+import { startNewSession } from '@/utils/newSessionFeedback'
 // New imports use the `@` locator (the house rule — one definition, every consumer);
 // the older hand-computed climbs beside it are the banked codemod's business.
 import PortalTooltip from '@/components/ui/PortalTooltip'
@@ -354,30 +355,13 @@ export default function SessionManager({
           {onNewSession && (
             <div className="tooltip tooltip-bottom" data-tip="Create new session">
               <BadgeButton
-                onClick={() => {
+                onClick={() => startNewSession(onNewSession, addNotification, {
                   // THE EXA VARIANT (2026-09-04): no agent to select —
                   // the New button creates the exa session directly.
-                  if (variant === 'agent' && !selectedAgent) {
-                    addNotification({
-                      type: 'warning',
-                      title: 'No Agent Selected',
-                      message: 'Please select an agent first to create a new session',
-                      duration: 3000
-                    })
-                    return
-                  }
-
-                  onNewSession()
-
-                  addNotification({
-                    type: 'success',
-                    title: 'New Session Ready',
-                    message: variant === 'exa'
-                      ? 'New Exa chat started — send a message to name it'
-                      : `Start chatting to save the session with ${selectedAgent?.name}`,
-                    duration: 2000
-                  })
-                }}
+                  variant,
+                  hasAgent: !!selectedAgent,
+                  agentName: selectedAgent?.name,
+                })}
               >
                 New
               </BadgeButton>

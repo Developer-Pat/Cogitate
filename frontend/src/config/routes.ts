@@ -268,7 +268,7 @@ export const routes: RouteConfig[] = [
     path: '/agent-integration',
     component: AgentIntegration,
     title: 'Exa Config',
-    description: 'Configure Exa — the external consulting agent (Hermes/OpenClaw) connection',
+    description: 'Configure Exa — the external consulting agent (ACP) connection',
     requiresAuth: true,
     icon: 'cpu-chip',
     breadcrumb: 'Exa Agent'
@@ -541,6 +541,17 @@ export const routes: RouteConfig[] = [
     requiresAuth: false,
     icon: 'book-open',
     breadcrumb: 'Wiki'
+  },
+  {
+    // THE UNTRACKED PROJECT SITE (`web/`, gitignored, served by /api/v1/web) — the
+    // same viewer as the wiki, for working project design pages that are never committed.
+    path: '/web/*',
+    component: WikiViewer,
+    title: 'Web',
+    description: 'Project design pages — the untracked internal site',
+    requiresAuth: false,
+    icon: 'book-open',
+    breadcrumb: 'Web'
   },
   {
     path: '*',

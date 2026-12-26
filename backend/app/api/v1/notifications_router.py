@@ -54,10 +54,41 @@ class NotificationsTestPayload(BaseModel):
     link_label: str | None = Field(default=None, max_length=100)
 
 
+class NotificationsAnnouncePayload(BaseModel):
+    """A real announcement published through the real bus from OUTSIDE the server process.
+
+    `/test` is the test affordance and stamps its events `notifications-test`; this is the
+    general door for a decision the app made on the command line (an agent install), with its
+    own `kind` — the topic is `notify:<kind>`.
+    """
+
+    title: str = Field(min_length=1, max_length=200)
+    message: str = ""
+    type: str = Field(default="info", pattern="^(info|success|warning|error)$")
+    from_: str | None = Field(default=None, alias="from")
+    kind: str = Field(default="announce", max_length=60, pattern=r"^[a-z0-9_-]+$")
+
+
 @router.get("/config")
 async def get_config(db=Depends(_db)):
     """The current notification preferences."""
     return await get_notifications_config(db)
+
+
+@router.post("/announce")
+async def announce_notification(payload: NotificationsAnnouncePayload):
+    """Publish an announcement through the real bus — the SSE carries it to every open tab."""
+    from app.domain.messaging.services import publish
+
+    body = {
+        "title": payload.title,
+        "message": payload.message,
+        "type": payload.type,
+        "from": payload.from_ or "system",
+        "kind": payload.kind,
+    }
+    publish(f"notify:{payload.kind}", body)
+    return {"ok": True, "title": payload.title, "type": payload.type, "kind": payload.kind}
 
 
 @router.post("/test")

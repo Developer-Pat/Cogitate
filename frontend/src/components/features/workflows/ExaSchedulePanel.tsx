@@ -4,9 +4,8 @@
  * "Tell Exa to set a schedule" — natural language → the trigger
  * API (PUT /api/v1/triggers/{id}). The panel streams the ACP events
  * and SHOWS THE TOOL CALLS (the guard: the user sees exactly what
- * Exa did). Nothing on the write path validates the cron — the
- * scheduler refuses to arm a job whose expression is not five
- * parts, and logs why.
+ * Exa did). The write path refuses a malformed or unarmable schedule
+ * (422 — ScheduleConfig at the router); only what passes is stored.
  *
  * Uses the same /api/v1/external-agent/ws bridge as the Agent
  * Panel / ConsultComposer.

@@ -1,7 +1,7 @@
 """The acceptance check — one verdict, one number, honest exit codes.
 
 `./cogitate.sh verify` is what the install page and the agent skill quote, so what it PRINTS
-and what it EXITS must both be defensible: a stranger is told `remaining`, and a script that
+and what it EXITS must both be defensible: a new user is told `remaining`, and a script that
 calls it must not read a broken install as a working one.
 """
 
@@ -122,7 +122,7 @@ def test_a_fix_it_link_names_the_TAB_that_fixes_it():
     """A page-level link is one tab away from its fix — measured on a from-zero install.
 
     The Provider Dashboard opens on CURATED (recommendations), so a chat item that linked to
-    `/provider-dashboard` landed a stranger on a page about curated models, with the default-model
+    `/provider-dashboard` landed a new user on a page about curated models, with the default-model
     picker one tab away. Each href must name the tab, not the page.
     """
     from app.domain.providers import readiness

@@ -1680,6 +1680,10 @@ async def generate_stream(
 
             preferred_providers=list(getattr(context.agent, 'preferred_providers', None) or []),
 
+            skills=list(getattr(context.agent, 'skills', None) or []),
+
+            folder=str(getattr(context.agent, 'workspace_key', '') or ''),
+
         )
 
 
@@ -1759,6 +1763,13 @@ async def generate_stream(
         publish(_topic, {**_payload, "kind": "context_built"})
         yield sse_from_builder((_topic, _payload))
 
+        # The builder's additions to the system prompt (the skill_aware builder's
+        # [Skills] block) reach the request here — the messages were assembled before
+        # the builder ran.
+        from app.api.v1.chat.context import append_builder_block
+
+        append_builder_block(request_kwargs, system_prompt, pipeline_context.system_prompt)
+
 
 
         # Initialize memory manager instance for this request
@@ -1829,6 +1840,7 @@ async def generate_stream(
                 id=context.agent_id,
                 name=context.agent_name,
                 description=getattr(context.agent, 'description', '') if hasattr(context.agent, 'description') else '',
+                folder=str(getattr(context.agent, 'workspace_key', '') or ''),
             )
             try:
                 summaries = await memory_manager.recall_summaries(
@@ -2005,6 +2017,13 @@ async def generate_stream(
 
         accumulated_content = ""
 
+        # WHETHER THE ANSWER IS THE APP'S OWN SENTENCE (2026-12-20): every place the loop
+        # composes the reply itself — a provider-failure statement, a failure sentence, the
+        # blocked-loop message — sets this, and a later model pass that replaces the text
+        # clears it. Finalize needs it: the app's notice must not be billed (finalization.py,
+        # `notice_without_spend`).
+        _answer_is_notice = False
+
         tool_calls_to_execute: list[dict[str, Any]] = []
 
         result_holder = {"result": None}  # Mutable container for result
@@ -2117,6 +2136,7 @@ async def generate_stream(
                             _statement,
                         )
                         accumulated_content = _statement
+                        _answer_is_notice = True
                         break
 
                     try:
@@ -2227,6 +2247,7 @@ async def generate_stream(
                             accumulated_content = failure_sentence(
                                 context, "the response stream failed to complete. Try again."
                             )
+                            _answer_is_notice = True
 
                             logger.warning("⚠️ Fallback response had no choices, using default error message")
 
@@ -2237,6 +2258,7 @@ async def generate_stream(
                         accumulated_content = failure_sentence(
                             context, "the answer took too long to arrive. Try again."
                         )
+                        _answer_is_notice = True
 
                         logger.error("❌ Fallback response timed out after 30 seconds")
 
@@ -2245,6 +2267,7 @@ async def generate_stream(
                         accumulated_content = failure_sentence(
                             context, "the last attempt failed. Try again."
                         )
+                        _answer_is_notice = True
 
                         logger.error(f"❌ Fallback generation failed: {e}", exc_info=True)
 
@@ -2493,6 +2516,7 @@ async def generate_stream(
                         logger.warning("⚠️ Fallback response had no choices, using error message")
 
                         accumulated_content = error_message
+                        _answer_is_notice = True
 
                         
 
@@ -2501,6 +2525,7 @@ async def generate_stream(
                     logger.error(f"❌ Failed to generate fallback response: {e}", exc_info=True)
 
                     accumulated_content = error_message
+                    _answer_is_notice = True
 
                 
 
@@ -2646,6 +2671,8 @@ async def generate_stream(
                 )
             else:
                 accumulated_content = _answer_result.accumulated_content or accumulated_content
+                if _answer_result.accumulated_content:
+                    _answer_is_notice = False  # the model wrote this text
                 stream_result = _answer_result
                 _judge_answer_pass(context, _answer_result, request_kwargs, accumulated_content)
 
@@ -2720,6 +2747,7 @@ async def generate_stream(
                         yield f"data: {json.dumps({'delegate': {'agent_id': decision.target_agent_id, 'response': text}})}\n\n"
                         yield f"data: {json.dumps({'content': text})}\n\n"
                         accumulated_content = text
+                        _answer_is_notice = False  # another agent's model wrote this text
                     else:
                         logger.error("Conduit: delegation failed — %s", result.get("error"))
                         yield f"data: {json.dumps({'error': f'Delegation failed: {result.get("error")}'})}\n\n"
@@ -2838,6 +2866,7 @@ async def generate_stream(
                     # only as a fallback when the deep pass came back
                     # empty (the last non-empty deep content wins).
                     accumulated_content = deep_content
+                    _answer_is_notice = False  # the deep pass's model wrote this text
                 # THE HARD PLUG (D.3) at the deep pass's boundary: the deep
                 # content above is the newest answer, so a stop keeps THAT, and
                 # nothing further is started for this turn.
@@ -2940,6 +2969,7 @@ async def generate_stream(
                     # below must not claim it did, and this answer is the pass's.
                     deep_content_seen = True
                     accumulated_content = _deep_answer.accumulated_content
+                    _answer_is_notice = False  # the deep pass's answer wrote this text
                     stream_result = _deep_answer
                     _judge_answer_pass(context, _deep_answer, request_kwargs, accumulated_content)
             if not deep_content_seen:
@@ -2988,6 +3018,8 @@ async def generate_stream(
                     name=context.agent_name,
 
                     description=getattr(context.agent, 'description', '') if hasattr(context.agent, 'description') else '',
+
+                    folder=str(getattr(context.agent, 'workspace_key', '') or ''),
 
                 )
 
@@ -3189,6 +3221,15 @@ async def generate_stream(
             )
             _nothing_said = _nothing_to_show_sentence(context, accumulated_content, _rounds)
 
+        # THE TURN'S OWN TOKENS: the account holds the provider-reported usage summed over
+        # every call of the turn (tool loop + answer pass). Passing none made the finalize
+        # see 0/0 and fall back to character estimates — a 6-call turn that billed 96,438 in /
+        # 5,135 out logged 3,808 / 632. The estimate remains the fallback when nothing was
+        # recorded (no account, or a provider that reports nothing).
+        _account = _turn_state_of(context)
+        _turn_prompt_tokens = getattr(_account, "input_tokens", 0) or 0
+        _turn_completion_tokens = getattr(_account, "output_tokens", 0) or 0
+
         metadata = await finalize_response(
 
             context=context,
@@ -3196,6 +3237,8 @@ async def generate_stream(
             result=StreamResult(
 
                 chunk_count=1, accumulated_content=accumulated_content,
+                prompt_tokens=_turn_prompt_tokens,
+                completion_tokens=_turn_completion_tokens,
 
                 # THE THINKING SEGREGATION (2026-08-24): carry the
                 # last stream result's reasoning into the finalize —
@@ -3230,12 +3273,17 @@ async def generate_stream(
             # THE NOTE ON THE MESSAGE (D.2): what the turn crossed rides the done
             # frame's metadata (the bubble reads it) and the saved row (a
             # reloaded turn still says it).
-            turn_state=_turn_state_of(context),
+            turn_state=_account,
 
             # THE TURN THAT PRODUCED NOTHING (2026-09-23): the sentence to persist
             # instead of an empty message — a turn that stopped and explains why
             # is not silence, and it survives the reload.
             nothing_said=_nothing_said,
+
+            # WHETHER THE TEXT IS THE APP'S OWN NOTICE (2026-12-20): finalize must not bill a
+            # refused call as a paid success using the notice's characters (see finalization.py,
+            # `notice_without_spend`).
+            answer_is_notice=_answer_is_notice,
 
             # THE TOOL NUMBERS (the tool-reliability arc, F5): the tracker's summary
             # rides the row's meta AND the done frame's metadata. Passed IN because
@@ -3688,9 +3736,18 @@ async def _open_stream_with_failover(
         pricing = None
         if db is not None:
             from app.domain.providers.cache_service import ProviderModelCacheService
+            from app.domain.providers.price_catalog import price_for_call
 
             pricing = await ProviderModelCacheService().pricing_for_model(
                 db, candidate.provider or "", candidate.model or ""
+            )
+            # The same tier-at-call-time rule the usage cost uses, so the turn's own cost fields
+            # and its usage row agree about a windowed vendor's price.
+            pricing = price_for_call(
+                candidate.provider or "",
+                candidate.model or "",
+                pricing,
+                provider_type=getattr(candidate, "provider_type", None),
             )
 
         return await asyncio.wait_for(

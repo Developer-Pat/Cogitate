@@ -1,12 +1,13 @@
 """An owned kit is the tool surface: kits union and dedupe, an empty kit means no tools.
 
-THE POLICY: if an agent OWNS any TOOL-typed collection (a kit),
-the kits ARE the surface — the GRAS default is suppressed. The
-surface = the UNION of all owned kits' granted tools (deduped).
+THE POLICY: the agent OWNS its kits — the kits ARE the whole
+surface (the union of their granted tools, deduped). An agent
+that owns NO kit gets the DEFAULT TOOLKIT's grants — ZERO tools
+in a fresh install. There is no tier default.
 States:
-1. no kit -> the current default surface (unchanged)
-2. one kit with granted tools -> ONLY the kit's tools
-3. N kits -> the UNION of their tools (the _35 plural rule)
+1. no kit -> the default toolkit's grants (zero tools)
+2. one kit with granted tools -> the kit's tools
+3. N kits -> the UNION of their tools (the plural rule)
 4. an EMPTY kit (or all-empty kits) -> NO tools (the shallow-bot)
 5. the JOIN row alone (no slot) -> the surface (the migration
    path — the agent_kits row is the truth)
@@ -150,13 +151,13 @@ async def _grant_tool_to_kit(db, collection_id: str, tool_id: str) -> None:
 
 class TestToolkitPolicy:
     @pytest.mark.anyio
-    async def test_no_kit_keeps_the_default(self, setup_toolkit_db):
-        """No kit -> the default surface (GRAS + the enabled link)."""
+    async def test_no_kit_gets_the_default_toolkit(self, setup_toolkit_db):
+        """No kit -> the DEFAULT TOOLKIT's grants — zero tools in a fresh
+        install. The enabled link on the agent does NOT leak in: the kit (or
+        the default toolkit) is the whole surface."""
         service = ToolExecutionService(setup_toolkit_db)
         tools = await service.get_enabled_tools_for_agent("123")
-        assert len(tools) >= 1
-        names = {t["function"]["name"] for t in tools}
-        assert "calculator" in names
+        assert tools == []
 
     @pytest.mark.anyio
     async def test_kit_with_tools_is_the_surface(self, setup_toolkit_db):
@@ -189,9 +190,9 @@ class TestToolkitPolicy:
     @pytest.mark.anyio
     async def test_team_membership_is_not_a_kit(self, setup_toolkit_db):
         """Being a MEMBER of an agent-typed collection (a team) is
-        NOT owning a kit — kit_id is unset, the default surface
-        stays (the chat selector's team collections). The agent
-        OWNS a kit only via its direct kit_id reference."""
+        NOT owning a kit — kit_id is unset, so the agent gets the
+        default toolkit (zero tools). The agent OWNS a kit only via
+        its direct references (the join or the slot)."""
         db = setup_toolkit_db
         import uuid
         coll = Collection(
@@ -212,9 +213,7 @@ class TestToolkitPolicy:
 
         service = ToolExecutionService(db)
         tools = await service.get_enabled_tools_for_agent("123")
-        assert len(tools) >= 1
-        names = {t["function"]["name"] for t in tools}
-        assert "calculator" in names
+        assert tools == []  # team membership grants nothing — no kit owned
 
     # ===== THE UNION (2026-09-04, the _35 build P2) =====
 
@@ -342,6 +341,45 @@ class TestToolkitPolicy:
         tools = await service.get_enabled_tools_for_agent("123")
         names = {t["function"]["name"] for t in tools}
         assert names == {"calculator"}  # deduped; the link-only datetime is OUT
+
+    @pytest.mark.anyio
+    async def test_kit_granting_a_db_only_tool_lists_it(self, setup_toolkit_db):
+        """A kit grants a DECLARATIVE tool (a DB row, no code handler): the kit is the
+        surface, so the DB-only member is listed beside the registry tools — the
+        registry loop alone cannot see it."""
+        db = setup_toolkit_db
+        calculator = db._test_tool  # type: ignore[attr-defined]
+        import uuid
+        declarative = Tool(
+            id=uuid.uuid4().hex,
+            name="News Board",
+            slug="news_board",
+            description="Read the desk board",
+            type="http",
+            endpoint="http://127.0.0.1:8787/api/filings/board",
+            capability="journal-read",
+            is_builtin=False,
+            is_active=True,
+            arguments_schema={"type": "object", "properties": {"limit": {"type": "integer"}}},
+            config_schema={},
+        )
+        db.add(declarative)
+        await db.flush()
+        kit_id = await _make_kit(db, "News Desk")
+        await _assign_kit_via_join(db, "123", kit_id)
+        await _grant_tool_to_kit(db, kit_id, calculator.id)
+        await _grant_tool_to_kit(db, kit_id, declarative.id)
+        await db.commit()
+
+        service = ToolExecutionService(db)
+        tools = await service.get_enabled_tools_for_agent("123")
+        names = {t["function"]["name"] for t in tools}
+        assert names == {"calculator", "news_board"}
+        board = next(t for t in tools if t["function"]["name"] == "news_board")
+        assert board["function"]["parameters"] == {
+            "type": "object",
+            "properties": {"limit": {"type": "integer"}},
+        }
 
     @pytest.mark.anyio
     async def test_empty_joined_kits_mean_no_tools(self, setup_toolkit_db):

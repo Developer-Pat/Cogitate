@@ -17,7 +17,7 @@ THE STATES, and what each licenses a surface to say:
     blocked   waiting on another item — the user CANNOT act yet, so the copy must not ask
     optional  not needed to answer; never counted in `remaining`
 
-A blocked item is the one most easily got wrong: the old checklist told a stranger to "pick a
+A blocked item is the one most easily got wrong: the old checklist told a new user to "pick a
 capability profile" while zero profiles existed, because the seed was waiting for a model.
 """
 
@@ -44,13 +44,13 @@ OPTIONAL = "optional"
 # card (or a tile in the checklist) navigates to; nothing here writes anything.
 # THE DOOR IS THE TAB, NOT THE PAGE (2026-11-21, measured on a from-zero install). The Provider
 # Dashboard opens on CURATED — recommendations, not the chat model — so an item pointing at
-# `/provider-dashboard` landed a stranger one tab away from the thing it named. Each href names the
+# `/provider-dashboard` landed a new user one tab away from the thing it named. Each href names the
 # tab that fixes the item, and both tabs can now do their job from nothing: the Keys tab creates the
 # first provider (key and row in one form), the Default tab offers the provider+model picker.
 # THE DOORS POINT AT THE SETUP PAGE (ruled 2026-11-22, option 2): a setup ACT lives in one place,
 # and that place is /setup. The cloud-providers page keeps the tiles, the usage and the curated
 # layer; it no longer carries a second Keys tab or a second Default-model tab, so a checklist item
-# that sent a stranger there would be sending them to a door that no longer exists.
+# that sent a new user there would be sending them to a door that no longer exists.
 HREF_PROVIDER = "/setup?tab=keys"
 HREF_MODEL = "/setup?tab=model"
 HREF_AGENTS = "/agent-profiles"
@@ -73,7 +73,7 @@ class ReadinessReport:
 
     @property
     def remaining(self) -> int:
-        """How many counted items are not `ok` — the number a stranger is told."""
+        """How many counted items are not `ok` — the number a new user is told."""
         return sum(1 for i in self.items if i.counted and i.state != OK)
 
     @property
@@ -223,9 +223,9 @@ async def _agents_item(db: AsyncSession, chat: ReadinessItem) -> ReadinessItem:
             label="Agents",
             state=BLOCKED,
             detail=(
-                "The shipped agents — Bob and Lois, and Chester the connection tester — arrive "
-                "once a chat model resolves. The seed is waiting and runs on the next start (or "
-                "the moment a model is accepted)."
+                "The shipped agent — Chester, the connection tester — arrives once a chat "
+                "model resolves. The seed is waiting and runs on the next start (or the moment "
+                "a model is accepted)."
             ),
             href=HREF_AGENTS,
         )
@@ -234,7 +234,7 @@ async def _agents_item(db: AsyncSession, chat: ReadinessItem) -> ReadinessItem:
         label="Agents",
         state=UNMET,
         detail=(
-            "A model answers and no agents exist yet. The shipped agents seed the moment a "
+            "A model answers and no agents exist yet. The shipped agent seeds the moment a "
             "chat model is set — set the default model again to seed now, or restart."
         ),
         href=HREF_AGENTS,
@@ -276,7 +276,7 @@ async def _runtime_item(db: AsyncSession) -> ReadinessItem:
 
 
 async def measure(db: AsyncSession) -> ReadinessReport:
-    """Measure every fact once, in the order a stranger meets them."""
+    """Measure every fact once, in the order a new user meets them."""
     provider = await _provider_item(db)
     chat = await _chat_item(db)
     agents = await _agents_item(db, chat)

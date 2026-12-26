@@ -3,7 +3,7 @@ title: Dev Notes — Design
 type: atlas-index
 confidence: high
 verified: 2026-12-02
-updated: 2026-12-15
+updated: 2026-12-23
 tags: [type/index, domain/design]
 ---
 
@@ -40,6 +40,10 @@ feature, not just the last one.
 - [[dev-notes/design/ui-redesign-vision-reports|UI Redesign Reports via Exa's Vision]] —
   the dual-brain howto: the main brain orchestrates, the vision model reads the
   screenshot and writes the report
+- [[dev-notes/design/packaging|Packaging and Ownership]] — the three layers
+  (system, application, agent): what each ships from, what each owns, the
+  manifests, the install/uninstall transaction, and the model a package needs (the match, the
+  override, the POST)
 
 ## Reading order
 

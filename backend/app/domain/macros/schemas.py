@@ -106,6 +106,10 @@ class TopicMapping(BaseModel):
 
     topic: str = Field(..., description="Topic name to map")
     slot_start: str = Field(..., description="Starting slot (e.g., 'F1', 'F6')")
+    # The display label when it differs from `topic` — the synthesized Personal meta
+    # topic namespaces its topics (`personal:<key>:<topic>`) so they cannot collide
+    # with DB topics; the keyboard shows this label instead of the namespaced key.
+    label: Optional[str] = Field(None, description="Display label when it differs from topic")
 
 
 class MetaTopicBase(BaseModel):
@@ -162,11 +166,33 @@ class MetaTopicResponse(MetaTopicBase):
     updated_at: datetime
 
 
+class PersonalSelection(BaseModel):
+    """An agent's F-key selection (agents/<key>/macro-selection.json), as served.
+
+    meta_topic_id -1 is the synthesized personal bank; `set` names which personal set.
+    """
+
+    meta_topic_id: Optional[int] = Field(None, description="Selected meta topic id (-1 = Personal)")
+    set: Optional[str] = Field(None, description="The selected personal set's topic")
+    updated_at: Optional[str] = Field(None, description="When the selection was written")
+
+
+class AgentSelectionWrite(BaseModel):
+    """Write the per-agent F-key selection (the chat's flyout write-through)."""
+
+    agent_id: int = Field(..., description="The agent's id")
+    meta_topic_id: Optional[int] = Field(None, description="Meta topic id (-1 = Personal), or null")
+    set: Optional[str] = Field(None, description="The personal set's topic, or null")
+
+
 class MetaTopicListResponse(BaseModel):
     """Schema for listing meta topics."""
 
     meta_topics: List[MetaTopicResponse]
     total: int
+    personal_selection: Optional[PersonalSelection] = Field(
+        None, description="The selected agent's F-key selection (only when agent_id is passed)"
+    )
 
 
 class MetaTopicLoadResponse(BaseModel):

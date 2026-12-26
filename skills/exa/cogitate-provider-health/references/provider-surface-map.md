@@ -1,5 +1,37 @@
 # Provider surfaces — the verified map
 
+## The availability sweep — the ladder to a runnable agent (one call)
+
+`GET /api/v1/providers/availability` → `{checked_at, probed, agents: [...]}` — the ONE
+call for "which agents are available right now?". Per agent: `agent_id, name,
+provider, model, active, state, available, reason, checked_at, provider_state,
+provider_reason, model_state, model_reason, probe`.
+
+- Levels carried per entry: `provider_state` (the availability read: `available` /
+  `down-by-occupancy` / `down` / `unconfigured` / `unknown`), `model_state` (`present`
+  / `not_listed` / `unverified`), `state` (`available` / `inactive` / `disabled` /
+  `down` / `down-by-occupancy` / `unconfigured` / `model_not_listed` / `probe_failed`
+  / `unknown`) — plus `probe` when `?probe=true`.
+- The verdict is the app's OWN predicate (`refusal.readiness` — capability on,
+  provider available or usable fallback, model not decisively absent), so it cannot
+  disagree with a refused chat turn or the agent-profile badge.
+- **Cost:** no flag = free (provider listings only; the Test-class read that
+  refreshes the memo). `?probe=true` = one live one-token completion per DISTINCT
+  `(provider, model)` whose preconditions hold — PAID. Count the distinct pairs and
+  announce before spending.
+- The probe's `blank` verdict is a caveat (HTTP success, no content — a starved
+  reasoning model), not a block; `failed` blocks (`state=probe_failed`).
+- Local openai-compatible rows (llama.cpp single-model) whose listing lacks the id are
+  `model_state=unverified` and stay `available` — absence is not proof of failure
+  there (measured 2026-10-04).
+- Inactive agents are listed with `state=inactive` (their ladder is still reported).
+- The model compare strips the row's OWN handler/provider prefix or `~` escape (the provider's
+  catalogue lists bare ids); a differing stored string is shown as `(declared as …)` in the reason.
+- Nothing is persisted — the payload is the result; the shared memo the badges read
+  is refreshed as a side effect of the availability pass.
+
+## The verified surface map
+
 Everything below was verified live through the HTTP surface (backend
 healthy, `GET /api/v1/health` 200) during roster-wide provider-health
 surveys. Supports the SKILL.md method.
@@ -116,12 +148,15 @@ the raw httpx clients `openrouter_client` / `deepseek_client` /
   credentials' otherwise); chat stream path
   (`api/v1/chat/context.py` → `build_llm_request`, same dummy key);
   completion_service + title service.
-- llama.cpp server: launched by `~/llama-models/bonsai-server.sh` →
-  `~/llama.cpp/build/bin/llama-server -m
-  ~/llama-models/Bonsai-27B-Q1_0.gguf --mmproj … --port 8080 --host
-  127.0.0.1`. Readiness: `GET 127.0.0.1:8080/health` → ok; `/v1/models`
-  lists the model id as the FULL gguf path with no short alias — use
-  that full path as the model string.
+- llama.cpp server: `llama-server.service` (systemd --user; drop-in
+  `zz-router.conf`) runs it in ROUTER mode over the models dir
+  (`--models-dir <llama-model-dir> --models-max 1 --models-preset
+  <llama-model-dir>/models.ini`): one model loads on demand, and the
+  preset supplies a projector the flat directory scan cannot pair.
+  Readiness: `GET 127.0.0.1:8080/health` → ok; `/v1/models` lists EVERY
+  model with a `status` (`loaded` / `unloaded` / `loading` / `failed`)
+  and names it by a short id (e.g. `Bonsai-27B-Q1_0`) — use that NAME
+  as the model string, never a path.
 - GPU contention is REAL and pre-documented (`title/services.py` OOM
   scar): Bonsai + ollama must not run together. USER POLICY: ollama
   :11434 stays DOWN while llama.cpp runs — deliberate, NOT an incident;

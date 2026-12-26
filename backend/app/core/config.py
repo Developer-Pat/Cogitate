@@ -94,10 +94,19 @@ class Paths:
     # gitignored and holds the user's own exports, which the Save/Load page lists.
     macro_packs_dir: Path = BASE_DIR / "macros"
     agent_images_dir: Path = BASE_DIR / "assets" / "agent-images"
+    #   THE UNINSTALL ARCHIVE — an agent package's workspace, moved here keyed by its
+    #   staff record (`staff-<id>/`) when the package is uninstalled. Never the trash:
+    #   the notes, sources, beats and macro sets are the reporter's career record
+    #   (D-P2); a reinstall that re-claims the same staff record reattaches it.
+    agent_archive_dir: Path = BASE_DIR / "agent-archive"
     notification_sounds_dir: Path = BASE_DIR / "data" / "notification-sounds"
     curated_sounds_dir: Path = BASE_DIR / "assets" / "notification-sounds"
     piper_dir: Path = BASE_DIR / "backend" / "data" / "piper"
     wiki_dir: Path = BASE_DIR / "wiki"
+    # THE UNTRACKED PROJECT DESIGN SITE (`web/`). Served at /api/v1/web and rendered
+    # by the same viewer as the wiki; the directory is GITIGNORED (`.gitignore`: `/web/`)
+    # so these pages are working design documents, never part of the committed corpus.
+    web_dir: Path = BASE_DIR / "web"
     # THE USER-TESTING PAGE. The test tree and the RUNS dir —
     # resolved HERE, like every other canonical path, so the
     # testing router does no path arithmetic of its own (the bug class the
@@ -277,7 +286,7 @@ class Settings(BaseSettings):
         # default, so a lost `.env` boots a keyless app instead of failing.
         #
         # Anchored to BASE_DIR, the store is the one `EnvKeyStore` writes and the one the
-        # README tells a stranger to create, whatever directory the process starts in.
+        # README tells a new user to create, whatever directory the process starts in.
         env_file=str(BASE_DIR / ".env"),
         env_file_encoding="utf-8",
         case_sensitive=False,

@@ -4,7 +4,7 @@ What these defend:
 
 - a FRESH install reads as unconfigured: no provider, no chat model, and the agents item is
   BLOCKED (the user cannot act yet) rather than "pick a profile" at a page with no profiles;
-- the optional runtime item is never counted, so a stranger is never told to install Exa's
+- the optional runtime item is never counted, so a new user is never told to install Exa's
   runtime to make the app answer;
 - once a dialable provider and a chat model resolve, those two items go `ok` on their own.
 """
@@ -51,6 +51,8 @@ async def test_a_fresh_install_reads_as_unconfigured(test_session):
         "profile that cannot exist yet"
     )
     assert "once a chat model resolves" in agents.detail
+    assert "Chester" in agents.detail, "the copy names the shipped agent"
+    assert "Bob" not in agents.detail, "Bob and Lois are packages a user installs, not shipped seeds"
 
     runtime = _item(report, "runtime")
     assert runtime.counted is False, "Exa is a decision, not a requirement"
@@ -174,7 +176,7 @@ async def test_a_doors_copy_names_the_surface_its_href_opens(test_session):
 
     Measured on the v0.1.1 release run: the chat item's href had moved to `/setup?tab=model`
     while its copy still said "on the Provider Dashboard" — a page whose Default tab the same
-    ruling deleted. The href test stayed green; the copy sent a stranger to a door that is gone.
+    ruling deleted. The href test stayed green; the copy sent a new user to a door that is gone.
     """
     await _bare(test_session)
     report = await readiness.measure(test_session)

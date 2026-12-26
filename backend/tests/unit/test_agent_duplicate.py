@@ -135,7 +135,7 @@ async def test_duplicate_copies_the_tool_surface(test_session, tmp_path, monkeyp
     monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", tmp_path)
 
     src = _source(name="Kitty")
-    kit = Collection(id="kit-workspace", user_key="default", name="Workspace", entity_type="tool")
+    kit = Collection(id="kit-workspace", user_key="default", name="Workspace Test Kit", entity_type="tool")
     test_session.add_all([src, kit])
     await test_session.commit()
     await test_session.refresh(src)

@@ -3,7 +3,7 @@ title: Script Catalog
 type: atlas-docs
 path: scripts/ + backend/scripts/
 confidence: medium
-updated: 2026-12-14
+updated: 2026-12-24
 tags: [type/docs, domain/docs]
 ---
 
@@ -16,7 +16,7 @@ is its documented `Usage:` line or the project default for that file type.
 Regenerate with `python3 scripts/dev/generate_script_catalog.py`; `--check`
 fails when the page is stale.
 
-**111 scripts** in 10 directories.
+**114 scripts** in 10 directories.
 
 ---
 
@@ -27,8 +27,8 @@ fails when the page is stale.
 | `scripts/analysis/` | Trace and log analysis, metric collection. | 11 |
 | `scripts/` | Top-level verification helpers. | 2 |
 | `scripts/bench/` | THE BENCH: the fixed job set and its driver. | 1 |
-| `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 34 |
-| `scripts/dev/` | Developer tools: metrics, codemods, API limit probes. | 8 |
+| `scripts/core/` | Seeding, RAG ingestion, backup, export, sweep, docs. | 36 |
+| `scripts/dev/` | Developer tools: metrics, codemods, API limit probes. | 9 |
 | `scripts/diagnostics/` | Health checks, model probes, conflict detection. | 4 |
 | `scripts/maintenance/` | Migrations, cleanup, database recovery. | 9 |
 | `scripts/spikes/` | Throwaway experiments kept for the record. | 1 |
@@ -103,9 +103,11 @@ Seeding, RAG ingestion, backup, export, sweep, docs.
 | [`gen_page_map.py`](scripts/core/gen_page_map.py) | Generate the page map from the frontend's own route table. — WHY THIS EXISTS The `open-page` tool's enum has to BE the app's real pages. | `uv run python scripts/core/gen_page_map.py` |
 | [`ingest_code_for_rag.py`](scripts/core/ingest_code_for_rag.py) | Ingest source code files into the Code RAG vector index. — Discovers source files in configured directories (``backend/``, ``frontend/src/``, ``scripts/``), chunks them with language-aware… | `uv run python scripts/core/ingest_code_for_rag.py` |
 | [`ingest_docs_for_rag.py`](scripts/core/ingest_docs_for_rag.py) | Ingest documentation files into the RAG vector index. — Discovers markdown files in configured documentation directories, chunks them with heading-aware splitting, computes embeddings via… | `uv run python scripts/core/ingest_docs_for_rag.py` |
+| [`install_agent.py`](scripts/core/install_agent.py) | Install, uninstall and upgrade agent packages — the host transaction, as a command. | `uv run python scripts/core/install_agent.py` |
 | [`load_tool_tests_macros.py`](scripts/core/load_tool_tests_macros.py) | Load Tool Tests 00 Macro Sets into Database — Creates 5 macro sets for tool testing under the "Tool Tests 00" meta topic. | `uv run python scripts/core/load_tool_tests_macros.py` |
 | [`make_clean_tar.py`](scripts/core/make_clean_tar.py) | Create a clean tar.gz snapshot of the Cogitate project. — Excludes regenerable/bloat content (venvs, node_modules, caches, logs, DBs, backups, env files, archives) so the archive is pure… | `python3 scripts/core/make_clean_tar.py Cockpit-source` |
 | [`migrate_file_agents_to_db.py`](scripts/core/migrate_file_agents_to_db.py) | Migration script: convert file-based agents to DB-backed agent packages. | `uv run python scripts/core/migrate_file_agents_to_db.py` |
+| [`provision_app.py`](scripts/core/provision_app.py) | Provision an application's wiring from its manifest — tools, kit and macro topics. | `uv run python scripts/core/provision_app.py` |
 | [`provision_exa_home.py`](scripts/core/provision_exa_home.py) | Provision the external agent's private Hermes home (the CLI shim). | `uv run python scripts/core/provision_exa_home.py` |
 | [`provision_expertise_tools.py`](scripts/core/provision_expertise_tools.py) | Provision the expertise tools to the Cogitate agents. — The repurpose: the capabilities built for Exa serve the framework's OWN agents — one capability, two consumers. | `uv run python scripts/core/provision_expertise_tools.py` |
 | [`scaffold_atlas.py`](scripts/core/scaffold_atlas.py) | UI Atlas Scaffolder: a stub doc for every frontend source file the atlas does not claim. | `uv run python scripts/core/scaffold_atlas.py` |
@@ -130,6 +132,7 @@ Developer tools: metrics, codemods, API limit probes.
 | [`capture_screenshots.py`](scripts/dev/capture_screenshots.py) | Capture screenshots of the running app, with every tooltip forced open if asked. | `uv run python scripts/dev/capture_screenshots.py` |
 | [`check-openrouter-limits.js`](scripts/dev/check-openrouter-limits.js) | (no module docstring) | `node scripts/dev/check-openrouter-limits.js` |
 | [`check_mermaid_fences.mjs`](scripts/dev/check_mermaid_fences.mjs) | (no module docstring) | `node scripts/dev/check_mermaid_fences.mjs` |
+| [`export_substack_diagrams.py`](scripts/dev/export_substack_diagrams.py) | Export a Substack article's mermaid figures to light-theme PNGs beside the article. | `uv run python scripts/dev/export_substack_diagrams.py` |
 | [`fix_ts6133.py`](scripts/dev/fix_ts6133.py) | Bulk-fix TS6133 (unused declarations) errors across the frontend. — Reads `npx tsc -b` output from stdin and applies mechanical fixes. | `uv run python scripts/dev/fix_ts6133.py` |
 | [`generate_env_example.py`](scripts/dev/generate_env_example.py) | Generate `.env.example` from the settings the app actually reads. | `uv run python scripts/dev/generate_env_example.py` |
 | [`generate_factsheet_metrics.py`](scripts/dev/generate_factsheet_metrics.py) | Cogitate Factsheet Metrics Generator — Collects current project metrics (file counts, LOC, largest files, tech stack, database info) and outputs a timestamped markdown report. | `uv run python scripts/dev/generate_factsheet_metrics.py` |
@@ -202,7 +205,7 @@ Test execution, suites, gates, provider probes.
 | [`test_tool_integration.py`](scripts/testing/test_tool_integration.py) | Tool Integration Test Script — Tests direct LLM calls with tools via OpenRouter API. Verifies that: | `uv run python scripts/testing/test_tool_integration.py` |
 | [`test_tools_direct.py`](scripts/testing/test_tools_direct.py) | Direct Tool Testing Script - Session #33 — Test tools directly without LLM to debug tool execution issues. Removes LLM from the debug loop for faster, more reliable testing. | `uv run python scripts/testing/test_tools_direct.py` |
 | [`test_tools_quick.py`](scripts/testing/test_tools_quick.py) | Quick Tool Test - Uses backend's existing OpenRouter configuration — This script tests tool integration using the same configuration as the backend. | `uv run python scripts/testing/test_tools_quick.py` |
-| [`verify_flat_tree.sh`](scripts/testing/verify_flat_tree.sh) | Verify a flattened tree the way a stranger meets it. Usage: scripts/testing/verify_flat_tree.sh /path/to/flat-tree Checks, in order, and none of them needs this… | `./scripts/testing/verify_flat_tree.sh` |
+| [`verify_flat_tree.sh`](scripts/testing/verify_flat_tree.sh) | Verify a flattened tree the way a new user meets it. Usage: scripts/testing/verify_flat_tree.sh /path/to/flat-tree Checks, in order, and none of them needs this… | `./scripts/testing/verify_flat_tree.sh` |
 
 ---
 

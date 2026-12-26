@@ -42,8 +42,9 @@ class WorkspaceSearchTool:
 
     name = "Search"
     slug = "search"
-    # file-read is GRAS (default-on) — the same tier as File Info, so
-    # this reaches every agent without a kit change. Search only READS.
+    # file-read is GRAS (no per-tool grant needed) — the same capability as
+    # File Info; Search only READS. Like every tool it reaches an agent only
+    # once one of the agent's kits (or the Default Toolkit) grants it.
     capability = "file-read"
     # the agent's own workspace is the sandbox (the execution service
     # injects it as config['base_path']); see FileInfoTool's note.

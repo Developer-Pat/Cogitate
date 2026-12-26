@@ -3,8 +3,8 @@ title: MacroKeyboard
 type: atlas-component
 path: frontend/src/components/features/agentInteraction/MacroKeyboard.tsx
 confidence: high
-updated: 2026-12-02
-verified: 2026-12-06
+updated: 2026-12-22
+verified: 2026-12-22
 tags: [type/component, domain/atlas-ui]
 ---
 # MacroKeyboard
@@ -60,11 +60,22 @@ interface MacroKeyboardProps {
   macros?: SystemMacroSet[]
   aKeysMetaTopicId?: number | null
   afterAKeys?: React.ReactNode
+  // Controlled M-key index (Track D): the chat passes the store's
+  // selectedMappingIndex / selectMappingIndex so a server selection
+  // ("select" a personal set -> Personal + that set) lands on the right set;
+  // omitted = the component keeps its own local index.
+  selectedMappingIndex?: number
+  selectMappingIndex?: (index: number) => void
 }
 ```
 
 Default values applied in the destructuring: `disabled = false`,
 `compact = false`, `macros = []`, `aKeysMetaTopicId = null`.
+
+**Mapping labels.** A mapping may carry a display `label` (the synthesized
+Personal meta topic namespaces its topics `personal:<key>:<topic>`); the F keys
+still look the macro set up by `topic` (`getTopicMacro`), while the M-key tooltips
+show `label` when present (`mappingLabel`).
 
 ## Dependencies
 

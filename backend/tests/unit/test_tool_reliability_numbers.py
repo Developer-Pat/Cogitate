@@ -193,7 +193,7 @@ async def test_the_real_service_reports_a_handlers_refusal_as_a_failure(test_ses
 
     class _FakeAgentTools:
         async def get_agent_tool_by_slug(self, agent_id, slug):
-            return None  # no explicit exclusion: the GRAS default applies
+            return None  # no explicit exclusion
 
     class _FakeUsage:
         async def log_usage(self, **kwargs):
@@ -204,10 +204,10 @@ async def test_the_real_service_reports_a_handlers_refusal_as_a_failure(test_ses
     monkeypatch.setattr(service, "agent_tool_service", _FakeAgentTools())
     monkeypatch.setattr(service, "usage_service", _FakeUsage())
 
-    async def _no_kits(agent_id):
-        return None
+    async def _granted(agent_id):
+        return {"datetime"}  # the kit surface grants the tool (the grant rule)
 
-    monkeypatch.setattr(service, "_toolkit_slugs_for_agent", _no_kits)
+    monkeypatch.setattr(service, "_toolkit_slugs_for_agent", _granted)
 
     result = await service.execute_tool_for_agent(
         agent_id=1,

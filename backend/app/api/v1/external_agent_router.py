@@ -1,5 +1,5 @@
 """
-External agent (Hermes/OpenClaw) — API for the agent side panel.
+External ACP agent — API for the agent side panel.
 
 A thin bridge: the panel's WebSocket connects here; the router
 drives the ACP subprocess via the AcpClient service and streams
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/external-agent", tags=["external-agent"])
 
 # Two-stage halt grace (2026-08-13): after session/cancel, how long to
 # wait for the agent's NATURAL stream end before escalating to the kill.
-# Real ACP agents (Hermes) honor session/cancel within ~1s (the turn
+# Real ACP agents honor session/cancel within ~1s (the turn
 # completes with an interrupted stop); a runaway that ignores it needs
 # the escalation after this window.
 FRESH_TURN_GRACE_SECONDS = 15
@@ -354,7 +354,7 @@ def _write_exa_model_config(
 async def external_agent_model(db=Depends(_db)):
     """Exa's model/provider (from its private config) PLUS this install's offer.
 
-    The offer is what makes one configuration do the work twice: a stranger has already
+    The offer is what makes one configuration do the work twice: a new user has already
     chosen a chat model by the time they reach the Exa page, so the card can prefill it and
     ask for one accept instead of a second decision. Nothing here writes it.
     """
@@ -570,7 +570,7 @@ async def external_agent_ws(websocket: WebSocket) -> None:
       {"type": "cancel"}                          -- STOP (gentle: session/cancel, then kill)
       {"type": "nuke"}                            -- FORCE-KILL (process-group SIGKILL, no grace)
     Server -> client:
-      {"type": "status", "status": "connecting" | "ready" | "error" | "cancelled", ...}
+      {"type": "status", "status": "connecting" | "ready" | "error" | "cancelled" | "inactive" | "unrunnable", ...}
       {"type": "message", "text": "<chunk>"}
       {"type": "thought", "text": "<chunk>"}
       {"type": "done", "reply": "<full text>"}
@@ -643,6 +643,16 @@ async def external_agent_ws(websocket: WebSocket) -> None:
         # start that timed out leaves a live process with no session, and a
         # prompt sent to it used to die on an internal assertion (2026-12-12)
         if not client.ready:
+            # THE RUNTIME GATE (2026-12-19): the PROBE answers for the spawn. A missing
+            # runtime is a STATE, not a blip — send it once and close; spawning would only
+            # log a doomed attempt (`External agent spawn: …` on a binary that does not
+            # exist) and the page's reconnect would turn that into a retry loop (measured
+            # on express-3: 13 attempts in ~80 s).
+            blocked = probe_runnable(cfg)
+            if blocked:
+                await websocket.send_json({"type": "status", "status": "unrunnable", "message": blocked})
+                await websocket.close()
+                return
             await websocket.send_json({"type": "status", "status": "connecting"})
             try:
                 await client.start()
@@ -872,6 +882,13 @@ async def external_agent_ws(websocket: WebSocket) -> None:
                 # a prior cancel closed the subprocess, or a start never finished
                 # (live process, no session) — `ready` is the state a prompt needs
                 if not client.ready:
+                    # THE RUNTIME GATE, on the respawn path too (2026-12-19): no probe-passing
+                    # runtime, no spawn — the same state the open path sends.
+                    blocked = probe_runnable(cfg)
+                    if blocked:
+                        await websocket.send_json({"type": "status", "status": "unrunnable", "message": blocked})
+                        await websocket.close()
+                        return
                     await websocket.send_json({"type": "status", "status": "connecting"})
                     try:
                         await client.start()
@@ -1180,7 +1197,7 @@ async def external_agent_ws(websocket: WebSocket) -> None:
         finally:
             recv_task.cancel()
             # DISCONNECT HALT (2026-08-13 incident): the WS going away
-            # mid-turn used to only DETACH the stream — the Hermes
+            # mid-turn used to only DETACH the stream — the agent
             # subprocess kept running the prompt to completion (with no
             # user attached to stop it, a runaway was the result).
             # With no receiver on the socket, halt the agent: gentle

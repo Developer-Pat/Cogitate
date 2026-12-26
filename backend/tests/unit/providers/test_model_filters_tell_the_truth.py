@@ -10,7 +10,7 @@ Measured 2026-12-08 against OpenRouter's live catalogue (476 models):
   `pricing_prompt`/`pricing_completion`, which are therefore `None` → `None == 0` is False…
   except the filter's `m.get("pricing_prompt", 0)` default, which reads as 0/0 = free.
 
-13 models are free AND tool-capable, and those are the ones a stranger at Setup needs to find.
+13 models are free AND tool-capable, and those are the ones a new user at Setup needs to find.
 """
 
 from sqlalchemy.ext.asyncio import AsyncSession

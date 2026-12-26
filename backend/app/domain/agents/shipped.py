@@ -1,4 +1,7 @@
-"""The SHIPPED AGENTS — the news desk's first two reporters.
+"""The SHIPPED AGENT — Chester, the connection tester (Cogitate ships Chester only).
+
+Bob and Lois are agent packages in their own repos (`cogitate-newshound-bob` / `-lois`),
+named by the desk's character catalog; the seed here reads the built-in template only.
 
 A shipped agent is a TRACKED PACKAGE at `backend/templates/agents/<key>/`:
 
@@ -13,7 +16,7 @@ offered):
   the shared library), its kits, its face.
 * **the SERVICE is this install's own answer** to "what answers chat here", taken from
   the resolver's ladder (`providers.capabilities.resolve`). No package names a model:
-  a stranger's keys and a stranger's hardware decide that, and a model id written into
+  a new user's keys and a new user's hardware decide that, and a model id written into
   a seed is wrong the day after it is written.
 * **nothing is guessed** — an install whose chat question nothing can answer yet DEFERS
   the agents, says why, and tries again on the next boot (and the moment the setup step
@@ -48,6 +51,12 @@ from typing import Any, Optional
 from sqlalchemy import select
 
 from app.core.config import Paths, get_settings
+from app.domain.agents.package_format import (
+    Requires,
+    SUPPORTED_FORMAT_VERSIONS,
+    parse_identity,
+    parse_requires,
+)
 from app.domain.agents.workspace import scaffold
 from app.domain.collections.models import Collection, CollectionItem
 from app.domain.tools.models import Tool as ToolModel
@@ -99,6 +108,11 @@ class ShippedAgent:
     llm_spec: dict[str, Any]
     execution_mode: str
     face: Optional[str]
+    requires: Requires = Requires(host="1.0")
+    # THE TWO IDS (format 1.1): the registration number minted in the character's repo, and
+    # the paternal id of the character it was cloned from (both lineage — never authority).
+    id: Optional[str] = None
+    parent_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -109,7 +123,7 @@ class SeedOutcome:
     status: str
     detail: str
     # The package's display name, for the surfaces that show the roster by name rather than by
-    # key ("Bob, Lois and Chester are waiting"). Empty on a package that could not be read.
+    # key ("Chester is waiting"). Empty on a package that could not be read.
     name: str = ""
 
     def describe(self) -> str:
@@ -136,12 +150,14 @@ def _paths() -> Paths:
     return Paths.from_settings(get_settings())
 
 
-def read_package(folder: Path) -> ShippedAgent:
+def read_package(folder: Path, *, check_folder_name: bool = True) -> ShippedAgent:
     """Read and validate one package folder. Raises ValueError with the reason.
 
     Validation is deliberately strict about the things that would otherwise write
-    something wrong quietly: the folder name IS the workspace key (two names for one
-    agent drift), and a package with no persona would create a character with no charter.
+    something wrong quietly: for a built-in template the folder name IS the workspace key
+    (two names for one agent drift; a cloned repo is named `cogitate-newshound-<key>` so
+    its caller passes `check_folder_name=False`), and a package with no persona would
+    create a character with no charter.
     """
     manifest = folder / "package.json"
     if not manifest.is_file():
@@ -154,14 +170,20 @@ def read_package(folder: Path) -> ShippedAgent:
     if not isinstance(data, dict):
         raise ValueError("package.json is not an object")
 
-    if str(data.get("format_version") or "") != "1.0":
-        raise ValueError(f"unsupported format_version {data.get('format_version')!r}")
+    version = str(data.get("format_version") or "")
+    if version not in SUPPORTED_FORMAT_VERSIONS:
+        raise ValueError(
+            f"unsupported format_version {data.get('format_version')!r} — this host reads "
+            f"{', '.join(SUPPORTED_FORMAT_VERSIONS)}"
+        )
 
+    requires = parse_requires(data.get("requires"), format_version=version)
+    package_id, parent_id = parse_identity(data, format_version=version)
     key = str(data.get("key") or "").strip()
     name = str(data.get("name") or "").strip()
     if not key or not name:
         raise ValueError("key and name are both required")
-    if key != folder.name:
+    if check_folder_name and key != folder.name:
         raise ValueError(f"key {key!r} does not match its folder {folder.name!r}")
 
     persona_file = folder / str(data.get("persona") or "persona.md")
@@ -190,6 +212,10 @@ def read_package(folder: Path) -> ShippedAgent:
             )
         )
 
+    face = str(data["face"]).strip() if data.get("face") else None
+    if face and ("/" in face or "\\" in face or face in (".", "..")):
+        raise ValueError(f"face {face!r} must be a plain file name, not a path")
+
     return ShippedAgent(
         key=key,
         name=name,
@@ -201,7 +227,10 @@ def read_package(folder: Path) -> ShippedAgent:
         parameters=dict(data.get("parameters") or {}),
         llm_spec=dict(data.get("llm_spec") or {}),
         execution_mode=str(data.get("execution_mode") or "llm"),
-        face=(str(data["face"]).strip() if data.get("face") else None),
+        face=face,
+        requires=requires,
+        id=package_id,
+        parent_id=parent_id,
     )
 
 
@@ -210,7 +239,7 @@ def read_package(folder: Path) -> ShippedAgent:
 # ---------------------------------------------------------------------------
 
 
-async def _chat_service(db) -> tuple[Optional[tuple[str, str]], str]:
+async def resolve_chat_service(db) -> tuple[Optional[tuple[str, str]], str]:
     """The install's own answer to "what answers chat", plus the rung that answered.
 
     `(None, reason)` means nothing resolves — the caller DEFERS and reports the reason.
@@ -261,7 +290,7 @@ def _stored_entity_id(tool_id: str) -> str:
     return str(tool_id).replace("-", "")
 
 
-async def _ensure_kit(db, spec: KitSpec) -> tuple[Collection, list[str]]:
+async def ensure_kit(db, spec: KitSpec) -> tuple[Collection, list[str]]:
     """Find or create a kit BY NAME, fill in the tools it names, return the unresolved ones.
 
     Two rules here: a kit that already exists is REUSED (its name is the handle, so the
@@ -296,6 +325,23 @@ async def _ensure_kit(db, spec: KitSpec) -> tuple[Collection, list[str]]:
         .scalars()
         .all()
     }
+    # THE GRANT IS CHECKED SEPARATELY (live finding): a kit provisioned from an
+    # application's manifest carries its grants in `tool_collection_permissions` and may
+    # carry NO `collection_items` rows for them. Reading only the member list decided the
+    # grant was missing and re-inserted it — a UNIQUE (tool_id, collection_id) crash on the
+    # first live adoption. The two tables are written independently, so they are read so.
+    granted = {
+        _stored_entity_id(v)
+        for v in (
+            await db.execute(
+                select(ToolCollectionPermission.tool_id).where(
+                    ToolCollectionPermission.collection_id == kit.id
+                )
+            )
+        )
+        .scalars()
+        .all()
+    }
     unresolved: list[str] = []
     for tool_name in spec.tools:
         tool = (
@@ -305,31 +351,33 @@ async def _ensure_kit(db, spec: KitSpec) -> tuple[Collection, list[str]]:
             unresolved.append(tool_name)
             continue
         stored_id = _stored_entity_id(tool.id)
-        if stored_id in present:
-            continue
-        db.add(
-            CollectionItem(
-                id=str(uuid.uuid4()),
-                collection_id=kit.id,
-                entity_id=stored_id,
-                entity_type="tool",
-                entity_name=tool.name,
+        if stored_id not in present:
+            db.add(
+                CollectionItem(
+                    id=str(uuid.uuid4()),
+                    collection_id=kit.id,
+                    entity_id=stored_id,
+                    entity_type="tool",
+                    entity_name=tool.name,
+                )
             )
-        )
+            present.add(stored_id)
         # THE GRANT (2026-11-19): the chat path builds an agent's tool surface from
         # `tool_collection_permissions`, NOT from `collection_items`. A kit that only LISTS its
         # members grants nothing, and `_toolkit_slugs_for_agent` then takes its "owns kits" branch
         # and returns an EMPTY set — which is why the seeded reporters were offered zero tools
-        # while their three kits looked complete. Membership and grant are written together.
-        db.add(
-            ToolCollectionPermission(
-                id=str(uuid.uuid4()),
-                tool_id=stored_id,
-                collection_id=kit.id,
-                permission_level="execute",
+        # while their three kits looked complete. Membership and grant are written together
+        # (each only when its own row is absent).
+        if stored_id not in granted:
+            db.add(
+                ToolCollectionPermission(
+                    id=str(uuid.uuid4()),
+                    tool_id=stored_id,
+                    collection_id=kit.id,
+                    permission_level="execute",
+                )
             )
-        )
-        present.add(stored_id)
+            granted.add(stored_id)
     return kit, unresolved
 
 
@@ -389,7 +437,7 @@ async def _create(db, package: ShippedAgent, service: tuple[str, str]) -> Agent:
 
     kits = AgentKitService(db)
     for spec in package.kits:
-        kit, unresolved = await _ensure_kit(db, spec)
+        kit, unresolved = await ensure_kit(db, spec)
         if unresolved:
             logger.warning(
                 "shipped agent %s: kit %r names tools this install does not carry — %s",
@@ -450,7 +498,7 @@ async def seed_shipped_agents(db) -> list[SeedOutcome]:
             )
             continue
 
-        service, reason = await _chat_service(db)
+        service, reason = await resolve_chat_service(db)
         if service is None:
             # The sentence lives with the vocabulary it explains (capabilities.py) and is the same
             # one `NoProviderConfiguredError` states, so this surface and a refused turn agree.

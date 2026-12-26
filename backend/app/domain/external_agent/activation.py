@@ -5,7 +5,7 @@ this module is its one implementation: the install skill, the CLI
 (`scripts/core/activate_exa.py`), the HTTP probe and the docs all read THIS,
 because three copies of it would drift.
 
-  1. RUNTIME   the configured command exists on PATH (Hermes, by default)
+  1. RUNTIME   the configured command exists on PATH (`hermes acp` by default)
   2. HOME      <root>/.hermes — the isolated home, its seeded skills, a model
                section, and the provider keys lifted from the project's .env
   3. DECISION  the persisted `enabled` flag — the user's, never a side effect

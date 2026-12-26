@@ -10,7 +10,7 @@ import { useAgentSelection } from './useAgentSelection'
 import { useSessionManagement } from './useSessionManagement'
 import { useChatStreaming } from './useChatStreaming'
 import { useChatPersistence } from './useChatPersistence'
-import { sessionSyncService } from '../services/sessionSyncService'
+import { sessionSyncService, SessionSource } from '../services/sessionSyncService'
 import { titleService } from '../services/domain/TitleService'
 import { sessionsService } from '../services/domain/SessionsService'
 import { currentSessionService } from '../services/domain/CurrentSessionService'
@@ -208,6 +208,7 @@ export function useAgentInteraction(): UseAgentInteractionReturn {
       ...session,
       id: backendSession.id,
       title: finalTitle,
+      source: backendSession.source ?? session.source,
       messages: messages,  // Use merged messages
       createdAt: new Date(backendSession.created ?? Date.now()),
       updatedAt: new Date(backendSession.updated ?? Date.now())
@@ -647,6 +648,7 @@ export function useAgentInteraction(): UseAgentInteractionReturn {
       id: tempSessionId,
       title: uniqueTitle,
       agentId: agentToUse.id,
+      source: SessionSource.AGENT,
       messages: [],
       createdAt: new Date(),
       updatedAt: new Date(),

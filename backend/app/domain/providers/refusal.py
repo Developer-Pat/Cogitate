@@ -229,29 +229,53 @@ def readiness(resolved: Any, *, fallback_enabled: bool) -> RunReadiness:
     )
 
 
-async def chat_readiness(db: Any, agents: Sequence[Any]) -> Dict[int, RunReadiness]:
-    """agent_id -> can it run now? — ONE availability pass, then the shared predicate.
+async def chat_readiness_readings(
+    db: Any,
+    agents: Sequence[Any],
+    *,
+    force: bool = False,
+) -> tuple[Dict[int, RunReadiness], Dict[str, Availability]]:
+    """agent_id -> can it run now?, PLUS the availability pass it read — ONE composer.
 
     The pass runs FIRST (`read_availability_for`, the same one the capability read-out makes), so
     the memo holds a current answer for the predicate to read. `agent` is resolved through the
     resolver's own agent rung (`chat` + the agent), so this badge and a real turn's chain come from
     one place.
+
+    `force` is the deliberate-sweep knob (the availability sweep is a Test-class read: it wants a
+    current answer and the catalogues for the model check) — a page read leaves the default, so
+    cloud rows stay unprobed there (the 2026-11-22 ruling). The readings are returned beside the
+    verdicts so a caller that needs WHAT the service listed (the model verdict) reads the same pass
+    rather than making a second one.
     """
     from app.domain.providers.capabilities import CHAT_CAPABILITY_KEY, resolve
 
     agents = [a for a in agents if getattr(a, "id", None) is not None]
     if not agents:
-        return {}
+        return {}, {}
 
     resolved_by_agent = {
         agent.id: await resolve(db, CHAT_CAPABILITY_KEY, agent=agent) for agent in agents
     }
-    await read_availability_for(db, list(resolved_by_agent.values()))
+    readings = await read_availability_for(
+        db, list(resolved_by_agent.values()), force=force
+    )
 
-    return {
+    verdicts = {
         agent.id: readiness(
             resolved_by_agent[agent.id],
             fallback_enabled=bool(getattr(agent, "fallback_enabled", False)),
         )
         for agent in agents
     }
+    return verdicts, readings
+
+
+async def chat_readiness(
+    db: Any,
+    agents: Sequence[Any],
+    *,
+    force: bool = False,
+) -> Dict[int, RunReadiness]:
+    """agent_id -> can it run now? — see `chat_readiness_readings` for the one composer."""
+    return (await chat_readiness_readings(db, agents, force=force))[0]

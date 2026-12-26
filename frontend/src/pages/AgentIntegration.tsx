@@ -1,6 +1,6 @@
 /**
  * Exa Agent — configuration for Exa, the external consulting agent
- * (Hermes/OpenClaw) connection backing the Agent Panel.
+ * (ACP) connection backing the Agent Panel.
  *
  * Config: backend command + working directory. Status: live
  * connection + session id. Restart: close the subprocess so the

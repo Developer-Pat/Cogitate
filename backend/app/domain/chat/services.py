@@ -41,6 +41,7 @@ from app.domain.providers.completion_service import (
 from app.domain.providers.services import EncryptionService
 from app.domain.agents.services import AgentService
 from app.domain.tools.execution_service import ToolExecutionService, ToolExecutionResult
+from app.domain.tools.llm_schema import provider_tool_schemas
 from app.services.cognitive_pipeline.reasoning_support import history_message
 from app.services.cognitive_pipeline.output_budget import (
     PATH_DEEP,
@@ -450,7 +451,7 @@ class ChatService:
             enabled_tools = await tool_execution_service.get_enabled_tools_for_agent(
                 str(request.agent_id)
             )
-            tools = enabled_tools
+            tools = provider_tool_schemas(enabled_tools)
 
         previous_messages, context_tokens = self._build_context_with_token_budget(
             messages=previous_messages_data,
@@ -751,11 +752,16 @@ class ChatService:
         # as the fallback for models no provider publishes a price for.
         if cost_usd is None:
             from app.domain.providers.cache_service import ProviderModelCacheService
+            from app.domain.providers.price_catalog import price_for_call
             from app.domain.providers.services import ProviderService
 
             pricing = await ProviderModelCacheService().pricing_for_model(
                 self.db, provider, model
             )
+            # TIER-AT-CALL-TIME (the user's ruling, 2026-12-20): a windowed vendor (DeepSeek) is
+            # billed at the rate for THIS moment's UTC time (peak base / off-peak half); other
+            # models keep the provider catalog's price, and the public catalog fills a gap.
+            pricing = price_for_call(provider, model, pricing)
             provider_service = ProviderService()
             cost_usd = provider_service.calculate_cost(
                 provider=provider,

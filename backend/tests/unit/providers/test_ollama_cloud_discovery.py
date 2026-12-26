@@ -97,10 +97,12 @@ class TestVerifiedSync:
             )
             provider_id = provider.id
 
-            # …and that row arrives with the operator's curated entries, `gpt-oss:20b` among
-            # them. They go first, so the state asserted below is the one THIS test declares.
+            # …and the catalog fixture carries its OWN `gpt-oss:20b` row (reloaded after
+            # every truncation; its provider_id is the install's, not the row's this test
+            # creates). Delete the competing rows for the MODEL ID — the class this test
+            # owns — so the state asserted below is the one THIS test declares.
             await session.execute(
-                delete(CuratedModel).where(CuratedModel.provider_id == provider_id)
+                delete(CuratedModel).where(CuratedModel.model_id == "gpt-oss:20b")
             )
 
             # A curated entry that exists but is NOT yet verified

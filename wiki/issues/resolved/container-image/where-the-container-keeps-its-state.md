@@ -5,13 +5,13 @@ category: issues
 order: 8
 confidence: high
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-25
 tags: [type/issue, domain/packaging, domain/sqlite]
 ---
 
 # Where the container keeps its state — one volume, a symlink farm, and the re-rooting trap in DATABASE_URL
 
-**Status**: **RULED — A (2026-12-18).** One named volume at `/state`, seeded and wired by the
+**Status**: **LANDED — `7daac1a`** *(ruled 2026-12-18: A)*. One named volume at `/state`, seeded and wired by the
 entrypoint: directory symlinks, file symlinks for the two root databases, `.env` created once from
 `.env.example`. `DATABASE_URL` is not a state seam (`Paths.from_settings` re-roots 29 fields).
 **Found**: 2026-12-18, reading `Paths` in `backend/app/core/config.py`, running `Paths.from_settings`

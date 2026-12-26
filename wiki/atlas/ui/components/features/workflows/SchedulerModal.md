@@ -3,8 +3,8 @@ title: SchedulerModal
 type: atlas-component
 path: frontend/src/components/features/workflows/SchedulerModal.tsx
 confidence: high
-updated: 2026-12-07
-verified: 2026-12-07
+updated: 2026-12-20
+verified: 2026-12-20
 tags: [type/component, domain/atlas-ui]
 ---
 
@@ -39,6 +39,9 @@ Two lines sit under the field: the readout when the value is valid, and `Cron mu
 **The body carries only the cron; the store merges it.** `TriggerService.update_trigger` merges the
 received dict onto the trigger's stored `config`, so a save changes the cron and leaves `timezone`,
 `enabled` and any other key as they were. The one thing a `PUT` cannot do is erase a key by omitting it.
+
+**The save takes effect immediately.** The `PUT` re-arms the scheduler for the edited trigger with
+its stored config, so the new cron is the armed one without a restart or a deactivate/activate.
 
 **A refused save is reported.** `triggerService.updateTrigger` refuses on the response envelope, and the modal's catch toasts the server's message (`addError('Schedule', …)`) while Save re-enables — the failure used to land in a state nothing rendered, so a refused save and a saved one looked the same.
 

@@ -70,6 +70,14 @@ def _patch(monkeypatch, client: AcpClient):
     monkeypatch.setattr(
         "app.domain.external_agent.activation.pre_turn_refusal", lambda *a, **k: None
     )
+    # THE RUNTIME GATE (2026-12-17) is the SAME KIND of machine read: the WS asks
+    # `probe_runnable` before spawning and answers `unrunnable` when the configured
+    # command is not on PATH — true on a developer box, false on every runner. The
+    # fake client IS the agent, so the probe is neutralised here; its own facts are
+    # pinned in test_external_agent_runtime_gate.py / test_exa_inactive.py.
+    monkeypatch.setattr(
+        "app.api.v1.external_agent_router.probe_runnable", lambda *a, **k: None
+    )
 
 
 def _wait_for(fn, timeout=5.0, interval=0.05):

@@ -10,6 +10,8 @@ from typing import Optional, Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, and_
 
+from app.domain.providers import price_catalog
+from app.domain.providers.cache_service import ProviderModelCacheService
 from app.infrastructure.database.models import UsageLog, Agent
 
 logger = logging.getLogger(__name__)
@@ -198,29 +200,44 @@ class AnalyticsService:
         )
         total_cost = await self.db.scalar(total_cost_query) or 0.0
 
-        # Cost by model
+        # Cost by (provider, model) — the provider is part of the row because the LISTED RATE is
+        # looked up per provider (one model id can be served at different rates by two providers).
         cost_by_model_query = (
             select(
+                UsageLog.provider,
                 UsageLog.model,
                 func.sum(UsageLog.cost_usd).label('cost'),
                 func.sum(UsageLog.total_tokens).label('tokens'),
                 func.count(UsageLog.id).label('requests')
             )
             .where(UsageLog.created_at >= start_date)
-            .group_by(UsageLog.model)
+            .group_by(UsageLog.provider, UsageLog.model)
             .order_by(func.sum(UsageLog.cost_usd).desc())
         )
         model_result = await self.db.execute(cost_by_model_query)
-        cost_by_model = [
-            {
-                "model": row.model,
-                "cost_usd": round(float(row.cost), 4) if row.cost else 0.0,
-                "tokens": row.tokens or 0,
-                "requests": row.requests,
-                "avg_cost_per_1k_tokens": round((float(row.cost) / (row.tokens or 1)) * 1000, 4) if row.cost else 0.0
-            }
-            for row in model_result.all()
-        ]
+        cache_service = ProviderModelCacheService()
+        cost_by_model = []
+        for row in model_result.all():
+            provider_name = row.provider or ""
+            model_name = row.model or ""
+            # THE LISTED RATE, beside the realised spend: same source order as the cost — the
+            # provider's own catalogue price where it has one, the public price map for a model
+            # with time tiers (both rates shown) and for gaps; None when nothing prices it (the
+            # surface says "unknown", never $0).
+            cache_pricing = await cache_service.pricing_for_model(
+                self.db, provider_name, model_name
+            )
+            cost_by_model.append(
+                {
+                    "provider": row.provider,
+                    "model": row.model,
+                    "rate": price_catalog.rate_card(provider_name, model_name, cache_pricing),
+                    "cost_usd": round(float(row.cost), 4) if row.cost else 0.0,
+                    "tokens": row.tokens or 0,
+                    "requests": row.requests,
+                    "avg_cost_per_1k_tokens": round((float(row.cost) / (row.tokens or 1)) * 1000, 4) if row.cost else 0.0,
+                }
+            )
 
         # Projected monthly cost
         days_elapsed = min(days, (datetime.now(UTC) - start_date).days)
@@ -235,7 +252,10 @@ class AnalyticsService:
             "days": days,
             "total_cost_usd": round(total_cost, 4),
             "projected_monthly_cost_usd": round(projected_monthly, 2),
-            "cost_by_model": cost_by_model
+            "cost_by_model": cost_by_model,
+            # WHERE THE RATES CAME FROM (the disclaimer + as-of the ruling asks for): the loaded
+            # public price map's provenance and the wording that says prices are best-effort.
+            "price_catalog": price_catalog.catalog_info(),
         }
 
     async def get_performance_metrics(self, agent_id: Optional[int] = None, period: str = "7d") -> Dict[str, Any]:

@@ -9,6 +9,7 @@ import CollectionsBadges from './CollectionsBadges'
 import AgentHealthCell from './AgentHealthCell'
 import AgentServiceBadge from './AgentServiceBadge'
 import ToolRecordReadout from './ToolRecordReadout'
+import InstanceBadge from '@/components/ui/InstanceBadge'
 
 import type { Collection } from '@/types/collections'
 
@@ -265,8 +266,8 @@ export default function ProfileList({
                     selectedProfileId === profile.id ? 'bg-primary/10 border-l-4 border-primary' : ''
                   }`}
                 >
-                  {/* Thumbnail */}
-                  <div className="flex-shrink-0">
+                  {/* Thumbnail — the instance number rides its corner when the name carries one */}
+                  <div className="flex-shrink-0 relative">
                     {profile.image_url ? (
                       <img
                         src={profile.image_url}
@@ -278,6 +279,7 @@ export default function ProfileList({
                         👤
                       </div>
                     )}
+                    <InstanceBadge name={profile.name} size="md" />
                   </div>
 
                   {/* Profile Info */}

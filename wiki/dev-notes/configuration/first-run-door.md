@@ -4,8 +4,8 @@ type: atlas-devnote
 category: configuration
 order: 6
 confidence: high
-updated: 2026-12-10
-verified: 2026-12-10
+updated: 2026-12-20
+verified: 2026-12-20
 tags: [type/dev-notes, domain/providers, domain/agents]
 ---
 
@@ -58,7 +58,10 @@ surfaces start disagreeing about whether a machine has a server.
 
 `availability.catalogue_models()` (what a server COULD run — ollama `/api/tags`) is a different
 question from `served_models()` (what it is holding — `/api/ps`). ollama loads on demand, so the
-adoptable set is the catalogue, not the occupancy.
+adoptable set is the catalogue, not the occupancy. A llama.cpp server in router mode answers the
+same way — its `/v1/models` lists the whole catalogue with a per-model `status`, so the loaded
+(`loaded`/`loading`) entries are occupancy and the rest is what it could run; a single-model
+server lists only its one model, where the two questions collapse.
 
 ## One adopt path
 
@@ -81,10 +84,12 @@ a state is announced.
 
 ## The third agent: Chester, the connection tester
 
-The shipped roster is three agents, seeded from tracked packages at
-`backend/templates/agents/<key>/` (`package.json` + `persona.md`): **Bob** and **Lois**, reporters, and
-**Chester**, who exists to answer the install's first question — *does chat work here?* — and to hand
-everything else to Exa.
+The shipped roster is one agent, seeded from a tracked package at
+`backend/templates/agents/chester/` (`package.json` + `persona.md`): **Chester**, who exists to answer
+the install's first question — *does chat work here?* — and to hand everything else to Exa. Bob and
+Lois are agent packages in their own repos (`cogitate-newshound-bob` / `-lois`), named by the desk's
+character catalog (`agents/index.json`, served at `GET /api/agents`); an existing install keeps the
+rows it already has.
 
 His contract, and why he is built the way he is:
 

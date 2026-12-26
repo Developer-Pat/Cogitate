@@ -3,15 +3,15 @@ title: Toolkits
 type: atlas-page
 path: frontend/src/pages/ToolCollectionsManagement.tsx
 confidence: high
-updated: 2026-12-01
-verified: 2026-12-01
+updated: 2026-12-21
+verified: 2026-12-21
 tags: [type/page, domain/atlas-ui]
 ---
 # Toolkits
 
 **Component**: `frontend/src/pages/ToolCollectionsManagement.tsx` (exported as `ToolCollectionsManagement`, lazy-loaded as `ToolkitsManagement` in `routes.ts`)
 **Route**: `/toolkits` (`frontend/src/config/routes.ts`, title "Toolkits", `requiresAuth: true`); sidebar **Utilities** → "Toolkits"; `/toolboxes` redirects here
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-21
 
 ## Purpose
 
@@ -25,8 +25,7 @@ The hub for tool-typed collections — "toolkits". Lists, searches, creates, edi
 - **Search** (name / description) and **sort** (name, item count, created, updated) are client-side `useMemo` work over the loaded list.
 - **View toggle** — grid/list from `CollectionsHeader`; the Recent section honours it, the All section always renders grid cards.
 - **Create / Edit / Delete** modals; opening a card navigates to `/toolkits/{id}`.
-- **States** — a loading spinner; a load error replaces the body with an `alert-error` plus a Retry button. Create, update and delete failures set that same error string.
-- No toast layer on this page: outcomes surface through the error banner and the modal state.
+- **States** — a loading spinner; a load error replaces the body with an `alert-error` plus a Retry button. Create, update and delete failures raise a notification instead (`useNotificationStore.getState().addError`, the server's own sentence — a duplicate name is a 409: `A collection named "<name>" already exists.`) and the modal stays open to correct the input.
 
 ## Components Used
 
@@ -59,7 +58,7 @@ The hub for tool-typed collections — "toolkits". Lists, searches, creates, edi
 
 ## State
 
-Local only: `collections`, `ownersMap`, `viewMode`, `searchQuery`, `sortOption`, modal targets, `isLoading`, `error`.
+Local only: `collections`, `ownersMap`, `viewMode`, `searchQuery`, `sortOption`, modal targets, `isLoading`, `error` (load failures); mutation errors go through the notification store.
 
 ## API Endpoints Called
 

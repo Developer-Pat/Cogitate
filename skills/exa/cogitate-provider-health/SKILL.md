@@ -44,6 +44,32 @@ details that orientation said to discover and document.
   returns in ~30 ms. It re-probes and REFRESHES the reading the
   capability page and the agent badges read. THIS is the trustworthy
   check — every health report row should cite it.
+- **THE AGENT AVAILABILITY SWEEP — one call, the whole ladder down to
+  the agent**: `GET /api/v1/providers/availability` →
+  `{checked_at, probed, agents: [{agent_id, name, provider, model,
+  active, state, available, reason, checked_at, provider_state,
+  provider_reason, model_state, model_reason, probe}]}` — one entry per
+  agent (inactive included). It composes the app's own availability read
+  + the pre-turn refusal predicate + the model check (configured
+  `model` in the provider's listing; for ollama the `/api/tags` pull
+  list). `state`: `available` | `inactive` | `disabled` | `down` |
+  `down-by-occupancy` | `unconfigured` | `model_not_listed` |
+  `probe_failed` | `unknown`; `available` is `true` / `false` / `null`
+  (`null` = nothing checked). A **free** sweep (no flag) reads the
+  provider listings (Test-class, refreshes the shared memo; no
+  inference call). **`?probe=true` SPENDS MONEY**: one live ONE-TOKEN
+  completion per distinct `(provider, model)` among the agents whose
+  preconditions hold — count the distinct pairs and tell the user
+  before asking for it. The probe verdict rides each agent's `probe`:
+  `answered` / `blank` (HTTP success, NO content — a starved reasoning
+  model; NOT proof of an answer, does not block) / `failed` (blocks,
+  `state=probe_failed`) / `unknown` (could not run). A local
+  openai-compatible row whose listing lacks the configured id reads
+  `model_state=unverified` and does NOT block (llama.cpp single-model
+  echo, measured 2026-10-04). The result is the response only — nothing
+  is persisted. A sweep is the answer to "which agents are available
+  RIGHT NOW"; an agent row's `service_availability` is the same ladder
+  minus the model check, read per-row (cached, never forced).
 - The slug form `POST /api/v1/providers/{name}/test` still works but now
   maps the slug to the provider ROW of that name: with no row behind it
   it answers `unknown_provider` instead of probing a hardcoded address
@@ -122,7 +148,8 @@ NOT reach the others; name the surface before editing or explaining:**
 **Model ids do NOT transfer between providers.** OpenRouter ids are
 vendor-prefixed (`deepseek/deepseek-v4-flash`, `stealth/<name>`),
 DeepSeek ids are bare (`deepseek-v4-flash`), Ollama ids are tags
-(`phi4-mini:latest`), llama.cpp's id is the FULL gguf path. An id
+(`phi4-mini:latest`), llama.cpp router ids are model names
+(`Bonsai-27B-Q1_0`). An id
 copied across providers is the usual cause of a silent blank reply.
 
 **Keys live in `.env` only** (`domain/providers/env_key_store.py`, one
@@ -155,8 +182,11 @@ shared map `backend/app/domain/providers/litellm_aliases.py`
 (`llama` → openai adapter + api_base; keyless local servers need the
 NON-EMPTY `api_key="local-llama"` or litellm errors 'Missing
 credentials'). Both call paths apply it (LiteLLMExecutor +
-`chat/context.py build_llm_request`). llama.cpp model id = the FULL
-gguf path (no short alias). As of 2026-09-08 no roster agent
+`chat/context.py build_llm_request`). llama.cpp runs in ROUTER mode
+(`llama-server.service` + drop-in `zz-router.conf`): `/v1/models` lists
+the models in the models dir by NAME (e.g. `Bonsai-27B-Q1_0`) with a
+per-model `status` (`loaded` / `unloaded` / `loading` / `failed`) — use
+that name as the model id, never a path. As of 2026-09-08 no roster agent
 references `llama` — a caller is the missing piece.
 
 **GPU contention**: Bonsai + ollama OOM together (scar in
@@ -164,9 +194,9 @@ references `llama` — a caller is the missing piece.
 llama.cpp runs — deliberate, NOT an incident; never restart it
 unprompted.
 
-Daemon launch + readiness facts (bonsai-server.sh, the health
-endpoints) live in the reference map's llama section — consult it
-before touching the process.
+Daemon launch + readiness facts (the router drop-in + models.ini, the
+health endpoints) live in the reference map's llama section — consult
+it before touching the process.
 
 ## The LOCAL occupancy endpoint (the A3 live state)
 

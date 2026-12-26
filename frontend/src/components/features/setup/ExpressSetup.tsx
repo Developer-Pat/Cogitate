@@ -3,8 +3,8 @@
  *
  * The ruling this exists for (2026-11-21): a fresh install should not be a configuration puzzle.
  * Pick one strong model from a packaged list, paste its key if it needs one, press once — that
- * model becomes the install's model, and chat, titles, summaries, workflows, memory, Bob and Lois
- * all follow from it.
+ * model becomes the install's model, and chat, titles, summaries, workflows, memory and the
+ * shipped agent's seed all follow from it.
  *
  * The list is the `setup_picks` table (loaded from `express_setup.json` at every start); whether a
  * pick APPLIES is computed server-side from `.env`, never assumed here. Nothing in this component

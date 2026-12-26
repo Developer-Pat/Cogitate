@@ -107,6 +107,41 @@ def litellm_model_string(provider: str, model: str, provider_type: Optional[str]
     return f"{handler}/{name}" if handler else name
 
 
+def provider_model_id(provider: str, model: str, provider_type: Optional[str] = None) -> str:
+    """The id the PROVIDER'S OWN CATALOGUE lists — the row's route decoration stripped.
+
+    A stored model string may carry the row's own handler or provider prefix, or litellm's ``~``
+    escape (``deepseek/deepseek-v4-flash``, ``~deepseek/deepseek-v4-flash-latest``,
+    ``ollama_chat/qwen3``), while the service's ``/v1/models`` lists the bare id
+    (``deepseek-v4-flash``). Membership checks compare against THIS, never the decorated string.
+
+    Only the ROW'S OWN prefix is stripped — a vendor prefix on a multi-vendor catalogue
+    (``mistralai/mistral-5-nano`` on OpenRouter) is part of the id and stays. The rules mirror
+    ``litellm_model_string``'s stripping branches, read backwards.
+    """
+    name = (model or "").strip()
+    if not name:
+        return name
+    if name.startswith("~"):
+        if _tilde_is_litellm_escape(name, provider, provider_type):
+            _, sep, rest = name[1:].partition("/")
+            return rest if sep and rest else name
+        return name
+    if "/" in name:
+        head, _, rest = name.partition("/")
+        if not head or not rest:
+            return name  # a path, not a prefix (a served gguf path begins with "/")
+        if head == _OLLAMA_FAMILY_HANDLER:
+            return rest
+        if head in HANDLER_BY_TYPE and head != provider:
+            return rest
+        if head == handler_for(provider_type, provider):
+            return rest
+        if provider and head == provider:
+            return rest
+    return name
+
+
 def api_base_for(model_string: str, endpoint: Optional[str]) -> Optional[str]:
     """The root the CHOSEN HANDLER needs: the endpoint, or its NATIVE root for the ollama family.
 
