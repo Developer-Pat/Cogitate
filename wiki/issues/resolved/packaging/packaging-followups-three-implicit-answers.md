@@ -11,18 +11,18 @@ tags: [type/issue, domain/packaging, domain/agents]
 
 # The packaging follow-ups — three answers the install leaves implicit
 
-**Status**: **OPEN in part — Seam 1 (the install's chat service) is LANDED (ruled 2026-12-25; `fe1274d` …
-`ffbafbb`); Seam 2 (the character tag) is LANDED (ruled 2026-12-26; `3450ebf` + the two character packages
-tagged `v1.0.0`); Seam 3 still needs a ruling.** Seam 1's answer: a package declares the **model need**
+**Status**: **LANDED — all three seams ruled and built.** Seam 1 (the install's chat service) — ruled
+2026-12-25, `fe1274d` … `ffbafbb`: a package declares the **model need**
 it has (`requires.model`, package format 1.2 — tool calling · minimum context · a thinking ceiling ·
 stream · modality), the install matches it to the offers this installation can dial (`setup_picks` in
 order — the first dialable offer not failed by a fact), and `--provider/--model` override the match
 against the provider's registered lists; a miss is refused before any claim, and the matched model is
 proved by the POST (the agent self-test, `self-test <key>`). The contract is
 `wiki/dev-notes/design/packaging.md` → *The model a package needs — the match, the override, the POST*.
-Seam 2's answer: **the tag is the version** — annotated `v1.0.0` on both character repos, pushed, and
-the lockfile records the ref an unchanged-content upgrade resolves. The desk's source key (Seam 3) is as
-found below.
+Seam 2 (the character tag) — ruled 2026-12-26, `3450ebf`: **the tag is the version** — annotated
+`v1.0.0` on both character repos, pushed, and the lockfile records the ref an unchanged-content
+upgrade resolves. Seam 3 (the desk's source key) — ruled 2026-12-26, `c4fa1a2`: the desk resolves a
+local git worktree to its origin URL, folded like the host folds a URL.
 **Found**: 2026-12-25, at the arc's close, removing a scratch agent. Every line number and count below
 was measured today against the live stack (app `:8000`, desk `:8787`) and the tree.
 **Where**: `backend/app/domain/agents/package_install.py`,
@@ -245,6 +245,13 @@ flowchart TB
 mirroring the host's folding.** The desk is the side that mints identity, and A covers any claimant —
 including an older host that still sends a path.
 
+**Ruled (2026-12-26) — A: the desk resolves the git origin.** `cogitate-news/app/db.py`
+`canonical_source` reads `.git/config` (a worktree's `.git` file pointer is followed, parents walked)
+and folds the origin the way the host folds a URL — scp/ssh/git become https, host and path lowercase,
+no `.git`. A plain directory or a repo with no `origin` remote keeps the plain fold. B (the host sends
+the key), C (document only) and D (alias table) were not taken. `c4fa1a2`; tests
+`cogitate-news/tests/test_staff.py`. The running desk serves the previous code until it is restarted.
+
 ## What the recommendation still hands you
 
 ```mermaid
@@ -301,8 +308,9 @@ one the host actually computed.
   source/ref/commit on an unchanged-content upgrade (`3450ebf`), test
   `test_upgrade_records_a_tag_cut_after_the_install`; the installed agents' lockfiles carry
   `ref: v1.0.0`.
-- **Seam 3:** `cogitate-news/app/db.py:137` (`canonical_source`), tests in
-  `cogitate-news/tests/test_staff.py`, then a desk restart.
+- **Seam 3 — LANDED:** `cogitate-news/app/db.py` `canonical_source` (+ `git_origin_url`,
+  `_remote_origin_url`, `_fold_url_source`) and `cogitate-news/tests/test_staff.py` (`c4fa1a2`); the
+  desk's spec and README state the resolution. The desk must be restarted to serve it.
 - **Checks:** `python3 scripts/testing/run_tests.py --file backend/tests/unit/test_package_install.py`;
   `uv run pytest` in the `cogitate-news` repo; `node scripts/dev/check_mermaid_fences.mjs <page>` for
   this page's figures.

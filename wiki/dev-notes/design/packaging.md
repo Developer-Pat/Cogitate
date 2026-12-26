@@ -270,13 +270,14 @@ Runtime state is never in that list.
   origin URL (`canonical_source`: https, lowercase host and path, no `.git`) — else the
   absolute path for a plain directory. The lockfile `source` and the staff claim both use
   it, so a local clone and its GitHub URL name the SAME source (the desk folds case too).
-- **The desk's own canonicalisation is narrower (a live seam).** The desk lowercase/trims a
-  source but does not resolve a local git clone to its origin URL the way the host does. A
-  staff card whose `source` is a local path (claimed by an older host) is a different source to
-  the host's URL: the claim is keyed `(source, handle)`, so a reinstall mints a NEW card and
-  the archive reattaches only by registration id (absent on a pre-1.1 lockfile). Remedy: rewrite
-  the card's `source` to the canonical URL, then `upgrade` (lockfile gains `id` + URL source)
-  before uninstall/reinstall. Check any card claimed before the host canonicalised its source.
+- **The desk resolves a local git worktree to its origin URL.** `cogitate-news/app/db.py`
+  `canonical_source` reads `.git/config` (a worktree's `.git` file pointer is followed, parents
+  walked) and folds the origin the way the host folds a URL — scp/ssh/git become https, host and
+  path lowercase, no `.git`; a plain directory or a repo with no `origin` remote keeps the plain
+  fold. A path an older host sends and its repository URL therefore name ONE card.
+- **A card claimed before the host canonicalised its source** (its `source` is a local path, not
+  the URL) is still a separate source: the claim is keyed `(source, handle)`, so rewrite the card's
+  `source` to the canonical URL, then `upgrade` before uninstall/reinstall.
 - **The lockfile `package` block** carries `key`, `name`, `id`, `parent_id`.
 - **The archive card** (`archive.json` inside each archived workspace): `id`, `parent_id`,
   `handle`, `staff_id`, `source`, `archived_at`. A reinstall looks for its archive in this
