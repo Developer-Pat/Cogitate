@@ -5,8 +5,8 @@ subtopic: Overview
 order: 1
 confidence: high
 created: 2026-07-27
-updated: 2026-11-29
-verified: 2026-11-29
+updated: 2026-12-25
+verified: 2026-12-25
 tags: [domain/help]
 ---
 
@@ -31,10 +31,10 @@ The table lists each tool with:
   several search providers all provide `web-search`).
 - **Status** — Active / Inactive.
 - **Access** — the tool's registry tier. **Keyed** tools change or
-  manage things (managing agents, provider or workflow settings) and
-  need the tool enabled for the agent before it can call them. **GRAS**
-  tools ("safe to execute without grants" — read-only or workspace-scoped)
-  work as soon as they're enabled.
+  manage things and need a per-tool grant before the runtime calls them.
+  **GRAS** tools ("safe to execute without grants" — read-only or
+  workspace-scoped) need no per-tool grant. Either tier reaches an
+  agent only through a toolkit (see below).
 - **Actions** — the row menu (see below); the row checkbox feeds the
   bulk bar.
 
@@ -66,10 +66,9 @@ tools become part of that agent's surface. Manage them on the
 Merely existing in the registry isn't enough. An agent's tool surface
 is built from what it **owns**: attach **toolkits** to the agent (Agent
 Profiles → **Collections** tab → Toolkits) and the surface becomes the
-union of those toolkits' tools. An agent that owns no toolkit keeps the
-default surface configured per-agent on the Tools tab. A keyed tool
-still needs to be enabled for that agent before the runtime will call
-it.
+union of those toolkits' tools. An agent that owns no toolkit gets the
+**Default Toolkit** — zero tools until you grant tools there. A keyed
+tool still needs a per-tool grant before the runtime will call it.
 
 ## Related
 
