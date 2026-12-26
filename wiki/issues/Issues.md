@@ -5,7 +5,7 @@ category: issues
 order: 1
 confidence: high
 created: 2026-10-10
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [type/index, domain/issues]
 ---
 
@@ -72,14 +72,15 @@ the Site Index links this section, never its pages.
   one announced run of four jobs.
 
 - [[issues/packaging-followups-three-implicit-answers|The packaging follow-ups — three answers the install leaves implicit (the chat service, the character tag, the desk's source key)]] —
-  **OPEN in part — Seam 1 LANDED (`fe1274d` … `ffbafbb`); Seams 2 and 3 need a ruling.** Three seams the
+  **OPEN in part — Seam 1 LANDED (`fe1274d` … `ffbafbb`); Seam 2 LANDED (`3450ebf`); Seam 3 needs a ruling.** Three seams the
   packaging arc left open, all one choice — does the host write its answer into the record, or does each
   record-holder derive it again? **Seam 1 (the install's chat service) is ruled and built:** a package
   declares its model need (`requires.model`, format 1.2), the install matches it to this installation's
   offers with `--provider/--model` overriding it and a miss refused before any claim, and the POST
   (`self-test <key>`) proves the matched model — the contract is `wiki/dev-notes/design/packaging.md`.
-  **Seam 2 is open:** the character repos carry **no tag** and the manifest has **no version** key (both
-  lockfiles `ref: null`). **Seam 3 is open:** the desk's `canonical_source` folds a path and a URL apart
+  **Seam 2 is ruled and built:** annotated `v1.0.0` on both character repos, pushed, and the lockfile
+  records the ref when an upgrade's content is already installed (`present — recorded ref`); both
+  installed agents carry `ref: v1.0.0`. **Seam 3 is open:** the desk's `canonical_source` folds a path and a URL apart
   (the desk lowercases only, the host resolves a local clone to its origin URL).
 
 ## Resolved

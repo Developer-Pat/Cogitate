@@ -5,21 +5,24 @@ category: issues
 order: 11
 confidence: high
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [type/issue, domain/packaging, domain/agents]
 ---
 
 # The packaging follow-ups — three answers the install leaves implicit
 
 **Status**: **OPEN in part — Seam 1 (the install's chat service) is LANDED (ruled 2026-12-25; `fe1274d` …
-`ffbafbb`); Seams 2 and 3 still need a ruling.** Seam 1's answer: a package declares the **model need**
+`ffbafbb`); Seam 2 (the character tag) is LANDED (ruled 2026-12-26; `3450ebf` + the two character packages
+tagged `v1.0.0`); Seam 3 still needs a ruling.** Seam 1's answer: a package declares the **model need**
 it has (`requires.model`, package format 1.2 — tool calling · minimum context · a thinking ceiling ·
 stream · modality), the install matches it to the offers this installation can dial (`setup_picks` in
 order — the first dialable offer not failed by a fact), and `--provider/--model` override the match
 against the provider's registered lists; a miss is refused before any claim, and the matched model is
 proved by the POST (the agent self-test, `self-test <key>`). The contract is
 `wiki/dev-notes/design/packaging.md` → *The model a package needs — the match, the override, the POST*.
-The character tag (Seam 2) and the desk's source key (Seam 3) are as found below.
+Seam 2's answer: **the tag is the version** — annotated `v1.0.0` on both character repos, pushed, and
+the lockfile records the ref an unchanged-content upgrade resolves. The desk's source key (Seam 3) is as
+found below.
 **Found**: 2026-12-25, at the arc's close, removing a scratch agent. Every line number and count below
 was measured today against the live stack (app `:8000`, desk `:8787`) and the tree.
 **Where**: `backend/app/domain/agents/package_install.py`,
@@ -191,6 +194,16 @@ flowchart TB
 the lockfile records the ref.** C is the design's stated asset, but the tarball install path does not
 exist in the built installer (evidence 11) — it is a separate piece, not a wrapping.
 
+**Ruled (2026-12-26) — A: the tag is the version.** Annotated `v1.0.0` on both character repos
+(`cogitate-newshound-bob` at `bd5809f`, `-lois` at `bf73f7d`), pushed to origin. B (tag + manifest
+`version` — two versions to keep in step), C (tag + release tarball — a source type the installer does
+not have) and D (no tag) were not taken. The two upgrades exposed the record step: the tag points at
+the commit already installed, so the package digest was unchanged and `upgrade <key> --ref v1.0.0`
+returned `present` without touching the lockfile (`ref: null` stayed). `_record_provenance`
+(`package_install.py`) now writes `source` / `ref` / `commit` when they differ on the digest-equal
+path — `present — recorded ref` —, no package file rewritten and no `upgraded_at` (`3450ebf`); both
+installed agents' lockfiles carry `ref: v1.0.0`.
+
 ## Seam 3 — the desk's source key
 
 ```mermaid
@@ -283,9 +296,11 @@ one the host actually computed.
   `test_agent_model_match.py`, `test_package_install.py`, `test_model_self_test.py`,
   `test_notifications_test_endpoint.py`. The packages at 1.2: `chester` (in the host templates),
   `cogitate-newshound-bob`, `cogitate-newshound-lois`.
-- **Seam 2:** the two character repos (tag + push), then
-  `scripts/core/install_agent.py upgrade <key> --ref v1.0.0` writes `ref` into the installed agent's
-  `package.lock.json`; a sandbox install by URL proves the published path.
+- **Seam 2 — LANDED:** the tags `v1.0.0` on `cogitate-newshound-bob` / `-lois` (annotated, pushed);
+  `_record_provenance` in `backend/app/domain/agents/package_install.py` records the resolved
+  source/ref/commit on an unchanged-content upgrade (`3450ebf`), test
+  `test_upgrade_records_a_tag_cut_after_the_install`; the installed agents' lockfiles carry
+  `ref: v1.0.0`.
 - **Seam 3:** `cogitate-news/app/db.py:137` (`canonical_source`), tests in
   `cogitate-news/tests/test_staff.py`, then a desk restart.
 - **Checks:** `python3 scripts/testing/run_tests.py --file backend/tests/unit/test_package_install.py`;

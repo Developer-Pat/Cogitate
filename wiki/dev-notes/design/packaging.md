@@ -238,6 +238,14 @@ Runtime state is never in that list.
   upgrade. The staff credential is separate (`workspace/staff.json`: `staff_id`, `handle`,
   `name`, `source`, `application`, `base_url`, `claimed_at`) — it is what uninstall uses to
   find the desk and the archive.
+- **An upgrade whose content is already installed rewrites no file, but it does record
+  where the files came from.** When the package digest equals the lockfile's `sha256`, the
+  outcome is `present` (`already at <ref|commit>`) and no package-owned file is touched;
+  the lockfile's `source` / `ref` / `commit` are written when the resolved value differs
+  (a tag cut after the install, or a `--source` naming the same bytes). So
+  `upgrade <key> --ref v1.0.0` on the installed commit reports `present — recorded ref`
+  and leaves `ref: v1.0.0`; a repeat run writes nothing. `upgraded_at` is set only by a
+  real file upgrade.
 - **Uninstall** archives `agents/<workspace_key>/` to `Paths.agent_archive_dir /
   staff-<staff_id>/` (a free-name suffix if one exists — never clobbered), posts the
   departure notice (best-effort), deletes the row through the repository's hard delete
