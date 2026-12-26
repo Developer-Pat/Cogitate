@@ -11,10 +11,15 @@ tags: [type/issue, domain/packaging, domain/agents]
 
 # The packaging follow-ups — three answers the install leaves implicit
 
-**Status**: **OPEN — needs a ruling.** Three seams the packaging arc (P1–P6, complete) left open: which
-model a fresh install chats with, what version of the character is installed, and which source the desk
-keys a staff card on. Each is the same choice in a different place — does the host write its answer into
-the record, or does each record-holder derive it again?
+**Status**: **OPEN in part — Seam 1 (the install's chat service) is LANDED (ruled 2026-12-25; `fe1274d` …
+`ffbafbb`); Seams 2 and 3 still need a ruling.** Seam 1's answer: a package declares the **model need**
+it has (`requires.model`, package format 1.2 — tool calling · minimum context · a thinking ceiling ·
+stream · modality), the install matches it to the offers this installation can dial (`setup_picks` in
+order — the first dialable offer not failed by a fact), and `--provider/--model` override the match
+against the provider's registered lists; a miss is refused before any claim, and the matched model is
+proved by the POST (the agent self-test, `self-test <key>`). The contract is
+`wiki/dev-notes/design/packaging.md` → *The model a package needs — the match, the override, the POST*.
+The character tag (Seam 2) and the desk's source key (Seam 3) are as found below.
 **Found**: 2026-12-25, at the arc's close, removing a scratch agent. Every line number and count below
 was measured today against the live stack (app `:8000`, desk `:8787`) and the tree.
 **Where**: `backend/app/domain/agents/package_install.py`,
@@ -131,6 +136,19 @@ flowchart TB
 that already exists for the chat-service resolve (`package_install.py:813–827`) — a refused install
 leaves nothing claimed. The naming rule is what makes A safe: four spellings of one llama model
 (evidence 5) would otherwise refuse the model the install itself picks.
+
+**Ruled (2026-12-25) — A's validated flags, in front of a declared need, and a POST.** The host does not
+guess the chat service and the operator does not have to name it: each package declares what it needs
+from a model (`requires.model`: `tools` required; `context`, a `thinking` ceiling, `stream`, `modality`
+optional), the install matches that need against the offers it can dial (`setup_picks` in `sort_order`
+— the first dialable offer not failed by a fact; a missing fact stands), and the `--provider/--model`
+flags validate the operator's explicit choice against the provider's registered models. A miss is
+refused before any claim and announced as a warning; a choice is announced as a success (message
+center, `kind: agent-install`). The matched model is proved by the **POST** — the agent self-test
+(`domain/providers/model_self_test.py`, `self-test <key>`), whose verdict is cached per (provider row,
+model, suite version) and recorded on the agent. B (a typo fails later in a turn), C (a live `/models`
+query at install) and D (status quo + lockfile) were not taken. Seams 2 and 3 are untouched by this
+ruling and remain open.
 
 ## Seam 2 — the character tag
 
@@ -257,9 +275,14 @@ one the host actually computed.
 
 ## Where the work would live if this is taken up
 
-- **Seam 1:** `scripts/core/install_agent.py` (two flags), `backend/app/domain/agents/package_install.py`
-  (`install_package` / `_install` — the check sits at the existing chat-service gate, `:813–827`),
-  tests in `backend/tests/unit/test_package_install.py`.
+- **Seam 1 — LANDED:** `domain/agents/package_format.py` (`requires.model`, format 1.2),
+  `domain/providers/agent_model_match.py` (`match_agent_model`, `service_override`),
+  `package_install.py` (`_choose_service`, `install_notice`),
+  `domain/providers/model_self_test.py` (the POST), `scripts/core/install_agent.py`
+  (`--provider/--model`, `self-test <key>`); tests `test_shipped_agents.py`,
+  `test_agent_model_match.py`, `test_package_install.py`, `test_model_self_test.py`,
+  `test_notifications_test_endpoint.py`. The packages at 1.2: `chester` (in the host templates),
+  `cogitate-newshound-bob`, `cogitate-newshound-lois`.
 - **Seam 2:** the two character repos (tag + push), then
   `scripts/core/install_agent.py upgrade <key> --ref v1.0.0` writes `ref` into the installed agent's
   `package.lock.json`; a sandbox install by URL proves the published path.

@@ -3,31 +3,36 @@ title: Packaging and Ownership — system, application, agent
 type: atlas-devnote
 category: design
 order: 6
-confidence: low
+confidence: high
 created: 2026-12-23
-updated: 2026-12-24
+updated: 2026-12-25
+verified: 2026-12-25
 tags: [type/dev-notes, domain/design, domain/agents, status/active]
 ---
 
 # Packaging and Ownership — system, application, agent
 
-> **Status: the staff roster, the desk manifest, the agent package format and the installer are live.**
+> **Status: the staff roster, the desk manifest, the agent package format, the installer and
+> the model self-test are live.**
 > The desk app carries the `staff` table, `POST /api/staff` (claim, idempotent
 > on `(source, handle)`), `POST /api/staff/{id}/depart`, `GET /api/staff`, the
 > nullable `filings.staff_id` and the seeded cards for `bob`, `lois` and
 > `desk-check`. Its wiring (`desk.json`, served at `GET /api/manifest`) carries the
 > six tool descriptors, the News Desk kit and the desk macro topic, and the host
 > ships one generic provision command (`scripts/core/provision_app.py`) that reads a
-> manifest and installs it. The package format's `requires` block is validated by
-> `read_package` (`domain/agents/shipped.py`, `domain/agents/package_format.py`), the two
-> character repos `cogitate-newshound-bob` / `-lois` exist with the repo layout, Cogitate
-> ships Chester only (`backend/templates/agents/chester/`), and the desk carries its
-> character catalog (`agents/index.json`, served at `GET /api/agents`). **The installer is
-> `domain/agents/package_install.py`** — install / uninstall / upgrade, `package.lock.json`,
-> the staff credential `staff.json`, the archive at `agent-archive/staff-<id>/` and the
-> `uninstalled:<key>` marker — driven by `scripts/core/install_agent.py` (one JSON object on
-> stdout, the contract Exa drives). Bob and Lois are adopted on the live install (their
-> existing rows; workspace keys `bob` and `reporter-probe`).
+> manifest and installs it. The package format (**1.2**) — `requires`, including
+> `requires.model` — is validated by `read_package` (`domain/agents/shipped.py`,
+> `domain/agents/package_format.py`); the two character repos `cogitate-newshound-bob` /
+> `-lois` carry it, Cogitate ships Chester only (`backend/templates/agents/chester/`), and
+> the desk carries its character catalog (`agents/index.json`, served at `GET /api/agents`).
+> **The installer is `domain/agents/package_install.py`** — install / uninstall / upgrade, the
+> model choice (`_choose_service`), `package.lock.json`, the staff credential `staff.json`,
+> the archive at `agent-archive/staff-<id>/` and the `uninstalled:<key>` marker — driven by
+> `scripts/core/install_agent.py` (one JSON object on stdout, the contract Exa drives). The
+> install's model choice is announced in the app (the message center, `kind: agent-install`)
+> and the matched model is proved by the **POST**, the agent self-test
+> (`domain/providers/model_self_test.py`, CLI `self-test <key>`). Bob and Lois are adopted on
+> the live install (their existing rows; workspace keys `bob` and `reporter-probe`).
 > The existing pieces it builds on are real: the shipped agent templates
 > (`backend/templates/agents/<key>/`), the release artifact
 > (`./cogitate.sh release`), and the desk app (`cogitate-news`).
@@ -66,13 +71,13 @@ upgrade: the package owns only what it shipped.
 
 ## The manifests
 
-### Agent package — `package.json` (format_version 1.1)
+### Agent package — `package.json` (format_version 1.2)
 
 The format already exists in `backend/templates/agents/<key>/package.json`; a
 downloaded package uses the same file, plus a `requires` block:
 
 - identity: `key` (the workspace key and byline), `name`, `description`, `tags`
-- **the two ids (format 1.1):** `id` — the **registration number** minted once in the
+- **the two ids (format 1.1 and later):** `id` — the **registration number** minted once in the
   character's repo (a UUID; required in 1.1, optional in 1.0); `parent_id` — the
   **paternal id**, the registration number of the character this one was cloned from
   (optional; absent means no parent — never a zeros sentinel; may not equal `id`). Both
@@ -84,13 +89,17 @@ downloaded package uses the same file, plus a `requires` block:
 - surface: `skills` (names from the shared library), `kits` — **by name, never
   an id**
 - `requires`: `host` (the package format contract — the same number as `format_version`,
-  matched against the formats the host supports: 1.0 and 1.1), `desk` (the minimum application
-  version, `">=0.5.0"` or a bare `"0.5.0"`), and any kit names the install must find
-  (`kits`). A missing or mismatched host, a non-minimum desk requirement and a non-list
-  `kits` are refused with a reason when the package is read.
+  matched against the formats the host supports: 1.0, 1.1 and 1.2), `desk` (the minimum
+  application version, `">=0.5.0"` or a bare `"0.5.0"`), any kit names the install must find
+  (`kits`), and — format 1.2, where it is required — **`model`**, the model need (see *The
+  model a package needs* below). A missing or mismatched host, a non-minimum desk requirement,
+  a non-list `kits` and an unknown `model` field are refused with a reason when the package is
+  read; so is `requires.model` in a 1.0/1.1 package (it belongs to 1.2) and its absence in a
+  1.2 package.
 
-**Never in a package:** an agent id, a service/provider/model, memory, state,
-filed news, tool definitions the system ships.
+**Never in a package:** an agent id, a service, provider or model **name** (the package
+declares a need instead — `requires.model`), memory, state, filed news, tool definitions the
+system ships.
 
 **The `description` is about the character alone.** It must stay true whatever the roster
 does — never positional or relative ("the desk's second pair of eyes", "the newest
@@ -181,7 +190,9 @@ a tarball path or URL, or a local directory:
    package-owned files.
 6. Claim the staff record from the application named in the manifest and store
    the returned credential in the workspace (the agent's press pass).
-7. Report the outcome — `created`, `present`, or `rejected` with the reason.
+7. Report the outcome — `created`, `present`, or `rejected` with the reason; a
+   `created` install also reports the model it chose (`service`) and the
+   `alternatives` it considered (see *The model a package needs* below).
 
 **Uninstall** reverses the host's part and only the host's part: notify the
 application that the staff record has departed, **archive the workspace keyed by
@@ -232,9 +243,9 @@ Runtime state is never in that list.
   departure notice (best-effort), deletes the row through the repository's hard delete
   (the purge inventory), writes `uninstalled:<key>` in `system_flags`. A reinstall that
   re-claims the same `staff_id` copies the archive back BEFORE the package defaults are
-  reapplied, so runtime state wins over a fresh scaffold; the marker is cleared.
-  Cognitive memory keyed by the numeric agent id is NOT restored by a reinstall — P5 owns
-  the per-agent memory keying.
+  reapplied, so runtime state wins over a fresh scaffold; the marker is cleared. Cognitive
+  memory rides the workspace (keyed by the handle — see *Memory identity* below), so the
+  archive carries it too.
 - **⚠️ A manifest-provisioned kit may carry grants without member rows.** `ensure_kit`
   (in `shipped.py`, shared by the seed and the installer) checks
   `tool_collection_permissions` and `collection_items` SEPARATELY; reading only the member
@@ -266,17 +277,17 @@ Runtime state is never in that list.
   match from a different source is a FORK as far as the host can tell: logged and not
   attached unless `--adopt-archive` is passed (flagged, never silent). The archive card is
   removed from the workspace once reattached.
-- **Format 1.1 identity rules** (`parse_identity`): `id` is required in 1.1 (a 1.0 package
+- **The identity rules** (`parse_identity`): `id` is required in 1.1 and 1.2 (a 1.0 package
   has none); ids are 6–64 chars of letters/digits/hyphens; a zeros-only placeholder is
   refused; `parent_id` may not equal `id`. Mint with `mint_package_id()` (a UUID).
 
-**The personal space (D-P2, ruled 2026-12-23).** Uninstall archives the workspace
+**The personal space.** Uninstall archives the workspace
 keyed by `staff_id` — never trash — and a reinstall that re-claims the same staff
 record reattaches the archive.
 
-**Memory identity (P5, built 2026-12-24).** Memory is keyed by the agent's **handle**
-(`workspace_key`), never the numeric agent id (a reinstall mints a new id — 19 → 59 in the
-P6 cycle). The per-agent DB `agents/<handle>/cognitive_memory.db` lives inside the folder
+**Memory identity.** Memory is keyed by the agent's **handle**
+(`workspace_key`), never the numeric agent id (a reinstall mints a new id). The per-agent DB
+`agents/<handle>/cognitive_memory.db` lives inside the folder
 the archive carries, so its rows drop the agent identity entirely: `session:<sid>`, `facts`,
 `summary:<sid>`. The shared `data/cognitive_memory.db` uses
 `agent:<handle>:<sid|facts|summary:sid>`. `AgentDescriptor.folder` delivers the handle (every
@@ -294,7 +305,7 @@ clears); a descriptor without a folder keeps the legacy `agent_<id>:` namespace.
 An export/import career bundle (workspace + memory) makes the record portable and
 backup-able.
 
-**The career bundle (P5, built 2026-12-24).** `domain/agents/career_bundle.py` —
+**The career bundle.** `domain/agents/career_bundle.py` —
 `export_career(db, key, out_path)` / `import_career(db, bundle, *, key=None, force=False)`;
 CLI `install_agent.py export <key> --out <file>.tar.gz` and `import <file> [--key] [--force]`.
 The tar holds `bundle.json` (kind `career-bundle`, format 1.0: `package {key, id, parent_id}`,
@@ -313,6 +324,110 @@ workspace's career files at their relative paths.
   replaces `cognitive_memory.db` (dropping stale `-wal`/`-shm`). Export requires a lockfile
   (package-installed agents only).
 
+## The model a package needs — the match, the override, the POST
+
+There is no universal score for a model's cognitive capability, so a package does not name a
+provider or a model. It declares the **need**; the host **matches** the need against the
+offers this installation can dial, and a **POST** (the agent self-test) proves the matched
+model does what the need says.
+
+### The need — `requires.model` (format 1.2)
+
+| field | meaning | the host fact it is checked against |
+|---|---|---|
+| `tools` (required, bool) | must emit well-formed tool calls | `provider_model_cache.function_calling`, or `tools` in the row's `supported_parameters` |
+| `context` (optional, tokens) | the tool schemas plus state have to fit | the resolved context window (`model_window.resolve_model_window`) |
+| `thinking` (optional, level) | a **ceiling** — the most thinking the agent tolerates; `none` = thinking off | the resolved thinking signal (`resolve_model_thinking`: the provider's claim, then the curated row) |
+| `stream`, `modality` (optional) | what the turn path needs | `provider_model_cache.modality` |
+
+`context` is a positive token count; `thinking` is one of the app's thinking levels (`none` <
+`low` < `medium` < `high` < `mandatory`); `modality` is `text`. An unknown key is refused by
+name (the shape is the guard). A `.gguf` / path model name compares by its stem.
+
+### The match — the first offer that meets the need
+
+`match_agent_model(db, requirement)` (`domain/providers/agent_model_match.py`) walks the
+active `setup_picks` in `sort_order` and returns the FIRST offer that is **dialable** and not
+**failed by a fact**:
+
+- **dialable:** the provider row exists, is active, `_is_dialable` (a key for a keyed
+  provider, or a local-class row), and the offer names a model — a `local` offer names a
+  server and no model, so it is skipped;
+- **a fact that FAILS excludes** the offer: tool calling false, a context window below the
+  need, thinking over the ceiling, a modality that does not carry the need;
+- **a MISSING fact never excludes** — the facts are the provider's own claims or stored
+  defaults, and the POST is the arbiter.
+
+It returns `service = (provider, model)`, the qualifying `alternatives` in offer order, every
+offer with its verdict and reason, and — when nothing matches — the reason naming each
+offer's exclusion.
+
+### The install chooses — `_choose_service`
+
+`package_install._install` resolves a NEW row's chat service in this order:
+
+1. **`--provider X --model Y`** (both required together): `service_override` validates the
+   model against the provider's **registered** lists — `provider_model_cache` ∪ active
+   `curated_models` — and refuses a provider with no models yet ("sync its model list
+   first");
+2. **the package's `requires.model` match**;
+3. **the legacy answer** for a package with no requirement: the `chat` capability's service.
+
+A refusal rejects BEFORE any claim — no staff card, no row, no workspace. The outcome carries
+`service {provider, model, source}` (`override` · `matched` · `capability`) and
+`alternatives`; a no-match refusal reads "no model meets the package's model need — …" with
+the per-offer reasons.
+
+**The decision is announced in the app.** The CLI builds `install_notice(outcome)` and POSTs
+it to `POST /api/v1/notifications/announce` — `kind: agent-install`, success for a created
+install, warning for a refusal, the message naming the model and what decided it
+("matched the package's model need" / "override" / the reason). The endpoint publishes on the
+real bus: every open tab toasts it and the Message Center records the row. A backend that is
+not answering prints a stderr note and the install still succeeds.
+`POST /api/v1/notifications/test` stays the test affordance.
+
+### The POST — the agent self-test
+
+`domain/providers/model_self_test.py`. The `tools` suite runs over the **agent's own kit** —
+the tool surface it was granted — because "can call a tool" is not the same as "can hold the
+tools this agent was granted". Four probes against one (provider row, model):
+
+| probe | asks |
+|---|---|
+| `call_emitted` | a tool-worthy request is answered with a well-formed call for an offered tool |
+| `no_spurious_call` | a plain question is answered in text, no tool touched |
+| `call_to_answer` | call → tool result → an answer that carries the result back |
+| `right_tool` | with ≥ 2 tools offered, the ONE named tool is called |
+
+The tool-schema prompt cost is measured (`account_prompt`) and reported beside the verdict. A
+kit with one tool marks `right_tool` not applicable (never a fail); a kit with no tools is an
+error, not a pass.
+
+- **The cache** `model_self_tests` — one row per (provider row, model, suite version), shared
+  by every agent on that model. The suite version (`SUITE_TOOLS`, currently `tools/2`) is part
+  of the key: change a probe and bump it, so a changed suite never serves an old verdict. A
+  hit is re-used unless `--fresh`.
+- **The verdict on the agent** — `agents.self_test` (JSON): passed, suite, provider, model,
+  the failing probe's text, error, prompt tokens, tested_at, and every probe's detail; exposed
+  read-only on the agent response. The failure keeps its evidence, not only a boolean.
+- **The CLI:** `scripts/core/install_agent.py self-test <key> [--fresh]` — one JSON object on
+  stdout (`status`: `passed` | `failed` | `error`), exit 0 only when passed.
+- **The call seam** — `litellm_probe_call(provider, model)`: the route from `litellm_route`,
+  the key from the secrets store with the settings fallback, the keyless-local placeholder
+  only for a local-class row. A call that raises is an `error` verdict, recorded.
+
+Pitfalls measured on a live suite:
+
+- **A probe's wording is part of the measurement.** "Do not answer in text" left a model
+  answering nothing after the tool result; the readback probe now asks a plain question after
+  the tool message, and its failure text names a repeat tool call or an empty answer.
+- **A thinking model spends the probe budget thinking first** — a low cap returns an empty
+  answer with `finish_reason: length`. `PROBE_MAX_TOKENS` leaves room for a short sentence
+  after it.
+- **The probes are paid calls on a cloud row** — one suite is four calls and the cache is why
+  N agents on one model pay once. A live suite over a 33-tool kit measures ~6.1k prompt
+  tokens.
+
 ## Which install system fits which layer
 
 The unit of packaging decides the installer:
@@ -328,22 +443,6 @@ The unit of packaging decides the installer:
   code, and an agent package has none: the host owns the runtime, the service is
   the install's answer, and kits are resolved by name from the host's own
   surface.
-- **Exa (later):** drives the same install command through a JSON contract
+- **Exa** drives the same install command through a JSON contract
   (`install(source) → outcome`). The contract is what we commit to; the
   transport underneath can change without Exa knowing.
-
-## The landing sequence
-
-1. Move the desk's wiring descriptors into the `cogitate-news` repo as its
-   manifest; leave the host with the generic provision command.
-2. The staff roster in the desk: `staff` table, `POST /api/staff` (claim,
-   idempotent on source + handle) and depart; seed rows for the bylines already
-   filed (`bob`, `lois`, `desk-check`); filings gain a nullable `staff_id`.
-3. Generalize the shipped-agent package format: `requires`, the repo layout,
-   default macro sets.
-4. Build `install` / `uninstall` / upgrade with `package.lock.json`, the staff
-   claim, and the uninstall marker.
-5. Run install and uninstall cycles against a live install — create, fill in
-   some state, file a story, uninstall (the byline still resolves), confirm it
-   stays removed, reinstall (the same staff record returns), confirm the package
-   defaults return and runtime state is intact.

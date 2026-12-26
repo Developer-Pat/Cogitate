@@ -42,7 +42,8 @@ feature, not just the last one.
   screenshot and writes the report
 - [[dev-notes/design/packaging|Packaging and Ownership]] — the three layers
   (system, application, agent): what each ships from, what each owns, the
-  manifests, and the install/uninstall transaction
+  manifests, the install/uninstall transaction, and the model a package needs (the match, the
+  override, the POST)
 
 ## Reading order
 
