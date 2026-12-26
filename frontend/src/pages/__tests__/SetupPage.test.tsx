@@ -42,7 +42,7 @@ const REPORT = {
     },
     {
       key: 'agents', label: 'Agents', state: 'blocked',
-      detail: 'Bob and Lois arrive once a chat model resolves.',
+      detail: 'Chester arrives once a chat model resolves.',
       href: '/agent-profiles', counted: true,
     },
     {

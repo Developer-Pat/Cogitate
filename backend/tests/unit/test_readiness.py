@@ -51,6 +51,8 @@ async def test_a_fresh_install_reads_as_unconfigured(test_session):
         "profile that cannot exist yet"
     )
     assert "once a chat model resolves" in agents.detail
+    assert "Chester" in agents.detail, "the copy names the shipped agent"
+    assert "Bob" not in agents.detail, "Bob and Lois are packages a user installs, not shipped seeds"
 
     runtime = _item(report, "runtime")
     assert runtime.counted is False, "Exa is a decision, not a requirement"

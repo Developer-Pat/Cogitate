@@ -123,7 +123,7 @@ class SeedOutcome:
     status: str
     detail: str
     # The package's display name, for the surfaces that show the roster by name rather than by
-    # key ("Bob, Lois and Chester are waiting"). Empty on a package that could not be read.
+    # key ("Chester is waiting"). Empty on a package that could not be read.
     name: str = ""
 
     def describe(self) -> str:

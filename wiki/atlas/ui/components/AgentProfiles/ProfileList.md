@@ -3,8 +3,8 @@ title: ProfileList
 type: atlas-component
 path: frontend/src/components/AgentProfiles/ProfileList.tsx
 confidence: high
-updated: 2026-12-21
-verified: 2026-12-21
+updated: 2026-12-25
+verified: 2026-12-25
 tags: [type/component, domain/atlas-ui]
 ---
 # ProfileList
@@ -50,7 +50,7 @@ interface ProfileListProps {
 - **View toggle** — renders only when `onViewModeChange` is passed (unlike `AgentTable`, whose toggle is unconditional).
 - **Team filter** — only when `onTeamChange` is passed; the options are "🌐 All Agents (totalProfiles)" plus each team with `team.items.length`.
 - **Archived profiles** — a footer section with a count and a ▸/▾ toggle: empty copy, or each deactivated agent with **Restore** and **Delete permanently**. Always present (not only in the empty state), because deactivated agents are recoverable.
-- **Empty state** — "No profiles yet" plus an explanation and the two doors (Create a profile / Import a bundle). The explanation is the sentence the shipped-agent seed RECORDED, when the page passes one (`seedNote`: *"Bob, Lois and Chester are waiting — No service is configured for the 'chat' capability…"*); with no record it falls back to "the shipped agents arrive once a chat model resolves". A filtered-empty list says "No profiles match your search".
+- **Empty state** — "No profiles yet" plus an explanation and the two doors (Create a profile / Import a bundle). The explanation is the sentence the shipped-agent seed RECORDED, when the page passes one (`seedNote`: *"Chester is waiting — No service is configured for the 'chat' capability…"*); with no record it falls back to "the shipped agent arrives once a chat model resolves". A filtered-empty list says "No profiles match your search".
 
 ## Dependencies
 | Dependency | Type | Purpose |
