@@ -184,7 +184,10 @@ served at `GET /api/agents`) names them. An install that already has their rows 
 
 **Installing and checking a package.** `scripts/core/install_agent.py install <source>` installs a
 package from a directory or a git URL (`uninstall <key>` archives the workspace; `upgrade <key>`
-replaces only the package-owned files). `self-test <key>` runs the **agent self-test**: four small probe
+replaces only the package-owned files). A package's version is its **git tag**: `--ref v1.0.0`
+installs or upgrades from that tag, and the agent's lockfile records the ref (an upgrade whose content
+is already installed rewrites nothing and records the ref). `self-test <key>` runs the **agent
+self-test**: four small probe
 requests against the model the agent is configured with, using the agent's own tool surface, with the
 verdict recorded on the agent (`--fresh` ignores a cached verdict — one verdict is shared by every agent
 on a model).

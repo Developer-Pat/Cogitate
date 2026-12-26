@@ -654,6 +654,48 @@ async def test_install_from_a_git_source_records_ref_and_commit(tmp_path, test_s
     assert (lock["source"], lock["ref"], lock["commit"]) == (url, "v1.0.0", commit)
 
 
+async def test_upgrade_records_a_tag_cut_after_the_install(tmp_path, test_session, desk):
+    """Seam 2: the character repos carried no tag at install (`ref: null`).
+
+    Tagging the already-installed commit and upgrading by that tag leaves the package
+    digest unchanged — no file is rewritten — so the ref had nowhere to land. The
+    lockfile gains it here (nothing else changes: no `upgraded_at`, no `ref` on the
+    next identical run).
+    """
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+    repo = write_package(tmp_path / "repo", key="probe-reporter", name="Probe Reporter")
+    git = ["git", "-C", str(repo)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "config", "user.email", "probe@test"], check=True)
+    subprocess.run([*git, "config", "user.name", "Probe"], check=True)
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "v1"], check=True)
+
+    url = f"file://{repo}"
+    assert (await install_package(test_session, url)).status == CREATED
+    workspace = _workspace("probe-reporter")
+    lock = _read(workspace / "package.lock.json")
+    assert lock["ref"] is None and lock["commit"]  # untagged, as bob/lois were
+    commit = lock["commit"]
+
+    subprocess.run([*git, "tag", "-a", "v1.0.0", "-m", "v1.0.0"], check=True)
+    same = await upgrade_package(test_session, "probe-reporter", ref="v1.0.0")
+
+    assert same.status == PRESENT, same.detail
+    assert "recorded ref" in same.detail and same.ref == "v1.0.0"
+    lock = _read(workspace / "package.lock.json")
+    assert lock["ref"] == "v1.0.0" and lock["commit"] == commit
+    assert "upgraded_at" not in lock  # nothing was upgraded — only the record
+
+    # a repeat run writes nothing
+    before = (workspace / "package.lock.json").read_text(encoding="utf-8")
+    again = await upgrade_package(test_session, "probe-reporter", ref="v1.0.0")
+    assert again.status == PRESENT and "recorded" not in again.detail
+    assert (workspace / "package.lock.json").read_text(encoding="utf-8") == before
+
+
 async def test_install_refuses_a_source_that_is_neither_a_directory_nor_a_url(
     test_session, desk
 ):
