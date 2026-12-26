@@ -3,49 +3,67 @@
  *
  * ONE surface for both places a profile is deleted from the agent list: the detail pane's
  * "Delete Profile" and the row menu's "Delete". It states the bill of materials the delete takes
- * (tool links, memory, workspace folder), then replaces the question with the server's own report
- * (what was removed and where the workspace was archived). The delete is a SOFT delete — the
- * workspace moves to `agents/.archived/` and the profile record is recoverable — so the gate is a
- * plain confirm with buttons, not a typed name.
+ * (tool links, memory, workspace folder), then offers the two outcomes:
+ *
+ * - ARCHIVE — recoverable: the workspace moves to the archive folder and the profile record
+ *   returns to the Archived list.
+ * - DELETE PERMANENTLY — the permanent scrub (IRREVERSIBLE): the row, every reference, the
+ *   workspace and the memory are removed. One confirming press (never a typed name).
+ *
+ * After either outcome the question is replaced by the server's own report: what was removed,
+ * and what still exists and where.
  *
  * MOUNTED IS OPEN: the caller renders it only while the surface should be up (the house `Modal`
  * contract). It never closes itself on a successful delete either — the report is the acknowledgement.
  */
 import { useState } from 'react'
 import type { Profile } from '@/services/domain/ProfileService'
-import { archiveFolderName } from '@/services/domain/ProfileService'
+import { archiveFolderName, profileService } from '@/services/domain/ProfileService'
 import { useNotificationStore } from '@/stores/notificationStore'
 import Modal from '../ui/Modal'
 
 interface DeleteProfileDialogProps {
   profile: Profile
-  /** The page's delete handler; its resolved value IS the result report (BOM + archive path). */
+  /** The archive handler; its resolved value IS the result report (BOM + archive path). */
   onDelete: (profileId: string) => Promise<Record<string, unknown> | null>
   /** Dismissed. `didDelete` is true once the report has been shown, so a caller can reset its selection. */
   onClose: (didDelete?: boolean) => void
 }
 
+type Outcome = 'archived' | 'permanent'
+
 export default function DeleteProfileDialog({ profile, onDelete, onClose }: DeleteProfileDialogProps) {
-  const [deleting, setDeleting] = useState(false)
+  const [busy, setBusy] = useState<Outcome | null>(null)
   const [report, setReport] = useState<Record<string, unknown> | null>(null)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
   const { addSuccess, addError } = useNotificationStore()
 
-  const confirmDelete = async () => {
-    setDeleting(true)
+  const run = async (kind: Outcome) => {
+    setBusy(kind)
     try {
-      const result = await onDelete(profile.id)
-      setReport(result)
-      addSuccess('Profile deleted — the workspace was archived.')
+      const result = kind === 'archived'
+        ? await onDelete(profile.id)
+        : await profileService.hardDeleteProfile(profile.id)
+      setReport(result ?? {})
+      setOutcome(kind)
+      addSuccess(
+        kind === 'archived'
+          ? 'Profile archived — recoverable from the Archived list.'
+          : 'Profile permanently deleted — scrubbed from the system.'
+      )
     } catch (err) {
       // The surface stays up: the question is still answerable, and the toast names the failure.
-      addError('Delete failed', err instanceof Error ? err.message : 'Failed to delete profile')
+      addError(
+        kind === 'archived' ? 'Archive failed' : 'Permanent delete failed',
+        err instanceof Error ? err.message : 'Failed to delete profile'
+      )
     } finally {
-      setDeleting(false)
+      setBusy(null)
     }
   }
 
   const handleClose = () => {
-    if (deleting) return
+    if (busy) return
     onClose(!!report)
   }
 
@@ -54,14 +72,14 @@ export default function DeleteProfileDialog({ profile, onDelete, onClose }: Dele
   return (
     <Modal
       onClose={handleClose}
-      label={report ? 'Profile deleted' : `Delete ${profile.name}`}
+      label={outcome ? (outcome === 'archived' ? 'Profile archived' : 'Profile deleted permanently') : `Delete ${profile.name}`}
       width="var(--dialog-width-md)"
-      dismissible={!deleting}
+      dismissible={!busy}
     >
-      {!report ? (
+      {!outcome ? (
         <>
           <h3 className="text-lg font-bold">Delete {profile.name}?</h3>
-          <p className="text-sm text-readout mt-2">This removes the profile and its workspace:</p>
+          <p className="text-sm text-readout mt-2">Removed either way:</p>
           <ul className="list-disc list-inside text-sm space-y-1 mt-2">
             <li>{profile.tools?.length ?? 0} tool link(s)</li>
             <li>Memory {profile.memory ? 'store' : '(none)'}</li>
@@ -71,33 +89,51 @@ export default function DeleteProfileDialog({ profile, onDelete, onClose }: Dele
               <li>No workspace folder</li>
             )}
           </ul>
-          <p className="text-xs text-readout mt-3">
-            The workspace is archived (agents/.archived/) and can be restored later — the profile
-            record is recoverable.
-          </p>
+          <dl className="text-xs text-readout mt-3 space-y-1">
+            <div>
+              <dt className="font-semibold inline">Archive</dt>
+              <dd className="inline"> — recoverable: the workspace moves to the archive and the profile returns to the Archived list.</dd>
+            </div>
+            <div>
+              <dt className="font-semibold inline">Delete permanently</dt>
+              <dd className="inline"> — irreversible: the profile, its workspace, its memory and every reference are gone.</dd>
+            </div>
+          </dl>
           <div className="flex justify-end gap-2 mt-4">
-            <button className="btn btn-ghost btn-sm" onClick={handleClose}>
+            <button className="btn btn-ghost btn-sm" onClick={handleClose} disabled={busy !== null}>
               Cancel
             </button>
-            <button className="btn btn-error btn-sm" onClick={confirmDelete} disabled={deleting}>
-              {deleting ? 'Deleting…' : 'Delete Profile'}
+            <button className="btn btn-warning btn-outline btn-sm" onClick={() => run('archived')} disabled={busy !== null}>
+              {busy === 'archived' ? 'Archiving…' : 'Archive'}
+            </button>
+            <button className="btn btn-error btn-sm" onClick={() => run('permanent')} disabled={busy !== null}>
+              {busy === 'permanent' ? 'Deleting…' : 'Delete permanently'}
             </button>
           </div>
         </>
       ) : (
         <>
-          <h3 className="text-lg font-bold">Profile deleted</h3>
+          <h3 className="text-lg font-bold">
+            {outcome === 'archived' ? 'Profile archived' : 'Profile deleted permanently'}
+          </h3>
           <p className="text-sm text-readout mt-2">
             Removed: {String(bom.tool_links ?? 0)} tool link(s), {String(bom.collections ?? 0)}{' '}
             collection(s), {String(bom.chat_sessions ?? 0)} chat session(s).
           </p>
-          {report.archived_path ? (
-            <p className="text-xs text-readout break-all mt-2">
-              Archived at: {archiveFolderName(String(report.archived_path ?? ''))}
-            </p>
+          {outcome === 'archived' ? (
+            report?.archived_path ? (
+              <p className="text-xs text-readout break-all mt-2">
+                Still exists — recoverable from the Archived list: the profile record and the workspace folder{' '}
+                {archiveFolderName(String(report.archived_path ?? ''))}.
+              </p>
+            ) : (
+              <p className="text-xs text-readout mt-2">
+                Still exists — recoverable from the Archived list: the profile record. No workspace to archive (the profile had none).
+              </p>
+            )
           ) : (
             <p className="text-xs text-readout mt-2">
-              No workspace to archive (the profile had none).
+              Nothing remains — the profile row, its workspace, its memory and every reference are gone.
             </p>
           )}
           <div className="flex justify-end gap-2 mt-4">
