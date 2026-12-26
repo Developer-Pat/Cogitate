@@ -242,6 +242,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     from app.core.database import AsyncSessionLocal
     async with AsyncSessionLocal() as _seed_db:
         await seed_agent_packages(_seed_db)
+        # THE DEFAULT TOOLKIT (the grant-default ruling): the toolkit an agent
+        # that owns no kit reads its surface from — seeded EMPTY (zero tools).
+        from app.domain.agent_kits.defaults import seed_default_kit
+        await seed_default_kit(_seed_db)
         # THE SHIPPED MACRO PACKS FIRST (the out-of-box banks): `macros/<pack>/`
         # installed as data — Agent Bob on the agent chat's F keys, A-Key Macros on
         # its A keys, About Cogitate and Exa Diagnostics on the Exa page. Packs run

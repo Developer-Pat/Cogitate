@@ -148,6 +148,32 @@ async def setup_agent_with_tool(setup_calculator_tool: AsyncSession) -> AsyncSes
     return db
 
 
+async def _grant_via_kit(db: AsyncSession, agent_id: str, slugs: list[str]) -> None:
+    """Attach a tool-typed kit granting the named slugs to the agent — the grant
+    door (the kit is the surface; an agent_tools row is exclusion/legacy only)."""
+    import uuid
+    from sqlalchemy import select
+    from app.domain.agent_kits.model import AgentKit
+    from app.domain.collections.models import Collection
+    from app.domain.tools.tool_permission_models import ToolCollectionPermission
+
+    kit = Collection(
+        id=str(uuid.uuid4()), user_key="test", name=f"Kit for {agent_id}",
+        entity_type="tool", is_active=True,
+    )
+    db.add(kit)
+    db.add(AgentKit(agent_id=int(agent_id), kit_id=kit.id))
+    for slug in slugs:
+        row = (await db.execute(select(Tool).where(Tool.slug == slug))).scalars().first()
+        if row is None:
+            continue
+        db.add(ToolCollectionPermission(
+            id=str(uuid.uuid4()), collection_id=kit.id, tool_id=row.id,
+            permission_level="read",
+        ))
+    await db.flush()
+
+
 # =============================================================================
 # ToolExecutionResult Tests
 # =============================================================================
@@ -271,9 +297,8 @@ class TestToolExecutionService:
     async def test_execute_gras_tool_for_unlinked_agent(
         self, setup_calculator_tool: AsyncSession
     ):
-        """The PARADIGM COMPLETION (2026-08-19): a GRAS tool executes
-        for an unlinked agent — the tier is the gate, not the manual
-        grid. (The old test expected the manual-gate denial.)"""
+        """THE GRANT RULE: an unlinked agent executes NOTHING — a GRAS tool
+        nobody granted is neither offered nor run."""
         db = setup_calculator_tool
         service = ToolExecutionService(db)
 
@@ -283,7 +308,8 @@ class TestToolExecutionService:
             arguments={"expression": "2 + 2"},
         )
 
-        assert result.success is True
+        assert result.success is False
+        assert result.error_type == "ToolNotEnabled"
 
     @pytest.mark.anyio
     async def test_execute_tool_not_found_in_db(
@@ -537,8 +563,9 @@ class TestToolExecutionService:
     async def test_get_enabled_tools_for_agent(
         self, setup_agent_with_tool: AsyncSession
     ):
-        """Test getting enabled tools for agent."""
+        """The agent's kit grant is the surface: the granted tool is listed."""
         db = setup_agent_with_tool
+        await _grant_via_kit(db, "123", ["calculator"])
         service = ToolExecutionService(db)
 
         tools = await service.get_enabled_tools_for_agent("123")
@@ -870,13 +897,8 @@ class TestToolExecutionIntegration:
             description="Echo tool",
         ))
         
-        agent_tool_service = AgentToolService(db)
-        await agent_tool_service.enable_tool_for_agent(
-            agent_id="123",
-            tool_id=tool2.id,
-        )
-        # THE PARADIGM COMPLETION: the selection reads the REGISTRY —
-        # a DB-only tool is invisible; register the second one there
+        # THE GRANT RULE: the kit's grants are the surface — register the second
+        # tool in the registry too and grant both through the agent's kit.
         from app.domain.tools.registry import ToolRegistry
 
         async def _echo_handler(config, **kwargs):
@@ -886,6 +908,7 @@ class TestToolExecutionIntegration:
             name="Echo", slug="echo", description="Echo tool",
             handler=_echo_handler, is_builtin=True,
         )
+        await _grant_via_kit(db, "123", ["calculator", "echo"])
 
         service = ToolExecutionService(db)
         tools = await service.get_enabled_tools_for_agent("123")

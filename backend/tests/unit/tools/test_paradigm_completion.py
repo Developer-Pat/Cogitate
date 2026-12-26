@@ -1,11 +1,12 @@
-"""The tooling-paradigm completion tests.
+"""The tool grant-default tests.
 
-The unfinished half of the tooling rewrite, now done:
-- GRAS tools default-on for every agent (the REGISTRY is the
-  surface — no assignment row needed)
-- an explicit is_enabled=0 row EXCLUDES a GRAS tool
-- keyed tools need the enabled link (the grant enforces at exec)
-- the chat context uses the SAME selection (no divergence)
+THE GRANT RULE (the grant-default ruling): an agent's surface is the tools
+granted to the kits it OWNS — or, owning none, the DEFAULT TOOLKIT's grants,
+which ship EMPTY. So:
+- an unlinked agent gets ZERO tools (no tier default; a GRAS tool nobody
+  granted is neither offered nor run)
+- a kit's grant is what offers AND allows a tool (GRAS or keyed alike)
+- an explicit agent_tools is_enabled=0 row EXCLUDES a tool at execution
 """
 import pytest
 import pytest_asyncio
@@ -71,12 +72,11 @@ def test_tier_vocabulary():
 
 
 @pytest.mark.anyio
-async def test_gras_defaults_on_for_unlinked_agent(tools_in_registry):
+async def test_unlinked_agent_gets_zero_tools(tools_in_registry):
+    """No kit and no grant -> ZERO tools (GRAS is not a tier default)."""
     svc = ToolExecutionService(tools_in_registry)
     tools = await svc.get_enabled_tools_for_agent("no-links-agent")
-    slugs = {t["function"]["name"] for t in tools}
-    assert "calculator" in slugs      # GRAS default-on
-    assert "graph-query" in slugs
+    assert tools == []
 
 
 @pytest.mark.anyio
@@ -92,17 +92,48 @@ async def test_exclusion_blocks_a_gras_tool(tools_in_registry):
     db = tools_in_registry
     tool = (await db.execute(select(Tool).where(Tool.slug == "calculator"))).scalars().first()
     # the exclusion row: agent_tools with is_enabled=0
-    db.add(AgentTool(agent_id="excl-agent", tool_id=tool.id, is_enabled=False))
+    db.add(AgentTool(agent_id="999999", tool_id=tool.id, is_enabled=False))
     await db.commit()
     svc = ToolExecutionService(db)
-    tools = await svc.get_enabled_tools_for_agent("excl-agent")
-    slugs = {t["function"]["name"] for t in tools}
-    assert "calculator" not in slugs
+    r = await svc.execute_tool_for_agent(999999, "calculator", {"expression": "2+2"})
+    assert r.success is False
+    assert r.error_type == "ToolExcluded"
 
 
 @pytest.mark.anyio
-async def test_execute_gras_for_unlinked_agent(tools_in_registry):
+async def test_execute_gras_for_unlinked_agent_denied(tools_in_registry):
+    """A GRAS tool nobody granted is NOT run — not enabled for this agent."""
     svc = ToolExecutionService(tools_in_registry)
+    r = await svc.execute_tool_for_agent(999999, "calculator", {"expression": "2+2"})
+    assert r.success is False
+    assert r.error_type == "ToolNotEnabled"
+
+
+@pytest.mark.anyio
+async def test_execute_granted_gras_tool_succeeds(tools_in_registry):
+    """A kit's grant IS the grant: the GRAS tool in the agent's kit runs."""
+    import uuid as _uuid
+    from app.domain.agent_kits.model import AgentKit
+    from app.domain.collections.models import Collection
+    from app.domain.tools.tool_permission_models import ToolCollectionPermission
+
+    db = tools_in_registry
+    tool = (await db.execute(select(Tool).where(Tool.slug == "calculator"))).scalars().first()
+    kit = Collection(
+        id=str(_uuid.uuid4()), user_key="test", name="Grant Kit",
+        entity_type="tool", is_active=True,
+    )
+    db.add(kit)
+    db.add(AgentKit(agent_id=999999, kit_id=kit.id))
+    db.add(ToolCollectionPermission(
+        id=str(_uuid.uuid4()), collection_id=kit.id, tool_id=tool.id,
+        permission_level="read",
+    ))
+    await db.commit()
+
+    svc = ToolExecutionService(db)
+    listed = await svc.get_enabled_tools_for_agent("999999")
+    assert "calculator" in {t["function"]["name"] for t in listed}
     r = await svc.execute_tool_for_agent(999999, "calculator", {"expression": "2+2"})
     assert r.success is True
 
