@@ -50,6 +50,10 @@ EXCLUDES = [
     # The globs cover the -wal/-shm siblings too (a stray `-wal` is 5M of nothing).
     "*.db", "*.db-wal", "*.db-shm",
     "checkpoints.db*", "cogitate.db*",
+    # test-run store: report.md / report.xml / events.jsonl per run, ~224M unpacked
+    # (2026-12-26 round measured it at 63% of the source archive) — regenerable by
+    # running the suite; not source. Ruled by the user 2026-12-26.
+    "./data/test-runs",
     # archives + staged deletions
     "./backups", "./_backups", "./trash", "./_trash", "./_archive", "./_research",
     # install tarballs (make_clean_tar / make-release output): ~15M each, already
