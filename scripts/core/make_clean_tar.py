@@ -34,6 +34,8 @@ EXCLUDES = [
     "./.venv", "./backend/.venv",
     "./node_modules", "./frontend/node_modules",
     "./frontend/dist", "./frontend/.vite",
+    # build output (npm run build-storybook) — same class as frontend/dist
+    "./frontend/storybook-static",
     # caches: all regenerable
     "./.mypy_cache", "./backend/.mypy_cache",
     "./.ruff_cache", "./backend/.ruff_cache",
@@ -50,6 +52,10 @@ EXCLUDES = [
     "checkpoints.db*", "cogitate.db*",
     # archives + staged deletions
     "./backups", "./_backups", "./trash", "./_trash", "./_archive", "./_research",
+    # install tarballs (make_clean_tar / make-release output): ~15M each, already
+    # compressed, rebuildable from the tree — 102M of them rode into the 2026-12-26
+    # round before this line existed.
+    "./dist",
     "db/*.bak",
     # secrets + local pids/markers (a restore reconfigures its environment).
     # The `.env*` patterns are ANCHORED and globbed: `--exclude=.env` matches the
