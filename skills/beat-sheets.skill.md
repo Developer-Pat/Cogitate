@@ -1,7 +1,7 @@
 ---
 name: beat-sheets
 description: "Your named news sweeps — the beat sheets in your news-beats/ folder (e.g. news-beats/middle-east-vox.md). Use when the user asks for a scan by codeword or name (Vox Populi, etc.), OR when the user asks you to change your beat ('add X to my people of interest', 'drop Y from the subjects') — read the matching sheet; it carries the sources and the interests for that sweep, and you edit it with update-beat."
-version: 1.1.0
+version: 1.2.0
 tags: [news, beat, sources, scans, self-editing]
 ---
 
@@ -53,8 +53,27 @@ Then:
 
 ## Reading a sheet you have not seen
 
-- `list` the sheets before assuming a name; say which beat you are
-  reading and which sources it carries.
+- `file-info(operation="list", path="news-beats")` lists the sheets — do it
+  before assuming a name; say which beat you are reading and which sources it
+  carries. Read one with `file-info(operation="read", path="news-beats/<name>.md")`.
 - If a sheet is missing, or the interests are empty, say so plainly
   and offer to start one — an empty beat is a real answer, not a
   failure to hide.
+
+## Starting a sheet from nothing
+
+A fresh workspace has no `news-beats/` folder — that is normal, not a
+broken lookup. `file-info(operation="list", path="news-beats")` answering
+"Path does not exist" (or an empty list) means **you have no beats yet**:
+say so plainly and offer to start one; never describe a beat you do not have.
+
+To start a beat, write the sheet yourself with File Manager — the write
+creates the folder:
+
+`file-manager(operation="write", path="news-beats/<name>.md", content=...)`
+
+with the skeleton: `# Beat Sheet — <name>`, `lens: …`, `languages: …`,
+`## Purpose`, `## Interests` (`- Subjects: …`, `- People: …`, `- Places: …`),
+`## Sources` (`- Outlet (description, language) — https://…`). Then build it
+with the user through `update-beat` — which edits an existing sheet and
+cannot create the first one.
