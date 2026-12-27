@@ -1,7 +1,7 @@
 ---
 name: beat-sheets
 description: "Your named news sweeps — the beat sheets in your news-beats/ folder (e.g. news-beats/middle-east-vox.md). Use when the user asks for a scan by codeword or name (Vox Populi, etc.), OR when the user asks you to change your beat ('add X to my people of interest', 'drop Y from the subjects') — read the matching sheet; it carries the sources and the interests for that sweep, and you edit it with update-beat."
-version: 1.2.0
+version: 1.3.0
 tags: [news, beat, sources, scans, self-editing]
 ---
 
@@ -67,13 +67,14 @@ broken lookup. `file-info(operation="list", path="news-beats")` answering
 "Path does not exist" (or an empty list) means **you have no beats yet**:
 say so plainly and offer to start one; never describe a beat you do not have.
 
-To start a beat, write the sheet yourself with File Manager — the write
-creates the folder:
+Start it with `update-beat` — no other tool needed:
 
-`file-manager(operation="write", path="news-beats/<name>.md", content=...)`
+`update-beat(action="create", beat="<name>", purpose="<one line>")`
 
-with the skeleton: `# Beat Sheet — <name>`, `lens: …`, `languages: …`,
-`## Purpose`, `## Interests` (`- Subjects: …`, `- People: …`, `- Places: …`),
-`## Sources` (`- Outlet (description, language) — https://…`). Then build it
-with the user through `update-beat` — which edits an existing sheet and
-cannot create the first one.
+That writes `news-beats/<name>.md` with the skeleton (`lens:`,
+`## Purpose`, `## Interests` with empty `- Subjects:` / `- People:` /
+`- Places:` lines, `## Sources`). Then add the interests and outlets with
+`update-beat(list=…, action="add", items=[…])` and confirm each read-back.
+A name that already exists is refused — `create` never overwrites a sheet.
+(File Manager `operation="write"` can also write a hand-authored sheet;
+`update-beat` `create` is the simple door.)

@@ -183,3 +183,55 @@ class TestTool:
         )
         assert res["success"] is False
         assert res["error_type"] == "validation"
+
+
+class TestCreate:
+    def test_create_writes_the_skeleton_in_a_missing_folder(self, tmp_path):
+        from app.domain.agents.agent_beats import AgentBeatStore
+
+        store = AgentBeatStore(base_dir=tmp_path)  # NO news-beats/ dir yet
+        out = store.create("tabloid-weird", purpose="Weird and Fortean only")
+        assert out["created"] is True
+        assert out["beat"] == "tabloid-weird"
+        assert (tmp_path / "news-beats" / "tabloid-weird.md").exists()
+        data = store.read("tabloid-weird")
+        assert data["purpose"] == "Weird and Fortean only"
+        assert data["lists"]["subjects"] == []
+        assert store.list_beats() == ["tabloid-weird"]
+
+    def test_add_works_on_a_created_sheet(self, tmp_path):
+        from app.domain.agents.agent_beats import AgentBeatStore
+
+        store = AgentBeatStore(base_dir=tmp_path)
+        store.create("tabloid-weird")
+        store.add_items("tabloid-weird", "subjects", ["weird news"])
+        store.add_items(
+            "tabloid-weird", "sources",
+            ["The Anomalist (weird news digest) — https://anomalist.com"],
+        )
+        data = store.read("tabloid-weird")
+        assert data["lists"]["subjects"] == ["weird news"]
+        assert data["sources"] == ["The Anomalist (weird news digest) — https://anomalist.com"]
+
+    def test_create_refuses_an_existing_name(self, store):
+        with pytest.raises(ValueError, match="already exists"):
+            store.create("middle-east-vox")
+
+    def test_create_refuses_an_empty_name(self, tmp_path):
+        from app.domain.agents.agent_beats import AgentBeatStore
+
+        with pytest.raises(ValueError):
+            AgentBeatStore(base_dir=tmp_path).create("   ")
+
+    async def test_tool_creates_a_new_sheet(self, tmp_path):
+        from app.domain.tools.builtin.agent_beat_handler import UpdateBeatTool
+
+        res = await UpdateBeatTool().execute(
+            config={"base_path": str(tmp_path)},
+            action="create", beat="tabloid-weird", purpose="Weird and Fortean only",
+        )
+        assert res["success"] is True
+        assert res["beat"] == "tabloid-weird"
+        assert res["created"] is True
+        assert res["lists"]["subjects"] == []
+        assert (tmp_path / "news-beats" / "tabloid-weird.md").exists()

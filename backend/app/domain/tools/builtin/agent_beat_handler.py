@@ -47,11 +47,14 @@ class UpdateBeatTool:
         "(news-beats/ in your workspace). Use it the moment the user "
         "asks you to change your beat: 'add <someone> to the people of "
         "interest', 'drop <topic> from the subjects', 'add this outlet "
-        "to my sources'. list: subjects | people | places | sources; "
-        "action: add | remove; items: the text to add or remove. A "
-        "remove is an EXACT match — if it matches nothing the tool "
-        "refuses, so never report a change that was not confirmed. "
-        "Always returns the VERIFIED list read back from disk."
+        "to my sources'. action: add | remove | create; for add/remove, "
+        "list: subjects | people | places | sources and items: the text; "
+        "for create, give the new sheet's short name in `beat` (and an "
+        "optional `purpose`) — it writes news-beats/<name>.md with the "
+        "skeleton, so use it the moment the user asks for a NEW beat and "
+        "they have none yet. A remove is an EXACT match — if it matches "
+        "nothing the tool refuses, so never report a change that was not "
+        "confirmed. Always returns the VERIFIED state read back from disk."
     )
     icon = "list"
     color = "#F59E0B"
@@ -74,8 +77,15 @@ class UpdateBeatTool:
             },
             "action": {
                 "type": "string",
-                "enum": ["add", "remove"],
-                "description": "add the given items, or remove them",
+                "enum": ["add", "remove", "create"],
+                "description": (
+                    "add the given items, remove them, or create a NEW sheet "
+                    "(names it in `beat`, optional `purpose`)"
+                ),
+            },
+            "purpose": {
+                "type": "string",
+                "description": "One-line purpose for action 'create' (optional)",
             },
             "items": {
                 "type": "array",
@@ -83,7 +93,7 @@ class UpdateBeatTool:
                 "description": "The items to add or remove (exact text for a remove)",
             },
         },
-        "required": ["list", "action", "items"],
+        "required": ["action"],
     }
 
     def __init__(self) -> None:
@@ -96,19 +106,39 @@ class UpdateBeatTool:
         items = kwargs.get("items") or []
         beat = kwargs.get("beat") or None
 
+        if action not in ("add", "remove", "create"):
+            return {
+                "success": False,
+                "error": f"Unknown action: {action!r} (add|remove|create)",
+                "error_type": "validation",
+            }
+        if action == "create":
+            try:
+                store = _store(config)
+                result = store.create(
+                    str(beat or ""),
+                    purpose=str(kwargs.get("purpose") or ""),
+                )
+                data = store.read(result["beat"])
+            except ValueError as e:
+                return {"success": False, "error": str(e), "error_type": "validation"}
+            return {
+                "success": True,
+                "beat": result["beat"],
+                "action": "create",
+                "created": True,
+                "path": result["path"],
+                "lists": data["lists"],
+                "sources": data["sources"],
+                "verified": data["lists"],
+            }
+
         if not isinstance(items, list) or not items:
             return {
                 "success": False,
                 "error": "items must be a non-empty list of strings",
                 "error_type": "validation",
             }
-        if action not in ("add", "remove"):
-            return {
-                "success": False,
-                "error": f"Unknown action: {action!r} (add|remove)",
-                "error_type": "validation",
-            }
-
         try:
             store = _store(config)
             if action == "add":
