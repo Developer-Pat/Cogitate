@@ -58,6 +58,9 @@ class ManifestError(ValueError):
     """A manifest the host refuses — validated before anything is written."""
 
 
+DESK_SKILLS_FILE = ".desk-skills.json"
+
+
 def _require_text(value: Any, where: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ManifestError(f"{where} must be a non-empty string")
@@ -166,6 +169,18 @@ def validate_manifest(manifest: Any) -> None:
             if not all(isinstance(prompt, str) and prompt.strip() for prompt in prompts):
                 raise ManifestError(f"{sub_where}.prompts must be non-empty strings")
 
+    skills = manifest.get("skills", [])
+    if not isinstance(skills, list):
+        raise ManifestError("skills must be a list of skill names")
+    seen_skills: set[str] = set()
+    for index, name in enumerate(skills):
+        where = f"skills[{index}]"
+        if not isinstance(name, str) or not SLUG_PATTERN.match(name):
+            raise ManifestError(f"{where} must be a lowercase skill name (a-z0-9._-)")
+        if name in seen_skills:
+            raise ManifestError(f"{where} {name!r} is declared twice")
+        seen_skills.add(name)
+
 
 def service_base_url(
     manifest: dict[str, Any],
@@ -224,6 +239,93 @@ def load_manifest(source: str) -> tuple[dict[str, Any], str | None]:
 def _stored_entity_id(tool_id: str) -> str:
     """The form `tools.id` is stored in: 32 hex characters, no dashes."""
     return str(tool_id).replace("-", "")
+
+
+def fetch_skills(base_url: str, names: list[str]) -> dict[str, str]:
+    """Fetch each declared skill's markdown from the application's `/api/skills/<name>`."""
+    texts: dict[str, str] = {}
+    with httpx.Client(timeout=10.0) as client:
+        for name in names:
+            url = f"{base_url}/api/skills/{name}"
+            response = client.get(url)
+            if response.status_code != 200:
+                raise ManifestError(
+                    f"skill {name!r}: the application answered HTTP "
+                    f"{response.status_code} at {url}"
+                )
+            texts[name] = response.text
+    return texts
+
+
+def _read_desk_skills_record(path: Path) -> list[str]:
+    """The desk-owned skill names recorded for one agent (empty when none)."""
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    names = data.get("skills") if isinstance(data, dict) else None
+    return [str(name) for name in names] if isinstance(names, list) else []
+
+
+def _install_skills(agent: Agent, names: list[str], texts: Mapping[str, str]) -> dict[str, Any]:
+    """Write the manifest's skills into ONE agent's workspace — DESK-OWNED files.
+
+    Files land at `agents/<key>/skills/<name>.skill.md` and the names join the
+    agent's `skills` list (the derived agent.json refreshes with the row). The
+    desk-owned set is recorded in `skills/.desk-skills.json`: a re-run refreshes
+    changed text and removes a skill the manifest no longer lists — never a
+    package-owned or grown skill, which is not in the record.
+    """
+    from app.domain.agents import workspace as ws
+
+    key = agent.workspace_key or ""
+    if not key:
+        return {"agent": agent.name, "written": [], "removed": [], "skipped": "no workspace_key"}
+    root = ws.AGENTS_ROOT / key
+    skills_dir = root / "skills"
+    skills_dir.mkdir(parents=True, exist_ok=True)
+    record_path = skills_dir / DESK_SKILLS_FILE
+    owned = _read_desk_skills_record(record_path)
+
+    written: list[str] = []
+    removed: list[str] = []
+    for name in names:
+        target = skills_dir / f"{name}.skill.md"
+        text = texts[name]
+        if not target.is_file() or target.read_text(encoding="utf-8") != text:
+            target.write_text(text, encoding="utf-8")
+            written.append(name)
+    for old in owned:
+        if old in names:
+            continue
+        stale = skills_dir / f"{old}.skill.md"
+        if stale.is_file():
+            stale.unlink()
+        removed.append(old)
+
+    current = list(agent.skills or [])
+    changed = False
+    for name in names:
+        if name not in current:
+            current.append(name)
+            changed = True
+    for old in removed:
+        if old in current:
+            current.remove(old)
+            changed = True
+    if changed:
+        agent.skills = current
+
+    record_path.write_text(json.dumps({"skills": names}, indent=2) + "\n", encoding="utf-8")
+
+    # the derived agent.json is a snapshot of the row — refresh one that exists
+    agent_json_path = root / "agent.json"
+    if agent_json_path.is_file():
+        agent_json_path.write_text(json.dumps(ws.agent_json(agent), indent=2), encoding="utf-8")
+
+    return {"agent": f"{agent.name} ({agent.id})", "written": written, "removed": removed}
 
 
 async def _ensure_tool(db: AsyncSession, spec: dict[str, Any], base_url: str) -> Tool:
@@ -440,12 +542,15 @@ async def provision_manifest(
     *,
     base_url: str,
     agents: list[str] | None = None,
+    skill_texts: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Install a manifest's wiring — tools, kit, macro topics, kit attachment.
+    """Install a manifest's wiring — tools, kit, macro topics, kit attachment, skills.
 
     Idempotent: rows are updated in place and missing rows are created. Validates
     first (a refused manifest writes nothing); flushes, and leaves the commit to
-    the caller.
+    the caller. The manifest's `skills` are written into each named agent's
+    workspace as desk-owned files — `skill_texts` carries their markdown (the CLI
+    reads it from the application's `/api/skills/<name>`).
     """
     validate_manifest(manifest)
     base = base_url.rstrip("/")
@@ -472,15 +577,30 @@ async def provision_manifest(
     attached: list[str] = []
     already: list[str] = []
     unresolved: list[str] = []
+    resolved: list[Agent] = []
     for key in agents or []:
         agent = await _resolve_agent(db, key)
         if agent is None:
             unresolved.append(key)
             continue
+        resolved.append(agent)
         if await AgentKitService(db).attach(agent.id, kit.id):
             attached.append(f"{agent.name} ({agent.id})")
         else:
             already.append(f"{agent.name} ({agent.id})")
+    skill_names = list(manifest.get("skills") or [])
+    skills_report: list[dict[str, Any]] = []
+    if skill_names and resolved:
+        texts = dict(skill_texts or {})
+        missing_texts = [name for name in skill_names if name not in texts]
+        if missing_texts:
+            raise ManifestError(
+                f"skills {', '.join(missing_texts)} are declared but their markdown "
+                "was not fetched — pass skill_texts (the CLI reads /api/skills/<name>)"
+            )
+        for agent in resolved:
+            skills_report.append(_install_skills(agent, skill_names, texts))
+        await db.flush()
     application = manifest.get("application") or {}
     return {
         "application": application.get("name") or application.get("key") or "application",
@@ -490,6 +610,7 @@ async def provision_manifest(
         "builtin_missing": builtin_missing,
         "members_created": created_members,
         "macros": macros,
+        "skills": skills_report,
         "attached": attached,
         "already": already,
         "unresolved": unresolved,
@@ -530,9 +651,19 @@ async def main(argv: list[str] | None = None) -> int:
     validate_manifest(manifest)
     base = service_base_url(manifest, explicit=args.base_url, manifest_url=manifest_url)
     keys = [part.strip() for part in args.agents.split(",") if part.strip()]
+    skill_names = [str(name) for name in manifest.get("skills") or []]
+    skill_texts: dict[str, str] = {}
+    if skill_names and keys:
+        try:
+            skill_texts = fetch_skills(base, skill_names)
+        except ManifestError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
 
     async for db in get_db():
-        result = await provision_manifest(db, manifest, base_url=base, agents=keys)
+        result = await provision_manifest(
+            db, manifest, base_url=base, agents=keys, skill_texts=skill_texts
+        )
         await db.commit()
         print(f"application: {result['application']}")
         print(f"kit: {result['kit']} ({result['kit_id']}) at {result['base_url']}")
@@ -545,6 +676,13 @@ async def main(argv: list[str] | None = None) -> int:
                 f"sets created: {macros['sets_created']}; "
                 f"present: {macros['sets_present']}"
             )
+        for entry in result.get("skills", []):
+            wrote = ", ".join(entry["written"]) or "up to date"
+            print(f"  skills → {entry['agent']}: {wrote}")
+            if entry.get("removed"):
+                print(f"    removed: {', '.join(entry['removed'])}")
+            if entry.get("skipped"):
+                print(f"    ⚠ skipped: {entry['skipped']}")
         for name in result["attached"]:
             print(f"  attached: {name}")
         for name in result["already"]:

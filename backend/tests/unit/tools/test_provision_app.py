@@ -104,6 +104,12 @@ MANIFEST: dict[str, Any] = {
             ],
         }
     ],
+    "skills": ["acme-skill", "acme-second"],
+}
+
+SKILL_TEXTS = {
+    "acme-skill": "---\nname: acme-skill\ndescription: \"The acme skill.\"\nversion: 1.0.0\n---\n\n# Acme skill\n\nDo the acme thing.\n",
+    "acme-second": "---\nname: acme-second\ndescription: \"Another acme skill.\"\nversion: 1.0.0\n---\n\n# Another skill\n",
 }
 
 
@@ -226,8 +232,9 @@ async def test_a_second_run_creates_nothing_and_keeps_one_set_of_rows(
 
 
 async def test_provision_attaches_the_kit_to_a_named_agent_and_reports_the_rest(
-    test_session: AsyncSession,
+    test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", tmp_path)
     agent = Agent(
         id=901,
         name="Acme Reporter",
@@ -239,15 +246,116 @@ async def test_provision_attaches_the_kit_to_a_named_agent_and_reports_the_rest(
     await test_session.flush()
 
     first = await provision_manifest(
-        test_session, MANIFEST, base_url=BASE_URL, agents=["acme-reporter", "ghost"]
+        test_session,
+        MANIFEST,
+        base_url=BASE_URL,
+        agents=["acme-reporter", "ghost"],
+        skill_texts=SKILL_TEXTS,
     )
     second = await provision_manifest(
-        test_session, MANIFEST, base_url=BASE_URL, agents=["acme-reporter"]
+        test_session,
+        MANIFEST,
+        base_url=BASE_URL,
+        agents=["acme-reporter"],
+        skill_texts=SKILL_TEXTS,
     )
     assert first["attached"] == ["Acme Reporter (901)"]
     assert first["unresolved"] == ["ghost"]
     assert second["attached"] == []
     assert second["already"] == ["Acme Reporter (901)"]
+
+
+async def test_provision_writes_the_desk_skills_into_the_agents_workspace(
+    test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", tmp_path)
+    agent = Agent(
+        id=902,
+        name="Acme Reporter",
+        provider="ollama",
+        model="test-model",
+        workspace_key="acme-reporter",
+        skills=["grown-skill"],
+    )
+    test_session.add(agent)
+    await test_session.flush()
+
+    result = await provision_manifest(
+        test_session,
+        MANIFEST,
+        base_url=BASE_URL,
+        agents=["acme-reporter"],
+        skill_texts=SKILL_TEXTS,
+    )
+    await test_session.flush()
+    skills_dir = tmp_path / "acme-reporter" / "skills"
+    assert (skills_dir / "acme-skill.skill.md").read_text(encoding="utf-8") == SKILL_TEXTS["acme-skill"]
+    assert (skills_dir / "acme-second.skill.md").is_file()
+    # the names join the agent's skills list; a grown skill is untouched
+    assert agent.skills == ["grown-skill", "acme-skill", "acme-second"]
+    assert result["skills"][0]["written"] == ["acme-skill", "acme-second"]
+    # the desk-owned record names them
+    import json as _json
+
+    record = _json.loads((skills_dir / ".desk-skills.json").read_text(encoding="utf-8"))
+    assert record == {"skills": ["acme-skill", "acme-second"]}
+
+    # a second run: same text -> nothing written, nothing removed
+    again = await provision_manifest(
+        test_session, MANIFEST, base_url=BASE_URL, agents=["acme-reporter"], skill_texts=SKILL_TEXTS
+    )
+    assert again["skills"][0]["written"] == []
+    assert again["skills"][0]["removed"] == []
+
+
+async def test_a_skill_the_manifest_drops_is_removed_from_the_workspace(
+    test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", tmp_path)
+    agent = Agent(
+        id=903,
+        name="Acme Reporter",
+        provider="ollama",
+        model="test-model",
+        workspace_key="acme-reporter",
+    )
+    test_session.add(agent)
+    await test_session.flush()
+    await provision_manifest(
+        test_session, MANIFEST, base_url=BASE_URL, agents=["acme-reporter"], skill_texts=SKILL_TEXTS
+    )
+
+    dropped = mutated(skills=["acme-skill"])
+    second = await provision_manifest(
+        test_session,
+        dropped,
+        base_url=BASE_URL,
+        agents=["acme-reporter"],
+        skill_texts={"acme-skill": SKILL_TEXTS["acme-skill"]},
+    )
+    assert second["skills"][0]["removed"] == ["acme-second"]
+    assert (tmp_path / "acme-reporter" / "skills" / "acme-skill.skill.md").is_file()
+    assert not (tmp_path / "acme-reporter" / "skills" / "acme-second.skill.md").exists()
+    assert agent.skills == ["acme-skill"]
+
+
+async def test_a_declared_skill_without_fetched_text_is_refused(
+    test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", tmp_path)
+    agent = Agent(
+        id=904,
+        name="Acme Reporter",
+        provider="ollama",
+        model="test-model",
+        workspace_key="acme-reporter",
+    )
+    test_session.add(agent)
+    await test_session.flush()
+    with pytest.raises(ManifestError, match="not fetched"):
+        await provision_manifest(
+            test_session, MANIFEST, base_url=BASE_URL, agents=["acme-reporter"]
+        )
 
 
 async def test_a_refused_manifest_writes_nothing(test_session: AsyncSession) -> None:
@@ -321,6 +429,18 @@ def test_validation_refuses_bad_manifests_with_a_reason() -> None:
     too_many_prompts["macro_topics"][0]["subtopics"][0]["prompts"] = list("abcdef")
     with pytest.raises(ManifestError, match="1..5"):
         validate_manifest(too_many_prompts)
+
+    bad_skills = mutated(skills=["Not A Slug"])
+    with pytest.raises(ManifestError, match="lowercase skill name"):
+        validate_manifest(bad_skills)
+
+    duplicate_skills = mutated(skills=["acme-skill", "acme-skill"])
+    with pytest.raises(ManifestError, match="declared twice"):
+        validate_manifest(duplicate_skills)
+
+    skills_not_list = mutated(skills="acme-skill")
+    with pytest.raises(ManifestError, match="list of skill names"):
+        validate_manifest(skills_not_list)
 
 
 def test_the_base_url_precedence_order() -> None:
