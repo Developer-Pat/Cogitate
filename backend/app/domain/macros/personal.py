@@ -118,6 +118,58 @@ def set_as_dict(set_record: dict) -> dict:
     }
 
 
+def numbered_sets(sets: list[dict]) -> list[dict]:
+    """The sets with their M slot (`m`: 1..5) — the order compose_meta_topic maps."""
+    return [{"m": index + 1, **record} for index, record in enumerate(sets[:MAX_SETS])]
+
+
+def compose_live(sets: list[dict], selection: Optional[dict]) -> dict:
+    """Resolve the saved selection into what the Personal bank's keys show.
+
+    The keyboard's M1..M5 are the folder's sets in composed (topic) order, and the
+    selected set's prompts sit on F1..F5. The selection file is the agent chat's
+    last-known state; a positive meta_topic_id means the user moved the keys to a
+    shared (DB) meta topic, so NO personal prompt is on them.
+    """
+    numbered = numbered_sets(sets)
+    if selection is None:
+        return {
+            "bank": "none",
+            "meta_topic_id": None,
+            "note": (
+                "no saved selection — the chat's keys follow the user's last pick, "
+                "which is not recorded here"
+            ),
+        }
+    meta_topic_id = selection.get("meta_topic_id")
+    if meta_topic_id != PERSONAL_META_TOPIC_ID:
+        return {
+            "bank": "meta_topic",
+            "meta_topic_id": meta_topic_id,
+            "note": (
+                "the keys are on a shared meta topic (not a personal set) — "
+                "no personal prompt is on them"
+            ),
+        }
+    wanted = (selection.get("set") or "").casefold()
+    for record in numbered:
+        if record["topic"].casefold() == wanted:
+            return {
+                "bank": "personal",
+                "meta_topic_id": PERSONAL_META_TOPIC_ID,
+                "m": record["m"],
+                "set": record["topic"],
+                "keys": set_as_dict(record),
+            }
+    return {
+        "bank": "personal",
+        "meta_topic_id": PERSONAL_META_TOPIC_ID,
+        "m": None,
+        "set": None,
+        "note": f"the selected set {selection.get('set')!r} is no longer in the folder",
+    }
+
+
 class PersonalMacroStore:
     """File-backed personal macro sets + selection for ONE agent workspace.
 

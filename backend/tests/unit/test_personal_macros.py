@@ -19,9 +19,11 @@ from app.domain.macros.personal import (
     MAX_SETS,
     PERSONAL_META_TOPIC_ID,
     PersonalMacroStore,
+    compose_live,
     compose_macro_sets,
     compose_meta_topic,
     namespaced_topic,
+    numbered_sets,
 )
 from app.domain.tools.builtin.personal_macros_handler import PersonalMacrosTool
 
@@ -120,6 +122,33 @@ def test_store_unreadable_file_is_reported_not_fatal(tmp_path):
     assert unreadable == ["broken.json"]
 
 
+def test_numbered_sets_and_live_readback(tmp_path):
+    """The M slots are the composed order; `live` resolves the selection to key state."""
+    store = PersonalMacroStore(base_dir=tmp_path)
+    store.write_set(topic=None, name="Tech Watch", fields={"f1_macro": "chips"})
+    store.write_set(topic=None, name="World Desk", fields={"f1_macro": "headlines"})
+    sets = store.list_sets()
+
+    assert [r["m"] for r in numbered_sets(sets)] == [1, 2]
+    assert [r["topic"] for r in numbered_sets(sets)] == ["Tech Watch", "World Desk"]
+
+    # no selection on file -> the bank knows nothing about the keys
+    assert compose_live(sets, None)["bank"] == "none"
+
+    # a personal pick resolves to its M slot + the prompts on F1..F5
+    live = compose_live(sets, store.select_set("World Desk"))
+    assert live["bank"] == "personal" and live["m"] == 2 and live["set"] == "World Desk"
+    assert live["keys"]["f1_macro"] == "headlines"
+
+    # the user moved the keys to a shared meta topic -> no personal prompt is on them
+    other = compose_live(sets, store.write_selection(meta_topic_id=34, set_topic=None))
+    assert other["bank"] == "meta_topic" and other["meta_topic_id"] == 34
+
+    # a selected set since deleted is reported, never invented
+    gone = compose_live(sets, {"meta_topic_id": -1, "set": "Deleted"})
+    assert gone["bank"] == "personal" and gone["m"] is None and "no longer" in gone["note"]
+
+
 # ---------------------------------------------------------------------------
 # 2. The tool
 # ---------------------------------------------------------------------------
@@ -149,14 +178,20 @@ async def test_tool_actions(tmp_path):
     listed = await tool.execute(config=config, action="list")
     assert listed["count"] == 1
     assert listed["sets"][0]["prompts"] == 2
+    assert listed["sets"][0]["m"] == 1
     assert listed["selection"] is None
+    assert listed["live"]["bank"] == "none"
 
     read = await tool.execute(config=config, action="read", topic="tech watch")
     assert read["set"]["f2_macro"] == "Check RAM prices"
+    assert read["m"] == 1
 
     selected = await tool.execute(config=config, action="select", topic="Tech Watch")
     assert selected["selection"]["meta_topic_id"] == PERSONAL_META_TOPIC_ID
     assert selected["selection"]["set"] == "Tech Watch"
+    assert selected["live"]["bank"] == "personal"
+    assert selected["live"]["m"] == 1
+    assert selected["live"]["keys"]["f1_macro"] == "What is new in chips?"
 
     bad = await tool.execute(config=config, action="select", topic="Nope")
     assert bad["success"] is False and bad["error_type"] == "validation"

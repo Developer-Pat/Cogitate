@@ -21,7 +21,13 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from app.domain.macros.personal import MAX_SETS, PersonalMacroStore, set_as_dict
+from app.domain.macros.personal import (
+    MAX_SETS,
+    PersonalMacroStore,
+    compose_live,
+    numbered_sets,
+    set_as_dict,
+)
 
 
 def _store(config: Dict[str, Any]) -> PersonalMacroStore:
@@ -60,12 +66,16 @@ class PersonalMacrosTool:
     description = (
         "Your OWN macro sets — the prompt banks that live in your workspace "
         "(agents/<you>/macros/*.json, up to 5 sets of 5 prompts). "
-        "list: your sets and your own saved selection (null if you have not selected one — "
-        "the chat's F keys may still be on a desk or DB meta topic). "
-        "read: one set's f1..f5 prompts. "
+        "On the chat keyboard YOUR sets are the M keys: M1..M5 in topic order — "
+        "each M key puts its set's prompts on F1..F5. "
+        "list: your sets with their M slot, and `live` — the set your saved selection "
+        "puts on the keys (bank/set/prompts; null when none or when the user has moved "
+        "the keys to another topic). "
+        "read: one set's prompts (f1_macro..f5_macro). "
         "write: create or edit a set (name; topic defaults to the name; description; "
         "f1_macro..f5_macro — at least one prompt). "
-        "select: put one of your sets on the chat's F keys. "
+        "select: put one of your sets on the chat's keys — the same as pressing its "
+        "M key (it goes on the Personal bank, its prompts on F1..F5). "
         "Returns the VERIFIED read-back — always confirm it matches what you intended. "
         "No A-key actions: the desk's action keys are the desk's."
     )
@@ -117,20 +127,23 @@ class PersonalMacrosTool:
             sets, unreadable = store.scan()
             summary = [
                 {
+                    "m": record["m"],
                     "topic": record["topic"],
                     "name": record["name"],
                     "description": record["description"],
                     "prompts": sum(1 for p in record["prompts"] if p),
                 }
-                for record in sets
+                for record in numbered_sets(sets)
             ]
+            selection = store.read_selection()
             result: dict[str, Any] = {
                 "success": True,
                 "action": "list",
                 "sets": summary,
                 "count": len(summary),
                 "max_sets": MAX_SETS,
-                "selection": store.read_selection(),
+                "selection": selection,
+                "live": compose_live(sets, selection),
             }
             if unreadable:
                 result["unreadable"] = unreadable
@@ -150,7 +163,12 @@ class PersonalMacrosTool:
                 "success": True,
                 "action": "read",
                 "set": set_as_dict(record),
+                "m": next(
+                    (r["m"] for r in numbered_sets(store.list_sets()) if r["topic"] == record["topic"]),
+                    None,
+                ),
                 "selection": store.read_selection(),
+                "live": compose_live(store.list_sets(), store.read_selection()),
             }
 
         if action == "write":
@@ -184,6 +202,7 @@ class PersonalMacrosTool:
                 "action": "select",
                 "selection": selection,
                 "verified": selection,
+                "live": compose_live(store.list_sets(), selection),
             }
 
         return {
