@@ -251,17 +251,30 @@ class PersonalMacroStore:
         return self.scan()[0]
 
     def find(self, key: str | None) -> Optional[dict]:
-        """Find one set by its topic, its name, or its file slug — case-insensitive."""
+        """Find one set by its topic, its file slug, or its name — case-insensitive.
+
+        Topic and slug win over a name; a name that matches more than one set is
+        ambiguous and refused (the caller names the topic or slug instead).
+        """
         wanted = (key or "").strip().casefold()
         if not wanted:
             return None
-        for record in self.list_sets():
+        sets = self.list_sets()
+        for record in sets:
             if (
                 record["topic"].casefold() == wanted
-                or record["name"].casefold() == wanted
                 or Path(record["path"]).stem.casefold() == wanted
             ):
                 return record
+        name_matches = [record for record in sets if record["name"].casefold() == wanted]
+        if len(name_matches) == 1:
+            return name_matches[0]
+        if len(name_matches) > 1:
+            topics = ", ".join(repr(record["topic"]) for record in name_matches)
+            raise ValueError(
+                f"the name {key!r} matches {len(name_matches)} sets ({topics}) — "
+                "name the set by its topic or file slug"
+            )
         return None
 
     def read_set(self, key: str | None) -> dict:

@@ -147,6 +147,16 @@ def test_find_accepts_the_file_slug(tmp_path):
     assert store.read_set("local-watch")["name"] == "Local Watch"
 
 
+def test_a_name_matching_two_sets_is_refused(tmp_path):
+    store = PersonalMacroStore(base_dir=tmp_path)
+    store.write_set(topic="One", name="Shared", fields={"f1_macro": "a"})
+    store.write_set(topic="Two", name="Shared", fields={"f1_macro": "b"})
+    assert store.read_set("One")["name"] == "Shared"  # topic and slug still resolve
+    assert store.read_set("two")["topic"] == "Two"
+    with pytest.raises(ValueError, match="matches 2 sets"):
+        store.read_set("Shared")
+
+
 def test_store_selection_roundtrip(tmp_path):
     store = PersonalMacroStore(base_dir=tmp_path)
     assert store.read_selection() is None
