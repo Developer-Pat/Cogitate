@@ -22,7 +22,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from app.domain.macros.personal import (
-    MAX_SETS,
+    MAX_SLOTS,
     PersonalMacroStore,
     compose_live,
     numbered_sets,
@@ -56,6 +56,20 @@ def _announce_macros(workspace_key: str, event: str) -> None:
         pass
 
 
+def _sets_summary(sets: list[dict]) -> list[dict]:
+    """The compact per-set summary every action returns (the layout read-back)."""
+    return [
+        {
+            "m": record["m"],
+            "topic": record["topic"],
+            "name": record["name"],
+            "description": record["description"],
+            "prompts": sum(1 for p in record["prompts"] if p),
+        }
+        for record in numbered_sets(sets)
+    ]
+
+
 class PersonalMacrosTool:
     """personal-macros — list / read / write / select the agent's own macro sets."""
 
@@ -65,17 +79,19 @@ class PersonalMacrosTool:
     needs_workspace = True
     description = (
         "Your OWN macro sets — the prompt banks that live in your workspace "
-        "(agents/<you>/macros/*.json, up to 5 sets of 5 prompts). "
-        "On the chat keyboard YOUR sets are the M keys: M1..M5 in topic order — "
-        "each M key puts its set's prompts on F1..F5. "
-        "list: your sets with their M slot, and `live` — the set your saved selection "
-        "puts on the keys (bank/set/prompts; null when none or when the user has moved "
-        "the keys to another topic). "
-        "read: one set's prompts (f1_macro..f5_macro). "
+        "(agents/<you>/macros/*.json; any number of sets of up to 5 prompts). "
+        "On the chat keyboard YOUR sets sit on the M keys M1..M5 — each key holds one set "
+        "and shows its prompts on F1..F5. "
+        "list: every set with the `m` key it occupies (null = no M key), and `live` — the "
+        "set your saved selection puts on the keys (bank/set/prompts; null when none or "
+        "when the user has moved the keys to another topic). "
+        "read: one set (give the topic, its name, or the file slug). "
         "write: create or edit a set (name; topic defaults to the name; description; "
-        "f1_macro..f5_macro — at least one prompt). "
-        "select: put one of your sets on the chat's keys — the same as pressing its "
-        "M key (it goes on the Personal bank, its prompts on F1..F5). "
+        "f1_macro..f5_macro — at least one prompt; optional `m` to place it on an M key). "
+        "place: put a set on a specific M key — place(topic=…, m=2); if another set holds "
+        "that key the two swap; m omitted/null takes the set off the keys. "
+        "select: put one of your sets on the chat's keys (the same as pressing its M key). "
+        "delete: remove one set's file. "
         "Returns the VERIFIED read-back — always confirm it matches what you intended. "
         "No A-key actions: the desk's action keys are the desk's."
     )
@@ -88,12 +104,18 @@ class PersonalMacrosTool:
         "properties": {
             "action": {
                 "type": "string",
-                "enum": ["list", "read", "write", "select"],
-                "description": "list your sets · read one · write (create/edit) one · select one for the F keys",
+                "enum": ["list", "read", "write", "select", "place", "delete"],
+                "description": (
+                    "list your sets · read one · write (create/edit) one · select one for the "
+                    "keys · place one on an M key · delete one"
+                ),
             },
             "topic": {
                 "type": "string",
-                "description": "The set's topic — its key (for read/select; for write defaults to name)",
+                "description": (
+                    "The set's topic, name or file slug (read/select/place/delete; for write "
+                    "it defaults to name)"
+                ),
             },
             "name": {
                 "type": "string",
@@ -108,6 +130,13 @@ class PersonalMacrosTool:
             "f3_macro": {"type": "string", "description": "Prompt for F3 (write)"},
             "f4_macro": {"type": "string", "description": "Prompt for F4 (write)"},
             "f5_macro": {"type": "string", "description": "Prompt for F5 (write)"},
+            "m": {
+                "type": "integer",
+                "description": (
+                    "The M key (1..5) the set occupies — write/place. Omit to keep a set's "
+                    "current key; null on place takes it off the keys."
+                ),
+            },
         },
         "required": ["action"],
     }
@@ -125,23 +154,14 @@ class PersonalMacrosTool:
 
         if action == "list":
             sets, unreadable = store.scan()
-            summary = [
-                {
-                    "m": record["m"],
-                    "topic": record["topic"],
-                    "name": record["name"],
-                    "description": record["description"],
-                    "prompts": sum(1 for p in record["prompts"] if p),
-                }
-                for record in numbered_sets(sets)
-            ]
+            summary = _sets_summary(sets)
             selection = store.read_selection()
             result: dict[str, Any] = {
                 "success": True,
                 "action": "list",
                 "sets": summary,
                 "count": len(summary),
-                "max_sets": MAX_SETS,
+                "m_keys": MAX_SLOTS,
                 "selection": selection,
                 "live": compose_live(sets, selection),
             }
@@ -178,6 +198,7 @@ class PersonalMacrosTool:
                     name=kwargs.get("name"),
                     description=kwargs.get("description"),
                     fields=kwargs,
+                    m=kwargs.get("m"),
                 )
             except ValueError as exc:
                 return {"success": False, "error": str(exc), "error_type": "validation"}
@@ -187,8 +208,52 @@ class PersonalMacrosTool:
                 "success": True,
                 "action": "write",
                 "set": set_as_dict(record),
+                "m": next(
+                    (r["m"] for r in numbered_sets(sets) if r["topic"] == record["topic"]),
+                    None,
+                ),
                 "verified": set_as_dict(record),
                 "count": len(sets),
+            }
+
+        if action == "place":
+            raw_m = kwargs.get("m")
+            try:
+                slot: Optional[int] = None if raw_m in (None, "") else int(raw_m)
+            except (TypeError, ValueError):
+                return {
+                    "success": False,
+                    "error": f"m must be an M key (1..{MAX_SLOTS}), got {raw_m!r}",
+                    "error_type": "validation",
+                }
+            try:
+                record = store.place(kwargs.get("topic") or kwargs.get("name"), slot)
+            except ValueError as exc:
+                return {"success": False, "error": str(exc), "error_type": "validation"}
+            sets = store.list_sets()
+            _announce_macros(store.workspace_key, "updated")
+            return {
+                "success": True,
+                "action": "place",
+                "set": set_as_dict(record),
+                "m": slot,
+                "sets": _sets_summary(sets),
+                "live": compose_live(sets, store.read_selection()),
+            }
+
+        if action == "delete":
+            try:
+                deleted = store.delete_set(kwargs.get("topic") or kwargs.get("name"))
+            except ValueError as exc:
+                return {"success": False, "error": str(exc), "error_type": "validation"}
+            sets = store.list_sets()
+            _announce_macros(store.workspace_key, "updated")
+            return {
+                "success": True,
+                "action": "delete",
+                "deleted": deleted["topic"],
+                "sets": _sets_summary(sets),
+                "live": compose_live(sets, store.read_selection()),
             }
 
         if action == "select":
@@ -207,6 +272,6 @@ class PersonalMacrosTool:
 
         return {
             "success": False,
-            "error": f"Unknown action: {action!r} (list|read|write|select)",
+            "error": f"Unknown action: {action!r} (list|read|write|select|place|delete)",
             "error_type": "validation",
         }
