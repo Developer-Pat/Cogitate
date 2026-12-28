@@ -3548,7 +3548,8 @@ async def _resolve_pipeline_config(
 ANSWER_PASS_PROMPT = (
     "You have used every tool round this turn had, so no further tool calls are possible. "
     "The tool results above are everything available. Answer the user's request now, in full, "
-    "from what you have already collected."
+    "from what you have already collected. If a step is still undone, say you ran out of "
+    "tool rounds this turn — never tell the user a tool or action does not exist."
 )
 
 
