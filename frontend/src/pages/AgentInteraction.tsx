@@ -244,6 +244,17 @@ export default function Chat() {
                   onAgentSelect={handleAgentSelect}
                 />
               </div>
+              {/* THE SELECTED AGENT'S PORTRAIT (2026-12-28, the user's ask): the
+                  selector's chip shows a 32px avatar — too small to read a complex
+                  face. One larger portrait (64px) beside the selector keeps the
+                  selected character visible at all times. */}
+              {selectedAgent?.profileImageUrl && (
+                <img
+                  src={selectedAgent.profileImageUrl}
+                  alt={`${selectedAgent.name} portrait`}
+                  className="w-16 h-16 rounded-lg object-cover border border-base-300"
+                />
+              )}
             </div>
 
             {/* Header Buttons */}
@@ -327,6 +338,8 @@ export default function Chat() {
               isStreaming={isStreaming}
               cognitiveState={busCognitiveState}
               hasSession={!!currentSession}
+              agentPortraitUrl={selectedAgent?.profileImageUrl}
+              agentName={selectedAgent?.name}
             />
           </div>
 

@@ -545,4 +545,25 @@ describe('the empty state — no session open', () => {
     expect(screen.getByText('No messages yet — send a message to get started.')).toBeTruthy()
     expect(document.body.textContent).not.toContain('No active session')
   })
+
+  it('shows the selected agent portrait and name as the hero when given', () => {
+    render(
+      <ResponseStream
+        messages={[]}
+        isStreaming={false}
+        agentPortraitUrl="/static/larry-face.png"
+        agentName="Larry Local"
+      />
+    )
+
+    const img = screen.getByAltText('Larry Local portrait') as HTMLImageElement
+    expect(img.getAttribute('src')).toBe('/static/larry-face.png')
+    expect(screen.getByText('Larry Local')).toBeTruthy()
+  })
+
+  it('no portrait, no hero — the plain hint alone', () => {
+    render(<ResponseStream messages={[]} isStreaming={false} />)
+
+    expect(screen.queryByRole('img')).toBeNull()
+  })
 })

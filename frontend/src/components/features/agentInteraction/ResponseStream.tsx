@@ -29,6 +29,8 @@ const ResponseStream = ({
   theaterMode = false,
   cognitiveState,
   hasSession = false,
+  agentPortraitUrl,
+  agentName,
 }: ResponseStreamProps & { theaterMode?: boolean; cognitiveState?: CognitiveState }) => {
   const showPipelineIndicators = useSettingsStore((s) => s.settings.general.showPipelineIndicators)
   // THE AUTO-SCROLL MODE (2026-12-21, the user's ask — the view jumped to the end
@@ -237,6 +239,16 @@ const ResponseStream = ({
       >
           {messages.length === 0 ? (
             <div className="text-center text-readout py-8">
+              {agentPortraitUrl && (
+                <img
+                  src={agentPortraitUrl}
+                  alt={agentName ? `${agentName} portrait` : 'Agent portrait'}
+                  className="mx-auto mb-4 w-64 h-64 rounded-2xl object-cover border border-base-300 shadow-sm"
+                />
+              )}
+              {agentName && (
+                <p className="mb-2 text-lg font-semibold text-base-content">{agentName}</p>
+              )}
               <p>
                 {hasSession
                   ? 'No messages yet — send a message to get started.'
