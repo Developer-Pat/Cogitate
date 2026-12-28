@@ -122,6 +122,40 @@ README.md
 The built-in templates in `backend/templates/agents/` are built-in packages in
 the same format — same contract, different source.
 
+### The face — `face.png`
+
+One portrait serves every agent surface, small and large. These are the sizes and
+the safe area a character's face is drawn for; the host does not check the image's
+dimensions, so this is the author's rule, not a validator.
+
+- **The file.** A square PNG at **1024 × 1024** in the package root, named by the
+  manifest (`"face": "face.png"`). It fills the square edge to edge — no border, no
+  transparency needed.
+- **The composition.** Head and shoulders, the eyes in the upper third, the head
+  centred in the square. Keep the face inside the **inscribed circle** (a circle
+  touching the four edges): the chat header's 32 px agent chip clips the image to a
+  circle, so a head that reaches the corners loses its ears at the smallest size.
+  Nothing essential (eyewear, badge, wordmark) in the outer ~12 % of the frame.
+- **Text on the face (optional).** A wordmark is allowed — a band on the left edge
+  (`LOCAL NEWS` on Larry Local) or one word on a hat (`Press` on Robert Rathbone) —
+  but it must be large block lettering with high contrast: it has to read at 48 px,
+  a letter about a tenth of the frame's height. A caption that only reads at 256 px
+  is noise at 32 px.
+- **Quiet bottom.** The empty-state hero lays the agent's description over the
+  bottom of the portrait on hover — keep the bottom fifth free of lettering.
+- **Weight.** ~1–2 MB at 1024² is normal; smaller is better — the image is copied
+  at install (the desk's staff card keeps its own copy).
+
+Where the face is shown:
+
+| Surface | Size | Crop |
+|---|---|---|
+| Agent selector chip (chat header) | 32 px | circle |
+| Agent chat header portrait (when a session has messages) | 64 px | rounded square |
+| Empty-state hero (no messages) | 160–256 px, `clamp(10rem, 30vh, 16rem)` | rounded square |
+| Agent Profiles list row | 48 px | rounded square |
+| Agent editor preview | 96 px | rounded square |
+
 ### Application — `desk.json` (the wiring manifest)
 
 An application's manifest declares what the host must do to wire it up: the
