@@ -318,7 +318,7 @@ async def test_install_creates_the_agent_with_workspace_lockfile_and_staff_card(
     assert (agent.provider, agent.model) == ("scratch-chat", "scratch-model:7b")
     assert agent.system_prompt == "You are Probe Reporter, a scout."
     assert agent.skills == ["basic-search"]
-    assert agent.profile_image_url == "/static/probe-reporter-face.png"
+    assert agent.profile_image_url.startswith("/static/probe-reporter-face.png?v=")
     assert (Path(get_settings().profile_images_dir) / "probe-reporter-face.png").is_file()
 
     # the workspace: scaffold + package-owned files + the press pass + the lockfile

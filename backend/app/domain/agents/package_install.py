@@ -617,7 +617,12 @@ def _install_face(folder: Path, package: ShippedAgent) -> Optional[str]:
     store.mkdir(parents=True, exist_ok=True)
     target = store / f"{package.key}-{package.face}"
     shutil.copy2(source, target)
-    return f"/static/{target.name}"
+    # THE URL CARRIES THE CONTENT'S FINGERPRINT (2026-12-28): the served name is
+    # stable (`<key>-<face>`), so after an upgrade the browser kept showing the
+    # old portrait at the same URL — a cached image, not the new one. The digest
+    # changes whenever the package ships a different image.
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()[:12]
+    return f"/static/{target.name}?v={digest}"
 
 
 def _apply_package_files(
