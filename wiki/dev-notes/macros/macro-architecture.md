@@ -4,7 +4,7 @@ type: atlas-devnote
 category: macros
 order: 1
 confidence: medium
-updated: 2026-12-22
+updated: 2026-12-28
 tags: [type/dev-notes, domain/macros]
 ---
 
@@ -154,3 +154,9 @@ workspace, read and edited by the agent, travelling with the agent folder.
   (+ `/api/skills/<name>`), and `provision_app.py` fetches them into each journalist's
   `agents/<key>/skills/`, records the desk-owned set in `skills/.desk-skills.json` and
   appends the names to `Agent.skills`. No shared-library copy exists.
+- **The names reach the prompt** — the chat and agent-chat resolvers pick the
+  skill-aware context builder in place of the plain `default` whenever the agent
+  declares skills (a fresh install has no cognitive profile); the builder loads each
+  name from `agents/<key>/skills/` (agent-local first, the shared `skills/` library as
+  fallback) and appends the `[Skills]` block to the system prompt. A profile naming
+  `minimal` or `augmented` keeps that strategy and loads no skills.
