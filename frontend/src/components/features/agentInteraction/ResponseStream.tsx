@@ -238,16 +238,16 @@ const ResponseStream = ({
         onMouseLeave={clearFoldHover}
       >
           {messages.length === 0 ? (
-            <div className="text-center text-readout py-8">
+            <div className="text-center text-readout py-6">
               {agentPortraitUrl && (
                 <img
                   src={agentPortraitUrl}
                   alt={agentName ? `${agentName} portrait` : 'Agent portrait'}
-                  className="mx-auto mb-4 w-64 h-64 rounded-2xl object-cover border border-base-300 shadow-sm"
+                  className="mx-auto mb-3 aspect-square w-48 max-w-[42vh] rounded-2xl object-cover border border-base-300 shadow-sm"
                 />
               )}
               {agentName && (
-                <p className="mb-2 text-lg font-semibold text-base-content">{agentName}</p>
+                <p className="mb-1 text-lg font-semibold text-base-content">{agentName}</p>
               )}
               <p>
                 {hasSession
