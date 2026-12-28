@@ -238,12 +238,12 @@ const ResponseStream = ({
         onMouseLeave={clearFoldHover}
       >
           {messages.length === 0 ? (
-            <div className="text-center text-readout py-6">
+            <div className="text-center text-readout py-4">
               {agentPortraitUrl && (
                 <img
                   src={agentPortraitUrl}
                   alt={agentName ? `${agentName} portrait` : 'Agent portrait'}
-                  className="mx-auto mb-3 aspect-square w-48 max-w-[42vh] rounded-2xl object-cover border border-base-300 shadow-sm"
+                  className="mx-auto mb-2 aspect-square w-[clamp(10rem,30vh,16rem)] rounded-2xl object-cover border border-base-300 shadow-sm"
                 />
               )}
               {agentName && (
