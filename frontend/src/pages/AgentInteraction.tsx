@@ -1,5 +1,6 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { ErrorBoundary } from '../components/ErrorBoundary'
 
 import AgentSelector from '../components/features/agentInteraction/AgentSelector'
@@ -21,6 +22,7 @@ import { useTracePanel } from '../hooks/useTracePanel'
 
 
 import { collectionsService } from '../services/domain/CollectionsService'
+import { useAgentProfilesStore } from '../stores/agentProfilesStore'
 import { startNewSession } from '../utils/newSessionFeedback'
 
 
@@ -220,6 +222,11 @@ export default function Chat() {
   // Get messages from currentSession provided by the hook
   const messages = currentSession?.messages || []
 
+  // THE HERO AND THE HEADER PORTRAIT ARE MUTUALLY EXCLUSIVE (the user's ask):
+  // the empty state shows the big portrait; once there are messages the hero is
+  // gone and the 64px header portrait takes its place. Two faces at most.
+  const showHero = messages.length === 0
+
 
   return (
     <ErrorBoundary>
@@ -247,13 +254,22 @@ export default function Chat() {
               {/* THE SELECTED AGENT'S PORTRAIT (2026-12-28, the user's ask): the
                   selector's chip shows a 32px avatar — too small to read a complex
                   face. One larger portrait (64px) beside the selector keeps the
-                  selected character visible at all times. */}
-              {selectedAgent?.profileImageUrl && (
-                <img
-                  src={selectedAgent.profileImageUrl}
-                  alt={`${selectedAgent.name} portrait`}
-                  className="w-16 h-16 rounded-lg object-cover border border-base-300"
-                />
+                  selected character visible. It hides while the empty state's hero
+                  is on screen (two faces at most, never three), and it is a link to
+                  the agent's profile page. */}
+              {!showHero && selectedAgent?.profileImageUrl && (
+                <div className="tooltip tooltip-bottom" data-tip={`Open ${selectedAgent.name}'s profile`}>
+                  <Link
+                    to="/agent-profiles"
+                    onClick={() => useAgentProfilesStore.getState().selectProfile(selectedAgent.id)}
+                  >
+                    <img
+                      src={selectedAgent.profileImageUrl}
+                      alt={`${selectedAgent.name} portrait`}
+                      className="w-16 h-16 rounded-lg object-cover border border-base-300"
+                    />
+                  </Link>
+                </div>
               )}
             </div>
 
@@ -340,6 +356,7 @@ export default function Chat() {
               hasSession={!!currentSession}
               agentPortraitUrl={selectedAgent?.profileImageUrl}
               agentName={selectedAgent?.name}
+              agentDescription={selectedAgent?.description}
             />
           </div>
 

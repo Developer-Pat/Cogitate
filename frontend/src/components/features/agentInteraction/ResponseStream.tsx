@@ -31,6 +31,7 @@ const ResponseStream = ({
   hasSession = false,
   agentPortraitUrl,
   agentName,
+  agentDescription,
 }: ResponseStreamProps & { theaterMode?: boolean; cognitiveState?: CognitiveState }) => {
   const showPipelineIndicators = useSettingsStore((s) => s.settings.general.showPipelineIndicators)
   // THE AUTO-SCROLL MODE (2026-12-21, the user's ask — the view jumped to the end
@@ -240,11 +241,22 @@ const ResponseStream = ({
           {messages.length === 0 ? (
             <div className="text-center text-readout py-4">
               {agentPortraitUrl && (
-                <img
-                  src={agentPortraitUrl}
-                  alt={agentName ? `${agentName} portrait` : 'Agent portrait'}
-                  className="mx-auto mb-2 aspect-square w-[clamp(10rem,30vh,16rem)] rounded-2xl object-cover border border-base-300 shadow-sm"
-                />
+                // THE HERO — the empty state's portrait. Hovering it lays the agent's
+                // one-line description over the bottom of the image (the Hero's own
+                // info; the header portrait hides while this is on screen, so there
+                // are never three faces in view).
+                <div className="group/hero relative mx-auto mb-2 inline-block">
+                  <img
+                    src={agentPortraitUrl}
+                    alt={agentName ? `${agentName} portrait` : 'Agent portrait'}
+                    className="block aspect-square w-[clamp(10rem,30vh,16rem)] rounded-2xl object-cover border border-base-300 shadow-sm"
+                  />
+                  {agentDescription && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-2xl bg-base-content/85 px-3 py-2 text-left text-xs leading-snug text-base-100 opacity-0 transition-opacity duration-150 group-hover/hero:opacity-100">
+                      {agentDescription}
+                    </div>
+                  )}
+                </div>
               )}
               {agentName && (
                 <p className="mb-1 text-lg font-semibold text-base-content">{agentName}</p>
