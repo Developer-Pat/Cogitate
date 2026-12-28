@@ -94,3 +94,16 @@ class TestSkillAwareContextBuilder:
         )
         assert "[Skills]" not in ctx.system_prompt
         assert ctx.system_prompt == "you are Bob"
+
+    async def test_the_trace_carries_the_registry_name(self):
+        """The trace's strategy is the registry name — `skill_aware`, not `skillaware`."""
+        from app.services.cognitive_pipeline.context_builder import run_context_builder
+
+        desc = AgentDescriptor(id=1, name="Bob", system_prompt="you are Bob")
+        _, trace = await run_context_builder(
+            builder=SkillAwareContextBuilder(),
+            user_message="hi",
+            agent=desc,
+            session_history=[],
+        )
+        assert trace.strategy == "skill_aware"

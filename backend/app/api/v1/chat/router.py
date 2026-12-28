@@ -3534,6 +3534,14 @@ async def _resolve_pipeline_config(
                 if profile.memory_profile else False
             )
 
+    # DECLARED SKILLS REACH THE PROMPT. The plain "default" builder assembles history only; the
+    # skill-aware builder appends the agent's own skill sheets (the [Skills] block the router
+    # merges in through append_builder_block). A fresh install has no cognitive profile, so
+    # without this an agent that DECLARES skills never loads them. A profile that names another
+    # strategy (minimal, augmented) is respected — only the plain default is swapped.
+    if config.context_builder == "default" and getattr(agent, "skills", None):
+        config.context_builder = "skill_aware"
+
     return config
 
 

@@ -377,8 +377,20 @@ async def run_context_builder(
     return context, trace
 
 
+# The trace's strategy name is the REGISTRY name (the vocabulary the catalog and the profiles
+# use), not a de-camel of the class name: SkillAwareContextBuilder registers as "skill_aware",
+# and a mechanical lower() gave "skillaware" — a name no registry or UI ever spells.
+_STRATEGY_NAMES: dict[str, str] = {
+    "DefaultContextBuilder": "default",
+    "MinimalContextBuilder": "minimal",
+    "AugmentedContextBuilder": "augmented",
+    "SkillAwareContextBuilder": "skill_aware",
+}
+
+
 def _strategy_name(builder: ContextBuilder) -> str:
-    return type(builder).__name__.replace("ContextBuilder", "").lower() or "custom"
+    name = type(builder).__name__
+    return _STRATEGY_NAMES.get(name) or name.replace("ContextBuilder", "").lower() or "custom"
 
 
 def _estimate_context_tokens(context: Context) -> int:
