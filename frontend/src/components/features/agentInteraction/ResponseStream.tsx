@@ -252,7 +252,7 @@ const ResponseStream = ({
               <p>
                 {hasSession
                   ? 'No messages yet — send a message to get started.'
-                  : 'No active session. Press the New button (upper right) or select a session from the session panel to get started.'}
+                  : 'No active session. Press the New button — in the input bar below, or at the top of the open session panel — or select a session from the session panel to get started.'}
               </p>
             </div>
           ) : (
