@@ -161,7 +161,7 @@ export default function AgentSelector({
       : `Provider: ${agent.provider}`
 
   return (
-    <div className="relative w-64" ref={dropdownRef}>
+    <div className="relative w-full" ref={dropdownRef}>
       <button
         type="button"
         onClick={toggleDropdown}

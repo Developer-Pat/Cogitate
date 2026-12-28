@@ -252,7 +252,7 @@ const ResponseStream = ({
                     className="block aspect-square w-[clamp(10rem,30vh,16rem)] rounded-2xl object-cover border border-base-300 shadow-sm"
                   />
                   {agentDescription && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-2xl bg-base-content/85 px-3 py-2 text-left text-xs leading-snug text-base-100 opacity-0 transition-opacity duration-150 group-hover/hero:opacity-100">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-2xl bg-base-100/90 px-3 py-2 text-left text-xs leading-snug text-base-content opacity-0 transition-opacity duration-150 group-hover/hero:opacity-100">
                       {agentDescription}
                     </div>
                   )}

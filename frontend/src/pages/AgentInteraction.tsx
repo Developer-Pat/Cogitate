@@ -244,7 +244,10 @@ export default function Chat() {
                   userKey="default"
                 />
               </div>
-              <div className="tooltip tooltip-bottom w-64" data-tip="Select an agent">
+              {/* THE AGENT SELECTOR MAY SHRINK (2026-12-28): the 64px portrait joined
+                  this row, so the selector gives up width first — `min-w-0` lets
+                  the flex item shrink and the chip's own truncate handles the name. */}
+              <div className="tooltip tooltip-bottom w-64 min-w-0" data-tip="Select an agent">
                 <AgentSelector
                   agents={filteredAgents}
                   selectedAgent={selectedAgent}
@@ -258,7 +261,7 @@ export default function Chat() {
                   is on screen (two faces at most, never three), and it is a link to
                   the agent's profile page. */}
               {!showHero && selectedAgent?.profileImageUrl && (
-                <div className="tooltip tooltip-bottom" data-tip={`Open ${selectedAgent.name}'s profile`}>
+                <div className="tooltip tooltip-bottom shrink-0" data-tip={`Open ${selectedAgent.name}'s profile`}>
                   <Link
                     to="/agent-profiles"
                     onClick={() => useAgentProfilesStore.getState().selectProfile(selectedAgent.id)}
