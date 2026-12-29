@@ -266,6 +266,11 @@ Runtime state is never in that list.
   pinned `skills/**` the package ships. Runtime state (`state.json`, beats, grown skills,
   reports) is never in `owned_files`. Upgrade deletes previously owned files the new
   package no longer ships (containment-checked under the workspace).
+- **A package's default beat sheets are starters, not owned files.** `news-beats/*.md` in the
+  package are copied into `agents/<key>/news-beats/` at install (and upgrade) when the file is
+  ABSENT — never overwritten (a sheet the reporter edited, or wrote, is the runtime beat), never
+  in `owned_files`, never deleted by an upgrade that drops the starter. The package's sheets are
+  the working out-of-the-gate example; the beat is the reporter's.
 - **The lockfile** (`workspace/package.lock.json`): `package {key, name}`, `source`, `ref`,
   `commit`, `sha256` (over the sorted relative path + bytes of the package folder, `.git/`
   excluded), `workspace_key`, `owned_files`, `installed_at`, and `upgraded_at` after an

@@ -22,7 +22,8 @@ THE SHAPE OF AN INSTALL (the decisions are in `wiki/dev-notes/design/packaging.m
    adopts as-is, Lois keeps `reporter-probe`) or create a new one through the repository
    seam with the package's workspace key (the handle).
 5. Scaffold the workspace, write the package-owned files (persona, `macros/*.json`, pinned
-   `skills/*`), attach the package's kits and every required kit, and record provenance in
+   `skills/*`), copy any `news-beats/*.md` starter the workspace does not already have, attach the
+   package's kits and every required kit, and record provenance in
    `workspace/package.lock.json` (source, ref, commit, sha256, owned files, workspace key).
 6. A reinstall that re-claims the same staff record reattaches the archive
    (`Paths.agent_archive_dir / staff-<id>/`), then reapplies the package defaults on top —
@@ -637,6 +638,10 @@ def _apply_package_files(
     The owned set is: `persona.md`, every `macros/*.json`, and the pinned `skills/` files.
     Runtime state (`state.json`, beats, grown skills) is never among them. `removed` names
     previously owned files the new package no longer ships — upgrade drops only those.
+
+    The package's DEFAULT BEAT SHEETS (`news-beats/*.md`) are copied when the file is ABSENT
+    — starter substance the package ships; a sheet that exists in the workspace (the agent's
+    or the user's runtime beat) is never overwritten, and beats are never in `owned_files`.
     """
     workspace.mkdir(parents=True, exist_ok=True)
     owned: list[str] = []
@@ -663,6 +668,16 @@ def _apply_package_files(
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
             owned.append(f"skills/{rel.as_posix()}")
+
+    beats_dir = folder / "news-beats"
+    if beats_dir.is_dir():
+        beats_target = workspace / "news-beats"
+        for source in sorted(p for p in beats_dir.glob("*.md") if p.is_file()):
+            target = beats_target / source.name
+            if target.exists():
+                continue  # a runtime sheet is the reporter's — a starter never overwrites it
+            beats_target.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
 
     removed: list[str] = []
     if previous_owned:

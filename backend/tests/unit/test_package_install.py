@@ -204,6 +204,7 @@ def write_package(
     requires: dict[str, Any] | None = None,
     macros: dict[str, dict[str, Any]] | None = None,
     pinned_skills: dict[str, str] | None = None,
+    beats: dict[str, str] | None = None,
     face: str | None = None,
     format_version: str = "1.1",
     package_id: str | None = None,
@@ -261,6 +262,10 @@ def write_package(
         (folder / "skills").mkdir(exist_ok=True)
         for filename, text in pinned_skills.items():
             (folder / "skills" / filename).write_text(text, encoding="utf-8")
+    if beats:
+        (folder / "news-beats").mkdir(exist_ok=True)
+        for filename, text in beats.items():
+            (folder / "news-beats" / filename).write_text(text, encoding="utf-8")
     if face:
         (folder / face).write_bytes(_png_bytes())
     return folder
@@ -366,6 +371,69 @@ async def test_install_creates_the_agent_with_workspace_lockfile_and_staff_card(
         .scalars()
         .all()
     ) == 1
+
+
+async def test_install_copies_default_beat_sheets_when_the_file_is_absent(
+    tmp_path, test_session, desk
+):
+    """A package's `news-beats/*.md` are starter substance: copied on install when the file
+    is absent, never in `owned_files` (the runtime beat is the reporter's)."""
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+    package = write_package(
+        tmp_path / "probe-reporter",
+        beats={"tabloid-weird.md": "# Beat Sheet — tabloid-weird\n", "local.md": "# local\n"},
+    )
+
+    outcome = await install_package(test_session, str(package))
+
+    assert outcome.status == CREATED, outcome.detail
+    workspace = _workspace("probe-reporter")
+    assert (workspace / "news-beats" / "tabloid-weird.md").read_text(encoding="utf-8") == (
+        "# Beat Sheet — tabloid-weird\n"
+    )
+    assert (workspace / "news-beats" / "local.md").is_file()
+    lock = _read(workspace / "package.lock.json")
+    assert not any(p.startswith("news-beats/") for p in lock["owned_files"])
+
+
+async def test_a_runtime_beat_sheet_is_never_overwritten_and_a_new_starter_is_added(
+    tmp_path, test_session, desk
+):
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+    package = write_package(
+        tmp_path / "probe-reporter",
+        beats={"tabloid-weird.md": "starter v1", "local.md": "local starter"},
+    )
+    assert (await install_package(test_session, str(package))).status == CREATED
+    workspace = _workspace("probe-reporter")
+    # the reporter edits its sheet — runtime state
+    (workspace / "news-beats" / "tabloid-weird.md").write_text(
+        "edited on the job", encoding="utf-8"
+    )
+
+    # the package ships a new version of that sheet AND a new starter
+    write_package(
+        package,
+        beats={
+            "tabloid-weird.md": "starter v2",
+            "local.md": "local starter",
+            "yemen.md": "yemen starter",
+        },
+    )
+    outcome = await upgrade_package(test_session, "probe-reporter", source=str(package))
+
+    assert outcome.status == UPGRADED, outcome.detail
+    assert (workspace / "news-beats" / "tabloid-weird.md").read_text(encoding="utf-8") == (
+        "edited on the job"
+    )
+    assert (workspace / "news-beats" / "yemen.md").read_text(encoding="utf-8") == "yemen starter"
+    assert not any(p.startswith("news-beats/") for p in outcome.files_replaced)
+    lock = _read(workspace / "package.lock.json")
+    assert not any(p.startswith("news-beats/") for p in lock["owned_files"])
 
 
 async def test_install_refuses_a_missing_required_kit_and_writes_nothing(
