@@ -632,8 +632,8 @@ def _apply_package_files(
     workspace: Path,
     *,
     previous_owned: Optional[list[str]] = None,
-) -> tuple[list[str], list[str]]:
-    """Write the files the package owns; returns (owned, removed).
+) -> tuple[list[str], list[str], dict[str, str]]:
+    """Write the files the package owns; returns (owned, removed, starters).
 
     The owned set is: `persona.md`, every `macros/*.json`, and the pinned `skills/` files.
     Runtime state (`state.json`, beats, grown skills) is never among them. `removed` names
@@ -642,6 +642,8 @@ def _apply_package_files(
     The package's DEFAULT BEAT SHEETS (`news-beats/*.md`) are copied when the file is ABSENT
     — starter substance the package ships; a sheet that exists in the workspace (the agent's
     or the user's runtime beat) is never overwritten, and beats are never in `owned_files`.
+    `starters` maps each file this call copied (relative path -> sha256 as copied), so the
+    lockfile records which `news-beats/` files are untouched package starters.
     """
     workspace.mkdir(parents=True, exist_ok=True)
     owned: list[str] = []
@@ -669,6 +671,7 @@ def _apply_package_files(
             shutil.copy2(source, target)
             owned.append(f"skills/{rel.as_posix()}")
 
+    starters: dict[str, str] = {}
     beats_dir = folder / "news-beats"
     if beats_dir.is_dir():
         beats_target = workspace / "news-beats"
@@ -678,6 +681,9 @@ def _apply_package_files(
                 continue  # a runtime sheet is the reporter's — a starter never overwrites it
             beats_target.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
+            starters[f"news-beats/{source.name}"] = hashlib.sha256(
+                target.read_bytes()
+            ).hexdigest()
 
     removed: list[str] = []
     if previous_owned:
@@ -692,7 +698,7 @@ def _apply_package_files(
             if candidate.is_file():
                 candidate.unlink()
             removed.append(owned_rel)
-    return owned, removed
+    return owned, removed, starters
 
 
 def _lock_payload(
@@ -704,6 +710,7 @@ def _lock_payload(
     *,
     installed_at: Optional[str] = None,
     upgraded_at: Optional[str] = None,
+    starters: Optional[dict[str, str]] = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "format_version": "1.0",
@@ -721,6 +728,10 @@ def _lock_payload(
         "owned_files": owned,
         "installed_at": installed_at or _now(),
     }
+    if starters:
+        # the untouched package starters (relative path -> sha256 as copied): the career
+        # import's freshness test ignores beats/ files still matching these
+        payload["starters"] = starters
     if upgraded_at:
         payload["upgraded_at"] = upgraded_at
     return payload
@@ -1040,13 +1051,19 @@ async def _install(
         previous_lock = read_lockfile(workspace)
         if previous_lock and isinstance(previous_lock.get("owned_files"), list):
             previous_owned = [str(p) for p in previous_lock["owned_files"]]
+        previous_starters = (
+            dict(previous_lock.get("starters") or {})
+            if previous_lock and isinstance(previous_lock.get("starters"), dict)
+            else {}
+        )
 
         from app.domain.agents.workspace import scaffold
 
         scaffold(agent)
-        owned, _removed = _apply_package_files(
+        owned, _removed, starters_written = _apply_package_files(
             prepared.folder, package, workspace, previous_owned=previous_owned
         )
+        starters = {**previous_starters, **starters_written}
         await _attach_kits(db, agent, package, package.requires)
 
         if staff_id is not None and address is not None:
@@ -1074,6 +1091,7 @@ async def _install(
                 owned,
                 workspace_key,
                 installed_at=str(installed_at) if installed_at else None,
+                starters=starters,
             ),
         )
 
@@ -1409,9 +1427,15 @@ async def _upgrade(
         previous_owned = [
             str(p) for p in (lock.get("owned_files") or []) if isinstance(p, str)
         ]
-        owned, removed = _apply_package_files(
+        previous_starters = (
+            dict(lock.get("starters") or {})
+            if isinstance(lock.get("starters"), dict)
+            else {}
+        )
+        owned, removed, starters_written = _apply_package_files(
             prepared.folder, package, workspace, previous_owned=previous_owned
         )
+        starters = {**previous_starters, **starters_written}
         await _attach_kits(db, agent, package, package.requires)
 
         _write_json(
@@ -1424,6 +1448,7 @@ async def _upgrade(
                 agent.workspace_key or key,
                 installed_at=str(lock.get("installed_at") or _now()),
                 upgraded_at=_now(),
+                starters=starters,
             ),
         )
         await db.flush()

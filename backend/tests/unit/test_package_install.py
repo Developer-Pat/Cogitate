@@ -396,6 +396,12 @@ async def test_install_copies_default_beat_sheets_when_the_file_is_absent(
     assert (workspace / "news-beats" / "local.md").is_file()
     lock = _read(workspace / "package.lock.json")
     assert not any(p.startswith("news-beats/") for p in lock["owned_files"])
+    import hashlib
+
+    assert set(lock["starters"]) == {"news-beats/tabloid-weird.md", "news-beats/local.md"}
+    assert lock["starters"]["news-beats/tabloid-weird.md"] == hashlib.sha256(
+        (workspace / "news-beats" / "tabloid-weird.md").read_bytes()
+    ).hexdigest()
 
 
 async def test_a_runtime_beat_sheet_is_never_overwritten_and_a_new_starter_is_added(
@@ -434,6 +440,8 @@ async def test_a_runtime_beat_sheet_is_never_overwritten_and_a_new_starter_is_ad
     assert not any(p.startswith("news-beats/") for p in outcome.files_replaced)
     lock = _read(workspace / "package.lock.json")
     assert not any(p.startswith("news-beats/") for p in lock["owned_files"])
+    # the new starter is recorded; the edited sheet's recorded hash is the old starter's
+    assert "news-beats/yemen.md" in lock["starters"]
 
 
 async def test_install_refuses_a_missing_required_kit_and_writes_nothing(
