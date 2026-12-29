@@ -23,6 +23,11 @@ import { useTracePanel } from '../hooks/useTracePanel'
 
 import { collectionsService } from '../services/domain/CollectionsService'
 import { useAgentProfilesStore } from '../stores/agentProfilesStore'
+import { useCognitiveHubStore } from '../stores/cognitiveHubStore'
+import {
+  filterAgentsByTeam,
+  selectedAgentOutsideTeam,
+} from '../components/features/agentInteraction/teamAgents'
 import { startNewSession } from '../utils/newSessionFeedback'
 
 
@@ -144,6 +149,8 @@ export default function Chat() {
 
   // Filter agents by selected collection
   const [collectionAgentIds, setCollectionAgentIds] = useState<Set<string>>(new Set())
+  // which team the set above belongs to — the async load outlives a team switch
+  const [collectionLoadedFor, setCollectionLoadedFor] = useState<string | null>(null)
   const [, setLoadingCollection] = useState(false);
 
   // Load collection agents when collection changes
@@ -151,6 +158,7 @@ export default function Chat() {
     const loadCollectionAgents = async () => {
       if (!selectedAgentListId) {
         setCollectionAgentIds(new Set())
+        setCollectionLoadedFor(null)
         return
       }
 
@@ -163,9 +171,11 @@ export default function Chat() {
             .map(item => item.entity_id)
         )
         setCollectionAgentIds(agentIds)
+        setCollectionLoadedFor(selectedAgentListId)
       } catch (error) {
         frontendLoggingService.error('AgentInteraction', 'Failed to load collection agents', error)
         setCollectionAgentIds(new Set())
+        setCollectionLoadedFor(selectedAgentListId)
       } finally {
         setLoadingCollection(false)
       }
@@ -212,12 +222,32 @@ export default function Chat() {
     }
   }, [agents, handleAgentSelect])
 
-  // Filter agents by selected collection
-  const filteredAgents = useMemo(() => {
-    if (!selectedAgentListId || collectionAgentIds.size === 0) return agents
-    
-    return agents.filter(agent => collectionAgentIds.has(agent.id))
-  }, [agents, selectedAgentListId, collectionAgentIds])
+  // AN EMPTY TEAM SHOWS NO AGENTS (2026-12-29): the filter treats "no team / All Agents" and
+  // "a team whose membership is empty" differently — the old `size === 0 → all` hid the second
+  // case. A team's membership is loaded async; until it belongs to the chosen team nothing is
+  // filtered (teamAgents.ts holds the rule).
+  const filteredAgents = useMemo(
+    () => filterAgentsByTeam(agents, selectedAgentListId, collectionLoadedFor, collectionAgentIds),
+    [agents, selectedAgentListId, collectionLoadedFor, collectionAgentIds],
+  )
+
+  // PICKING A TEAM CLEARS AN AGENT OUTSIDE IT (2026-12-29): the chat chip must not keep naming
+  // an agent the chosen team does not hold — cleared (not swapped), the user picks from the
+  // team's own list.
+  const setActiveAgent = useCognitiveHubStore((s) => s.setActiveAgent)
+  useEffect(() => {
+    if (!selectedAgent) return
+    if (
+      selectedAgentOutsideTeam(
+        selectedAgent.id,
+        selectedAgentListId,
+        collectionLoadedFor,
+        collectionAgentIds,
+      )
+    ) {
+      setActiveAgent(null)
+    }
+  }, [selectedAgent, selectedAgentListId, collectionLoadedFor, collectionAgentIds, setActiveAgent])
 
   // Get messages from currentSession provided by the hook
   const messages = currentSession?.messages || []
