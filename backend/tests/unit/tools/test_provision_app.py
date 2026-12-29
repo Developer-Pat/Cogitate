@@ -11,6 +11,7 @@ manifest writes nothing.
 from __future__ import annotations
 
 import copy
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -229,6 +230,37 @@ async def test_a_second_run_creates_nothing_and_keeps_one_set_of_rows(
     ).scalar_one()
     assert tools == 2
     assert sets == 2
+
+
+async def test_a_subtopic_added_later_gets_its_own_key_slot(
+    test_session: AsyncSession,
+) -> None:
+    """The mapping was written once, at creation — a manifest that gains a
+    sub-topic must reach the keys too (a set with no slot is unreachable)."""
+    await provision_manifest(test_session, MANIFEST, base_url=BASE_URL)
+    grown = copy.deepcopy(MANIFEST)
+    grown["macro_topics"][0]["subtopics"].append(
+        {
+            "topic": "Builder",
+            "name": "Builder",
+            "description": "The builder",
+            "prompts": ["Build it."],
+        }
+    )
+
+    second = await provision_manifest(test_session, grown, base_url=BASE_URL)
+    await test_session.flush()
+
+    assert second["macros"][0]["sets_created"] == ["Builder"]
+    assert second["macros"][0]["meta_topic_updated"] == ["Builder"]
+    meta = (
+        await test_session.execute(select(MetaTopic).where(MetaTopic.name == "Acme Desk"))
+    ).scalars().one()
+    assert json.loads(meta.topic_mappings) == [
+        {"topic": "Actions", "slot_start": "A1"},
+        {"topic": "Notes", "slot_start": "A2"},
+        {"topic": "Builder", "slot_start": "A3"},
+    ]
 
 
 async def test_provision_attaches_the_kit_to_a_named_agent_and_reports_the_rest(

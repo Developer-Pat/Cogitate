@@ -464,6 +464,31 @@ async def _ensure_builtin_grant(
     return True, created
 
 
+def _json_mappings(raw: Any) -> list[dict[str, Any]]:
+    """The meta topic's topic_mappings as a list (a bad/empty value → [])."""
+    try:
+        parsed = json.loads(raw) if raw else []
+    except (TypeError, ValueError):
+        return []
+    return [e for e in parsed if isinstance(e, dict)] if isinstance(parsed, list) else []
+
+
+def _next_slot(mappings: list[dict[str, Any]]) -> tuple[str, int]:
+    """The next free key slot on a meta topic's own bank — one past the last entry.
+
+    The prefix comes from the mappings themselves (A1..A5, M1..M5); a topic with
+    no mapping yet starts at A1.
+    """
+    prefix, highest = "A", 0
+    for entry in mappings:
+        slot = str(entry.get("slot_start") or "")
+        match = re.match(r"^([A-Za-z]+)(\d+)$", slot)
+        if match:
+            prefix = match.group(1)
+            highest = max(highest, int(match.group(2)))
+    return prefix, highest + 1
+
+
 async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[str, Any]:
     """Install one manifest macro topic and its sub-topic sets. Create-if-missing."""
     subtopics = spec["subtopics"]
@@ -483,6 +508,7 @@ async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[st
         )
     ).scalars().first()
     meta_created = False
+    meta_updated: list[str] = []
     if meta is None:
         meta = MetaTopic(
             user_key="default",
@@ -495,6 +521,29 @@ async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[st
         db.add(meta)
         await db.flush()
         meta_created = True
+    else:
+        # A MANIFEST THAT GAINS A SUB-TOPIC REACHES THE KEYS (2026-12-28): the
+        # mapping was written once, at creation — a sub-topic added later got its
+        # set created but no key slot. Merge the missing topics in after the last
+        # slot; keep every existing mapping as it is (the user may have moved a set).
+        existing_mappings = _json_mappings(meta.topic_mappings)
+        mapped = {e.get("topic") for e in existing_mappings if isinstance(e, dict)}
+        for subtopic in subtopics:
+            if subtopic["topic"] in mapped:
+                continue
+            prefix, number = _next_slot(existing_mappings)
+            existing_mappings.append(
+                {"topic": subtopic["topic"], "slot_start": f"{prefix}{number}"}
+            )
+            mapped.add(subtopic["topic"])
+            meta_updated.append(subtopic["topic"])
+        if meta_updated:
+            meta.topic_mappings = json.dumps(existing_mappings)
+        if spec.get("description") and meta.description != spec["description"]:
+            meta.description = spec["description"]
+            if not meta_updated:
+                meta_updated.append("<description>")
+        await db.flush()
 
     created: list[str] = []
     present: list[str] = []
@@ -531,6 +580,7 @@ async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[st
     return {
         "meta_topic": spec["name"],
         "meta_topic_created": meta_created,
+        "meta_topic_updated": meta_updated,
         "sets_created": created,
         "sets_present": present,
     }
