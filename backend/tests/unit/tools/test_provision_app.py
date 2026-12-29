@@ -297,6 +297,146 @@ async def test_provision_attaches_the_kit_to_a_named_agent_and_reports_the_rest(
     assert second["already"] == ["Acme Reporter (901)"]
 
 
+async def test_provision_creates_the_team_and_adds_the_resolved_agents(
+    test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", tmp_path)
+    team_spec = {
+        "name": "Acme Desk Team",
+        "icon": "📰",
+        "description": "The acme reporters",
+        "color": "#F59E0B",
+    }
+    manifest = mutated(team=team_spec)
+    test_session.add_all(
+        [
+            Agent(
+                id=911,
+                name="Acme Reporter",
+                provider="ollama",
+                model="test-model",
+                workspace_key="acme-reporter",
+            ),
+            Agent(
+                id=912,
+                name="Acme Second",
+                provider="ollama",
+                model="test-model",
+                workspace_key="acme-second",
+            ),
+        ]
+    )
+    await test_session.flush()
+
+    first = await provision_manifest(
+        test_session,
+        manifest,
+        base_url=BASE_URL,
+        agents=["acme-reporter"],
+        skill_texts=SKILL_TEXTS,
+    )
+    await test_session.flush()
+    assert first["team"]["created"] is True
+    assert first["team"]["added"] == ["Acme Reporter"]
+
+    team = (
+        await test_session.execute(
+            select(Collection).where(
+                Collection.name == "Acme Desk Team", Collection.entity_type == "agent"
+            )
+        )
+    ).scalars().one()
+    assert (team.icon, team.color, team.description) == (
+        "📰",
+        "#F59E0B",
+        "The acme reporters",
+    )
+    members = (
+        await test_session.execute(
+            select(CollectionItem).where(
+                CollectionItem.collection_id == team.id,
+                CollectionItem.entity_type == "agent",
+            )
+        )
+    ).scalars().all()
+    assert [(m.entity_id, m.entity_name) for m in members] == [("911", "Acme Reporter")]
+
+    # a re-run finds the team, adds the newcomer once, and repeats nothing
+    second = await provision_manifest(
+        test_session,
+        manifest,
+        base_url=BASE_URL,
+        agents=["acme-reporter", "acme-second"],
+        skill_texts=SKILL_TEXTS,
+    )
+    await test_session.flush()
+    assert second["team"]["created"] is False
+    assert second["team"]["added"] == ["Acme Second"]
+    assert second["team"]["present"] == ["Acme Reporter"]
+
+    again = await provision_manifest(
+        test_session,
+        manifest,
+        base_url=BASE_URL,
+        agents=["acme-reporter", "acme-second"],
+        skill_texts=SKILL_TEXTS,
+    )
+    assert again["team"]["added"] == []
+    assert again["team"]["present"] == ["Acme Reporter", "Acme Second"]
+    teams = (
+        await test_session.execute(
+            select(func.count())
+            .select_from(Collection)
+            .where(Collection.name == "Acme Desk Team", Collection.entity_type == "agent")
+        )
+    ).scalar_one()
+    assert teams == 1
+
+
+async def test_an_existing_team_is_found_by_name_not_recreated(
+    test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", tmp_path)
+    existing = Collection(
+        id="team-pre-existing",
+        user_key="default",
+        name="Newsroom",
+        description="The news desk reporters",
+        entity_type="agent",
+        icon="📰",
+        color="#F59E0B",
+    )
+    test_session.add(existing)
+    test_session.add(
+        Agent(
+            id=913,
+            name="Acme Reporter",
+            provider="ollama",
+            model="test-model",
+            workspace_key="acme-reporter",
+        )
+    )
+    await test_session.flush()
+
+    result = await provision_manifest(
+        test_session,
+        mutated(
+            team={
+                "name": "Newsroom",
+                "icon": "📰",
+                "description": "The news desk reporters",
+            }
+        ),
+        base_url=BASE_URL,
+        agents=["acme-reporter"],
+        skill_texts=SKILL_TEXTS,
+    )
+    await test_session.flush()
+    assert result["team"]["created"] is False
+    assert result["team"]["id"] == "team-pre-existing"
+    assert result["team"]["added"] == ["Acme Reporter"]
+
+
 async def test_provision_writes_the_desk_skills_into_the_agents_workspace(
     test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -473,6 +613,18 @@ def test_validation_refuses_bad_manifests_with_a_reason() -> None:
     skills_not_list = mutated(skills="acme-skill")
     with pytest.raises(ManifestError, match="list of skill names"):
         validate_manifest(skills_not_list)
+
+    team_not_object = mutated(team="Newsroom")
+    with pytest.raises(ManifestError, match="team must be an object"):
+        validate_manifest(team_not_object)
+
+    nameless_team = mutated(team={"icon": "📰"})
+    with pytest.raises(ManifestError, match="team.name"):
+        validate_manifest(nameless_team)
+
+    bad_icon = mutated(team={"name": "Newsroom", "icon": 5})
+    with pytest.raises(ManifestError, match="team.icon"):
+        validate_manifest(bad_icon)
 
 
 def test_the_base_url_precedence_order() -> None:

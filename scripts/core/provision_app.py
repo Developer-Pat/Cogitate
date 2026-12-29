@@ -13,6 +13,8 @@ script reads a manifest from a URL or a file and installs it, idempotently:
   in `kit.builtin_tools`;
 - the macro topics — each entry becomes one meta topic with its sub-topic sets mapped
   A1.. in order (create-if-missing: a re-run never overwrites the user's edits);
+- the team — an optional `team` block names an agent-typed collection (find-or-create by
+  name; the resolved `--agents` become its members);
 - the kit on the agents named in `--agents` (agent name or workspace key).
 
 It knows no application by name: every name, path and prompt comes from the manifest.
@@ -180,6 +182,16 @@ def validate_manifest(manifest: Any) -> None:
         if name in seen_skills:
             raise ManifestError(f"{where} {name!r} is declared twice")
         seen_skills.add(name)
+
+    team = manifest.get("team")
+    if team is not None:
+        if not isinstance(team, dict):
+            raise ManifestError("team must be an object")
+        _require_text(team.get("name"), "team.name")
+        for field in ("icon", "description", "color"):
+            value = team.get(field)
+            if value is not None and not isinstance(value, str):
+                raise ManifestError(f"team.{field} must be a string")
 
 
 def service_base_url(
@@ -447,6 +459,84 @@ async def _resolve_agent(db: AsyncSession, key: str) -> Agent | None:
     ).scalars().first()
 
 
+async def _ensure_team(
+    db: AsyncSession, spec: dict[str, Any], agents: list[Agent]
+) -> dict[str, Any]:
+    """Find-or-create the agent-typed team collection and add the resolved agents.
+
+    The team is a collection (`entity_type='agent'`) found by NAME; an existing one is
+    kept and only refreshed where the manifest declares a value that differs (the kit's
+    rule). Each agent is added once — a member row per (collection, agent); a re-run adds
+    nothing.
+    """
+    team = (
+        await db.execute(
+            select(Collection).where(
+                Collection.name == spec["name"], Collection.entity_type == "agent"
+            )
+        )
+    ).scalars().first()
+    created = False
+    if team is None:
+        team = Collection(
+            id=str(uuid.uuid4()),
+            user_key="default",
+            name=spec["name"],
+            description=spec.get("description", "") or "",
+            entity_type="agent",
+            icon=spec.get("icon") or "folder",
+            color=spec.get("color") or "#3B82F6",
+        )
+        db.add(team)
+        await db.flush()
+        created = True
+    else:
+        changed = False
+        for field in ("description", "icon", "color"):
+            value = spec.get(field)
+            if value and getattr(team, field) != value:
+                setattr(team, field, value)
+                changed = True
+        if changed:
+            await db.flush()
+
+    added: list[str] = []
+    present: list[str] = []
+    for agent in agents:
+        entity_id = str(agent.id)
+        item = (
+            await db.execute(
+                select(CollectionItem).where(
+                    CollectionItem.collection_id == team.id,
+                    CollectionItem.entity_type == "agent",
+                    CollectionItem.entity_id == entity_id,
+                )
+            )
+        ).scalars().first()
+        if item is not None:
+            present.append(agent.name)
+            continue
+        db.add(
+            CollectionItem(
+                id=str(uuid.uuid4()),
+                collection_id=team.id,
+                entity_id=entity_id,
+                entity_type="agent",
+                entity_name=agent.name,
+            )
+        )
+        added.append(agent.name)
+    if added:
+        await db.flush()
+    return {
+        "name": team.name,
+        "id": team.id,
+        "created": created,
+        "added": added,
+        "present": present,
+    }
+
+
 async def _ensure_builtin_grant(
     db: AsyncSession, kit: Collection, slug: str
 ) -> tuple[bool, bool]:
@@ -651,6 +741,9 @@ async def provision_manifest(
         for agent in resolved:
             skills_report.append(_install_skills(agent, skill_names, texts))
         await db.flush()
+    team_report: dict[str, Any] | None = None
+    if manifest.get("team") is not None:
+        team_report = await _ensure_team(db, manifest["team"], resolved)
     application = manifest.get("application") or {}
     return {
         "application": application.get("name") or application.get("key") or "application",
@@ -661,6 +754,7 @@ async def provision_manifest(
         "members_created": created_members,
         "macros": macros,
         "skills": skills_report,
+        "team": team_report,
         "attached": attached,
         "already": already,
         "unresolved": unresolved,
@@ -733,6 +827,15 @@ async def main(argv: list[str] | None = None) -> int:
                 print(f"    removed: {', '.join(entry['removed'])}")
             if entry.get("skipped"):
                 print(f"    ⚠ skipped: {entry['skipped']}")
+        team = result.get("team")
+        if team is not None:
+            added = ", ".join(team["added"]) or "none"
+            present = ", ".join(team["present"])
+            print(
+                f"team: '{team['name']}' ({team['id']}) "
+                f"{'created' if team['created'] else 'present'}; added: {added}"
+                + (f"; already in: {present}" if present else "")
+            )
         for name in result["attached"]:
             print(f"  attached: {name}")
         for name in result["already"]:
