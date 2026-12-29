@@ -15,10 +15,11 @@ tags: [type/dev-notes, domain/design, domain/agents, status/active]
 > **Status: the staff roster, the desk manifest, the agent package format, the installer and
 > the model self-test are live.**
 > The desk app carries the `staff` table, `POST /api/staff` (claim, idempotent
-> on `(source, handle)`), `POST /api/staff/{id}/depart`, `GET /api/staff`, the
-> nullable `filings.staff_id` and the seeded cards for `bob`, `lois` and
+> on the handle — one card per handle), `POST /api/staff/{id}/depart`, `GET /api/staff`,
+> the nullable `filings.staff_id` and the seeded cards for `bob`, `lois`, `larry` and
 > `desk-check`. Its wiring (`desk.json`, served at `GET /api/manifest`) carries the
-> six tool descriptors, the News Desk kit and the desk macro topic, and the host
+> six tool descriptors, the News Desk kit, the desk macro topic and the `team` block,
+> and the host
 > ships one generic provision command (`scripts/core/provision_app.py`) that reads a
 > manifest and installs it. The package format (**1.2**) — `requires`, including
 > `requires.model` — is validated by `read_package` (`domain/agents/shipped.py`,
@@ -82,8 +83,9 @@ downloaded package uses the same file, plus a `requires` block:
   **paternal id**, the registration number of the character this one was cloned from
   (optional; absent means no parent — never a zeros sentinel; may not equal `id`). Both
   are LINEAGE, never authority: the host uses `id` to recognise the character (reinstall,
-  archive lookup, fork flagging); the desk's identity stays its minted `staff_id`, claimed
-  on `(source, handle)` — a fork keeping the id still gets its own card.
+  archive lookup, fork flagging); the desk's identity stays its minted `staff_id`, and
+  the claim is keyed on the handle (one card per handle) — `source` is recorded
+  provenance only.
 - character: `persona` (path), `face` (image), `parameters`, `llm_spec`,
   `execution_mode`
 - surface: `skills` (names from the shared library), `kits` — **by name, never
@@ -190,17 +192,20 @@ resolves to a **roster record** the application owns.
 | `kind` | `agent` or `desk` — the desk's own bylines (an operator note, `desk-check`) are records too |
 | `status` | `active` or `departed` |
 | `joined_at`, `departed_at` | dates of the card |
-| `source` | the package repo it was claimed from |
+| `source` | where the card was last claimed from — the repo URL or path, or `desk` for a seeded card (provenance, never part of the claim key) |
 
 **The identity is minted, not carried — like an employee ID, not a social
 security number.** The package declares only its `handle`. On install the host
 claims a staff record from the application (`POST /api/staff` with handle, name,
-bio, source) and is returned the `staff_id`; the host stores it in the agent's
-workspace as its credential to the desk. The claim is idempotent on
-`(source, handle)`: reinstalling the same package at the same source re-claims
-the same record, so history does not split. A different source claiming the same
-handle gets its own record — no hijack. **A package never carries a durable id**:
-a fork would carry it too and could file as the original.
+bio, face, kind, source) and is returned the `staff_id`; the host stores it in the
+agent's workspace as its credential to the desk. **The claim is keyed on the handle
+— one card per handle**: a claim finds the handle's card (an active card first, then
+the oldest) and refreshes its public fields (name, bio, face, kind, source), so
+reinstalling from any source — a repo URL, a clone path, a tarball path — re-claims
+the same record and history does not split. The desk seeds the handle cards (`bob`,
+`lois`, `larry`, `desk-check`, source `desk`), so the first install refreshes the
+seeded card rather than minting a second one. **A package never carries a durable
+id**: a fork would carry it too and could file as the original.
 
 **Departure is a status change, never a delete.** Uninstall notifies the
 application (best-effort) that the `staff_id` has departed; the record stays, the
@@ -300,10 +305,10 @@ Runtime state is never in that list.
   `tool_collection_permissions` and `collection_items` SEPARATELY; reading only the member
   list re-inserted an existing grant and crashed a live adoption on UNIQUE
   `(tool_id, collection_id)`.
-- **⚠️ The seeded desk roster is not the package's card.** The desk's seeded `bob` / `lois`
-  cards have `source: "desk"`; a package claims with its own source (the repo path/URL), so
-  the first install creates its own staff card next to the seeded one (the design's
-  "different source, no hijack").
+- **The seeded desk roster cards are the handle's cards.** The desk seeds `bob`, `lois`,
+  `larry` and `desk-check` with `source: "desk"`; the first package install claims (refreshes)
+  the seeded card with the package's name, bio and face. Seeding adds a card only when the
+  roster has no card for that handle — never a duplicate, never reactivating a departed one.
 - **New-row installs** pass the package key as the workspace key through
   `DiskAgentRepository.create_agent` (a `workspace_key` in the create payload is honoured
   when free; every other caller still mints one from the name).
@@ -316,9 +321,10 @@ Runtime state is never in that list.
   walked) and folds the origin the way the host folds a URL — scp/ssh/git become https, host and
   path lowercase, no `.git`; a plain directory or a repo with no `origin` remote keeps the plain
   fold. A path an older host sends and its repository URL therefore name ONE card.
-- **A card claimed before the host canonicalised its source** (its `source` is a local path, not
-  the URL) is still a separate source: the claim is keyed `(source, handle)`, so rewrite the card's
-  `source` to the canonical URL, then `upgrade` before uninstall/reinstall.
+- **A database from the source-keyed era** may carry duplicate cards for one handle (one per
+  source string); they stay as `departed` records, and the old table-level
+  `UNIQUE (source, handle)` is dropped by a one-time table rebuild on boot
+  (`cogitate-news/app/db.py` `_migrate_staff_handle_key`).
 - **The lockfile `package` block** carries `key`, `name`, `id`, `parent_id`.
 - **The archive card** (`archive.json` inside each archived workspace): `id`, `parent_id`,
   `handle`, `staff_id`, `source`, `archived_at`. A reinstall looks for its archive in this
