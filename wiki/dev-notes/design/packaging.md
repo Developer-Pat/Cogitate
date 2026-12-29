@@ -160,15 +160,17 @@ Where the face is shown:
 
 An application's manifest declares what the host must do to wire it up: the
 service's start command and port, its tool descriptors (name, method, endpoint,
-schema), the kit that grants them, and any macro topics it supplies.
+schema), the kit that grants them, any macro topics it supplies, and the team
+its agents belong to (`team`: name, description, icon, color).
 
 The host then ships **one generic provision command** that reads a manifest and
 installs the wiring — it knows no application by name. The desk's wiring lives in
 its repo: `desk.json` at the root, served at `GET /api/manifest`, carries the six
-tool descriptors, the kit (`kit.name`, `kit.description`, `kit.builtin_tools`) and
-the desk's macro topic. `scripts/core/provision_app.py --app <base URL>` reads it
-and installs the tool rows, the kit with its members and grants, the macro topics
-and the kit attachment, idempotently.
+tool descriptors, the kit (`kit.name`, `kit.description`, `kit.builtin_tools`),
+the desk's macro topic and the `team` block. `scripts/core/provision_app.py --app
+<base URL>` reads it and installs the tool rows, the kit with its members and
+grants, the macro topics, the team (find-or-create the agent-typed collection by
+name, add the resolved `--agents`) and the kit attachment, idempotently.
 
 ## Identity at the boundary — the staff roster
 
