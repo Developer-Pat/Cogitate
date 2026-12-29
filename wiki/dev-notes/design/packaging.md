@@ -276,12 +276,16 @@ Runtime state is never in that list.
 - **A package's default beat sheets are starters, not owned files.** `news-beats/*.md` in the
   package are copied into `agents/<key>/news-beats/` at install (and upgrade) when the file is
   ABSENT — never overwritten (a sheet the reporter edited, or wrote, is the runtime beat), never
-  in `owned_files`, never deleted by an upgrade that drops the starter. The package's sheets are
-  the working out-of-the-gate example; the beat is the reporter's.
+  in `owned_files`, never deleted by an upgrade that drops the starter. The lockfile's
+  `starters` map records them (path -> sha256 as copied) so the career import knows an
+  untouched starter is still the package's, not a career. The package's sheets are the working
+  out-of-the-gate example; the beat is the reporter's.
 - **The lockfile** (`workspace/package.lock.json`): `package {key, name}`, `source`, `ref`,
   `commit`, `sha256` (over the sorted relative path + bytes of the package folder, `.git/`
   excluded), `workspace_key`, `owned_files`, `installed_at`, and `upgraded_at` after an
-  upgrade. The staff credential is separate (`workspace/staff.json`: `staff_id`, `handle`,
+  upgrade. `starters` maps each default beat sheet the install copied (relative path ->
+  sha256 as copied) — the career import's freshness test ignores a `news-beats/` file that
+  still matches its recorded starter hash; an edited or added sheet is the reporter's. The staff credential is separate (`workspace/staff.json`: `staff_id`, `handle`,
   `name`, `source`, `application`, `base_url`, `claimed_at`) — it is what uninstall uses to
   find the desk and the archive.
 - **An upgrade whose content is already installed rewrites no file, but it does record
