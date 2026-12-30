@@ -224,13 +224,13 @@ index that needs a dialect-specific form declares its Postgres shape, which SQLi
 
 Installing puts about 1.2 GB of git-ignored state in the tree — `.venv`, `frontend/node_modules`, the
 production build and the logs — and the first start adds the installation's own data: `cogitate.db`,
-`data/`, each agent's workspace, `.env`. The command has two tiers, and the default is the one that
-cannot destroy anything:
+`data/`, each agent's workspace, `agent-archive/` (the career records of uninstalled agents), `.env`.
+The command has two tiers, and the default is the one that cannot destroy anything:
 
 ```bash
 ./cogitate.sh uninstall --dry-run   # list both tiers with sizes, change nothing
 ./cogitate.sh uninstall             # the toolchain only; asks once, in a terminal
-./cogitate.sh uninstall --purge     # ALSO the database, data/, agents' workspaces and .env — no undo
+./cogitate.sh uninstall --purge     # ALSO the database, data/, agents' workspaces, agent-archive/ and .env — no undo
 ```
 
 The toolchain tier (`.venv`, `frontend/node_modules`, `frontend/dist`, the logs, `.pids/`) is rebuilt by

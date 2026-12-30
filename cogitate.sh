@@ -1642,8 +1642,9 @@ cmd_install() {
 #
 # TWO TIERS, and the default is the conservative one:
 #   toolchain — rebuildable by `install`; removed by default.
-#   data      — the user's chats, memory, agent workspaces and keys; removed only with `--purge`,
-#               which says so again before it acts. There is no undo for that half.
+#   data      — the user's chats, memory, agent workspaces, uninstalled agents' career archives
+#               and keys; removed only with `--purge`, which says so again before it acts. There
+#               is no undo for that half.
 #
 # NOT removed, on purpose: the OS toolchain `install` adds (git, Node.js, uv, and the Python uv
 # manages in ~/.local) — another project on this machine may use it, and apt-removing Node is not
@@ -1667,6 +1668,9 @@ UNINSTALL_DATA=(
     "data"
     ".hermes"
     ".exa-workspace"
+    # the career records of uninstalled agents — the notes, beats and reports an uninstall
+    # archives instead of trashing. Data tier: a plain uninstall keeps them, --purge removes them.
+    "agent-archive"
 )
 
 uninstall_human() {
@@ -1695,7 +1699,7 @@ cmd_uninstall() {
             -h|--help)
                 echo "usage: ./cogitate.sh uninstall [--purge] [--yes] [--dry-run]"
                 echo "  removes what ./cogitate.sh install created (toolchain by default)"
-                echo "  --purge    also remove the installation's data: database, data/, agents' workspaces, .env"
+                echo "  --purge    also remove the installation's data: database, data/, agents' workspaces, agent-archive/, .env"
                 echo "  --yes      skip the confirmation (for scripts; nothing happens without it in a pipe)"
                 echo "  --dry-run  list what would be removed, touch nothing"
                 return 0
@@ -1765,7 +1769,7 @@ cmd_uninstall() {
     else
         echo ""
         echo "  Kept (add --purge to remove these too):"
-        echo "    .env, cogitate.db, data/, agents' workspaces, .hermes/, .exa-workspace/"
+        echo "    .env, cogitate.db, data/, agents' workspaces, agent-archive/, .hermes/, .exa-workspace/"
     fi
 
     echo ""
@@ -1841,7 +1845,7 @@ cmd_uninstall() {
     fi
     log_success "Uninstalled — $removed path(s) removed, about $(uninstall_human "$kb") freed."
     if [ "$purge" != 1 ]; then
-        echo "  Your data is still here (.env, cogitate.db, data/, agents/). './cogitate.sh uninstall --purge' removes it."
+        echo "  Your data is still here (.env, cogitate.db, data/, agents/, agent-archive/). './cogitate.sh uninstall --purge' removes it."
     fi
     echo "  Install again: ./cogitate.sh install"
     echo ""
