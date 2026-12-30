@@ -144,7 +144,7 @@ class UpdateStateTool:
             },
             "value": {
                 "type": "string",
-                "description": "The fact value (e.g. 'Omaha, Nebraska') — required for set, not for remove",
+                "description": "The fact value — required for set, not for remove",
             },
             "source": {
                 "type": "string",

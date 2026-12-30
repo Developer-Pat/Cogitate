@@ -96,7 +96,7 @@ export default function AgentListSelector({
   const selectedCollection = getSelectedCollection()
 
   return (
-    <div className="relative w-56" ref={dropdownRef}>
+    <div className="relative w-48" ref={dropdownRef}>
       <button
         type="button"
         onClick={toggleDropdown}

@@ -223,6 +223,58 @@ async def test_import_refuses_an_existing_career_unless_forced(tmp_path, test_se
     assert _read(workspace / "state.json")["facts"] == {"beat": "city hall"}
 
 
+async def test_a_fresh_install_with_starter_beats_imports_without_force(
+    tmp_path, test_session, desk
+):
+    """The package's untouched starter beats are not a career: a fresh install (which
+    copies news-beats/*.md starters) accepts a career import without --force."""
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+    package = write_package(
+        tmp_path / "probe-reporter",
+        package_id="reg-probe-0001",
+        key="probe-reporter",
+        name="Probe Reporter",
+        macros={"local-watch": {"topic": "Local Watch"}},
+        beats={"tabloid-weird.md": "# Beat Sheet — tabloid-weird\n"},
+    )
+    assert (await install_package(test_session, str(package))).status == CREATED
+    workspace = _workspace("probe-reporter")
+    assert (workspace / "news-beats" / "tabloid-weird.md").is_file()
+
+    out = tmp_path / "fresh-career.tar.gz"
+    assert (await export_career(test_session, "probe-reporter", out)).status == EXPORTED
+
+    imported = await import_career(test_session, out, key="probe-reporter")  # no --force
+    assert imported.status == IMPORTED, imported.detail
+    assert imported.replaced is False
+
+
+async def test_an_edited_starter_beat_counts_as_a_career(tmp_path, test_session, desk):
+    await _clear_providers(test_session)
+    await _default_row(test_session)
+    await _seed_wiring(test_session)
+    package = write_package(
+        tmp_path / "probe-reporter",
+        package_id="reg-probe-0001",
+        key="probe-reporter",
+        name="Probe Reporter",
+        macros={"local-watch": {"topic": "Local Watch"}},
+        beats={"tabloid-weird.md": "starter text"},
+    )
+    assert (await install_package(test_session, str(package))).status == CREATED
+    workspace = _workspace("probe-reporter")
+    out = tmp_path / "fresh-career.tar.gz"
+    assert (await export_career(test_session, "probe-reporter", out)).status == EXPORTED
+
+    # the reporter edits the starter sheet — now it IS a career
+    (workspace / "news-beats" / "tabloid-weird.md").write_text("edited", encoding="utf-8")
+    refused = await import_career(test_session, out, key="probe-reporter")
+    assert refused.status == REJECTED
+    assert "already holds a career" in refused.detail
+
+
 async def test_import_refuses_a_bundle_for_another_package_id(tmp_path, test_session, desk):
     await _install_probe(tmp_path, test_session, desk, package_id="reg-alpha-0001", key="alpha", name="Alpha")
     alpha_ws = _workspace("alpha")

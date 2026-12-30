@@ -4,7 +4,7 @@ type: atlas-devnote
 category: macros
 order: 1
 confidence: medium
-updated: 2026-12-22
+updated: 2026-12-28
 tags: [type/dev-notes, domain/macros]
 ---
 
@@ -120,17 +120,24 @@ An agent's macro sets are **first-class assets of the agent**: files in its own
 workspace, read and edited by the agent, travelling with the agent folder.
 
 - **Storage** — `agents/<key>/macros/<slug>.json`, one set per file with the
-  `macro_sets` field names (`topic`, `name`, `description`, `f1_macro` … `f5_macro`);
-  five sets of five prompts. The F-key choice lives beside it in
-  `agents/<key>/macro-selection.json` (`{"meta_topic_id": -1, "set": "<topic>", …}`
-  — `meta_topic_id` `-1` = the Personal bank; a positive id = a DB meta-topic).
+  `macro_sets` field names (`topic`, `name`, `description`, `f1_macro` … `f5_macro`)
+  plus an optional `m` (1..5) — the M key the set is placed on. Any number of sets
+  may live in the folder; the keyboard has five keys (`MAX_SLOTS = 5`). The F-key
+  choice lives beside it in `agents/<key>/macro-selection.json`
+  (`{"meta_topic_id": -1, "set": "<topic>", …}` — `meta_topic_id` `-1` = the
+  Personal bank; a positive id = a DB meta-topic).
 - **Tool** — `personal-macros` (builtin, `file-write` GRAS, `needs_workspace`):
-  `list` / `read` / `write` / `select`, every write returning the disk read-back.
-  No A-key actions, no DB rows touched. Domain module:
-  `backend/app/domain/macros/personal.py`.
+  `list` / `read` / `write` / `select` / `place` / `delete`, every action returning the
+  disk read-back; `list`/`read`/`select` carry `m` and a `live` block (what the saved
+  selection puts on the keys). `place(topic, m)` puts a set on an M key and swaps when
+  the key is held; `m` omitted takes it off the keys. Names resolve by topic → file slug
+  → display name (a name matching two sets is refused). No A-key actions, no DB rows
+  touched. Domain module: `backend/app/domain/macros/personal.py`.
 - **Composing into the keyboard** — with `agent_id` on `GET /api/v1/macros/meta-topics`
   and `GET /api/v1/macros?all=true`, the API appends one synthesized **Personal**
-  meta topic (id `-1`) whose `topic_mappings` are the folder's sets in order; each
+  meta topic (id `-1`) whose `topic_mappings` are the M1–M5 slots: a set placed on slot
+  k first, then unplaced sets filling the free slots in topic order; an internal hole is
+  an empty mapping (the keyboard disables it), trailing empties are dropped. Each
   mapping's `topic` is namespaced `personal:<key>:<topic>` (cannot collide with a DB
   topic — the keyboard looks sets up by topic name) and `label` is the display name.
   `personal_selection` rides the meta-topics response.
@@ -142,6 +149,14 @@ workspace, read and edited by the agent, travelling with the agent folder.
   `useMacroSync`.
 - **Riding the kit** — the tool joins the News Desk kit via the desk's manifest
   (`desk.json` `kit.builtin_tools`, installed by `scripts/core/provision_app.py`);
-  the shared skill
-  `skills/personal-macros.skill.md` is seeded into the reporters' `skills/` folders
-  and named in their `skills` lists.
+  its skill (`personal-macros`, with `beat-buildout`) is **desk-owned**: `desk.json`
+  `skills` names the desk's `skills/*.skill.md` files, served at `GET /api/skills`
+  (+ `/api/skills/<name>`), and `provision_app.py` fetches them into each journalist's
+  `agents/<key>/skills/`, records the desk-owned set in `skills/.desk-skills.json` and
+  appends the names to `Agent.skills`. No shared-library copy exists.
+- **The names reach the prompt** — the chat and agent-chat resolvers pick the
+  skill-aware context builder in place of the plain `default` whenever the agent
+  declares skills (a fresh install has no cognitive profile); the builder loads each
+  name from `agents/<key>/skills/` (agent-local first, the shared `skills/` library as
+  fallback) and appends the `[Skills]` block to the system prompt. A profile naming
+  `minimal` or `augmented` keeps that strategy and loads no skills.

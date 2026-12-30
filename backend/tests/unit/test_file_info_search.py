@@ -204,3 +204,63 @@ def test_search_schema_declares_every_parameter(tool):
     assert "search" in props["operation"]["enum"]
     for name in ("pattern", "glob", "ignore_case", "max_results", "path"):
         assert name in props, f"missing schema param: {name}"
+
+
+@pytest.mark.asyncio
+async def test_read_reads_a_workspace_file_outside_the_project_root(tool, workspace):
+    """The workspace base IS the sandbox — a workspace outside Paths.root (a temp
+    dir here, /state in the container) must still be readable."""
+    result = await tool.execute(cfg(workspace), operation="read", path="notes.md")
+
+    assert result["success"] is True
+    assert "marker here" in result["content"]
+
+
+@pytest.mark.asyncio
+async def test_read_accepts_the_workspace_real_path_through_a_symlinked_base(
+    tool, tmp_path
+):
+    """The container wires /app/agents -> /state/agents: the model passes the
+    resolved real path (/state/...); the base is a symlink to it. Must succeed."""
+    real = tmp_path / "state-agents" / "russell"
+    (real / "news-beats").mkdir(parents=True)
+    (real / "news-beats" / "ukraine.md").write_text("# Ukraine beat\n", encoding="utf-8")
+    links = tmp_path / "app-agents"
+    links.mkdir()
+    linked = links / "russell"
+    linked.symlink_to(real)
+
+    result = await tool.execute(
+        cfg(linked),
+        operation="read",
+        path=str(real / "news-beats" / "ukraine.md"),
+    )
+
+    assert result["success"] is True
+    assert "Ukraine beat" in result["content"]
+
+
+@pytest.mark.asyncio
+async def test_read_refuses_a_path_outside_the_workspace(tool, workspace, tmp_path):
+    outside = tmp_path.parent / "outside-notes.md"
+    outside.write_text("secret\n", encoding="utf-8")
+
+    result = await tool.execute(
+        cfg(workspace), operation="read", path=str(outside)
+    )
+
+    assert result["success"] is False
+    assert "outside the sandbox" in result["error"]
+
+
+@pytest.mark.asyncio
+async def test_read_refuses_a_symlink_escaping_the_workspace(tool, workspace, tmp_path):
+    outside = tmp_path.parent / "escape-target.md"
+    outside.write_text("secret\n", encoding="utf-8")
+    escape = workspace / "escape.md"
+    escape.symlink_to(outside)
+
+    result = await tool.execute(cfg(workspace), operation="read", path="escape.md")
+
+    assert result["success"] is False
+    assert "outside the sandbox" in result["error"]

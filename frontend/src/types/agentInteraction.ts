@@ -171,6 +171,11 @@ export interface ResponseStreamProps {
   /** A session is open (even if it has no messages yet) — picks the empty-state
    *  copy: the way in (no session) vs "no messages yet" (a fresh session). */
   hasSession?: boolean;
+  /** The selected agent's portrait (the empty state's hero image) and display name. */
+  agentPortraitUrl?: string;
+  agentName?: string;
+  /** The agent's one-line description — the hero's hover caption. */
+  agentDescription?: string;
   onDeleteMessage?: (messageId: string) => void;
   // CHAT AUTHORIZATION (2026-08-21): the Approve/Deny card's
   // resolution — the user's decision on a pending permission request

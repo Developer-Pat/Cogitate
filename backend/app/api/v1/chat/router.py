@@ -3534,6 +3534,14 @@ async def _resolve_pipeline_config(
                 if profile.memory_profile else False
             )
 
+    # DECLARED SKILLS REACH THE PROMPT. The plain "default" builder assembles history only; the
+    # skill-aware builder appends the agent's own skill sheets (the [Skills] block the router
+    # merges in through append_builder_block). A fresh install has no cognitive profile, so
+    # without this an agent that DECLARES skills never loads them. A profile that names another
+    # strategy (minimal, augmented) is respected — only the plain default is swapped.
+    if config.context_builder == "default" and getattr(agent, "skills", None):
+        config.context_builder = "skill_aware"
+
     return config
 
 
@@ -3548,7 +3556,8 @@ async def _resolve_pipeline_config(
 ANSWER_PASS_PROMPT = (
     "You have used every tool round this turn had, so no further tool calls are possible. "
     "The tool results above are everything available. Answer the user's request now, in full, "
-    "from what you have already collected."
+    "from what you have already collected. If a step is still undone, say you ran out of "
+    "tool rounds this turn — never tell the user a tool or action does not exist."
 )
 
 

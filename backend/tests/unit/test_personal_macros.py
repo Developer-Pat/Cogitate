@@ -16,12 +16,15 @@ import json
 import pytest
 
 from app.domain.macros.personal import (
-    MAX_SETS,
+    MAX_SLOTS,
     PERSONAL_META_TOPIC_ID,
     PersonalMacroStore,
+    arranged_sets,
+    compose_live,
     compose_macro_sets,
     compose_meta_topic,
     namespaced_topic,
+    numbered_sets,
 )
 from app.domain.tools.builtin.personal_macros_handler import PersonalMacrosTool
 
@@ -82,15 +85,76 @@ def test_store_validation(tmp_path):
         store.read_set("nope")
 
 
-def test_store_five_set_cap(tmp_path):
+def test_the_bank_holds_more_than_five_sets(tmp_path):
+    """No cap on sets; the keyboard has MAX_SLOTS keys — the rest are unplaced."""
     store = PersonalMacroStore(base_dir=tmp_path)
-    for n in range(MAX_SETS):
+    for n in range(7):
         store.write_set(topic=None, name=f"Set {n}", fields={"f1_macro": f"prompt {n}"})
-    with pytest.raises(ValueError, match="already holds 5 sets"):
-        store.write_set(topic=None, name="Set Six", fields={"f1_macro": "one too many"})
-    # editing one of the five still works
-    store.write_set(topic="Set 0", name="Set 0", fields={"f1_macro": "edited"})
-    assert len(store.list_sets()) == MAX_SETS
+    sets = store.list_sets()
+    assert len(sets) == 7
+    slots = arranged_sets(sets)
+    assert [r["topic"] if r else None for r in slots] == [f"Set {n}" for n in range(MAX_SLOTS)]
+    numbered = numbered_sets(sets)
+    assert [r["m"] for r in numbered[:MAX_SLOTS]] == [1, 2, 3, 4, 5]
+    assert [r["m"] for r in numbered[MAX_SLOTS:]] == [None, None]
+
+
+def test_place_a_set_on_a_specific_m_key(tmp_path):
+    store = PersonalMacroStore(base_dir=tmp_path)
+    for name in ("Alpha", "Beta", "Gamma"):
+        store.write_set(topic=None, name=name, fields={"f1_macro": f"{name} prompt"})
+
+    placed = store.place("Gamma", 1)
+    assert placed["m"] == 1
+    slots = arranged_sets(store.list_sets())
+    assert [r["topic"] if r else None for r in slots] == ["Gamma", "Alpha", "Beta", None, None]
+
+    # placing Alpha on M1 displaces Gamma (Alpha had no key) -> Gamma becomes unplaced
+    # and the unplaced sets refill in topic order (Beta before Gamma)
+    store.place("Alpha", 1)
+    slots = arranged_sets(store.list_sets())
+    assert [r["topic"] if r else None for r in slots[:3]] == ["Alpha", "Beta", "Gamma"]
+    assert store.read_set("Gamma")["m"] is None
+
+    # placing Beta on M2 swaps with Alpha; M1/M2 stay both filled
+    store.place("Alpha", 1)
+    store.place("Beta", 2)
+    store.place("Beta", 1)
+    slots = arranged_sets(store.list_sets())
+    assert [r["topic"] if r else None for r in slots[:2]] == ["Beta", "Alpha"]
+
+    # m=None takes a set off the keys
+    store.place("Beta", None)
+    assert store.read_set("Beta")["m"] is None
+
+    with pytest.raises(ValueError, match="M key"):
+        store.place("Beta", 9)
+
+
+def test_delete_removes_a_set_file(tmp_path):
+    store = PersonalMacroStore(base_dir=tmp_path)
+    store.write_set(topic=None, name="Alpha", fields={"f1_macro": "a"})
+    store.write_set(topic=None, name="Beta", fields={"f1_macro": "b"})
+    gone = store.delete_set("alpha")  # slug or topic both resolve
+    assert gone["topic"] == "Alpha"
+    assert [s["topic"] for s in store.list_sets()] == ["Beta"]
+
+
+def test_find_accepts_the_file_slug(tmp_path):
+    store = PersonalMacroStore(base_dir=tmp_path)
+    store.write_set(topic=None, name="Local Watch", fields={"f1_macro": "x"})
+    assert store.find("local-watch")["topic"] == "Local Watch"
+    assert store.read_set("local-watch")["name"] == "Local Watch"
+
+
+def test_a_name_matching_two_sets_is_refused(tmp_path):
+    store = PersonalMacroStore(base_dir=tmp_path)
+    store.write_set(topic="One", name="Shared", fields={"f1_macro": "a"})
+    store.write_set(topic="Two", name="Shared", fields={"f1_macro": "b"})
+    assert store.read_set("One")["name"] == "Shared"  # topic and slug still resolve
+    assert store.read_set("two")["topic"] == "Two"
+    with pytest.raises(ValueError, match="matches 2 sets"):
+        store.read_set("Shared")
 
 
 def test_store_selection_roundtrip(tmp_path):
@@ -118,6 +182,33 @@ def test_store_unreadable_file_is_reported_not_fatal(tmp_path):
     sets, unreadable = store.scan()
     assert [s["topic"] for s in sets] == ["Good"]
     assert unreadable == ["broken.json"]
+
+
+def test_numbered_sets_and_live_readback(tmp_path):
+    """The M slots are the composed order; `live` resolves the selection to key state."""
+    store = PersonalMacroStore(base_dir=tmp_path)
+    store.write_set(topic=None, name="Tech Watch", fields={"f1_macro": "chips"})
+    store.write_set(topic=None, name="World Desk", fields={"f1_macro": "headlines"})
+    sets = store.list_sets()
+
+    assert [r["m"] for r in numbered_sets(sets)] == [1, 2]
+    assert [r["topic"] for r in numbered_sets(sets)] == ["Tech Watch", "World Desk"]
+
+    # no selection on file -> the bank knows nothing about the keys
+    assert compose_live(sets, None)["bank"] == "none"
+
+    # a personal pick resolves to its M slot + the prompts on F1..F5
+    live = compose_live(sets, store.select_set("World Desk"))
+    assert live["bank"] == "personal" and live["m"] == 2 and live["set"] == "World Desk"
+    assert live["keys"]["f1_macro"] == "headlines"
+
+    # the user moved the keys to a shared meta topic -> no personal prompt is on them
+    other = compose_live(sets, store.write_selection(meta_topic_id=34, set_topic=None))
+    assert other["bank"] == "meta_topic" and other["meta_topic_id"] == 34
+
+    # a selected set since deleted is reported, never invented
+    gone = compose_live(sets, {"meta_topic_id": -1, "set": "Deleted"})
+    assert gone["bank"] == "personal" and gone["m"] is None and "no longer" in gone["note"]
 
 
 # ---------------------------------------------------------------------------
@@ -149,14 +240,36 @@ async def test_tool_actions(tmp_path):
     listed = await tool.execute(config=config, action="list")
     assert listed["count"] == 1
     assert listed["sets"][0]["prompts"] == 2
+    assert listed["sets"][0]["m"] == 1
     assert listed["selection"] is None
+    assert listed["live"]["bank"] == "none"
 
     read = await tool.execute(config=config, action="read", topic="tech watch")
     assert read["set"]["f2_macro"] == "Check RAM prices"
+    assert read["m"] == 1
 
     selected = await tool.execute(config=config, action="select", topic="Tech Watch")
     assert selected["selection"]["meta_topic_id"] == PERSONAL_META_TOPIC_ID
     assert selected["selection"]["set"] == "Tech Watch"
+    assert selected["live"]["bank"] == "personal"
+    assert selected["live"]["m"] == 1
+    assert selected["live"]["keys"]["f1_macro"] == "What is new in chips?"
+
+    # the file slug resolves too
+    by_slug = await tool.execute(config=config, action="read", topic="tech-watch")
+    assert by_slug["success"] is True and by_slug["set"]["topic"] == "Tech Watch"
+
+    # place on an M key, then delete a set
+    second = await tool.execute(
+        config=config, action="write", name="Local Watch", f1_macro="Check the local news."
+    )
+    assert second["success"] is True
+    placed = await tool.execute(config=config, action="place", topic="Local Watch", m=1)
+    assert placed["success"] is True and placed["m"] == 1
+    assert placed["sets"][0]["m"] == 1 and placed["sets"][0]["topic"] == "Local Watch"
+    deleted = await tool.execute(config=config, action="delete", topic="local-watch")
+    assert deleted["success"] is True and deleted["deleted"] == "Local Watch"
+    assert [s["topic"] for s in deleted["sets"]] == ["Tech Watch"]
 
     bad = await tool.execute(config=config, action="select", topic="Nope")
     assert bad["success"] is False and bad["error_type"] == "validation"
@@ -199,6 +312,34 @@ def test_compose_namespaces_and_labels(tmp_path):
     assert [c["id"] for c in composed] == [-1, -2]
     assert composed[0]["topic"] == namespaced_topic("bob", "Tech Watch")
     assert composed[0]["f1_macro"] == "one" and composed[0]["f2_macro"] is None
+
+
+def test_compose_honours_placed_slots(tmp_path):
+    store = PersonalMacroStore(base_dir=tmp_path)
+    store.write_set(topic=None, name="Tech Watch", fields={"f1_macro": "one"})
+    store.write_set(topic=None, name="World Desk", fields={"f1_macro": "two"})
+
+    # World Desk placed on M1 -> mapped first; Tech Watch fills M2
+    store.place("World Desk", 1)
+    meta = compose_meta_topic("bob", store.list_sets())
+    assert [m["label"] for m in meta["topic_mappings"]] == ["World Desk", "Tech Watch"]
+    assert meta["topic_mappings"][0]["slot_start"] == "F1"
+
+    # a lone set placed on M3 -> two empty slots before it (disabled keys)
+    other = PersonalMacroStore(base_dir=tmp_path / "other")
+    other.write_set(topic=None, name="Only", fields={"f1_macro": "solo"})
+    other.place("Only", 3)
+    meta = compose_meta_topic("bob", other.list_sets())
+    assert [m["label"] for m in meta["topic_mappings"]] == ["", "", "Only"]
+    assert meta["topic_mappings"][2]["topic"] == namespaced_topic("bob", "Only")
+
+    # more sets than slots: every set still composes (negative ids, slots first)
+    many = PersonalMacroStore(base_dir=tmp_path / "many")
+    for n in range(7):
+        many.write_set(topic=None, name=f"Set {n}", fields={"f1_macro": f"p{n}"})
+    composed = compose_macro_sets("bob", many.list_sets())
+    assert len(composed) == 7
+    assert [c["id"] for c in composed] == [-(n + 1) for n in range(7)]
 
 
 # ---------------------------------------------------------------------------

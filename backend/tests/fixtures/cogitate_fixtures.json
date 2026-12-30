@@ -2899,7 +2899,7 @@
    },
    {
     "access_tier": null,
-    "arguments_schema": "{\"type\": \"object\", \"properties\": {\"action\": {\"type\": \"string\", \"enum\": [\"set\", \"remove\"], \"description\": \"set (default): store the fact; remove: delete the key entirely\"}, \"key\": {\"type\": \"string\", \"description\": \"The fact key (lowercase letters/digits/._- e.g. 'location')\"}, \"value\": {\"type\": \"string\", \"description\": \"The fact value (e.g. 'Omaha, Nebraska') \\u2014 required for set, not for remove\"}, \"source\": {\"type\": \"string\", \"description\": \"How you know this (default 'user'): user, ip-geolocation, other\"}}, \"required\": [\"key\"]}",
+    "arguments_schema": "{\"type\": \"object\", \"properties\": {\"action\": {\"type\": \"string\", \"enum\": [\"set\", \"remove\"], \"description\": \"set (default): store the fact; remove: delete the key entirely\"}, \"key\": {\"type\": \"string\", \"description\": \"The fact key (lowercase letters/digits/._- e.g. 'location')\"}, \"value\": {\"type\": \"string\", \"description\": \"The fact value \\u2014 required for set, not for remove\"}, \"source\": {\"type\": \"string\", \"description\": \"How you know this (default 'user'): user, ip-geolocation, other\"}}, \"required\": [\"key\"]}",
     "capability": "file-write",
     "category_id": null,
     "color": "#8B5CF6",

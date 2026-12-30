@@ -534,7 +534,7 @@ describe('the empty state — no session open', () => {
     expect(document.body.textContent).not.toContain('💬')
     expect(
       screen.getByText(
-        'No active session. Press the New button (upper right) or select a session from the session panel to get started.',
+        'No active session. Press the New button — in the input bar below, or at the top of the open session panel — or select a session from the session panel to get started.',
       ),
     ).toBeTruthy()
   })
@@ -544,5 +544,56 @@ describe('the empty state — no session open', () => {
 
     expect(screen.getByText('No messages yet — send a message to get started.')).toBeTruthy()
     expect(document.body.textContent).not.toContain('No active session')
+  })
+
+  it('shows the selected agent portrait and name as the hero when given', () => {
+    render(
+      <ResponseStream
+        messages={[]}
+        isStreaming={false}
+        agentPortraitUrl="/static/larry-face.png"
+        agentName="Larry Local"
+      />
+    )
+
+    const img = screen.getByAltText('Larry Local portrait') as HTMLImageElement
+    expect(img.getAttribute('src')).toBe('/static/larry-face.png')
+    expect(screen.getByText('Larry Local')).toBeTruthy()
+  })
+
+  it('no portrait, no hero — the plain hint alone', () => {
+    render(<ResponseStream messages={[]} isStreaming={false} />)
+
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('the hero carries the agent description as its hover caption', () => {
+    render(
+      <ResponseStream
+        messages={[]}
+        isStreaming={false}
+        agentPortraitUrl="/static/larry-face.png"
+        agentName="Larry Local"
+        agentDescription="Larry Local, a local-news reporter."
+      />
+    )
+
+    expect(screen.getByText('Larry Local, a local-news reporter.')).toBeTruthy()
+  })
+
+  it('once there are messages the hero is gone — the header portrait owns the face', () => {
+    render(
+      <ResponseStream
+        messages={[{
+          id: 'm1', role: 'assistant', content: 'hello',
+          timestamp: new Date('2026-12-28T12:00:00Z'),
+        }]}
+        isStreaming={false}
+        agentPortraitUrl="/static/larry-face.png"
+        agentName="Larry Local"
+      />
+    )
+
+    expect(screen.queryByAltText('Larry Local portrait')).toBeNull()
   })
 })

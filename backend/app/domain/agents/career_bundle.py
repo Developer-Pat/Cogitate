@@ -288,7 +288,13 @@ def _safe_relpath(name: str) -> Optional[Path]:
 
 
 def _has_career(workspace: Path, owned: set[str]) -> Optional[str]:
-    """Why the workspace already holds a career (None when it is fresh)."""
+    """Why the workspace already holds a career (None when it is fresh).
+
+    The package's UNTOUCHED starter beat sheets are not a career: the lockfile lists
+    them (`starters`: relative path -> sha256 as copied) and a `news-beats/` file
+    still matching its recorded hash is the package's starter, not the reporter's.
+    An edited or added sheet — or any file the lockfile does not name — IS a career.
+    """
     state = _read_json(workspace / "state.json")
     if isinstance(state, dict) and (state.get("facts") or state.get("sources")):
         return "state.json holds facts or sources"
@@ -304,8 +310,17 @@ def _has_career(workspace: Path, owned: set[str]) -> Optional[str]:
                 return f"cognitive memory holds {rows} row(s)"
         except sqlite3.Error:
             pass
+    lock = read_lockfile(workspace) or {}
+    starters_raw = lock.get("starters")
+    starters = (
+        {str(k): str(v) for k, v in starters_raw.items()}
+        if isinstance(starters_raw, dict)
+        else {}
+    )
     for dirname in CAREER_DIRS:
         if (workspace / dirname).is_dir():
+            if dirname == "news-beats" and _untouched_starters(workspace, dirname, starters):
+                continue
             return f"workspace holds {dirname}/"
     if (workspace / "macro-selection.json").is_file():
         return "workspace holds macro-selection.json"
@@ -324,6 +339,20 @@ def _has_career(workspace: Path, owned: set[str]) -> Optional[str]:
         if rel.parts[0] == "skills" and path.name not in shared_skill_names:
             return f"workspace holds {rel.as_posix()}"
     return None
+
+
+def _untouched_starters(workspace: Path, dirname: str, starters: dict[str, str]) -> bool:
+    """True when every file under `dirname` is an untouched package starter."""
+    for path in sorted((workspace / dirname).rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(workspace).as_posix()
+        expected = starters.get(rel)
+        if expected is None:
+            return False
+        if _sha256(path.read_bytes()) != expected:
+            return False
+    return True
 
 
 def _shared_skill_names() -> set[str]:

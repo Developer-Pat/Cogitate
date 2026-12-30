@@ -13,6 +13,8 @@ script reads a manifest from a URL or a file and installs it, idempotently:
   in `kit.builtin_tools`;
 - the macro topics — each entry becomes one meta topic with its sub-topic sets mapped
   A1.. in order (create-if-missing: a re-run never overwrites the user's edits);
+- the team — an optional `team` block names an agent-typed collection (find-or-create by
+  name; the resolved `--agents` become its members);
 - the kit on the agents named in `--agents` (agent name or workspace key).
 
 It knows no application by name: every name, path and prompt comes from the manifest.
@@ -56,6 +58,9 @@ SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
 class ManifestError(ValueError):
     """A manifest the host refuses — validated before anything is written."""
+
+
+DESK_SKILLS_FILE = ".desk-skills.json"
 
 
 def _require_text(value: Any, where: str) -> str:
@@ -166,6 +171,28 @@ def validate_manifest(manifest: Any) -> None:
             if not all(isinstance(prompt, str) and prompt.strip() for prompt in prompts):
                 raise ManifestError(f"{sub_where}.prompts must be non-empty strings")
 
+    skills = manifest.get("skills", [])
+    if not isinstance(skills, list):
+        raise ManifestError("skills must be a list of skill names")
+    seen_skills: set[str] = set()
+    for index, name in enumerate(skills):
+        where = f"skills[{index}]"
+        if not isinstance(name, str) or not SLUG_PATTERN.match(name):
+            raise ManifestError(f"{where} must be a lowercase skill name (a-z0-9._-)")
+        if name in seen_skills:
+            raise ManifestError(f"{where} {name!r} is declared twice")
+        seen_skills.add(name)
+
+    team = manifest.get("team")
+    if team is not None:
+        if not isinstance(team, dict):
+            raise ManifestError("team must be an object")
+        _require_text(team.get("name"), "team.name")
+        for field in ("icon", "description", "color"):
+            value = team.get(field)
+            if value is not None and not isinstance(value, str):
+                raise ManifestError(f"team.{field} must be a string")
+
 
 def service_base_url(
     manifest: dict[str, Any],
@@ -224,6 +251,93 @@ def load_manifest(source: str) -> tuple[dict[str, Any], str | None]:
 def _stored_entity_id(tool_id: str) -> str:
     """The form `tools.id` is stored in: 32 hex characters, no dashes."""
     return str(tool_id).replace("-", "")
+
+
+def fetch_skills(base_url: str, names: list[str]) -> dict[str, str]:
+    """Fetch each declared skill's markdown from the application's `/api/skills/<name>`."""
+    texts: dict[str, str] = {}
+    with httpx.Client(timeout=10.0) as client:
+        for name in names:
+            url = f"{base_url}/api/skills/{name}"
+            response = client.get(url)
+            if response.status_code != 200:
+                raise ManifestError(
+                    f"skill {name!r}: the application answered HTTP "
+                    f"{response.status_code} at {url}"
+                )
+            texts[name] = response.text
+    return texts
+
+
+def _read_desk_skills_record(path: Path) -> list[str]:
+    """The desk-owned skill names recorded for one agent (empty when none)."""
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    names = data.get("skills") if isinstance(data, dict) else None
+    return [str(name) for name in names] if isinstance(names, list) else []
+
+
+def _install_skills(agent: Agent, names: list[str], texts: Mapping[str, str]) -> dict[str, Any]:
+    """Write the manifest's skills into ONE agent's workspace — DESK-OWNED files.
+
+    Files land at `agents/<key>/skills/<name>.skill.md` and the names join the
+    agent's `skills` list (the derived agent.json refreshes with the row). The
+    desk-owned set is recorded in `skills/.desk-skills.json`: a re-run refreshes
+    changed text and removes a skill the manifest no longer lists — never a
+    package-owned or grown skill, which is not in the record.
+    """
+    from app.domain.agents import workspace as ws
+
+    key = agent.workspace_key or ""
+    if not key:
+        return {"agent": agent.name, "written": [], "removed": [], "skipped": "no workspace_key"}
+    root = ws.AGENTS_ROOT / key
+    skills_dir = root / "skills"
+    skills_dir.mkdir(parents=True, exist_ok=True)
+    record_path = skills_dir / DESK_SKILLS_FILE
+    owned = _read_desk_skills_record(record_path)
+
+    written: list[str] = []
+    removed: list[str] = []
+    for name in names:
+        target = skills_dir / f"{name}.skill.md"
+        text = texts[name]
+        if not target.is_file() or target.read_text(encoding="utf-8") != text:
+            target.write_text(text, encoding="utf-8")
+            written.append(name)
+    for old in owned:
+        if old in names:
+            continue
+        stale = skills_dir / f"{old}.skill.md"
+        if stale.is_file():
+            stale.unlink()
+        removed.append(old)
+
+    current = list(agent.skills or [])
+    changed = False
+    for name in names:
+        if name not in current:
+            current.append(name)
+            changed = True
+    for old in removed:
+        if old in current:
+            current.remove(old)
+            changed = True
+    if changed:
+        agent.skills = current
+
+    record_path.write_text(json.dumps({"skills": names}, indent=2) + "\n", encoding="utf-8")
+
+    # the derived agent.json is a snapshot of the row — refresh one that exists
+    agent_json_path = root / "agent.json"
+    if agent_json_path.is_file():
+        agent_json_path.write_text(json.dumps(ws.agent_json(agent), indent=2), encoding="utf-8")
+
+    return {"agent": f"{agent.name} ({agent.id})", "written": written, "removed": removed}
 
 
 async def _ensure_tool(db: AsyncSession, spec: dict[str, Any], base_url: str) -> Tool:
@@ -345,6 +459,84 @@ async def _resolve_agent(db: AsyncSession, key: str) -> Agent | None:
     ).scalars().first()
 
 
+async def _ensure_team(
+    db: AsyncSession, spec: dict[str, Any], agents: list[Agent]
+) -> dict[str, Any]:
+    """Find-or-create the agent-typed team collection and add the resolved agents.
+
+    The team is a collection (`entity_type='agent'`) found by NAME; an existing one is
+    kept and only refreshed where the manifest declares a value that differs (the kit's
+    rule). Each agent is added once — a member row per (collection, agent); a re-run adds
+    nothing.
+    """
+    team = (
+        await db.execute(
+            select(Collection).where(
+                Collection.name == spec["name"], Collection.entity_type == "agent"
+            )
+        )
+    ).scalars().first()
+    created = False
+    if team is None:
+        team = Collection(
+            id=str(uuid.uuid4()),
+            user_key="default",
+            name=spec["name"],
+            description=spec.get("description", "") or "",
+            entity_type="agent",
+            icon=spec.get("icon") or "folder",
+            color=spec.get("color") or "#3B82F6",
+        )
+        db.add(team)
+        await db.flush()
+        created = True
+    else:
+        changed = False
+        for field in ("description", "icon", "color"):
+            value = spec.get(field)
+            if value and getattr(team, field) != value:
+                setattr(team, field, value)
+                changed = True
+        if changed:
+            await db.flush()
+
+    added: list[str] = []
+    present: list[str] = []
+    for agent in agents:
+        entity_id = str(agent.id)
+        item = (
+            await db.execute(
+                select(CollectionItem).where(
+                    CollectionItem.collection_id == team.id,
+                    CollectionItem.entity_type == "agent",
+                    CollectionItem.entity_id == entity_id,
+                )
+            )
+        ).scalars().first()
+        if item is not None:
+            present.append(agent.name)
+            continue
+        db.add(
+            CollectionItem(
+                id=str(uuid.uuid4()),
+                collection_id=team.id,
+                entity_id=entity_id,
+                entity_type="agent",
+                entity_name=agent.name,
+            )
+        )
+        added.append(agent.name)
+    if added:
+        await db.flush()
+    return {
+        "name": team.name,
+        "id": team.id,
+        "created": created,
+        "added": added,
+        "present": present,
+    }
+
+
 async def _ensure_builtin_grant(
     db: AsyncSession, kit: Collection, slug: str
 ) -> tuple[bool, bool]:
@@ -360,6 +552,31 @@ async def _ensure_builtin_grant(
         return False, False
     created = await _ensure_member_and_grant(db, kit, tool)
     return True, created
+
+
+def _json_mappings(raw: Any) -> list[dict[str, Any]]:
+    """The meta topic's topic_mappings as a list (a bad/empty value → [])."""
+    try:
+        parsed = json.loads(raw) if raw else []
+    except (TypeError, ValueError):
+        return []
+    return [e for e in parsed if isinstance(e, dict)] if isinstance(parsed, list) else []
+
+
+def _next_slot(mappings: list[dict[str, Any]]) -> tuple[str, int]:
+    """The next free key slot on a meta topic's own bank — one past the last entry.
+
+    The prefix comes from the mappings themselves (A1..A5, M1..M5); a topic with
+    no mapping yet starts at A1.
+    """
+    prefix, highest = "A", 0
+    for entry in mappings:
+        slot = str(entry.get("slot_start") or "")
+        match = re.match(r"^([A-Za-z]+)(\d+)$", slot)
+        if match:
+            prefix = match.group(1)
+            highest = max(highest, int(match.group(2)))
+    return prefix, highest + 1
 
 
 async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[str, Any]:
@@ -381,6 +598,7 @@ async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[st
         )
     ).scalars().first()
     meta_created = False
+    meta_updated: list[str] = []
     if meta is None:
         meta = MetaTopic(
             user_key="default",
@@ -393,6 +611,29 @@ async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[st
         db.add(meta)
         await db.flush()
         meta_created = True
+    else:
+        # A MANIFEST THAT GAINS A SUB-TOPIC REACHES THE KEYS (2026-12-28): the
+        # mapping was written once, at creation — a sub-topic added later got its
+        # set created but no key slot. Merge the missing topics in after the last
+        # slot; keep every existing mapping as it is (the user may have moved a set).
+        existing_mappings = _json_mappings(meta.topic_mappings)
+        mapped = {e.get("topic") for e in existing_mappings if isinstance(e, dict)}
+        for subtopic in subtopics:
+            if subtopic["topic"] in mapped:
+                continue
+            prefix, number = _next_slot(existing_mappings)
+            existing_mappings.append(
+                {"topic": subtopic["topic"], "slot_start": f"{prefix}{number}"}
+            )
+            mapped.add(subtopic["topic"])
+            meta_updated.append(subtopic["topic"])
+        if meta_updated:
+            meta.topic_mappings = json.dumps(existing_mappings)
+        if spec.get("description") and meta.description != spec["description"]:
+            meta.description = spec["description"]
+            if not meta_updated:
+                meta_updated.append("<description>")
+        await db.flush()
 
     created: list[str] = []
     present: list[str] = []
@@ -429,6 +670,7 @@ async def _ensure_macro_topic(db: AsyncSession, spec: dict[str, Any]) -> dict[st
     return {
         "meta_topic": spec["name"],
         "meta_topic_created": meta_created,
+        "meta_topic_updated": meta_updated,
         "sets_created": created,
         "sets_present": present,
     }
@@ -440,12 +682,15 @@ async def provision_manifest(
     *,
     base_url: str,
     agents: list[str] | None = None,
+    skill_texts: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Install a manifest's wiring — tools, kit, macro topics, kit attachment.
+    """Install a manifest's wiring — tools, kit, macro topics, kit attachment, skills.
 
     Idempotent: rows are updated in place and missing rows are created. Validates
     first (a refused manifest writes nothing); flushes, and leaves the commit to
-    the caller.
+    the caller. The manifest's `skills` are written into each named agent's
+    workspace as desk-owned files — `skill_texts` carries their markdown (the CLI
+    reads it from the application's `/api/skills/<name>`).
     """
     validate_manifest(manifest)
     base = base_url.rstrip("/")
@@ -472,15 +717,33 @@ async def provision_manifest(
     attached: list[str] = []
     already: list[str] = []
     unresolved: list[str] = []
+    resolved: list[Agent] = []
     for key in agents or []:
         agent = await _resolve_agent(db, key)
         if agent is None:
             unresolved.append(key)
             continue
+        resolved.append(agent)
         if await AgentKitService(db).attach(agent.id, kit.id):
             attached.append(f"{agent.name} ({agent.id})")
         else:
             already.append(f"{agent.name} ({agent.id})")
+    skill_names = list(manifest.get("skills") or [])
+    skills_report: list[dict[str, Any]] = []
+    if skill_names and resolved:
+        texts = dict(skill_texts or {})
+        missing_texts = [name for name in skill_names if name not in texts]
+        if missing_texts:
+            raise ManifestError(
+                f"skills {', '.join(missing_texts)} are declared but their markdown "
+                "was not fetched — pass skill_texts (the CLI reads /api/skills/<name>)"
+            )
+        for agent in resolved:
+            skills_report.append(_install_skills(agent, skill_names, texts))
+        await db.flush()
+    team_report: dict[str, Any] | None = None
+    if manifest.get("team") is not None:
+        team_report = await _ensure_team(db, manifest["team"], resolved)
     application = manifest.get("application") or {}
     return {
         "application": application.get("name") or application.get("key") or "application",
@@ -490,6 +753,8 @@ async def provision_manifest(
         "builtin_missing": builtin_missing,
         "members_created": created_members,
         "macros": macros,
+        "skills": skills_report,
+        "team": team_report,
         "attached": attached,
         "already": already,
         "unresolved": unresolved,
@@ -530,9 +795,19 @@ async def main(argv: list[str] | None = None) -> int:
     validate_manifest(manifest)
     base = service_base_url(manifest, explicit=args.base_url, manifest_url=manifest_url)
     keys = [part.strip() for part in args.agents.split(",") if part.strip()]
+    skill_names = [str(name) for name in manifest.get("skills") or []]
+    skill_texts: dict[str, str] = {}
+    if skill_names and keys:
+        try:
+            skill_texts = fetch_skills(base, skill_names)
+        except ManifestError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
 
     async for db in get_db():
-        result = await provision_manifest(db, manifest, base_url=base, agents=keys)
+        result = await provision_manifest(
+            db, manifest, base_url=base, agents=keys, skill_texts=skill_texts
+        )
         await db.commit()
         print(f"application: {result['application']}")
         print(f"kit: {result['kit']} ({result['kit_id']}) at {result['base_url']}")
@@ -544,6 +819,22 @@ async def main(argv: list[str] | None = None) -> int:
                 f"{'created' if macros['meta_topic_created'] else 'present'}; "
                 f"sets created: {macros['sets_created']}; "
                 f"present: {macros['sets_present']}"
+            )
+        for entry in result.get("skills", []):
+            wrote = ", ".join(entry["written"]) or "up to date"
+            print(f"  skills → {entry['agent']}: {wrote}")
+            if entry.get("removed"):
+                print(f"    removed: {', '.join(entry['removed'])}")
+            if entry.get("skipped"):
+                print(f"    ⚠ skipped: {entry['skipped']}")
+        team = result.get("team")
+        if team is not None:
+            added = ", ".join(team["added"]) or "none"
+            present = ", ".join(team["present"])
+            print(
+                f"team: '{team['name']}' ({team['id']}) "
+                f"{'created' if team['created'] else 'present'}; added: {added}"
+                + (f"; already in: {present}" if present else "")
             )
         for name in result["attached"]:
             print(f"  attached: {name}")

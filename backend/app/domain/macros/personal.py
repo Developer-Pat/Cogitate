@@ -51,7 +51,10 @@ PERSONAL_META_TOPIC_NAME = "Personal"
 #: A set's topic inside the composed shapes: `personal:<workspace_key>:<topic>`.
 TOPIC_PREFIX = "personal"
 
-MAX_SETS = 5
+#: The keyboard's M keys: M1..M5. The bank itself holds any number of sets; a set can be
+#: PLACED on a specific M key (`"m": 1..5` in its file) — the rest fill empty slots in topic order.
+MAX_SLOTS = 5
+
 PROMPT_FIELDS = ("f1_macro", "f2_macro", "f3_macro", "f4_macro", "f5_macro")
 
 
@@ -97,11 +100,21 @@ def _normalize(data: Any, path: Path) -> dict:
         mtime = path.stat().st_mtime
     except OSError:
         mtime = None
+    raw_slot = data.get("m")
+    slot: Optional[int] = None
+    if raw_slot not in (None, ""):
+        try:
+            slot = int(raw_slot)
+        except (TypeError, ValueError):
+            raise ValueError(f"{path.name}: m must be an M key (1..{MAX_SLOTS})")
+        if not 1 <= slot <= MAX_SLOTS:
+            raise ValueError(f"{path.name}: m must be an M key (1..{MAX_SLOTS})")
     return {
         "topic": topic,
         "name": name,
         "description": str(data.get("description") or "").strip(),
         "prompts": prompts,
+        "m": slot,
         "path": str(path),
         "updated_at": mtime,
     }
@@ -115,6 +128,82 @@ def set_as_dict(set_record: dict) -> dict:
         "name": set_record["name"],
         "description": set_record["description"],
         **{field: prompts[i] for i, field in enumerate(PROMPT_FIELDS)},
+    }
+
+
+def arranged_sets(sets: list[dict]) -> list[Optional[dict]]:
+    """The M1..M5 slots: a set placed on slot k (`m` == k), else the next unplaced set.
+
+    Unplaced sets fill the remaining slots in topic order (the default load order).
+    Returns `MAX_SLOTS` entries; `None` = an empty key.
+    """
+    placed = {record["m"]: record for record in sets if record.get("m")}
+    unplaced = iter(record for record in sets if not record.get("m"))
+    slots: list[Optional[dict]] = []
+    for slot in range(1, MAX_SLOTS + 1):
+        if slot in placed:
+            slots.append(placed[slot])
+        else:
+            slots.append(next(unplaced, None))
+    return slots
+
+
+def numbered_sets(sets: list[dict]) -> list[dict]:
+    """Every set with the `m` slot it occupies (1..5), or None when it has no M key."""
+    slot_of: dict[str, int] = {}
+    for index, record in enumerate(arranged_sets(sets)):
+        if record is not None:
+            slot_of[record["topic"]] = index + 1
+    return [{**record, "m": slot_of.get(record["topic"])} for record in sets]
+
+
+def compose_live(sets: list[dict], selection: Optional[dict]) -> dict:
+    """Resolve the saved selection into what the Personal bank's keys show.
+
+    The keyboard's M1..M5 are the arranged slots, the selected set's prompts sit on
+    F1..F5. The selection file is the agent chat's last-known state; a positive
+    meta_topic_id means the user moved the keys to a shared (DB) meta topic, so NO
+    personal prompt is on them.
+    """
+    numbered = numbered_sets(sets)
+    if selection is None:
+        return {
+            "bank": "none",
+            "meta_topic_id": None,
+            "note": (
+                "no saved selection — the chat's keys follow the user's last pick, "
+                "which is not recorded here"
+            ),
+        }
+    meta_topic_id = selection.get("meta_topic_id")
+    if meta_topic_id != PERSONAL_META_TOPIC_ID:
+        return {
+            "bank": "meta_topic",
+            "meta_topic_id": meta_topic_id,
+            "note": (
+                "the keys are on a shared meta topic (not a personal set) — "
+                "no personal prompt is on them"
+            ),
+        }
+    wanted = (selection.get("set") or "").casefold()
+    for record in numbered:
+        if record["topic"].casefold() == wanted:
+            live = {
+                "bank": "personal",
+                "meta_topic_id": PERSONAL_META_TOPIC_ID,
+                "m": record["m"],
+                "set": record["topic"],
+                "keys": set_as_dict(record),
+            }
+            if record["m"] is None:
+                live["note"] = "the selected set holds no M key — it is not on the keyboard"
+            return live
+    return {
+        "bank": "personal",
+        "meta_topic_id": PERSONAL_META_TOPIC_ID,
+        "m": None,
+        "set": None,
+        "note": f"the selected set {selection.get('set')!r} is no longer in the folder",
     }
 
 
@@ -162,13 +251,30 @@ class PersonalMacroStore:
         return self.scan()[0]
 
     def find(self, key: str | None) -> Optional[dict]:
-        """Find one set by its topic (or its name) — case-insensitive."""
+        """Find one set by its topic, its file slug, or its name — case-insensitive.
+
+        Topic and slug win over a name; a name that matches more than one set is
+        ambiguous and refused (the caller names the topic or slug instead).
+        """
         wanted = (key or "").strip().casefold()
         if not wanted:
             return None
-        for record in self.list_sets():
-            if record["topic"].casefold() == wanted or record["name"].casefold() == wanted:
+        sets = self.list_sets()
+        for record in sets:
+            if (
+                record["topic"].casefold() == wanted
+                or Path(record["path"]).stem.casefold() == wanted
+            ):
                 return record
+        name_matches = [record for record in sets if record["name"].casefold() == wanted]
+        if len(name_matches) == 1:
+            return name_matches[0]
+        if len(name_matches) > 1:
+            topics = ", ".join(repr(record["topic"]) for record in name_matches)
+            raise ValueError(
+                f"the name {key!r} matches {len(name_matches)} sets ({topics}) — "
+                "name the set by its topic or file slug"
+            )
         return None
 
     def read_set(self, key: str | None) -> dict:
@@ -192,8 +298,13 @@ class PersonalMacroStore:
         description: str | None = None,
         prompts: Optional[list[str]] = None,
         fields: Optional[dict] = None,
+        m: Optional[int] = None,
     ) -> dict:
-        """Create or edit one set; returns the VERIFIED read-back from disk."""
+        """Create or edit one set; returns the VERIFIED read-back from disk.
+
+        `m` (optional, 1..5) places the set on that M key — swapping with a set that
+        already holds it; omitted on an edit keeps the set's current placement.
+        """
         clean_name = (name or "").strip()
         clean_topic = (topic or clean_name).strip()
         if not clean_topic:
@@ -201,37 +312,92 @@ class PersonalMacroStore:
         if not clean_name:
             clean_name = clean_topic
         cleaned = _clean_prompts(prompts, fields)
+        slot: Optional[int] = None
+        if m not in (None, ""):
+            try:
+                slot = int(m)
+            except (TypeError, ValueError):
+                raise ValueError(f"m must be an M key (1..{MAX_SLOTS}), got {m!r}")
+            if not 1 <= slot <= MAX_SLOTS:
+                raise ValueError(f"m must be an M key (1..{MAX_SLOTS}), got {m!r}")
 
         with self._lock:
             existing = self.find(clean_topic)
+            previous_slot: Optional[int] = None
             if existing is None:
-                sets = self.list_sets()
-                if len(sets) >= MAX_SETS:
-                    raise ValueError(
-                        f"the personal macro folder already holds {MAX_SETS} sets "
-                        f"({', '.join(s['topic'] for s in sets)}) — edit one of them "
-                        "or remove a file with file-manager"
-                    )
                 path = self.root / f"{_slugify(clean_topic)}.json"
             else:
                 path = Path(existing["path"])
                 # keep the stored spelling — an edit by a different case never renames
                 clean_topic = existing["topic"]
+                previous_slot = existing.get("m")
                 if not (name or "").strip():
                     clean_name = existing["name"]
                 if description is None:
                     description = existing["description"]
 
-            document = {
+            final_slot = slot if slot is not None else previous_slot
+            if slot is not None:
+                # the slot is held by another set -> it takes this set's old slot (or none)
+                for other in self.list_sets():
+                    if other["topic"] == clean_topic:
+                        continue
+                    if other.get("m") == slot:
+                        displaced = previous_slot if previous_slot != slot else None
+                        self._save_slot(other, displaced)
+
+            document: dict[str, Any] = {
                 "topic": clean_topic,
                 "name": clean_name,
                 "description": (description or "").strip(),
                 **{field: cleaned[i] for i, field in enumerate(PROMPT_FIELDS)},
             }
+            if final_slot is not None:
+                document["m"] = final_slot
             write_atomic(path, json.dumps(document, indent=2) + "\n")
 
         # the verified read-back — what the disk now holds
         return self.read_set(clean_topic)
+
+    def _save_slot(self, record: dict, slot: Optional[int]) -> None:
+        """Rewrite one set's file with its M-key placement (None = unplaced)."""
+        document: dict[str, Any] = {
+            "topic": record["topic"],
+            "name": record["name"],
+            "description": record["description"],
+            **{field: record["prompts"][i] for i, field in enumerate(PROMPT_FIELDS)},
+        }
+        if slot is not None:
+            document["m"] = slot
+        write_atomic(Path(record["path"]), json.dumps(document, indent=2) + "\n")
+
+    def place(self, key: str | None, slot: Optional[int]) -> dict:
+        """Put a set on an M key (`slot` 1..5), swap when it is held, or None to unplace."""
+        record = self.read_set(key)
+        if slot is not None and not 1 <= int(slot) <= MAX_SLOTS:
+            raise ValueError(f"m must be an M key (1..{MAX_SLOTS}), got {slot!r}")
+        with self._lock:
+            sets = self.list_sets()
+            current = next(s for s in sets if s["topic"] == record["topic"])
+            old = current.get("m")
+            if slot is not None:
+                for other in sets:
+                    if other["topic"] == current["topic"]:
+                        continue
+                    if other.get("m") == slot:
+                        displaced = old if old is not None and old != slot else None
+                        self._save_slot(other, displaced)
+            self._save_slot(current, slot)
+        return self.read_set(current["topic"])
+
+    def delete_set(self, key: str | None) -> dict:
+        """Delete one set's file. Returns the topic that was deleted."""
+        record = self.read_set(key)
+        with self._lock:
+            path = Path(record["path"])
+            if path.is_file():
+                path.unlink()
+        return {"topic": record["topic"], "deleted": True}
 
     # ---- the selection ------------------------------------------------
 
@@ -290,15 +456,23 @@ class PersonalMacroStore:
 
 
 def compose_meta_topic(workspace_key: str, sets: list[dict]) -> dict:
-    """The synthesized "Personal" meta topic for an agent's sets (≤5 mappings)."""
+    """The synthesized "Personal" meta topic for an agent's sets (the M1..M5 mappings).
+
+    Slot k holds the set placed there (`m` == k) or the next unplaced set in topic
+    order; an internal hole is an empty mapping (the keyboard disables it). Trailing
+    empty slots are dropped.
+    """
     stamp = datetime.now(timezone.utc)
+    slots = arranged_sets(sets)
+    while slots and slots[-1] is None:
+        slots.pop()
     mappings = [
         {
-            "topic": namespaced_topic(workspace_key, record["topic"]),
+            "topic": namespaced_topic(workspace_key, record["topic"]) if record else "",
             "slot_start": f"F{1 + 5 * index}",
-            "label": record["topic"],
+            "label": record["topic"] if record else "",
         }
-        for index, record in enumerate(sets[:MAX_SETS])
+        for index, record in enumerate(slots)
     ]
     return {
         "id": PERSONAL_META_TOPIC_ID,
@@ -316,7 +490,10 @@ def compose_macro_sets(workspace_key: str, sets: list[dict]) -> list[dict]:
     """The agent's sets in the macro-sets response shape (negative ids, namespaced topics)."""
     out: list[dict] = []
     fallback = datetime.now(timezone.utc)
-    for index, record in enumerate(sets[:MAX_SETS]):
+    keyed = [record for record in arranged_sets(sets) if record is not None]
+    keyed_topics = {record["topic"] for record in keyed}
+    ordered = keyed + [record for record in sets if record["topic"] not in keyed_topics]
+    for index, record in enumerate(ordered):
         stamp = (
             datetime.fromtimestamp(record["updated_at"], tz=timezone.utc)
             if record.get("updated_at")

@@ -1,5 +1,6 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { ErrorBoundary } from '../components/ErrorBoundary'
 
 import AgentSelector from '../components/features/agentInteraction/AgentSelector'
@@ -21,6 +22,12 @@ import { useTracePanel } from '../hooks/useTracePanel'
 
 
 import { collectionsService } from '../services/domain/CollectionsService'
+import { useAgentProfilesStore } from '../stores/agentProfilesStore'
+import { useCognitiveHubStore } from '../stores/cognitiveHubStore'
+import {
+  filterAgentsByTeam,
+  selectedAgentOutsideTeam,
+} from '../components/features/agentInteraction/teamAgents'
 import { startNewSession } from '../utils/newSessionFeedback'
 
 
@@ -142,6 +149,8 @@ export default function Chat() {
 
   // Filter agents by selected collection
   const [collectionAgentIds, setCollectionAgentIds] = useState<Set<string>>(new Set())
+  // which team the set above belongs to — the async load outlives a team switch
+  const [collectionLoadedFor, setCollectionLoadedFor] = useState<string | null>(null)
   const [, setLoadingCollection] = useState(false);
 
   // Load collection agents when collection changes
@@ -149,6 +158,7 @@ export default function Chat() {
     const loadCollectionAgents = async () => {
       if (!selectedAgentListId) {
         setCollectionAgentIds(new Set())
+        setCollectionLoadedFor(null)
         return
       }
 
@@ -161,9 +171,11 @@ export default function Chat() {
             .map(item => item.entity_id)
         )
         setCollectionAgentIds(agentIds)
+        setCollectionLoadedFor(selectedAgentListId)
       } catch (error) {
         frontendLoggingService.error('AgentInteraction', 'Failed to load collection agents', error)
         setCollectionAgentIds(new Set())
+        setCollectionLoadedFor(selectedAgentListId)
       } finally {
         setLoadingCollection(false)
       }
@@ -210,15 +222,40 @@ export default function Chat() {
     }
   }, [agents, handleAgentSelect])
 
-  // Filter agents by selected collection
-  const filteredAgents = useMemo(() => {
-    if (!selectedAgentListId || collectionAgentIds.size === 0) return agents
-    
-    return agents.filter(agent => collectionAgentIds.has(agent.id))
-  }, [agents, selectedAgentListId, collectionAgentIds])
+  // AN EMPTY TEAM SHOWS NO AGENTS (2026-12-29): the filter treats "no team / All Agents" and
+  // "a team whose membership is empty" differently — the old `size === 0 → all` hid the second
+  // case. A team's membership is loaded async; until it belongs to the chosen team nothing is
+  // filtered (teamAgents.ts holds the rule).
+  const filteredAgents = useMemo(
+    () => filterAgentsByTeam(agents, selectedAgentListId, collectionLoadedFor, collectionAgentIds),
+    [agents, selectedAgentListId, collectionLoadedFor, collectionAgentIds],
+  )
+
+  // PICKING A TEAM CLEARS AN AGENT OUTSIDE IT (2026-12-29): the chat chip must not keep naming
+  // an agent the chosen team does not hold — cleared (not swapped), the user picks from the
+  // team's own list.
+  const setActiveAgent = useCognitiveHubStore((s) => s.setActiveAgent)
+  useEffect(() => {
+    if (!selectedAgent) return
+    if (
+      selectedAgentOutsideTeam(
+        selectedAgent.id,
+        selectedAgentListId,
+        collectionLoadedFor,
+        collectionAgentIds,
+      )
+    ) {
+      setActiveAgent(null)
+    }
+  }, [selectedAgent, selectedAgentListId, collectionLoadedFor, collectionAgentIds, setActiveAgent])
 
   // Get messages from currentSession provided by the hook
   const messages = currentSession?.messages || []
+
+  // THE HERO AND THE HEADER PORTRAIT ARE MUTUALLY EXCLUSIVE (the user's ask):
+  // the empty state shows the big portrait; once there are messages the hero is
+  // gone and the 64px header portrait takes its place. Two faces at most.
+  const showHero = messages.length === 0
 
 
   return (
@@ -237,13 +274,36 @@ export default function Chat() {
                   userKey="default"
                 />
               </div>
-              <div className="tooltip tooltip-bottom w-64" data-tip="Select an agent">
+              {/* THE AGENT SELECTOR MAY SHRINK (2026-12-28): the 64px portrait joined
+                  this row, so the selector gives up width first — `min-w-0` lets
+                  the flex item shrink and the chip's own truncate handles the name. */}
+              <div className="tooltip tooltip-bottom w-64 min-w-0" data-tip="Select an agent">
                 <AgentSelector
                   agents={filteredAgents}
                   selectedAgent={selectedAgent}
                   onAgentSelect={handleAgentSelect}
                 />
               </div>
+              {/* THE SELECTED AGENT'S PORTRAIT (2026-12-28, the user's ask): the
+                  selector's chip shows a 32px avatar — too small to read a complex
+                  face. One larger portrait (64px) beside the selector keeps the
+                  selected character visible. It hides while the empty state's hero
+                  is on screen (two faces at most, never three), and it is a link to
+                  the agent's profile page. */}
+              {!showHero && selectedAgent?.profileImageUrl && (
+                <div className="tooltip tooltip-bottom shrink-0" data-tip={`Open ${selectedAgent.name}'s profile`}>
+                  <Link
+                    to="/agent-profiles"
+                    onClick={() => useAgentProfilesStore.getState().selectProfile(selectedAgent.id)}
+                  >
+                    <img
+                      src={selectedAgent.profileImageUrl}
+                      alt={`${selectedAgent.name} portrait`}
+                      className="w-16 h-16 rounded-lg object-cover border border-base-300"
+                    />
+                  </Link>
+                </div>
+              )}
             </div>
 
             {/* Header Buttons */}
@@ -327,6 +387,9 @@ export default function Chat() {
               isStreaming={isStreaming}
               cognitiveState={busCognitiveState}
               hasSession={!!currentSession}
+              agentPortraitUrl={selectedAgent?.profileImageUrl}
+              agentName={selectedAgent?.name}
+              agentDescription={selectedAgent?.description}
             />
           </div>
 

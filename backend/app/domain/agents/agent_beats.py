@@ -239,6 +239,55 @@ class AgentBeatStore:
 
     # ---- writing ------------------------------------------------------
 
+    def create(self, beat: str, purpose: str = "", lens: str = "") -> dict:
+        """Start a NEW sheet: `news-beats/<stem>.md` with the skeleton.
+
+        The first sheet an agent has is created here — before it exists,
+        there is nothing for add/remove to edit. Never overwrites: a name
+        that already exists is refused (edit it with add/remove instead).
+        """
+        raw = (beat or "").strip()
+        if not raw:
+            raise ValueError("Give the new beat a name (e.g. 'tabloid-weird').")
+        stem = re.sub(r"[^a-z0-9._-]+", "-", raw.lower()).strip("-.")
+        if not stem:
+            raise ValueError(
+                "The beat name has no usable characters — use a short name "
+                "like 'tabloid-weird'."
+            )
+        with self._lock:
+            self.root.mkdir(parents=True, exist_ok=True)
+            path = self.root / f"{stem}.md"
+            if path.exists():
+                raise ValueError(
+                    f"A beat sheet named {stem!r} already exists — edit it "
+                    "with add/remove (update-beat), not create."
+                )
+            today = date.today().isoformat()
+            lines = [
+                f"# Beat Sheet — {raw}",
+                "",
+                f"lens: {lens.strip() or raw}",
+                f"updated: {today}",
+                "",
+                "## Purpose",
+                "",
+                purpose.strip() or "(to be written together with the user)",
+                "",
+                "## Interests",
+                "",
+                "Priorities, not limits — judgment decides what goes in and what stays out.",
+                "",
+                "- Subjects:",
+                "- People:",
+                "- Places:",
+                "",
+                "## Sources",
+                "",
+            ]
+            write_atomic(path, "\n".join(lines), suffix=".tmp")
+        return {"beat": stem, "path": str(path), "created": True}
+
     def add_items(self, beat: str | None, list_name: str, items: list[str]) -> dict:
         return self._edit(beat, list_name, items, remove=False)
 
@@ -370,6 +419,7 @@ class AgentBeatStore:
     def _edit_sources(self, lines: list[str], items: list[str], remove: bool) -> tuple[list[str], dict]:
         """Edit the `- <source>` bullets under ## Sources."""
         in_sources = False
+        heading_at: int | None = None
         start: int | None = None
         end: int | None = None
         for i, line in enumerate(lines):
@@ -379,15 +429,35 @@ class AgentBeatStore:
                     end = i
                     break
                 in_sources = heading.group(1).strip().startswith(SOURCES_SECTION)
+                if in_sources:
+                    heading_at = i
                 continue
             if in_sources and start is None and line.strip().startswith("- "):
                 start = i
-        if start is None:
-            raise ValueError(
-                "This sheet has no ## Sources bullets — add a section first."
-            )
         if end is None:
             end = len(lines)
+        if start is None:
+            if remove:
+                raise ValueError(
+                    "This sheet has no ## Sources bullets — add a section first."
+                )
+            if heading_at is None:
+                raise ValueError(
+                    "This sheet has no ## Sources section — add one before "
+                    "listing sources."
+                )
+            # a fresh sheet: no bullets yet — land them at the end of the section
+            rendered = [f"- {it}" for it in items]
+            insert_at = end
+            tail = lines[insert_at:]
+            head = lines[:insert_at]
+            while head and not head[-1].strip():
+                head.pop()
+            return head + [""] + rendered + ([""] + tail if tail else []), {
+                "sources": list(items),
+                "count": len(items),
+                "verified": list(items),
+            }
 
         block = [line for line in lines[start:end] if line.strip().startswith("- ")]
         current = [line.strip()[2:].strip() for line in block]

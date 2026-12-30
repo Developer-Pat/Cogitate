@@ -205,6 +205,7 @@ async def _build_agent_descriptor(
         cognitive_profile_id=getattr(agent, "cognitive_profile_id", None),
         fallback_enabled=bool(getattr(agent, "fallback_enabled", False)),
         preferred_providers=list(getattr(agent, "preferred_providers", None) or []),
+        skills=list(getattr(agent, "skills", None) or []),
         output_budget=budget,
         folder=getattr(agent, "workspace_key", "") or "",
     )
@@ -269,6 +270,12 @@ async def _resolve_agent_cognitive_config(
         config = PipelineConfig.from_dict(session_override)
         config.compaction_threshold = threshold
         config.summarization_enabled = enabled
+
+    # DECLARED SKILLS REACH THE PROMPT (the same rule as the chat path's resolver): the plain
+    # "default" builder assembles history only, so an agent that declares skills gets the
+    # skill-aware builder in its place — unless a profile or override named another strategy.
+    if config.context_builder == "default" and getattr(agent, "skills", None):
+        config.context_builder = "skill_aware"
 
     return config
 
