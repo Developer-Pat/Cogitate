@@ -5,7 +5,7 @@ category: lifecycle
 order: 4
 confidence: high
 verified: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-30
 tags: [type/dev-notes, domain/lifecycle]
 ---
 
@@ -97,6 +97,19 @@ tag. The package is anonymously readable — the pull-back passed on the first t
 visibility change. If a fresh package ever answers 404 anonymously, set it public once
 (Packages → cogitate → Package settings → Change visibility); the anonymous read-back names that
 until it is done.
+
+## Derived images — the news desk
+
+The release image is a base for a companion app's own image. The **news desk image**
+(`cogitate-news`, its own repo) builds on it: `FROM ghcr.io/developer-pat/cogitate:<version>`, the
+desk app at `/opt/cogitate-news` with its own virtualenv, the four reporter packages at
+`/opt/pkgs/<key>` (private repos, fetched at pinned tags with a BuildKit secret — never in a
+layer). `docker/desk-entrypoint.sh` supervises `serve` and the desk (`:8787`, board published
+beside `:5173`), drains both on TERM and exits non-zero when a child dies unasked; the first-boot
+provisioning runs the same commands a host install runs (`provision_app.py`, `install_agent.py`) —
+the wiring base at once, then the reporter packages once the app's own readiness reports a chat
+model. Its state is the same `/state` volume plus `/state/desk/cogitate-news.db`. Nothing in this
+repo knows about it: the desk is wired through its manifest and these scripts.
 
 ## Check it is still true
 
