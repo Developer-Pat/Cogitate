@@ -212,6 +212,15 @@ application (best-effort) that the `staff_id` has departed; the record stays, th
 filings still resolve, and the byline remains readable with its bio. A reinstall
 re-claims the record and the card goes back to `active`.
 
+**The byline must name a card.** A filing and a source-policy note carry a `byline` that
+resolves to a roster card — a `handle` (case-insensitive; an active card first, then the
+oldest) or an active card's full `name`. The application stores the card's `handle` as
+the byline and links its `staff_id`; a `byline` that names no card is refused (422, the
+error lists the active handles), and an explicit `staff_id` must be the card the byline
+names. So no record the desk keeps holds a bare typed string: a record's byline is
+always something a reader can follow to a card. Legacy rows filed before the roster keep
+`staff_id` null and show the bare byline.
+
 **What the roster never holds:** the reporter's lens — its source list and beats
 stay personal, in the workspace, never centralized. The roster is public card
 data only.
