@@ -13,7 +13,12 @@ const require = createRequire(resolve(here, "../../frontend/package.json"));
 const { JSDOM } = require("jsdom");
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
 for (const k of ["window", "document", "navigator", "Element", "HTMLElement", "Node", "DOMParser"]) {
-  globalThis[k] = k === "window" ? dom.window : dom.window[k];
+  // defineProperty, not assignment: node ≥22 ships a read-only `globalThis.navigator`.
+  Object.defineProperty(globalThis, k, {
+    value: k === "window" ? dom.window : dom.window[k],
+    configurable: true,
+    writable: true,
+  });
 }
 
 const mermaid = (await import(require.resolve("mermaid"))).default;
