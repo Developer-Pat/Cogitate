@@ -135,6 +135,43 @@ def test_the_digest_names_the_sources_already_gathered(store):
     assert digest.count("https://reuters.com/world/europe") == 1, "don't repeat a source"
 
 
+def test_a_stray_note_in_the_notebook_folder_is_named_in_the_digest(store):
+    """A note written into assignments/ used to be invisible — the reader globs *.json only.
+
+    Larry wrote `assignments/omaha-nebraska.md` through file-manager (VM, 2026-12-28). The
+    notebook stays JSON-only; the stray file is NAMED and the notes/ home is named with it.
+    """
+    data, _ = store.open(GOAL)
+    stray = store.dir / "omaha-nebraska.md"
+    stray.write_text("# sweep notes\n\nwhat I saw\n", encoding="utf-8")
+
+    assert store.loose_files() == ["omaha-nebraska.md"]
+    assert [d["id"] for d in store.all_assignments()] == [data["id"]], "a .md is not an assignment"
+
+    digest = store.digest()
+    assert digest is not None
+    assert "Not notebook documents" in digest
+    assert "omaha-nebraska.md" in digest
+    assert "notes/" in digest, "the home the note belongs in is named"
+
+
+def test_a_stray_note_alone_still_speaks_and_a_clean_folder_is_silent(tmp_path):
+    store = AssignmentStore(base_dir=tmp_path)
+    store.dir.mkdir(parents=True)
+    assert store.digest() is None, "no open notebook and no stray file -> no prompt block"
+
+    (store.dir / "omaha-nebraska.md").write_text("sweep notes\n", encoding="utf-8")
+    digest = store.digest()
+    assert digest is not None and "omaha-nebraska.md" in digest
+    assert "Work from this notebook" not in digest, "no notebook is open to work from"
+
+    # a dotfile, a temp file and the notebooks themselves are not loose notes
+    (store.dir / ".hidden").write_text("x", encoding="utf-8")
+    (store.dir / "half-written.json.tmp").write_text("x", encoding="utf-8")
+    store.open(GOAL)
+    assert store.loose_files() == ["omaha-nebraska.md"]
+
+
 def test_two_non_latin_goals_do_not_share_a_notebook(store):
     first, _ = store.open("عنوان الاقتصاد الأوروبي")
     second, _ = store.open("سرخط اقتصادی اروپا")
