@@ -179,7 +179,9 @@ class FileInfoTool:
                 return await self._list(str(resolved), show_hidden)
             elif operation == "read":
                 max_chars = int(kwargs.get("max_chars", 20000))
-                return await self._read(str(resolved), max_chars)
+                return await self._read(
+                    str(resolved), max_chars, base=self._sandbox_base(config)
+                )
             elif operation == "search":
                 return await self._search(
                     str(resolved),
@@ -247,7 +249,9 @@ class FileInfoTool:
         except Exception:
             return base_p
 
-    async def _read(self, path: str, max_chars: int = 20000) -> Dict[str, Any]:
+    async def _read(
+        self, path: str, max_chars: int = 20000, base: Path | None = None
+    ) -> Dict[str, Any]:
         """Read a file's content (THE DEEP-AGENT READ GAP, 2026-08-22).
 
         The tag-layer-sweeper smoke test proved the agents could list
@@ -256,8 +260,14 @@ class FileInfoTool:
         improvised (sqlite-query, the failing jina_reader) and never
         saw the wiki frontmatter.
 
-        Sandboxed to the project root; capped at max_chars (the
-        silent-failure doctrine: an explicit cap + a flag, not a
+        Sandboxed to the sandbox BASE (the agent's workspace): the caller already
+        resolved the path against it, and this re-checks the RESOLVED path (a
+        symlink inside the workspace must not lead out of it). The base is
+        passed in because the workspace can live OUTSIDE the project root — the
+        container symlinks `agents/` to `/state`, so the model's `/state/...`
+        path resolved fine against the workspace yet failed the old project-root
+        check. Falls back to the project root when no base is given. Capped at
+        max_chars (the silent-failure doctrine: an explicit cap + a flag, not a
         truncated-looking success). Text files only.
         """
         p = Path(path).expanduser()
@@ -265,9 +275,9 @@ class FileInfoTool:
             p = p.resolve()
         except Exception:
             p = Path(path)
-        project_root = Paths.root
+        allowed_root = base if base is not None else Paths.root
         try:
-            p.relative_to(project_root)
+            p.relative_to(allowed_root)
         except ValueError:
             return {"success": False, "error": f"Path outside the project: {path}", "operation": "read"}
         if not p.is_file():
