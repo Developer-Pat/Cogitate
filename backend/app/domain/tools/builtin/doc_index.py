@@ -24,6 +24,68 @@ logger = logging.getLogger(__name__)
 # 6 levels up = project root
 _PROJECT_ROOT = Paths.root
 
+# What a fresh install answers (2026-12-30). The JSON is a DERIVED file rebuilt at the end of a
+# RAG ingest; data/ is gitignored, so a new install has none until someone ingests. Telling the
+# model "File not found at data/.doc_index.json" named a file it cannot fetch and hid the way
+# out. The tool now builds the JSON itself when the vector index has chunks (no model call),
+# and otherwise says plainly that the index has not been built yet and how to build it.
+INDEX_NOT_BUILT = (
+    "The documentation index has not been built yet — no documentation is indexed in this "
+    "install (data/system_docs_vector.db is missing or empty). Run an ingest from the RAG "
+    "Index page (Start Ingestion), which embeds the wiki and builds the index at the end; "
+    "then try again."
+)
+
+
+def _build_index_from_vector_db() -> bool:
+    """Write data/.doc_index.json from the doc vector index — True when a file was written.
+
+    Only when the vector index exists and holds chunks: with no embeddings there is nothing to
+    map, and an empty index file would be a lie. Local sqlite read, no embedding/model call.
+    """
+    import sqlite3
+
+    db_path = Paths.rag_index_path
+    if not db_path.is_file():
+        return False
+    try:
+        conn = sqlite3.connect(str(db_path))
+        try:
+            count = conn.execute("SELECT COUNT(*) FROM doc_chunks").fetchone()[0]
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return False
+    if not count:
+        return False
+    try:
+        from app.domain.tools.builtin.doc_vector_store import _rebuild_doc_index_json
+
+        _rebuild_doc_index_json(str(db_path), _PROJECT_ROOT)
+    except Exception:
+        logger.warning("doc_index: rebuild from %s failed", db_path, exc_info=True)
+        return False
+    return True
+
+
+def _load_or_build_index() -> Tuple[Optional[Dict[str, Dict[str, Any]]], str, Optional[str]]:
+    """The index, its source (`file` | `built` | `error`) and the error string.
+
+    When the JSON is missing and the vector index has chunks, it is built right here — a
+    fresh-out-of-install run of the RAG ingest then needs no restart for the tool to see it.
+    A missing JSON with nothing indexed answers INDEX_NOT_BUILT, never a bare filename.
+    """
+    topics, error = _load_index_from_file()
+    if topics is not None:
+        return topics, "file", None
+    if error and error.startswith("File not found"):
+        if _build_index_from_vector_db():
+            topics, error = _load_index_from_file()
+            if topics is not None:
+                return topics, "built", None
+        return None, "error", INDEX_NOT_BUILT
+    return None, "error", error
+
 
 def _load_index_from_file() -> Tuple[Optional[Dict[str, Dict[str, Any]]], Optional[str]]:
     """
@@ -155,10 +217,17 @@ class DocIndexTool:
         # Load index from data/.doc_index.json — no hardcoded fallback.
         # If the file is missing or corrupt, the error is propagated to the LLM
         # via _source and _load_error fields in every response.
-        index_data, error = _load_index_from_file()
+        self._set_index(*_load_or_build_index())
+
+    def _set_index(
+        self,
+        index_data: Optional[Dict[str, Dict[str, Any]]],
+        source: str,
+        error: Optional[str],
+    ) -> None:
         if index_data is not None:
             self._index = index_data
-            self._source = "file"
+            self._source = source
             self._load_error = None
         else:
             self._index = {}
@@ -201,6 +270,25 @@ class DocIndexTool:
         """
         topic = kwargs.get("topic", "").strip().lower()
         search_term = kwargs.get("search", "").strip().lower()
+
+        # THE TOOL INSTANCE IS BUILT AT STARTUP, THE INDEX IS BUILT LATER (2026-12-30): a
+        # regenerate while the app runs used to leave this instance on the old error until a
+        # restart. Retry the load (and the build) whenever the last state was an error.
+        if self._source == "error":
+            import asyncio
+
+            self._set_index(*await asyncio.to_thread(_load_or_build_index))
+
+        if self._source == "error":
+            return {
+                "success": False,
+                "operation": "index",
+                "error": self._load_error,
+                "error_type": "IndexUnavailable",
+                "source": self._source,
+                "load_error": self._load_error,
+                "user_message": self._load_error,
+            }
 
         # Search mode — search across all topics
         if search_term and not topic:
