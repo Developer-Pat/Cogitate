@@ -23,9 +23,12 @@ never collide with a DB topic — the keyboard looks sets up by topic name.
 The selection file names the F-key choice:
 
     {"meta_topic_id": -1, "set": "Tech Watch", "updated_at": "…"}
-    {"meta_topic_id": 34,  "set": null,        "updated_at": "…"}   # a DB meta topic
+    {"meta_topic_id": 34,  "set": null, "mapping_index": 2, "updated_at": "…"}   # a DB meta topic
 
 `meta_topic_id` -1 = the Personal bank, and `set` = which personal set (its topic).
+`mapping_index` is the M-key pick inside a shared (DB) meta topic — that pick used to live in
+browser memory only and a reload reset it to M1 (2026-12-30). Old files have no such key; a
+missing or negative value reads as None (the pick is 0).
 """
 
 from __future__ import annotations
@@ -422,19 +425,37 @@ class PersonalMacroStore:
         set_topic = str(set_topic).strip() if set_topic not in (None, "") else None
         if meta_topic_id is None and set_topic is None:
             return None
+        mapping_index = data.get("mapping_index")
+        if mapping_index is not None:
+            try:
+                mapping_index = int(mapping_index)
+            except (TypeError, ValueError):
+                mapping_index = None
+        if mapping_index is not None and mapping_index < 0:
+            mapping_index = None
         return {
             "meta_topic_id": meta_topic_id,
             "set": set_topic,
+            "mapping_index": mapping_index,
             "updated_at": data.get("updated_at"),
         }
 
     def write_selection(
-        self, *, meta_topic_id: Optional[int] = None, set_topic: Optional[str] = None
+        self,
+        *,
+        meta_topic_id: Optional[int] = None,
+        set_topic: Optional[str] = None,
+        mapping_index: Optional[int] = None,
     ) -> dict:
         """Write the agent's F-key selection; returns the VERIFIED read-back."""
+        if mapping_index is not None:
+            mapping_index = int(mapping_index)
+            if mapping_index < 0:
+                raise ValueError("mapping_index must be 0 or greater")
         document = {
             "meta_topic_id": meta_topic_id,
             "set": set_topic,
+            "mapping_index": mapping_index,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
         with self._lock:

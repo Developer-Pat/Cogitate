@@ -167,9 +167,19 @@ def test_store_selection_roundtrip(tmp_path):
     assert selection["set"] == "Tech Watch"
     assert store.read_selection() == selection
 
-    # a DB-topic pick clears the set
-    picked = store.write_selection(meta_topic_id=34, set_topic=None)
+    # a DB-topic pick clears the set and carries the M-key index (2026-12-30)
+    picked = store.write_selection(meta_topic_id=34, set_topic=None, mapping_index=2)
     assert picked["meta_topic_id"] == 34 and picked["set"] is None
+    assert picked["mapping_index"] == 2
+    assert store.read_selection()["mapping_index"] == 2
+
+    # an old selection file has no mapping_index key — reads as None (the pick is 0)
+    legacy = json.dumps({"meta_topic_id": 34, "set": None})
+    (tmp_path / "macro-selection.json").write_text(legacy, encoding="utf-8")
+    assert store.read_selection()["mapping_index"] is None
+
+    with pytest.raises(ValueError, match="mapping_index"):
+        store.write_selection(meta_topic_id=34, set_topic=None, mapping_index=-1)
 
     with pytest.raises(ValueError, match="no personal macro set named"):
         store.select_set("missing")
@@ -416,12 +426,32 @@ async def test_agent_selection_endpoint(test_session, tmp_path, monkeypatch):
     assert written["selection"]["set"] == "Tech Watch"
     assert store.read_selection()["meta_topic_id"] == PERSONAL_META_TOPIC_ID
 
-    # a DB meta topic pick clears the set
+    # a DB meta topic pick clears the set and carries the M-key index
     picked = await write_agent_selection(
-        AgentSelectionWrite(agent_id=agent.id, meta_topic_id=34, set=None), test_session
+        AgentSelectionWrite(agent_id=agent.id, meta_topic_id=34, set=None, mapping_index=2),
+        test_session,
     )
     assert picked["selection"]["meta_topic_id"] == 34
     assert picked["selection"]["set"] is None
+    assert picked["selection"]["mapping_index"] == 2
+    assert store.read_selection()["mapping_index"] == 2
+
+    # a personal pick names its set, so no index is carried
+    again = await write_agent_selection(
+        AgentSelectionWrite(
+            agent_id=agent.id, meta_topic_id=-1, set="Tech Watch", mapping_index=2
+        ),
+        test_session,
+    )
+    assert again["selection"]["mapping_index"] is None
+
+    # a negative index is refused
+    with pytest.raises(Exception) as bad:
+        await write_agent_selection(
+            AgentSelectionWrite(agent_id=agent.id, meta_topic_id=34, set=None, mapping_index=-1),
+            test_session,
+        )
+    assert "mapping_index" in str(bad.value)
 
     # an unknown set is refused
     with pytest.raises(Exception) as exc:
