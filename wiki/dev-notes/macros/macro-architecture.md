@@ -4,7 +4,7 @@ type: atlas-devnote
 category: macros
 order: 1
 confidence: medium
-updated: 2026-12-28
+updated: 2026-12-30
 tags: [type/dev-notes, domain/macros]
 ---
 
@@ -125,7 +125,8 @@ workspace, read and edited by the agent, travelling with the agent folder.
   may live in the folder; the keyboard has five keys (`MAX_SLOTS = 5`). The F-key
   choice lives beside it in `agents/<key>/macro-selection.json`
   (`{"meta_topic_id": -1, "set": "<topic>", …}` — `meta_topic_id` `-1` = the
-  Personal bank; a positive id = a DB meta-topic).
+  Personal bank; a positive id = a DB meta-topic). A shared-topic selection also
+  carries `mapping_index` — the M-key pick inside that topic (missing = 0).
 - **Tool** — `personal-macros` (builtin, `file-write` GRAS, `needs_workspace`):
   `list` / `read` / `write` / `select` / `place` / `delete`, every action returning the
   disk read-back; `list`/`read`/`select` carry `m` and a `live` block (what the saved
@@ -143,7 +144,8 @@ workspace, read and edited by the agent, travelling with the agent folder.
   `personal_selection` rides the meta-topics response.
 - **The selection** — the store prefers the agent's server selection over
   localStorage (its own `select`, or the user's last flyout pick — `selectMetaTopic`
-  writes through to `POST /api/v1/macros/agent-selection`). The keyboard's M-key
+  writes through to `POST /api/v1/macros/agent-selection`; an M-key pick inside a
+  shared DB topic is written through the same call as `mapping_index`). The keyboard's M-key
   index is store-held (`selectedMappingIndex`) so a selected set lands on its index;
   the announcement `macro:<agent_id>:selection` reloads open surfaces via
   `useMacroSync`.
