@@ -245,7 +245,14 @@ async def set_provider_api_key(
     """
     config_service = ProviderConfigService()
 
-    success = await config_service.set_api_key(db, provider_id, request.api_key)
+    try:
+        success = await config_service.set_api_key(db, provider_id, request.api_key)
+    except ValueError as exc:
+        # A provider type with no .env variable cannot store a key — refuse, never answer 204.
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        )
 
     if not success:
         raise HTTPException(

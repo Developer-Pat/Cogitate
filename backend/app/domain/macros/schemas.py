@@ -170,10 +170,14 @@ class PersonalSelection(BaseModel):
     """An agent's F-key selection (agents/<key>/macro-selection.json), as served.
 
     meta_topic_id -1 is the synthesized personal bank; `set` names which personal set.
+    mapping_index is the M-key pick inside a shared (DB) meta topic (None = 0).
     """
 
     meta_topic_id: Optional[int] = Field(None, description="Selected meta topic id (-1 = Personal)")
     set: Optional[str] = Field(None, description="The selected personal set's topic")
+    mapping_index: Optional[int] = Field(
+        None, description="The selected M-key mapping index inside a shared meta topic (None = 0)"
+    )
     updated_at: Optional[str] = Field(None, description="When the selection was written")
 
 
@@ -183,6 +187,9 @@ class AgentSelectionWrite(BaseModel):
     agent_id: int = Field(..., description="The agent's id")
     meta_topic_id: Optional[int] = Field(None, description="Meta topic id (-1 = Personal), or null")
     set: Optional[str] = Field(None, description="The personal set's topic, or null")
+    mapping_index: Optional[int] = Field(
+        None, description="The M-key mapping index inside a shared meta topic (null/absent = 0)"
+    )
 
 
 class MetaTopicListResponse(BaseModel):

@@ -428,6 +428,28 @@ class AssignmentStore:
                 broken.append(path.stem)
         return broken
 
+    def loose_files(self) -> list[str]:
+        """Files in the notebook folder that are NOT notebook documents.
+
+        The reader globs `*.json`, so a markdown note dropped in `assignments/` (through
+        file-manager) used to vanish: Larry wrote `assignments/omaha-nebraska.md` that way
+        (VM, 2026-12-28) and the prompt never named it. The notebook stays JSON-only — the
+        agent's own prose belongs under `notes/` in the workspace — but a stray file is
+        NAMED in the digest rather than silently ignored.
+        """
+        if not self.dir.exists():
+            return []
+        loose: list[str] = []
+        for path in sorted(self.dir.iterdir()):
+            if not path.is_file():
+                continue
+            if path.name.startswith(".") or path.name.endswith(".tmp"):
+                continue
+            if path.suffix.lower() == ".json":
+                continue
+            loose.append(path.name)
+        return loose
+
     def current(self) -> dict | None:
         """The assignment a bare write goes to — the most recently updated OPEN one.
 
@@ -643,7 +665,8 @@ class AssignmentStore:
         that last line is the whole point: it is what stops a run re-fetching what it has.
         """
         open_ones = [d for d in self.all_assignments() if d.get("status") == STATUS_OPEN]
-        if not open_ones:
+        loose = self.loose_files()
+        if not open_ones and not loose:
             return None
         lines = [
             "YOUR ASSIGNMENTS (your notebook — kept in your workspace; the ONE copy):",
@@ -671,14 +694,26 @@ class AssignmentStore:
                 lines.append(f"    already gathered from: {shown}{more}")
         if len(open_ones) > assignment_limit:
             lines.append(f"  (+{len(open_ones) - assignment_limit} more open assignments)")
-        lines.append(
-            f"Work from this notebook. A source listed above was fetched when it says it was: "
-            f"inside {FRESH_FETCH_MINUTES} minutes a re-fetch is served from the notebook itself "
-            "(pass refresh=true only when you need a genuinely new copy), and an older one is "
-            "worth re-fetching only if the page changes — say why when you do. Record as you go "
-            "with add-note (what you learned + where it came from, so the next turn can write "
-            "from the finding rather than from the page); open-assignment names a new piece of "
-            "work, read-assignment re-reads the notes before you write, and close-assignment "
-            "ends the piece."
-        )
+        if loose:
+            # A STRAY NOTE IS NAMED, NEVER SILENT (2026-12-30): the notebook reads
+            # assignments/<id>.json only — free-form notes belong under notes/ in the workspace.
+            lines.append(
+                "  Not notebook documents (not read here): "
+                + ", ".join(loose[:10])
+                + (" (+more)" if len(loose) > 10 else "")
+                + " — your own notes belong under notes/ in your workspace "
+                "(e.g. notes/<beat>-sources-ranked.md); the notebook reads "
+                "assignments/<id>.json only."
+            )
+        if open_ones:
+            lines.append(
+                f"Work from this notebook. A source listed above was fetched when it says it was: "
+                f"inside {FRESH_FETCH_MINUTES} minutes a re-fetch is served from the notebook itself "
+                "(pass refresh=true only when you need a genuinely new copy), and an older one is "
+                "worth re-fetching only if the page changes — say why when you do. Record as you go "
+                "with add-note (what you learned + where it came from, so the next turn can write "
+                "from the finding rather than from the page); open-assignment names a new piece of "
+                "work, read-assignment re-reads the notes before you write, and close-assignment "
+                "ends the piece."
+            )
         return "\n".join(lines)

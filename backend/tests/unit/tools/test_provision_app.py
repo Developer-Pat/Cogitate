@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # scripts/ is at the project root; the sweep runs pytest from backend/
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))  # path-ok: locates the SOURCE tree to read source files; only DATA follows the installation root
 
+from app.domain.agent_kits.model import AgentKit
 from app.domain.collections.models import Collection, CollectionItem
 from app.domain.tools.models import Tool
 from app.domain.tools.tool_permission_models import ToolCollectionPermission
@@ -31,6 +32,7 @@ from scripts.core.provision_app import (
     ManifestError,
     provision_manifest,
     service_base_url,
+    unprovision_manifest,
     validate_manifest,
 )
 
@@ -528,6 +530,307 @@ async def test_a_declared_skill_without_fetched_text_is_refused(
         await provision_manifest(
             test_session, MANIFEST, base_url=BASE_URL, agents=["acme-reporter"]
         )
+
+
+# ── the wiring record, and the removal mirror ───────────────────────────────────
+
+
+def _bystander_manifest() -> dict[str, Any]:
+    """A second synthetic application — its rows must survive the first one's removal."""
+    tool = copy.deepcopy(MANIFEST["tools"][0])
+    tool.update({"slug": "other_read", "name": "Other Read", "path": "/api/other/read"})
+    topic = copy.deepcopy(MANIFEST["macro_topics"][0])
+    topic.update({"name": "Other Desk"})
+    topic["subtopics"] = [
+        {
+            "topic": "Other Actions",
+            "name": "Other Actions",
+            "description": "the other verbs",
+            "prompts": ["Do the other thing."],
+        }
+    ]
+    return mutated(
+        application={
+            "key": "by-stander",
+            "name": "By Stander",
+            "version": "1.0.0",
+            "description": "a second synthetic application",
+        },
+        tools=[tool],
+        kit={"name": "Other Kit", "description": "other", "builtin_tools": []},
+        macro_topics=[topic],
+        skills=[],
+    )
+
+
+async def test_provision_writes_a_wiring_record_that_unions_across_runs(
+    test_session: AsyncSession, tmp_path: Path
+) -> None:
+    record_dir = tmp_path / "provisioned"
+    await provision_manifest(test_session, MANIFEST, base_url=BASE_URL, record_dir=record_dir)
+    await test_session.flush()
+    path = record_dir / "acme-desk.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    assert record["application"] == "Acme Desk"
+    assert record["application_key"] == "acme-desk"
+    assert record["tools"] == ["acme_read", "acme_write"]
+    assert record["kit"] == "Acme Desk Kit"
+    assert record["macro_topics"] == [
+        {
+            "name": "Acme Desk",
+            "sets": [
+                {"topic": "Actions", "name": "Actions"},
+                {"topic": "Notes", "name": "Notes"},
+            ],
+        }
+    ]
+    assert record["skills"] == ["acme-skill", "acme-second"]
+    assert record["team"] is None
+    assert record["provisioned_at"] and record["updated_at"]
+
+    # a manifest that DROPS a tool still has it in the record (the union) — the
+    # orphan must stay removable
+    trimmed = mutated(tools=copy.deepcopy(MANIFEST["tools"][:1]))
+    await provision_manifest(test_session, trimmed, base_url=BASE_URL, record_dir=record_dir)
+    await test_session.flush()
+    merged = json.loads(path.read_text(encoding="utf-8"))
+    assert merged["tools"] == ["acme_read", "acme_write"]
+    assert merged["provisioned_at"] == record["provisioned_at"]
+
+
+async def test_unprovision_removes_the_records_rows_and_keeps_everything_else(
+    test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    agents_root = tmp_path / "agents"
+    monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", agents_root)
+    record_dir = tmp_path / "provisioned"
+    for agent_id, key, name in (
+        (921, "acme-reporter", "Acme Reporter"),
+        (922, "acme-second", "Acme Second"),
+    ):
+        test_session.add(
+            Agent(
+                id=agent_id,
+                name=name,
+                provider="ollama",
+                model="test-model",
+                workspace_key=key,
+                skills=["grown-skill"],
+            )
+        )
+    await test_session.flush()
+
+    with_team = mutated(
+        team={"name": "Acme Desk Team", "icon": "🧪", "description": "the acme team"}
+    )
+    await provision_manifest(
+        test_session,
+        with_team,
+        base_url=BASE_URL,
+        agents=["acme-reporter", "acme-second"],
+        skill_texts=SKILL_TEXTS,
+        record_dir=record_dir,
+    )
+    await provision_manifest(
+        test_session, _bystander_manifest(), base_url=BASE_URL, record_dir=record_dir
+    )
+    await test_session.flush()
+    acme_kit = (
+        await test_session.execute(
+            select(Collection).where(Collection.name == "Acme Desk Kit")
+        )
+    ).scalars().one()
+
+    record = json.loads((record_dir / "acme-desk.json").read_text(encoding="utf-8"))
+    removed = await unprovision_manifest(test_session, record)
+    await test_session.flush()
+
+    assert removed["tools"]["removed"] == ["acme_read", "acme_write"]
+    assert removed["tools"]["missing"] == []
+    assert removed["kit"] == {"name": "Acme Desk Kit", "removed": True}
+    assert removed["macros"][0]["meta_topic_removed"] is True
+    assert removed["macros"][0]["sets_removed"] == ["Actions", "Notes"]
+    assert removed["macros"][0]["sets_missing"] == []
+    assert [entry["removed"] for entry in removed["skills"]] == [
+        ["acme-skill", "acme-second"],
+        ["acme-skill", "acme-second"],
+    ]
+    assert removed["team"] == {
+        "name": "Acme Desk Team",
+        "removed": ["Acme Reporter", "Acme Second"],
+        "kept": True,
+    }
+
+    # the acme rows are gone …
+    assert (
+        await test_session.execute(
+            select(func.count()).select_from(Tool).where(Tool.slug.like("acme_%"))
+        )
+    ).scalar_one() == 0
+    assert (
+        await test_session.execute(select(Collection).where(Collection.id == acme_kit.id))
+    ).scalars().first() is None
+    assert (
+        await test_session.execute(
+            select(func.count())
+            .select_from(AgentKit)
+            .where(AgentKit.kit_id == acme_kit.id)
+        )
+    ).scalar_one() == 0
+    assert (
+        await test_session.execute(
+            select(func.count())
+            .select_from(ToolCollectionPermission)
+            .where(ToolCollectionPermission.collection_id == acme_kit.id)
+        )
+    ).scalar_one() == 0
+    assert (
+        await test_session.execute(select(MetaTopic).where(MetaTopic.name == "Acme Desk"))
+    ).scalars().first() is None
+    assert (
+        await test_session.execute(
+            select(func.count()).select_from(MacroSet).where(MacroSet.topic.in_(["Actions", "Notes"]))
+        )
+    ).scalar_one() == 0
+    for key in ("acme-reporter", "acme-second"):
+        skills_dir = agents_root / key / "skills"
+        assert not (skills_dir / "acme-skill.skill.md").exists()
+        assert not (skills_dir / "acme-second.skill.md").exists()
+        assert not (skills_dir / ".desk-skills.json").exists()
+    assert [entry["agent"] for entry in removed["skills"]] == [
+        "Acme Reporter (921)",
+        "Acme Second (922)",
+    ]
+    team = (
+        await test_session.execute(
+            select(Collection).where(Collection.name == "Acme Desk Team")
+        )
+    ).scalars().one()
+    assert (
+        await test_session.execute(
+            select(func.count())
+            .select_from(CollectionItem)
+            .where(CollectionItem.collection_id == team.id)
+        )
+    ).scalar_one() == 0
+    # the grown skill is kept
+    acme_reporter = await test_session.get(Agent, 921)
+    assert acme_reporter is not None and acme_reporter.skills == ["grown-skill"]
+
+    # … and the bystander application's rows survive untouched
+    other = (
+        await test_session.execute(select(Tool).where(Tool.slug == "other_read"))
+    ).scalars().one()
+    other_kit = (
+        await test_session.execute(select(Collection).where(Collection.name == "Other Kit"))
+    ).scalars().one()
+    grant = (
+        await test_session.execute(
+            select(ToolCollectionPermission).where(
+                ToolCollectionPermission.collection_id == other_kit.id
+            )
+        )
+    ).scalars().one()
+    assert other.id.replace("-", "") == grant.tool_id
+    assert (
+        await test_session.execute(select(MetaTopic).where(MetaTopic.name == "Other Desk"))
+    ).scalars().one() is not None
+    assert (
+        await test_session.execute(
+            select(MacroSet).where(MacroSet.topic == "Other Actions")
+        )
+    ).scalars().one() is not None
+
+    # a second removal is a no-op, not an error
+    again = await unprovision_manifest(test_session, record)
+    await test_session.flush()
+    assert again["tools"] == {"removed": [], "missing": ["acme_read", "acme_write"]}
+    assert again["kit"] == {"name": "Acme Desk Kit", "removed": False}
+    assert again["macros"][0]["meta_topic_removed"] is False
+    assert again["macros"][0]["sets_removed"] == []
+    assert again["macros"][0]["sets_missing"] == ["Actions", "Notes"]
+    assert all(entry.get("skipped") for entry in again["skills"])
+    assert again["team"]["removed"] == []
+
+
+async def test_unprovision_with_agents_narrows_skills_and_team_to_those_agents(
+    test_session: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    agents_root = tmp_path / "agents"
+    monkeypatch.setattr("app.domain.agents.workspace.AGENTS_ROOT", agents_root)
+    record_dir = tmp_path / "provisioned"
+    for agent_id, key, name in (
+        (931, "acme-reporter", "Acme Reporter"),
+        (932, "acme-second", "Acme Second"),
+    ):
+        test_session.add(
+            Agent(
+                id=agent_id,
+                name=name,
+                provider="ollama",
+                model="test-model",
+                workspace_key=key,
+            )
+        )
+    await test_session.flush()
+    with_team = mutated(
+        team={"name": "Acme Desk Team", "icon": "🧪", "description": "the acme team"}
+    )
+    await provision_manifest(
+        test_session,
+        with_team,
+        base_url=BASE_URL,
+        agents=["acme-reporter", "acme-second"],
+        skill_texts=SKILL_TEXTS,
+        record_dir=record_dir,
+    )
+    await test_session.flush()
+    record = json.loads((record_dir / "acme-desk.json").read_text(encoding="utf-8"))
+
+    removed = await unprovision_manifest(test_session, record, agents=["acme-reporter"])
+    await test_session.flush()
+
+    # only Acme Reporter's skills and team membership went; the other keeps theirs
+    assert [entry["agent"] for entry in removed["skills"]] == ["Acme Reporter (931)"]
+    assert removed["team"]["removed"] == ["Acme Reporter"]
+    assert not (agents_root / "acme-reporter" / "skills" / "acme-skill.skill.md").exists()
+    assert (agents_root / "acme-second" / "skills" / "acme-skill.skill.md").is_file()
+    other = await test_session.get(Agent, 932)
+    assert other is not None and "acme-skill" in (other.skills or [])
+
+
+async def test_unprovision_never_removes_a_builtin_tool_row(
+    test_session: AsyncSession,
+) -> None:
+    builtin = Tool(
+        id="b" * 32,
+        name="Builtin Widget",
+        slug="builtin_widget",
+        description="a shipped tool",
+        type="builtin",
+        is_builtin=True,
+        config_schema={},
+        arguments_schema={},
+        capability="safe",
+        tags=[],
+        is_active=True,
+    )
+    test_session.add(builtin)
+    await test_session.flush()
+    record = {
+        "application": "Acme Desk",
+        "tools": ["builtin_widget"],
+        "kit": None,
+        "macro_topics": [],
+        "team": None,
+        "agents": [],
+    }
+    removed = await unprovision_manifest(test_session, record)
+    assert removed["tools"] == {"removed": [], "missing": ["builtin_widget"]}
+    still = (
+        await test_session.execute(select(Tool).where(Tool.slug == "builtin_widget"))
+    ).scalars().one()
+    assert still.is_builtin is True
 
 
 async def test_a_refused_manifest_writes_nothing(test_session: AsyncSession) -> None:

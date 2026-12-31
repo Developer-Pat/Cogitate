@@ -244,6 +244,81 @@ async def test_a_local_offer_names_a_server_not_a_model(test_session, keyed):
     assert "no offer meets" in match.reason
 
 
+async def _local_install(db, *, model: str = "LFM2.5-2.6B-Q4_K_M"):
+    """A local-model install: the llama row IS the default (its config names the model) + the
+    local offer pick (which names no model)."""
+    llama = _provider(
+        "llama-host-docker-internal", "llama", "http://host.docker.internal:8080/v1"
+    )
+    llama.is_default = True
+    llama.config = {"default_model": model}
+    db.add(llama)
+    await db.flush()
+    db.add(
+        _pick(
+            "llama-local",
+            provider_name="llama",
+            model_id=None,
+            sort_order=70,
+            tier="grab bag",
+            needs_kind="local",
+            needs_env=None,
+        )
+    )
+    await db.commit()
+    return llama
+
+
+async def test_the_installs_own_chat_model_can_meet_the_need_when_no_offer_does(
+    test_session, keyed
+):
+    """A local-model install: the offer names no model, the model the install runs is a candidate.
+
+    Measured 2026-12-31 (the desk image's first boot): provision.sh waited for a chat model, a
+    local model resolved, and every reporter package was refused — "no model meets the package's
+    model need" — because the offers walk skips a `local` offer. The model the install actually
+    answers chat with (the adopted model on its provider row) is a candidate under the same facts.
+    """
+    await _bare(test_session)
+    await _local_install(test_session)
+
+    match = await match_agent_model(
+        test_session, ModelRequirement(tools=True, context=32_000, thinking="none")
+    )
+
+    assert match.service == ("llama-host-docker-internal", "LFM2.5-2.6B-Q4_K_M")
+    assert match.offers[0].key == "llama-local" and match.offers[0].chosen is False
+    assert match.offers[-1].chosen is True
+    assert match.offers[-1].provider == "llama-host-docker-internal"
+
+
+async def test_the_installs_chat_model_is_excluded_by_a_failing_fact(test_session, keyed):
+    await _bare(test_session)
+    llama = await _local_install(test_session)
+    test_session.add(_cache(llama.id, "LFM2.5-2.6B-Q4_K_M", function_calling=False))
+    await test_session.commit()
+
+    match = await match_agent_model(test_session, ModelRequirement(tools=True))
+
+    assert match.service is None
+    assert "tool calling" in match.reason
+    assert "no offer meets the requirement" in match.reason
+
+
+async def test_an_offer_still_outranks_the_installs_chat_model(test_session, keyed):
+    await _bare(test_session)
+    deepseek = _provider("deepseek")
+    test_session.add(deepseek)
+    await test_session.flush()
+    test_session.add(_pick("deepseek-flash", provider_name="deepseek", sort_order=10))
+    await _local_install(test_session)
+
+    match = await match_agent_model(test_session, ModelRequirement(tools=True))
+
+    assert match.service == ("deepseek", "deepseek-flash")
+    assert match.offers[0].chosen is True
+
+
 async def test_a_small_context_window_fails_the_need(test_session, keyed):
     await _bare(test_session)
     deepseek, _ = await _two_offers(test_session)

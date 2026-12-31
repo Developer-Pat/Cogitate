@@ -5,7 +5,7 @@ subtopic: Setup
 order: 0
 confidence: high
 created: 2026-11-18
-updated: 2026-12-25
+updated: 2026-12-31
 verified: 2026-12-25
 tags: [domain/help]
 ---
@@ -31,10 +31,10 @@ route.
 
 ```bash
 # A release copy: no git, no key, no account. Get the tarball and its .sha256
-# from https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.8, check the
+# from https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.9, check the
 # download, then unpack it.
-sha256sum -c cogitate-0.1.8.tar.gz.sha256
-tar xzf cogitate-0.1.8.tar.gz && cd cogitate-0.1.8
+sha256sum -c cogitate-0.1.9.tar.gz.sha256
+tar xzf cogitate-0.1.9.tar.gz && cd cogitate-0.1.9
 
 ./cogitate.sh install
 ```
@@ -211,6 +211,8 @@ index that needs a dialect-specific form declares its Postgres shape, which SQLi
 
 ## Honest limits
 
+- **Extreme alpha ware.** The aim is an install that works on the first pass, and a first run can still
+  meet a gap — the section below lists the ones worth knowing.
 - **Exa needs an ACP agent runtime** (Hermes by default). It is not installed by `./cogitate.sh install`,
   and nothing pretends otherwise.
 - **Image generation needs ComfyUI**, installed and running separately — the app does not bundle a diffusion
@@ -220,17 +222,30 @@ index that needs a dialect-specific form declares its Postgres shape, which SQLi
 - **No API keys ship, and none are needed to start.** A key, or a local model server, is what makes an agent
   answer.
 
+## When something goes wrong
+
+Most failures name what to fix — a readiness item with its page, an error with the provider and model, an
+install refusal with its reason. These are the ones worth knowing; none of them ends in a reinstall.
+
+| What you see | What it means | What to do |
+|---|---|---|
+| A chat turn fails naming a **model** — `… model name=… failed to load`, or `Provider server error — Wait and retry` | The turn failed on the model the agent's row carries; the message names the provider and the model. A model server refuses a model it cannot load (most often one too large for the machine's memory) or one it does not serve. | Pick a model the server can load — **Setup → Local LLM** (`/setup?tab=local`) or **Setup → Default Model** (`/setup?tab=model`). A shipped agent that followed the install's model moves with it; an agent you set on its own model at **Agent Profiles** (`/agent-profiles`) keeps your choice — edit it there (**Provider Settings** → **Save Profile**). |
+| `./cogitate.sh verify` says READY, but **the Agents page is empty** | The shipped agent arrives once a chat model resolves; a keyless boot has no agent yet, by design. | Accept a model (Express, or the Default Model tab) — the seed runs the moment a model resolves, no restart. |
+| An **agent package install is refused** — `no model meets the package's model need` (the news desk image's first boot logs it as `provisioning FAILED` in `/state/desk/provision.log`) | A package declares what it needs from the model that powers it (tool calling, a context-window minimum, a thinking ceiling). The install matches that need against what it can dial — the keyed setup picks in their order, then the model the install answers chat with — and the refusal lists every candidate it excluded, with why. | Give the install a keyed provider on **Setup → Express** (`/setup?tab=express`) — the picks marked strong are the tested ones — or point Local LLM at a model whose recorded facts meet the need; the refusal names the failed fact. On the news desk image, the first-boot provisioning retries on the next boot of the container. |
+| **Exa** reads inactive, or `'hermes' is not on PATH` | Exa runs on an external agent runtime (Hermes) that neither the install nor the container image carries. The readiness item is reported and never counted. | Leave it inactive, or install the runtime and run `scripts/core/activate_exa.py` (step 4). |
+| A service did not come up, or a page cannot reach the API | The launcher's own logs say why. | `./cogitate.sh status` names what is running and any stale PID file; `./cogitate.sh logs` prints the tail of `backend/logs/console.log`. |
+
 ## Uninstall — `./cogitate.sh uninstall`
 
 Installing puts about 1.2 GB of git-ignored state in the tree — `.venv`, `frontend/node_modules`, the
 production build and the logs — and the first start adds the installation's own data: `cogitate.db`,
-`data/`, each agent's workspace, `.env`. The command has two tiers, and the default is the one that
-cannot destroy anything:
+`data/`, each agent's workspace, `agent-archive/` (the career records of uninstalled agents), `.env`.
+The command has two tiers, and the default is the one that cannot destroy anything:
 
 ```bash
 ./cogitate.sh uninstall --dry-run   # list both tiers with sizes, change nothing
 ./cogitate.sh uninstall             # the toolchain only; asks once, in a terminal
-./cogitate.sh uninstall --purge     # ALSO the database, data/, agents' workspaces and .env — no undo
+./cogitate.sh uninstall --purge     # ALSO the database, data/, agents' workspaces, agent-archive/ and .env — no undo
 ```
 
 The toolchain tier (`.venv`, `frontend/node_modules`, `frontend/dist`, the logs, `.pids/`) is rebuilt by

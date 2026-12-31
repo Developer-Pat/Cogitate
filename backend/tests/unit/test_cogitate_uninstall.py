@@ -35,7 +35,7 @@ TOOLCHAIN = [
     "backend/logs",
     ".pids",
 ]
-DATA = [".env", "cogitate.db", "data", ".hermes", ".exa-workspace"]
+DATA = [".env", "cogitate.db", "data", ".hermes", ".exa-workspace", "agent-archive"]
 
 pytestmark = pytest.mark.skipif(
     shutil.which("bash") is None or not SCRIPT.is_file(),

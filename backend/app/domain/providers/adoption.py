@@ -134,6 +134,12 @@ async def adopt_model(
 
     log = [f"provider: {row.name} (row #{row.id})"]
 
+    # What answered chat BEFORE this press — the seeded agents' (provider, model) is compared to
+    # this after the write: one that still followed the install's model moves with it.
+    from app.domain.agents.shipped import resolve_chat_service
+
+    previous_chat, _ = await resolve_chat_service(db)
+
     # The model rides the row: the resolver's last rung reads `config.default_model`.
     config = dict(row.config) if isinstance(row.config, dict) else {}
     if config.get("default_model") != model:
@@ -165,8 +171,11 @@ async def adopt_model(
 
     # The value's consumer: a chat model is what the shipped agents waited for.
     try:
-        from app.domain.agents.shipped import seed_shipped_agents
+        from app.domain.agents.shipped import repoint_seeded_agents, seed_shipped_agents
 
+        for line in await repoint_seeded_agents(db, previous_chat, (row.name, model)):
+            log.append(line)
+        await db.commit()
         for outcome in await seed_shipped_agents(db):
             log.append(f"news desk — {outcome.describe()}")
     except Exception as exc:  # a setup step must not fail on a seed

@@ -17,10 +17,12 @@ const DEFAULT_META_TOPIC_NAME = 'System Guide';
 export const PERSONAL_META_TOPIC_ID = -1;
 
 /** The per-agent F-key selection the API serves with the meta topics
- * (`personal_selection`, when `agent_id` is passed). */
+ * (`personal_selection`, when `agent_id` is passed). `mapping_index` is the M-key pick
+ * inside a shared (DB) meta topic; null/absent = 0. */
 export interface PersonalSelection {
   meta_topic_id: number | null;
   set: string | null;
+  mapping_index?: number | null;
   updated_at?: string | null;
 }
 
@@ -44,7 +46,8 @@ export function applyPersonalSelection(
     return { selectedId: PERSONAL_META_TOPIC_ID, mappingIndex: idx };
   }
   if (rawId !== null && metaTopics.some((mt) => mt.id === rawId)) { // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
-    return { selectedId: rawId, mappingIndex: 0 };
+    const picked = selection.mapping_index ?? 0;
+    return { selectedId: rawId, mappingIndex: Number.isInteger(picked) && picked > 0 ? picked : 0 };
   }
   return null;
 }
@@ -63,14 +66,17 @@ function persistAgentSelection(
   agentId: string | null,
   metaTopicId: number | null,
   set: string | null,
+  mappingIndex?: number | null,
 ): void {
   if (surface !== 'agent' || !agentId) return;
   const numeric = parseInt(agentId, 10);
   if (isNaN(numeric)) return;
+  const body: Record<string, unknown> = { agent_id: numeric, meta_topic_id: metaTopicId, set };
+  if (typeof mappingIndex === 'number') body.mapping_index = mappingIndex;
   void fetch('/api/v1/macros/agent-selection', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ agent_id: numeric, meta_topic_id: metaTopicId, set }),
+    body: JSON.stringify(body),
   }).catch(() => {
     // A failed write-through leaves localStorage as the fallback — not an error state.
   });
@@ -264,7 +270,13 @@ export const useSystemMacrosStore = create<SystemMacrosState>((set, get) => ({
     set({ selectedMappingIndex: index });
     const state = get();
     if (state.surface !== 'agent' || !state.agentId) return;
-    if (state.selectedMetaTopicId !== PERSONAL_META_TOPIC_ID) return;
+    if (state.selectedMetaTopicId === null) return;
+    if (state.selectedMetaTopicId !== PERSONAL_META_TOPIC_ID) {
+      // THE SHARED-TOPIC WRITE-THROUGH (2026-12-30): an M-key pick inside a DB meta
+      // topic used to live in memory only, so a reload reset it to M1. Carry the index.
+      persistAgentSelection(state.surface, state.agentId, state.selectedMetaTopicId, null, index);
+      return;
+    }
     const personal = state.metaTopics.find((mt: any) => mt.id === PERSONAL_META_TOPIC_ID); // eslint-disable-line @typescript-eslint/no-explicit-any -- legacy-any
     const mappings = personal && Array.isArray(personal.topic_mappings) ? personal.topic_mappings : null;
     const mapping = mappings ? mappings[index] : null;
@@ -361,7 +373,7 @@ export const useSystemMacrosStore = create<SystemMacrosState>((set, get) => ({
     set({ selectedMetaTopicId: id, selectedMappingIndex: 0 });
     // THE WRITE-THROUGH (D-5): a pick is the agent's selection too.
     if (surface === 'agent' && id !== null) {
-      persistAgentSelection(surface, get().agentId, id, null);
+      persistAgentSelection(surface, get().agentId, id, null, 0);
     }
   },
 

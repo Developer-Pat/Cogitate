@@ -883,6 +883,11 @@ async def set_default_provider(
 
     try:
         logger.info(f"📥 Received request: provider_id={request.provider_id}, model={request.model}")
+
+        # What answered chat BEFORE this write — a seeded agent still on that pair follows it.
+        from app.domain.agents.shipped import resolve_chat_service
+
+        previous_chat, _ = await resolve_chat_service(db)
         
         # First, unset any existing default
         await db.execute(
@@ -937,10 +942,14 @@ async def set_default_provider(
         # the only other seeding caller was app startup — so a model configured in the browser
         # left the Agents page empty until a restart nobody had a reason to expect. Idempotent:
         # an install that already has its agents reports that and re-creates nothing.
-        from app.domain.agents.shipped import seed_shipped_agents
+        from app.domain.agents.shipped import repoint_seeded_agents, seed_shipped_agents
 
         await db.commit()
         try:
+            new_chat, _ = await resolve_chat_service(db)
+            for line in await repoint_seeded_agents(db, previous_chat, new_chat):
+                logger.info("news desk — %s", line)
+            await db.commit()
             for outcome in await seed_shipped_agents(db):
                 logger.info("news desk — %s", outcome.describe())
         except Exception as exc:  # a setup step must not fail on a seed

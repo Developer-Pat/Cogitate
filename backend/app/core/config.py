@@ -295,7 +295,7 @@ class Settings(BaseSettings):
 
     # Application
     app_name: str = "Cogitate"
-    app_version: str = "0.1.8"
+    app_version: str = "0.1.9"
     debug: bool = True
     environment: str = "development"  # development, staging, production
 

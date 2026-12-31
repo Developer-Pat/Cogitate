@@ -5,8 +5,8 @@ category: design
 order: 6
 confidence: high
 created: 2026-12-23
-updated: 2026-12-25
-verified: 2026-12-25
+updated: 2026-12-30
+verified: 2026-12-30
 tags: [type/dev-notes, domain/design, domain/agents, status/active]
 ---
 
@@ -174,6 +174,18 @@ the desk's macro topic and the `team` block. `scripts/core/provision_app.py --ap
 grants, the macro topics, the team (find-or-create the agent-typed collection by
 name, add the resolved `--agents`) and the kit attachment, idempotently.
 
+**What it installs, it records.** `data/provisioned/<application-key>.json` names the tools,
+the kit, the macro topics (with their sets), the skills, the team and the agents. The record
+unions across re-provisions, so a name the application later stops declaring stays in it.
+**`--remove`** reads the record — not the manifest — and deletes exactly those rows: the http
+tool rows with their member rows and grants, the kit collection with its agent attachments,
+the macro topics and their sets, the desk skills each workspace's `.desk-skills.json` record
+owns, and the named agents' team membership. A builtin tool, a collection or a skill the
+record never named survives; the team collection itself is kept (it may hold members the user
+added). With no record (a wiring installed before records existed) `--remove` falls back to
+what the manifest declares now. Removal is idempotent, and `--agents` narrows the skills and
+team half to those agents.
+
 ## Identity at the boundary — the staff roster
 
 An application's records must outlive the agents that work for it: a filing, a
@@ -201,7 +213,7 @@ bio, face, kind, source) and is returned the `staff_id`; the host stores it in t
 agent's workspace as its credential to the desk. **The claim is keyed on the handle
 — one card per handle**: a claim finds the handle's card (an active card first, then
 the oldest) and refreshes its public fields (name, bio, face, kind, source), so
-reinstalling from any source — a repo URL, a clone path, a tarball path — re-claims
+reinstalling from any source — a repo URL, a clone path — re-claims
 the same record and history does not split. The desk seeds the handle cards (`bob`,
 `lois`, `larry`, `desk-check`, source `desk`), so the first install refreshes the
 seeded card rather than minting a second one. **A package never carries a durable
@@ -227,8 +239,9 @@ data only.
 
 ## Install and uninstall — the host transaction
 
-`install(source) → outcome`, where `source` is a git URL with a tag or commit,
-a tarball path or URL, or a local directory:
+`install(source) → outcome`, where `source` is a git URL with a tag or commit, or a
+local directory (`open_source` reads a directory in place and clones a URL; a tarball is
+extracted first — no tarball source is read):
 
 1. Fetch to a temp directory; verify the checksum when the source carries one.
 2. Read and validate the manifest — format version, `requires`, kit names.

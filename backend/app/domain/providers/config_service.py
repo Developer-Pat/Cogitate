@@ -389,8 +389,12 @@ class ProviderConfigService:
 
         from app.domain.providers.env_key_store import env_key_store
         provider_type = provider.provider_type
-        if env_key_store.env_var_for(provider_type):
-            env_key_store.set_key(provider_type, api_key)
+        # A key write that stores NOTHING must not answer 204 (measured 2026-12-31: a llama-typed
+        # row answered 204, `api_key_configured` stayed false and .env was unchanged). The managed
+        # twin (PUT /providers/managed/{id}/key) already refuses with 400 — this is the one path.
+        if not env_key_store.env_var_for(provider_type):
+            raise ValueError(f"No env var mapped for provider type {provider_type}")
+        env_key_store.set_key(provider_type, api_key)
 
         await db.flush()
         await db.refresh(provider)

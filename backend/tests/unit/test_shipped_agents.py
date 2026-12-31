@@ -31,6 +31,7 @@ from app.domain.agents.shipped import (
     DEFERRED,
     INVALID,
     PRESENT,
+    repoint_seeded_agents,
     seed_shipped_agents,
 )
 from app.domain.tools.models import Tool
@@ -689,3 +690,84 @@ def test_every_package_the_repo_ships_is_readable():
             assert (source / "assets" / "agent-images" / package.face).is_file(), (
                 f"{key} names face {package.face!r}, which the curated pool does not carry"
             )
+
+
+async def test_a_re_picked_model_moves_the_seeded_agent_that_followed_it(seed_dir, test_session):
+    """Re-pick: a seeded agent still on the previous install model follows the new one.
+
+    Measured 2026-12-31 (container walk): the Local LLM tab re-adopt rewrote every capability
+    chain and the page read "This install is ready.", while the seeded agent stayed pinned to the
+    OLD model and the next turn failed naming it.
+    """
+    await _clear_providers(test_session)
+    await _default_row(test_session, name="llama-a", model="model-a")
+    write_package(seed_dir, "follower", name="Follower")
+    outcomes = await seed_shipped_agents(test_session)
+    assert [o.status for o in outcomes] == [CREATED]
+
+    moved = await repoint_seeded_agents(
+        test_session, ("llama-a", "model-a"), ("llama-b", "model-b")
+    )
+    await test_session.commit()
+
+    agent = (await test_session.execute(select(Agent))).scalars().one()
+    assert (agent.provider, agent.model) == ("llama-b", "model-b")
+    assert any("followed the install's model" in line for line in moved)
+
+
+async def test_a_seeded_agent_on_its_own_model_is_left_alone(seed_dir, test_session):
+    await _clear_providers(test_session)
+    await _default_row(test_session, name="llama-a", model="model-a")
+    write_package(seed_dir, "solo", name="Solo")
+    await seed_shipped_agents(test_session)
+    agent = (await test_session.execute(select(Agent))).scalars().one()
+    agent.provider, agent.model = "mine", "my-model"
+    await test_session.commit()
+
+    moved = await repoint_seeded_agents(
+        test_session, ("llama-a", "model-a"), ("llama-b", "model-b")
+    )
+    await test_session.commit()
+
+    await test_session.refresh(agent)
+    assert (agent.provider, agent.model) == ("mine", "my-model")
+    assert any("left on mine/my-model" in line for line in moved)
+
+
+async def test_repointing_with_no_previous_model_does_nothing(seed_dir, test_session):
+    await _clear_providers(test_session)
+    await _default_row(test_session, name="llama-a", model="model-a")
+    write_package(seed_dir, "first", name="First")
+    await seed_shipped_agents(test_session)
+
+    assert await repoint_seeded_agents(test_session, None, ("llama-b", "model-b")) == []
+    assert await repoint_seeded_agents(
+        test_session, ("llama-a", "model-a"), ("llama-a", "model-a")
+    ) == []
+
+    agent = (await test_session.execute(select(Agent))).scalars().one()
+    assert (agent.provider, agent.model) == ("llama-a", "model-a")
+
+
+async def test_adopting_another_model_moves_the_seeded_agent_through_the_press(
+    seed_dir, test_session
+):
+    """The Local LLM tab's own write path: previous chat answer captured, the agent follows."""
+    from app.domain.providers.adoption import adopt_model
+
+    await _clear_providers(test_session)
+    await _default_row(test_session, name="llama-a", model="model-a")
+    write_package(seed_dir, "presser", name="Presser")
+    await seed_shipped_agents(test_session)
+
+    log = await adopt_model(
+        test_session,
+        provider_type="llama",
+        model="model-b",
+        provider_name="llama-b",
+        base_url="http://127.0.0.1:19999/v1",
+    )
+
+    agent = (await test_session.execute(select(Agent))).scalars().one()
+    assert (agent.provider, agent.model) == ("llama-b", "model-b")
+    assert any("followed the install's model" in line for line in log)

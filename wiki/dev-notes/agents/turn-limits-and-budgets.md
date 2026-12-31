@@ -205,6 +205,16 @@ sentence marked `stopped_without_answer` (`NOTHING TO SHOW` in the log) rather t
 transcript empty. Read the account line before reading a thin turn as a limit firing, because no
 limit did.
 
+**The round budget is told to the model, every round.** The cap used to be invisible to the
+agent — nothing in the conversation said how many rounds a turn had, so a model planned a walk
+longer than the turn could hold and met the cap mid-checklist (a live beat-buildout spent all five
+rounds on probing and filing and stopped one artefact short). After every round's tool results
+`router._execute_tools` appends one `[System: ...]` line from `turn_config.tool_round_notice(round,
+total)`: which round this was, how many remain, that independent calls can be batched in one round,
+and that the last round is followed by the one answer with the tools withheld. The total the model
+is told is `loop_rounds()`, so the main loop and the deep pass say the same number. Round 1's own
+request carries no line — no round has run yet.
+
 ## How to check any of this
 
 ```
@@ -255,6 +265,7 @@ zero invented for them.
 | the definitions, the copy, and the account's record of a stop | `tests/unit/test_hard_limits.py` |
 | the plug through the REAL stream — frame, order, partial, no further call | `tests/unit/test_hard_limit_stop.py` |
 | the answer pass — the extra call, its shape (no tools), the answer on the row, the empty case | `tests/unit/test_answer_pass.py` |
+| the visible round budget — the line each round, its numbers, the last round | `tests/unit/test_tool_round_budget.py` |
 | the soft lines, the note and its metadata | `tests/unit/test_soft_limits.py` |
 | one writer for the budget + the log line | `tests/unit/test_one_budget_writer.py`, `tests/unit/test_effective_budget_log.py` |
 | the cost limit stating it is inactive | `tests/unit/providers/test_cost_limit_inactive.py` |

@@ -2,7 +2,7 @@
 title: Shallow-Agent Provisioning — the Workspace-First Partition
 type: dev-note
 created: 2026-09-02
-updated: 2026-12-15
+updated: 2026-12-30
 status: current
 tags: [type/dev-note, domain/agents]
 ---
@@ -41,6 +41,10 @@ Three tiers, three homes — nothing drifts, nothing drops:
      already fetched. It is the one store that survives a TURN — a follow-up re-opens the
      assignment instead of re-gathering it — and the current one is DERIVED (the most
      recently updated open one), never a stored pointer. See "the notebook" below.
+   - `notes/` — the agent's OWN free-form notes (ranked source notes, sweep notes), written
+     with `file-manager`; the desk's `managing-news-sources` skill names the shape
+     (`notes/<beat>-sources-ranked.md`). Declared by a convention, not created at scaffold;
+     the notebook is the prompt's record, `notes/` is the agent's writing.
    - `agent.json` — the derived REGISTRY manifest (no persona copy;
      it is a manifest, not a content store)
 3. **Secrets → server-side only, OUTSIDE the workspace.** Anything
@@ -86,6 +90,12 @@ Two rules the code enforces, both copied from the stores above because each was 
 once: a notebook that cannot be parsed is a LOUD refusal (`AssignmentUnreadable`) rather than
 an empty read that would arm the next write to erase it, and an id is validated strictly —
 it arrives from a model and becomes a FILENAME inside the agent's folder.
+
+**The notebook stays JSON-only.** A markdown file dropped in `assignments/` through
+`file-manager` is not a notebook document (Larry wrote `assignments/omaha-nebraska.md` that
+way) — the digest NAMES any such stray file ("Not notebook documents (not read here): …")
+and points at `notes/`, so a misplaced note is never silent and the agent's prose has one
+stated home (`AssignmentStore.loose_files`).
 
 **The grant, not the tier, is what reaches a kitted agent.** A kit IS the surface: a
 kitted agent (Bob and Lois own `Workspace` + `Online Search`) sees a tool only once

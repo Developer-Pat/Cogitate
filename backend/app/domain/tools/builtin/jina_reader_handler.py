@@ -8,6 +8,7 @@ No API key required - uses the free r.jina.ai endpoint.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Dict
 
 import httpx
@@ -70,6 +71,23 @@ def _preamble_warning(content: str) -> str | None:
         if line.strip().lower().startswith("warning:"):
             return line.split(":", 1)[1].strip()
     return None
+
+
+# The reader reports the TARGET's HTTP status in its `Warning:` line —
+# `Warning: Target URL returned error 404: Not Found` — while the reader's own response is a
+# 200 carrying the site's error-page chrome. Measured live against r.jina.ai on 2026-12-30: a
+# ketv.com URL that does not exist answered 200, 3,528 characters, with that warning line and
+# the site's "Page not found." furniture, so `content_length` was healthy and only the warning
+# said 404. A caller reading `success` reported a 404 page as a read (Larry's sweep).
+_TARGET_STATUS_RE = re.compile(r"target url returned error (\d{3})", re.IGNORECASE)
+
+
+def _target_status(warning: str | None) -> int | None:
+    """The TARGET page's HTTP status as the reader reported it — or None if it said nothing."""
+    if not warning:
+        return None
+    match = _TARGET_STATUS_RE.search(warning)
+    return int(match.group(1)) if match else None
 
 
 def _declared_length(response: object) -> int | None:
@@ -183,7 +201,7 @@ class JinaReaderTool:
     # again. (Measured: three live runs of one request re-fetched the same three URLs every
     # time — 117,352 characters, the whole turn's cost — 11 minutes apart on the third.)
     needs_workspace = True
-    description = "Fetch a WEB URL (http/https) and convert it to LLM-friendly markdown (no API key needed) — local file:// paths need file-manager/doc-reader instead. A URL you fetched recently is served from your notebook instead of the web (pass refresh=true for a genuinely new copy). The reader may return a CACHED or PARTIALLY RENDERED page, so check the result's `warning` and compare `content_length` with `declared_length` before trusting data you depend on"
+    description = "Fetch a WEB URL (http/https) and convert it to LLM-friendly markdown (no API key needed) — local file:// paths need file-manager/doc-reader instead. A URL you fetched recently is served from your notebook instead of the web (pass refresh=true for a genuinely new copy). A target that answers 4xx/5xx returns `success: false` with `target_status` (the reader still renders the site's error page). The reader may return a CACHED or PARTIALLY RENDERED page, so check the result's `warning` and compare `content_length` with `declared_length` before trusting data you depend on"
     tags = [
         "op:read",
         "op:fetch",
@@ -316,6 +334,31 @@ class JinaReaderTool:
                 response.raise_for_status()
                 content = response.text
 
+            # THE TARGET'S OWN STATUS (2026-12-30): the reader answers 200 around a 4xx/5xx
+            # target and names the status only in its `Warning:` line. A dead path is not a
+            # read — refuse it before the page chrome is billed as content.
+            warning = _preamble_warning(content)
+            target_status = _target_status(warning)
+            if target_status is not None and target_status >= 400:
+                logger.warning(
+                    "Jina Reader: target returned HTTP %d for '%s'", target_status, url,
+                )
+                return {
+                    "success": False,
+                    "url": url,
+                    "target_status": target_status,
+                    "warning": warning,
+                    "error": (
+                        f"'{url}' returned HTTP {target_status} — the reader rendered the "
+                        f"site's error page, not the page you asked for."
+                    ),
+                    "error_type": "TargetHTTPError",
+                    "user_message": (
+                        f"That URL answered HTTP {target_status}: a dead path. Record it and "
+                        "do not fetch it again — pick a different source."
+                    ),
+                }
+
             if not content or len(content.strip()) < 50:
                 return {
                     "success": False,
@@ -393,10 +436,11 @@ class JinaReaderTool:
             if usage_tokens and str(usage_tokens).isdigit():
                 result["usage_tokens"] = int(usage_tokens)
 
-            warning = _preamble_warning(content)
             if warning:
                 result["warning"] = warning
                 logger.warning("Jina Reader: the service warned on '%s': %s", url, warning)
+            if target_status is not None:
+                result["target_status"] = target_status
 
             logger.info(
                 f"Jina Reader: fetched '{url}' ({len(content)} chars"

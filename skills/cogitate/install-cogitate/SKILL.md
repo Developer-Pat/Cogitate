@@ -51,10 +51,10 @@ Two facts that decide how you work here:
    on the box:
 
    ```bash
-   # cogitate-0.1.8.tar.gz and its .sha256, from
-   # https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.8
-   sha256sum -c cogitate-0.1.8.tar.gz.sha256
-   tar xzf cogitate-0.1.8.tar.gz && cd cogitate-0.1.8
+   # cogitate-0.1.9.tar.gz and its .sha256, from
+   # https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.9
+   sha256sum -c cogitate-0.1.9.tar.gz.sha256
+   tar xzf cogitate-0.1.9.tar.gz && cd cogitate-0.1.9
    ```
 
    Working on the code instead: `git clone https://github.com/Developer-Pat/Cogitate.git && cd Cogitate`
@@ -138,6 +138,18 @@ does not touch the OS toolchain (git, Node.js, uv, Python) or the source tree.
   fresh one it is a no-op at best and a confusing one at worst.
 - **Do not activate Exa to "check whether it works".** Activation is a persisted user decision with a
   runtime and a model behind it. Probe, report, and let the user decide.
+- **`verify` READY with an empty Agents page is a keyless boot, not a fault.** The shipped agent seeds
+  the moment a chat model resolves — no restart, and the seed names what happened.
+- **A chat turn that fails naming a MODEL is the agent's row, not a page.** The error names the provider
+  and model. A model server refuses a model it cannot load (usually too large for the machine's memory)
+  or does not serve. Re-pick the model on Setup → Local LLM / Default Model: a shipped agent that
+  followed the install's model moves with it, while an agent set on its own model at Agent Profiles
+  keeps it (edit it there, Provider Settings → Save).
+- **An agent package refused for its model need is a REASON, not a bug.** `no model meets the package's
+  model need` lists every candidate it excluded and why (a package declares tool calling, a context
+  minimum, a thinking ceiling). A keyed provider on Setup → Express resolves it, or a local model whose
+  recorded facts meet the need. On the news desk image the first-boot provisioning retries on the next
+  boot of the container; its log is `/state/desk/provision.log`.
 
 ## Verification Checklist
 

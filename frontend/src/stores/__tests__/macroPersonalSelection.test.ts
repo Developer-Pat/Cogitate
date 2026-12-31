@@ -39,6 +39,23 @@ describe('applyPersonalSelection', () => {
     expect(applied).toEqual({ selectedId: 34, mappingIndex: 0 });
   });
 
+  it('carries the shared topic M-key pick back on reload', () => {
+    const picked = applyPersonalSelection(META_TOPICS, {
+      meta_topic_id: 34,
+      set: null,
+      mapping_index: 2,
+    });
+    expect(picked).toEqual({ selectedId: 34, mappingIndex: 2 });
+    // an old file without the key, or a bad value, lands on M1
+    expect(applyPersonalSelection(META_TOPICS, { meta_topic_id: 34, set: null })).toEqual({
+      selectedId: 34,
+      mappingIndex: 0,
+    });
+    expect(
+      applyPersonalSelection(META_TOPICS, { meta_topic_id: 34, set: null, mapping_index: -3 }),
+    ).toEqual({ selectedId: 34, mappingIndex: 0 });
+  });
+
   it('a set that is not composed falls back (null)', () => {
     expect(applyPersonalSelection(META_TOPICS, { meta_topic_id: -1, set: 'Gone' })).toBeNull();
     // Personal is not in the list at all

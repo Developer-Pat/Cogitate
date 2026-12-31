@@ -266,7 +266,19 @@ async def write_agent_selection(
         if sets:
             set_topic = sets[0]["topic"]
 
-    selection = store.write_selection(meta_topic_id=meta_topic_id, set_topic=set_topic)
+    # The M-key pick inside a shared meta topic (2026-12-30). A personal selection names its
+    # set instead; a DB topic has no set, so the pick is carried as an index.
+    mapping_index = body.mapping_index
+    if mapping_index is not None and set_topic is not None:
+        mapping_index = None
+    if mapping_index is not None and mapping_index < 0:
+        raise HTTPException(status_code=422, detail="mapping_index must be 0 or greater")
+
+    selection = store.write_selection(
+        meta_topic_id=meta_topic_id,
+        set_topic=set_topic,
+        mapping_index=mapping_index,
+    )
     _announce(
         "macro",
         "selection",

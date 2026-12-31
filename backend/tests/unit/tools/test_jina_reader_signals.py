@@ -23,6 +23,7 @@ from app.domain.tools.builtin.jina_reader_handler import (
     JinaReaderTool,
     _declared_length,
     _preamble_warning,
+    _target_status,
 )
 
 BODY = (
@@ -105,3 +106,50 @@ def test_declared_length_prefers_the_decompressed_figure():
     assert _declared_length(R()) == 79388
     assert _declared_length(type("R2", (), {"headers": {"content-length": "367"}})()) == 367
     assert _declared_length(type("R3", (), {"headers": {}})()) is None
+
+
+# The vendor shape captured live on 2026-12-30: a ketv.com URL that does not exist answers the
+# reader with HTTP 200, 3,528 characters of the site's error-page chrome, and this preamble line.
+BODY_404 = (
+    "Title: KETV\n\nURL Source: https://www.ketv.com/news-this-page-does-not-exist\n\n"
+    "Warning: Target URL returned error 404: Not Found\n\nMarkdown Content:\n"
+    "# Page not found.\n" + ("site navigation and weather furniture " * 10)
+)
+
+
+@pytest.mark.asyncio
+async def test_a_target_404_is_a_failure_naming_the_status(monkeypatch):
+    """A dead path is not a read: the reader's 200 around a 404 page must not read as success."""
+    _client(monkeypatch, BODY_404, {"x-decompressed-content-length": str(len(BODY_404.encode()))})
+    r = await JinaReaderTool().execute({}, url="https://www.ketv.com/news-this-page-does-not-exist")
+    assert r["success"] is False
+    assert r["target_status"] == 404
+    assert r["error_type"] == "TargetHTTPError"
+    assert "404" in r["error"] and "404" in r["user_message"]
+    assert "content" not in r, "the site's error-page chrome is not content"
+    assert "404" in r["warning"]
+
+
+@pytest.mark.asyncio
+async def test_a_target_5xx_is_a_failure_too(monkeypatch):
+    body = BODY_404.replace("error 404: Not Found", "error 503: Service Unavailable")
+    _client(monkeypatch, body, {})
+    r = await JinaReaderTool().execute({}, url="https://example.com/down")
+    assert r["success"] is False
+    assert r["target_status"] == 503
+    assert r["error_type"] == "TargetHTTPError"
+
+
+@pytest.mark.asyncio
+async def test_a_warning_without_a_status_stays_a_success(monkeypatch):
+    _client(monkeypatch, BODY, {})
+    r = await JinaReaderTool().execute({}, url="https://example.com/fog")
+    assert r["success"] is True
+    assert "target_status" not in r
+
+
+def test_target_status_reads_only_the_readers_status_warning():
+    assert _target_status("Target URL returned error 404: Not Found") == 404
+    assert _target_status("target url returned error 500: oops") == 500
+    assert _target_status("This is a cached snapshot of the original page") is None
+    assert _target_status(None) is None

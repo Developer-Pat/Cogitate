@@ -395,6 +395,11 @@ async def apply(
     report = await probe(db, env_path=env_path)
     by_key = {o.key: o for o in report.offers}
 
+    # What answered chat BEFORE the accepts — a seeded agent still on that pair follows the accept.
+    from app.domain.agents.shipped import resolve_chat_service
+
+    previous_chat, _ = await resolve_chat_service(db)
+
     for key in accepted:
         offer = by_key.get(key)
         if offer is None:
@@ -438,8 +443,16 @@ async def apply(
     # "here is my model" and "here are your reporters". Idempotent: an install that already
     # has its agents (or has deleted them) reports that and nothing is re-created.
     try:
-        from app.domain.agents.shipped import seed_shipped_agents
+        from app.domain.agents.shipped import (
+            repoint_seeded_agents,
+            resolve_chat_service,
+            seed_shipped_agents,
+        )
 
+        new_chat, _ = await resolve_chat_service(db)
+        for line in await repoint_seeded_agents(db, previous_chat, new_chat):
+            log.append(line)
+        await db.commit()
         for outcome in await seed_shipped_agents(db):
             log.append(f"news desk — {outcome.describe()}")
     except Exception as exc:  # a setup step must not fail on a seed
