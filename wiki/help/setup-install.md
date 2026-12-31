@@ -31,10 +31,10 @@ route.
 
 ```bash
 # A release copy: no git, no key, no account. Get the tarball and its .sha256
-# from https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.8, check the
+# from https://github.com/Developer-Pat/Cogitate/releases/tag/v0.1.9, check the
 # download, then unpack it.
-sha256sum -c cogitate-0.1.8.tar.gz.sha256
-tar xzf cogitate-0.1.8.tar.gz && cd cogitate-0.1.8
+sha256sum -c cogitate-0.1.9.tar.gz.sha256
+tar xzf cogitate-0.1.9.tar.gz && cd cogitate-0.1.9
 
 ./cogitate.sh install
 ```
