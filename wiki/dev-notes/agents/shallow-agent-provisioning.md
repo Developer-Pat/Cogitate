@@ -42,7 +42,7 @@ Three tiers, three homes — nothing drifts, nothing drops:
      assignment instead of re-gathering it — and the current one is DERIVED (the most
      recently updated open one), never a stored pointer. See "the notebook" below.
    - `notes/` — the agent's OWN free-form notes (ranked source notes, sweep notes), written
-     with `file-manager`; the desk's `beat-buildout` skill names the shape
+     with `file-manager`; the desk's `managing-news-sources` skill names the shape
      (`notes/<beat>-sources-ranked.md`). Declared by a convention, not created at scaffold;
      the notebook is the prompt's record, `notes/` is the agent's writing.
    - `agent.json` — the derived REGISTRY manifest (no persona copy;

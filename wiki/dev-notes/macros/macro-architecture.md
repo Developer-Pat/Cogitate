@@ -151,7 +151,7 @@ workspace, read and edited by the agent, travelling with the agent folder.
   `useMacroSync`.
 - **Riding the kit** — the tool joins the News Desk kit via the desk's manifest
   (`desk.json` `kit.builtin_tools`, installed by `scripts/core/provision_app.py`);
-  its skill (`personal-macros`, with `beat-buildout`) is **desk-owned**: `desk.json`
+  its skills (`personal-macros`, `managing-news-sources`, `managing-news-beats`) are **desk-owned**: `desk.json`
   `skills` names the desk's `skills/*.skill.md` files, served at `GET /api/skills`
   (+ `/api/skills/<name>`), and `provision_app.py` fetches them into each journalist's
   `agents/<key>/skills/`, records the desk-owned set in `skills/.desk-skills.json` and
