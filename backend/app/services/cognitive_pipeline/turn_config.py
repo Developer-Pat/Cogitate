@@ -57,6 +57,31 @@ def loop_rounds() -> int:
     return LOOP_ROUNDS
 
 
+def tool_round_notice(round_number: int, total: int) -> str:
+    """The round budget, said to the MODEL — one line appended after each round's tool results.
+
+    Why it exists: `LOOP_ROUNDS` bounds the turn, but nothing in the conversation said so. A model
+    planned a walk longer than the turn could hold and met the cap mid-checklist — a live
+    beat-buildout spent all 5 rounds on probing and filing, stopped one artefact short, and only
+    then said it ran out. The number is said here, every round: which round this is, how many
+    remain, and what happens when they run out (one final answer with the tools withheld) — so
+    the model can batch its calls and choose what not to do.
+    """
+    left = max(int(total) - int(round_number), 0)
+    if left <= 0:
+        return (
+            f"[System: Tool round {round_number} of {total} — the last round of this turn. "
+            f"No more tool calls run after this one: the turn then answers from what it has "
+            f"gathered. Finish what you can and say what is left unfinished.]"
+        )
+    rounds_word = "round" if left == 1 else "rounds"
+    return (
+        f"[System: Tool round {round_number} of {total} — {left} {rounds_word} left in this "
+        f"turn, then one final answer with no tools. Batch independent calls in one round and "
+        f"spend the rounds left on what matters most; leave the rest for the next message.]"
+    )
+
+
 # THE TIMEOUTS a turn waits under. They are NOT limits: nothing is judged against them, nothing
 # stops and nobody is told — each bounds ONE wait so a turn cannot hang forever. They live here
 # because they are the other half of "how long may this take": the wall-clock LIMIT (`limits.py`)

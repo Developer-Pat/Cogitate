@@ -2555,6 +2555,10 @@ async def generate_stream(
 
                 accumulated_reasoning=getattr(result, "accumulated_reasoning", "") or "",
 
+                round_number=iteration + 1,
+
+                round_total=max_iterations,
+
             )
 
 
@@ -2924,6 +2928,8 @@ async def generate_stream(
                     filtered_tool_calls, context, request_kwargs,
                     accumulated_content, logger_service, service,
                     accumulated_reasoning=getattr(deep_holder.get("result"), "accumulated_reasoning", "") or "",
+                    round_number=deep_iter + 1,
+                    round_total=turn_config.loop_rounds(),
                 )
                 for tc, tr in zip(filtered_tool_calls, tool_results):
                     context.tool_call_tracker.record_call(
@@ -4346,6 +4352,10 @@ async def _execute_tools(
 
     accumulated_reasoning: str = "",
 
+    round_number: Optional[int] = None,
+
+    round_total: Optional[int] = None,
+
 ) -> List[ToolExecutionResult]:
 
     """Execute tool calls and update messages for next iteration.
@@ -4654,6 +4664,25 @@ async def _execute_tools(
                 logger.debug(f"📝 Added failure notice to LLM: {failure_message['content']}")
 
 
+
+    # THE ROUND BUDGET, SAID TO THE MODEL (the visible-loop-budget rule): after every round's tool
+    # results, one line saying which round this was, how many remain, and what happens when they
+    # run out. The cap (`turn_config.LOOP_ROUNDS`) bounded the turn while nothing in the
+    # conversation mentioned it, so an agent planned an unbounded walk and met the cap
+    # mid-checklist. Appended LAST so it is the final thing the model reads before its next call.
+    if round_number is not None and round_total:
+
+        budget_message = {
+
+            "role": "user",
+
+            "content": turn_config.tool_round_notice(round_number, round_total),
+
+        }
+
+        request_kwargs["messages"].append(budget_message)
+
+        logger.debug(f"📝 Added round budget notice to LLM: {budget_message['content']}")
 
     logger_service.log_messages_updated(len(tool_results))
 
