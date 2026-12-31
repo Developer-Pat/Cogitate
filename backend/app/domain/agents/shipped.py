@@ -451,6 +451,57 @@ async def _create(db, package: ShippedAgent, service: tuple[str, str]) -> Agent:
     return agent
 
 
+async def repoint_seeded_agents(
+    db,
+    previous: Optional[tuple[str, str]],
+    new: Optional[tuple[str, str]],
+) -> list[str]:
+    """Move the seeded agents that still FOLLOWED the install's chat model onto `new`.
+
+    A shipped agent is created pinned to the model the install had when it was seeded (its
+    `provider`/`model`). Re-picking the install's model (the Local LLM tab, an express accept, the
+    Default Model tab) rewrites the capability chains and seeds nothing new — so the seeded agent
+    stayed on the old pair, the page said "This install is ready." and the next turn failed naming
+    the OLD model (measured 2026-12-31, the container install walk). The model-write paths capture
+    the previous chat answer BEFORE rewriting it and call this after: an agent whose
+    (provider, model) STILL equals that previous pair moves to `new`; an agent someone put on a
+    model of its own (`/agent-profiles`) is left alone and the line says so.
+
+    Returns one line per seeded agent (what moved, what was left).
+    """
+    if not previous or not new or previous == new:
+        return []
+    root = _paths().agent_seed_dir
+    if not root.is_dir():
+        return []
+    lines: list[str] = []
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+        flag = await db.get(SystemFlag, f"{FLAG_PREFIX}{folder.name}")
+        if flag is None:
+            continue
+        try:
+            agent_id = int(flag.value)
+        except (TypeError, ValueError):
+            continue
+        agent = await db.get(Agent, agent_id)
+        if agent is None:
+            continue
+        if (agent.provider, agent.model) == previous:
+            agent.provider, agent.model = new
+            lines.append(
+                f"agent {agent.name} (#{agent.id}) -> {new[0]}/{new[1]} "
+                "(followed the install's model)"
+            )
+        else:
+            lines.append(
+                f"agent {agent.name} (#{agent.id}) left on {agent.provider}/{agent.model} "
+                "(its own model)"
+            )
+    if lines:
+        await db.flush()
+    return lines
+
+
 async def seed_shipped_agents(db) -> list[SeedOutcome]:
     """Seed every package the installation carries. Idempotent; safe to call at boot.
 
