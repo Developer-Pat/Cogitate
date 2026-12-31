@@ -18,7 +18,11 @@ build says false for every model for the same reason (`cache_service._supported_
 reads the payload's `supported_parameters`, which the match reads too).
 
 A `local` offer names a server and NO model (`model_id` is NULL — the model is chosen on the
-Local LLM tab): the match skips it.
+Local LLM tab): the match skips it, BUT the model the install ANSWERS CHAT WITH — the capability
+resolver's `chat` answer, i.e. the model the user adopted on its provider row — is a candidate
+in its own right when no offer qualifies. Without it a local-model install could never satisfy a
+package's model need at all (measured 2026-12-31: the desk image's first boot waited for a chat
+model, a local model resolved, and every reporter package was refused).
 
 Everything here is READ-ONLY and cheap: the offer list, the provider rows, and two indexed
 lookups per candidate (`resolve_model_window`, `resolve_model_thinking`).
@@ -133,23 +137,13 @@ async def _thinking_exceeds(
     return None  # it thinks, but how hard is not recorded: stands
 
 
-async def _exclusion(
+async def _fact_exclusion(
     db: AsyncSession,
-    pick: SetupPick,
-    provider: Optional[Provider],
+    provider: Provider,
+    model_id: str,
     requirement: ModelRequirement,
 ) -> Optional[str]:
-    """Why this offer is skipped, or None when it can be chosen."""
-    if provider is None:
-        return f"no provider row named {pick.provider_name!r}"
-    if not provider.is_active:
-        return f"the provider row {provider.name!r} is inactive"
-    if not pick.model_id:
-        return "a local offer names no model — choose its model on the Local LLM tab"
-    if not _is_dialable(provider):
-        return f"{provider.name} has no key set and is not a local server"
-
-    model_id = pick.model_id
+    """Why this provider+model fails the need on its OWN facts, or None (a missing fact stands)."""
     if requirement.context is not None:
         window = await resolve_model_window(db, provider.name, model_id)
         if window.value is not None and window.value < requirement.context:
@@ -182,6 +176,73 @@ async def _exclusion(
             return f"its modality {entry!r} does not carry {requirement.modality!r}"
 
     return None
+
+
+async def _exclusion(
+    db: AsyncSession,
+    pick: SetupPick,
+    provider: Optional[Provider],
+    requirement: ModelRequirement,
+) -> Optional[str]:
+    """Why this offer is skipped, or None when it can be chosen."""
+    if provider is None:
+        return f"no provider row named {pick.provider_name!r}"
+    if not provider.is_active:
+        return f"the provider row {provider.name!r} is inactive"
+    if not pick.model_id:
+        return "a local offer names no model — choose its model on the Local LLM tab"
+    if not _is_dialable(provider):
+        return f"{provider.name} has no key set and is not a local server"
+    return await _fact_exclusion(db, provider, pick.model_id, requirement)
+
+
+INSTALLED_CHAT_KEY = "install-chat-model"
+
+
+async def _installed_chat_model(
+    db: AsyncSession, requirement: ModelRequirement
+) -> tuple[Optional[tuple[str, str]], Optional[OfferVerdict]]:
+    """The model the install ANSWERS CHAT WITH — a candidate when no offer qualifies.
+
+    A `local` offer names a server and no model (the model is chosen on the Local LLM tab), so
+    the offers walk skips it — and on a local-model install no offer qualifies, which is how the
+    desk image's first boot refused every reporter package (measured 2026-12-31): `provision.sh`
+    waited for a chat model, a local model resolved, and `install_agent` answered "no model
+    meets the package's model need". Once the user has chosen a model it IS the install's model
+    (the capability resolver's `chat` answer — the adopted model on its provider row); check it
+    against the same facts as any offer, with a missing fact standing as it does everywhere here.
+    """
+    # Lazy import: `shipped` is the agents domain and reaches providers at call time.
+    from app.domain.agents.shipped import resolve_chat_service
+
+    service, _ = await resolve_chat_service(db)
+    if not service:
+        return None, None
+    provider_name, model_id = service
+    provider = (
+        await db.execute(select(Provider).where(Provider.name == provider_name).limit(1))
+    ).scalar_one_or_none()
+
+    def verdict(chosen: bool, reason: str = "") -> OfferVerdict:
+        return OfferVerdict(
+            key=INSTALLED_CHAT_KEY,
+            provider=provider_name,
+            model=model_id,
+            tier="installed",
+            chosen=chosen,
+            reason=reason,
+        )
+
+    if provider is None:
+        return None, verdict(False, f"no provider row named {provider_name!r}")
+    if not provider.is_active:
+        return None, verdict(False, f"the provider row {provider.name!r} is inactive")
+    if not _is_dialable(provider):
+        return None, verdict(False, f"{provider.name} has no key set and is not a local server")
+    exclusion = await _fact_exclusion(db, provider, model_id, requirement)
+    if exclusion is not None:
+        return None, verdict(False, exclusion)
+    return (provider.name, model_id), verdict(True)
 
 
 async def match_agent_model(db: AsyncSession, requirement: ModelRequirement) -> ModelMatch:
@@ -227,6 +288,13 @@ async def match_agent_model(db: AsyncSession, requirement: ModelRequirement) -> 
                 alternatives.append(pair)
             continue
         verdicts.append(_excluded(pick, exclusion or "the offer names no provider row or model"))
+
+    if chosen is None:
+        installed_pair, installed_verdict = await _installed_chat_model(db, requirement)
+        if installed_verdict is not None:
+            verdicts.append(installed_verdict)
+        if installed_pair is not None:
+            chosen = installed_pair
 
     if chosen is None:
         reasons = "; ".join(f"{v.key}: {v.reason}" for v in verdicts)
